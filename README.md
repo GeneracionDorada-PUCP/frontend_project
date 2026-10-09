@@ -86,6 +86,18 @@ Cada carpeta ya trae `views`, `components`, `services`, `stores` y `types`. Los 
 
 La cadena es **vista → acción del store del módulo → servicio HTTP → API**. Una vista nunca llama a la API directamente, y toda petición pasa por la instancia única de Axios. El frontend oculta menús y rutas según el rol, pero la seguridad real la aplica el backend.
 
+## Roles y permisos
+
+Las carpetas se organizan **por módulo funcional, no por rol**: no existen carpetas como `views/admin/` o `views/docente/`. Los roles se aplican así:
+
+- **Rutas:** cada ruta declara en `meta.roles` los roles que pueden entrar, y un guard del router redirige a quien no corresponda.
+- **Menú lateral:** se genera desde el router (`meta.menu`, `meta.icono`, `meta.roles`), de modo que cada módulo agrega sus rutas sin editar un archivo común.
+- **Acciones dentro de una pantalla:** los botones u opciones que dependen del rol se ocultan con `usePermisos()`.
+- **Pantallas distintas por rol:** si dos roles usan el mismo módulo pero ven pantallas diferentes, ambas van en `views/` del módulo con nombres distintos y cada una con su propia ruta y `meta.roles`.
+- **Seguridad real:** la aplican los guards de rol del backend en cada endpoint. Ocultar algo en el frontend es solo comodidad.
+
+El guard del router, el menú generado y `usePermisos()` se construyen en `src/shared/`; hasta entonces esta sección describe la convención a seguir.
+
 ## Convenciones
 
 - Componentes `.vue` con `<script setup lang="ts">` y Composition API; el orden es `<script setup>`, `<template>`, `<style scoped>`.

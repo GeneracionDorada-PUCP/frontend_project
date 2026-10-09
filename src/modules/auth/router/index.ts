@@ -19,7 +19,7 @@ export const rutasAuthPublicas: RouteRecordRaw[] = [
 /** Rutas privadas del módulo auth (van bajo el LayoutAutenticado). */
 export const rutasAuthPrivadas: RouteRecordRaw[] = [
   {
-    path: '',
+    path: 'inicio',
     name: 'inicio',
     component: MenuPrincipalView,
     meta: { titulo: 'Inicio', icono: House, menu: true, orden: 1 } satisfies MetaRuta,

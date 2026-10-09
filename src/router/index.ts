@@ -1,6 +1,7 @@
 import { createRouter, createWebHistory, type RouteRecordRaw } from 'vue-router';
 
 import { rutasAuthPrivadas, rutasAuthPublicas } from '@/modules/auth/router';
+import { rutasAuth } from '@/modules/auth/rutas';
 import { useAuthStore } from '@/modules/auth/stores/authStore';
 import LayoutAutenticado from '@/shared/components/layout/LayoutAutenticado.vue';
 import type { MetaRuta } from '@/shared/router/tipos';
@@ -8,6 +9,7 @@ import type { MetaRuta } from '@/shared/router/tipos';
 import { rutasDev } from './rutasDev';
 
 const rutas: RouteRecordRaw[] = [
+  ...rutasAuth,
   ...rutasAuthPublicas,
   {
     path: '/no-autorizado',

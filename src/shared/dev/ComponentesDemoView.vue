@@ -1,14 +1,19 @@
 <script setup lang="ts">
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 import { ArrowRight, FileText, Plus, X } from '@lucide/vue';
 
 import AppLayout from '@/shared/components/layout/AppLayout.vue';
+import BaseAlerta from '@/shared/components/feedback/BaseAlerta.vue';
 import BaseBoton from '@/shared/components/forms/BaseBoton.vue';
 import BaseInput from '@/shared/components/forms/BaseInput.vue';
+import { correo as reglaCorreo, obligatorio, validar } from '@/shared/utils/validadores';
 
 const nombre = ref('');
 const correo = ref('correo-invalido');
 const contrasena = ref('');
+const alertaVisible = ref(true);
+
+const errorCorreo = computed(() => validar(correo.value, obligatorio(), reglaCorreo()));
 </script>
 
 <template>
@@ -42,9 +47,9 @@ const contrasena = ref('');
       <BaseInput
         v-model="correo"
         tipo="email"
-        etiqueta="Correo"
+        etiqueta="Correo (se valida al escribir)"
         obligatorio
-        error="Ingrese un correo válido"
+        :error="errorCorreo"
       />
       <BaseInput
         v-model="contrasena"
@@ -54,6 +59,20 @@ const contrasena = ref('');
         autocomplete="current-password"
       />
       <BaseInput etiqueta="Campo deshabilitado" deshabilitado model-value="No editable" />
+    </div>
+
+    <h2>Alertas</h2>
+    <div class="demo-formulario">
+      <BaseAlerta tipo="exito" titulo="El entregable se registró correctamente">
+        Se programó ENT-016: Resolución de problemas con ecuaciones para el 15/09/2026.
+      </BaseAlerta>
+      <BaseAlerta tipo="info"> El registro del estudiante no equivale a una matrícula. </BaseAlerta>
+      <BaseAlerta tipo="advertencia" titulo="No se puede asignar el horario">
+        El docente ya tiene una clase en el horario seleccionado.
+      </BaseAlerta>
+      <BaseAlerta v-if="alertaVisible" tipo="error" cerrable @cerrar="alertaVisible = false">
+        No se pudo registrar el pago. Intente nuevamente.
+      </BaseAlerta>
     </div>
   </AppLayout>
 </template>

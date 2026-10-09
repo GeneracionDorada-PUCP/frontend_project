@@ -17,7 +17,12 @@
   --color-borde: #e2e8f0;
   --color-campo-borde: #cbd5e1;
   --color-deshabilitado: #e2e8f0;
-  --color-cancelar: #a3a3a3;
+  --color-texto-deshabilitado: #94a3b8;
+  --color-campo-deshabilitado: #f1f5f9;
+  --color-texto-inverso: #ffffff;
+  --color-placeholder: #757575;
+  --color-primario-suave: rgba(30, 64, 175, 0.1);
+  --color-menu-activo: rgba(255, 255, 255, 0.15);
 
   /* Tipografía */
   --fuente-base: 'Roboto', system-ui, -apple-system, 'Segoe UI', sans-serif;
@@ -34,9 +39,18 @@
   --alto-control: 40px;
   --alto-fila-tabla: 48px;
   --tamano-icono: 20px;
+  --tamano-icono-menu: 20px;
+  --sombra-sidebar: 6px 0 15px rgba(0, 0, 0, 0.16);
+  --sombra-tarjeta: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.1);
 
   /* Espaciado */
-  --espacio-contenido: 24px;
+  --espacio-xs: 4px;
+  --espacio-sm: 8px;
+  --espacio-md: 12px;
+  --espacio-lg: 16px;
+  --espacio-xl: 20px;
+  --espacio-xxl: 24px;
+  --espacio-contenido: var(--espacio-xxl);
 
   /*
    * Medidas de layout. El Estándar GUI da dos valores para el alto del header (100 px y

@@ -1,0 +1,27 @@
+import type { Component } from 'vue';
+import type { RouteRecordNormalized } from 'vue-router';
+
+/**
+ * Campos de `meta` que usan las rutas del proyecto. Al definir una ruta se declara con
+ * `satisfies MetaRuta` para que TypeScript revise los nombres y los tipos.
+ */
+export type MetaRuta = {
+  /** Texto de la opción del menú lateral y título de la pantalla. */
+  titulo?: string;
+  /** Icono de Lucide que acompaña a la opción del menú lateral. */
+  icono?: Component;
+  /** Roles con acceso a la ruta. Si se omite, cualquier sesión puede entrar. */
+  roles?: string[];
+  /** Si es `true`, la ruta aparece como opción del menú lateral. */
+  menu?: boolean;
+  /** Posición de la opción en el menú, de menor a mayor. */
+  orden?: number;
+};
+
+/**
+ * Devuelve el `meta` de una ruta ya registrada con el tipo del proyecto. Vue Router lo tipa como
+ * un objeto abierto (`unknown`) y la ampliación de sus tipos no aplica en la versión usada.
+ */
+export function obtenerMetaRuta(ruta: RouteRecordNormalized): MetaRuta {
+  return ruta.meta as MetaRuta;
+}

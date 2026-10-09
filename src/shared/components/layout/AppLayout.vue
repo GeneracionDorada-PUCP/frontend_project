@@ -1,0 +1,108 @@
+<script setup lang="ts">
+import { ref } from 'vue';
+
+import AppHeader from './AppHeader.vue';
+import AppSidebar from './AppSidebar.vue';
+
+interface Props {
+  nombreInstitucion: string;
+  rol: string | null;
+  usuarioNombre: string;
+  usuarioRol: string;
+  anioEscolar?: string;
+}
+
+defineProps<Props>();
+
+const emit = defineEmits<{ cerrarSesion: [] }>();
+
+const menuAbierto = ref(false);
+
+function handleAbrirMenu(): void {
+  menuAbierto.value = true;
+}
+
+function handleCerrarMenu(): void {
+  menuAbierto.value = false;
+}
+
+function handleCerrarSesion(): void {
+  emit('cerrarSesion');
+}
+</script>
+
+<template>
+  <div class="app-layout">
+    <div class="app-layout__sidebar" :class="{ 'app-layout__sidebar--abierto': menuAbierto }">
+      <AppSidebar :nombre-institucion="nombreInstitucion" :rol="rol" @navegar="handleCerrarMenu" />
+    </div>
+    <div v-if="menuAbierto" class="app-layout__fondo" @click="handleCerrarMenu"></div>
+
+    <div class="app-layout__principal">
+      <AppHeader
+        :usuario-nombre="usuarioNombre"
+        :usuario-rol="usuarioRol"
+        :anio-escolar="anioEscolar"
+        @abrir-menu="handleAbrirMenu"
+        @cerrar-sesion="handleCerrarSesion"
+      />
+      <main class="app-layout__contenido">
+        <slot />
+      </main>
+    </div>
+  </div>
+</template>
+
+<style scoped>
+.app-layout {
+  display: flex;
+  min-height: 100vh;
+  background-color: var(--color-fondo);
+}
+
+.app-layout__sidebar {
+  position: sticky;
+  top: 0;
+  flex-shrink: 0;
+  width: var(--ancho-sidebar);
+  height: 100vh;
+}
+
+.app-layout__principal {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.app-layout__contenido {
+  flex: 1;
+  padding: var(--espacio-contenido);
+}
+
+/* En pantallas pequeñas el sidebar pasa a ser un panel que se abre sobre el contenido (768 px). */
+@media (max-width: 767px) {
+  .app-layout__sidebar {
+    position: fixed;
+    left: 0;
+    z-index: 20;
+    visibility: hidden;
+    transform: translateX(-100%);
+    transition:
+      transform 0.2s ease,
+      visibility 0.2s;
+  }
+
+  .app-layout__sidebar--abierto {
+    visibility: visible;
+    transform: translateX(0);
+  }
+
+  .app-layout__fondo {
+    position: fixed;
+    inset: 0;
+    z-index: 10;
+    background-color: rgba(0, 0, 0, 0.4);
+  }
+}
+</style>

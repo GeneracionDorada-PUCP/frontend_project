@@ -22,7 +22,7 @@ async function handleSubmit(): Promise<void> {
   cargando.value = true;
   try {
     await authStore.login(correoAcceso.value, contrasena.value);
-    const redirigir = (route.query.redirigir as string | undefined) ?? '/';
+    const redirigir = (route.query.redirigir as string | undefined) ?? { name: 'inicio' };
     router.push(redirigir);
   } catch (error: unknown) {
     manejarError(error);

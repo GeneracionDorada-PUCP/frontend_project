@@ -3,11 +3,10 @@ import { useRouter } from 'vue-router';
 
 import { useAuthStore } from '@/modules/auth/stores/authStore';
 import AppLayout from '@/shared/components/layout/AppLayout.vue';
+import { NOMBRE_INSTITUCION } from '@/shared/config/institucion';
 
 const router = useRouter();
 const authStore = useAuthStore();
-
-const NOMBRE_INSTITUCION = 'Colegio La Generación Dorada';
 
 async function handleCerrarSesion(): Promise<void> {
   await authStore.logout();

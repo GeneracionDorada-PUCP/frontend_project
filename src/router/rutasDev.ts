@@ -1,4 +1,4 @@
-import { BookOpen, Calendar, ChartColumn, House } from '@lucide/vue';
+import { BookOpen, Calendar, ChartColumn, House, LayoutGrid } from '@lucide/vue';
 import type { RouteRecordRaw } from 'vue-router';
 
 import type { MetaRuta } from '@/shared/router/tipos';
@@ -56,6 +56,18 @@ export const rutasDev: RouteRecordRaw[] = [
       roles: ['DEMO'],
       menu: true,
       orden: 4,
+    } satisfies MetaRuta,
+  },
+  {
+    path: '/dev/componentes',
+    name: 'dev-componentes',
+    component: () => import('@/shared/dev/ComponentesDemoView.vue'),
+    meta: {
+      titulo: 'Componentes',
+      icono: LayoutGrid,
+      roles: ['DEMO'],
+      menu: true,
+      orden: 5,
     } satisfies MetaRuta,
   },
 ];

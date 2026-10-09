@@ -27,7 +27,7 @@ El archivo `.env` no se sube al repositorio; solo se versiona `.env.example`.
 
 | Variable       | Uso                                            |
 | -------------- | ---------------------------------------------- |
-| `VITE_API_URL` | URL base de la API del backend (instancia única de Axios) |
+| `VITE_API_URL` | URL base de la API (instancia única de Axios). Por defecto `/api`: en desarrollo Vite la reenvía a `http://localhost:3000` y en producción la reenvía Apache. El backend debe publicar sus rutas bajo el prefijo `/api` |
 
 ## Scripts
 

@@ -15,4 +15,10 @@ export default defineConfig({
       '@': fileURLToPath(new URL('./src', import.meta.url)),
     },
   },
+  server: {
+    // En desarrollo, las peticiones a /api se reenvían al backend local (puerto por defecto de NestJS).
+    proxy: {
+      '/api': 'http://localhost:3000',
+    },
+  },
 })

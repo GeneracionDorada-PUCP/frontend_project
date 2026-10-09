@@ -16,6 +16,7 @@
     "format": "prettier --write --experimental-cli src/"
   },
   "dependencies": {
+    "@fontsource/roboto": "^5.3.0",
     "@lucide/vue": "^1.54.0",
     "axios": "^1.20.0",
     "pinia": "^4.0.3",

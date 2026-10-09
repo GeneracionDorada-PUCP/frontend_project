@@ -1,0 +1,49 @@
+/*
+ * Variables globales del Estándar GUI v3.0. Ningún componente usa un color,
+ * tamaño o espaciado escrito a mano: se toma de aquí (Estándar de programación 2.2.15).
+ */
+:root {
+  /* Colores */
+  --color-primario: #1e40af;
+  --color-secundario: #1e3a8a;
+  --color-exito: #15803d;
+  --color-advertencia: #d97706;
+  --color-error: #b91c1c;
+  --color-info: #0369a1;
+  --color-fondo: #f8fafc;
+  --color-superficie: #ffffff;
+  --color-texto: #1e293b;
+  --color-texto-secundario: #64748b;
+  --color-borde: #e2e8f0;
+  --color-campo-borde: #cbd5e1;
+  --color-deshabilitado: #e2e8f0;
+  --color-cancelar: #a3a3a3;
+
+  /* Tipografía */
+  --fuente-base: 'Roboto', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --texto-titulo: 28px;
+  --texto-seccion: 22px;
+  --texto-subtitulo: 18px;
+  --texto-normal: 16px;
+  --texto-secundario: 14px;
+  --texto-pequeno: 12px;
+
+  /* Formas */
+  --radio: 6px;
+  --radio-modal: 8px;
+  --alto-control: 40px;
+  --alto-fila-tabla: 48px;
+  --tamano-icono: 20px;
+
+  /* Espaciado */
+  --espacio-contenido: 24px;
+
+  /*
+   * Medidas de layout. El Estándar GUI da dos valores para el alto del header (100 px y
+   * 56 px) y para el ancho del sidebar (250 px y 240 px); se usan los de los prototipos
+   * de Figma, donde el header mide 100 px y el sidebar 250 px. El contenido ocupa el ancho
+   * restante de la pantalla, sin ancho máximo.
+   */
+  --alto-header: 100px;
+  --ancho-sidebar: 250px;
+}

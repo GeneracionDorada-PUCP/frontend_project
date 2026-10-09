@@ -1,3 +1,9 @@
+import '@fontsource/roboto/latin-400.css';
+import '@fontsource/roboto/latin-500.css';
+import '@fontsource/roboto/latin-700.css';
+import './shared/styles/tokens.css';
+import './shared/styles/base.css';
+
 import { createApp } from 'vue';
 import { createPinia } from 'pinia';
 

@@ -1,0 +1,67 @@
+﻿import { AxiosError, type AxiosResponse, type InternalAxiosRequestConfig } from 'axios';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+import { TIEMPO_ESPERA_MS, configurarSesionHttp, http } from '../http';
+
+function crearRespuesta(config: InternalAxiosRequestConfig, status: number): AxiosResponse {
+  return { data: {}, status, statusText: '', headers: {}, config };
+}
+
+describe('http', () => {
+  const adaptadorOriginal = http.defaults.adapter;
+
+  afterEach(() => {
+    http.defaults.adapter = adaptadorOriginal;
+    configurarSesionHttp({ obtenerToken: () => null, alSesionInvalida: () => undefined });
+  });
+
+  it('usa el tiempo máximo de espera definido por defecto', () => {
+    expect(http.defaults.timeout).toBe(TIEMPO_ESPERA_MS);
+  });
+
+  it('agrega el token en la cabecera Authorization', async () => {
+    let autorizacion: unknown;
+    http.defaults.adapter = async (config) => {
+      autorizacion = config.headers.Authorization;
+      return crearRespuesta(config, 200);
+    };
+    configurarSesionHttp({
+      obtenerToken: () => 'token-de-prueba',
+      alSesionInvalida: vi.fn<() => void>(),
+    });
+
+    await http.get('/prueba');
+
+    expect(autorizacion).toBe('Bearer token-de-prueba');
+  });
+
+  it('no agrega Authorization cuando no hay sesión', async () => {
+    let autorizacion: unknown = 'sin-evaluar';
+    http.defaults.adapter = async (config) => {
+      autorizacion = config.headers.Authorization;
+      return crearRespuesta(config, 200);
+    };
+    configurarSesionHttp({ obtenerToken: () => null, alSesionInvalida: vi.fn<() => void>() });
+
+    await http.get('/prueba');
+
+    expect(autorizacion).toBeUndefined();
+  });
+
+  it('avisa que la sesión es inválida ante un 401 y relanza el error', async () => {
+    http.defaults.adapter = async (config) => {
+      throw new AxiosError(
+        'No autorizado',
+        AxiosError.ERR_BAD_REQUEST,
+        config,
+        null,
+        crearRespuesta(config, 401),
+      );
+    };
+    const alSesionInvalida = vi.fn<() => void>();
+    configurarSesionHttp({ obtenerToken: () => 'token-de-prueba', alSesionInvalida });
+
+    await expect(http.get('/prueba')).rejects.toBeInstanceOf(AxiosError);
+    expect(alSesionInvalida).toHaveBeenCalledOnce();
+  });
+});

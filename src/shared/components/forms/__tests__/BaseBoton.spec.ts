@@ -28,6 +28,12 @@ describe('BaseBoton', () => {
     expect(boton.classes()).toContain('base-boton--eliminar');
   });
 
+  it('ocupa todo el ancho cuando es de tipo bloque', () => {
+    const boton = mount(BaseBoton, { props: { bloque: true } });
+
+    expect(boton.classes()).toContain('base-boton--bloque');
+  });
+
   it('permite tipo submit', () => {
     const boton = mount(BaseBoton, { props: { tipo: 'submit' } });
 

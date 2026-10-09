@@ -41,6 +41,7 @@
   --tamano-icono: 20px;
   --tamano-icono-menu: 20px;
   --sombra-sidebar: 6px 0 15px rgba(0, 0, 0, 0.16);
+  --sombra-tarjeta: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.1);
 
   /* Espaciado */
   --espacio-xs: 4px;

@@ -17,7 +17,6 @@ export const rutasDev: RouteRecordRaw[] = [
     meta: {
       titulo: 'Inicio',
       icono: House,
-      roles: ['DEMO'],
       menu: true,
       orden: 1,
     } satisfies MetaRuta,
@@ -29,7 +28,6 @@ export const rutasDev: RouteRecordRaw[] = [
     meta: {
       titulo: 'Mis cursos',
       icono: BookOpen,
-      roles: ['DEMO'],
       menu: true,
       orden: 2,
     } satisfies MetaRuta,
@@ -41,7 +39,6 @@ export const rutasDev: RouteRecordRaw[] = [
     meta: {
       titulo: 'Evaluaciones/Notas',
       icono: ChartColumn,
-      roles: ['DEMO'],
       menu: true,
       orden: 3,
     } satisfies MetaRuta,
@@ -53,7 +50,6 @@ export const rutasDev: RouteRecordRaw[] = [
     meta: {
       titulo: 'Horarios',
       icono: Calendar,
-      roles: ['DEMO'],
       menu: true,
       orden: 4,
     } satisfies MetaRuta,
@@ -65,7 +61,6 @@ export const rutasDev: RouteRecordRaw[] = [
     meta: {
       titulo: 'Componentes',
       icono: LayoutGrid,
-      roles: ['DEMO'],
       menu: true,
       orden: 5,
     } satisfies MetaRuta,

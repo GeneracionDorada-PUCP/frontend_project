@@ -9,6 +9,8 @@ interface Props {
   cargando?: boolean;
   icono?: Component;
   posicionIcono?: 'izquierda' | 'derecha';
+  /** Ocupa todo el ancho del contenedor; la altura sigue siendo la misma. */
+  bloque?: boolean;
 }
 
 withDefaults(defineProps<Props>(), {
@@ -18,6 +20,7 @@ withDefaults(defineProps<Props>(), {
   cargando: false,
   icono: undefined,
   posicionIcono: 'izquierda',
+  bloque: false,
 });
 </script>
 
@@ -26,7 +29,7 @@ withDefaults(defineProps<Props>(), {
     class="base-boton"
     :class="[
       `base-boton--${variante}`,
-      { 'base-boton--icono-derecha': posicionIcono === 'derecha' },
+      { 'base-boton--icono-derecha': posicionIcono === 'derecha', 'base-boton--bloque': bloque },
     ]"
     :type="tipo"
     :disabled="deshabilitado || cargando"
@@ -67,6 +70,11 @@ withDefaults(defineProps<Props>(), {
 
 .base-boton--icono-derecha {
   flex-direction: row-reverse;
+}
+
+.base-boton--bloque {
+  display: flex;
+  width: 100%;
 }
 
 .base-boton--primario {

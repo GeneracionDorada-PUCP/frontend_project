@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { CircleAlert } from '@lucide/vue';
+
 interface Props {
   idControl: string;
   etiqueta?: string;
@@ -25,7 +27,8 @@ withDefaults(defineProps<Props>(), {
     <slot />
 
     <p v-if="error" :id="`${idControl}-error`" class="base-campo__mensaje base-campo__error">
-      {{ error }}
+      <CircleAlert class="base-campo__icono-error" aria-hidden="true" />
+      <span>{{ error }}</span>
     </p>
     <p v-else-if="ayuda" :id="`${idControl}-ayuda`" class="base-campo__mensaje">{{ ayuda }}</p>
   </div>
@@ -57,6 +60,16 @@ withDefaults(defineProps<Props>(), {
 }
 
 .base-campo__error {
+  display: flex;
+  gap: var(--espacio-xs);
+  align-items: flex-start;
   color: var(--color-error);
+}
+
+/* El icono acompaña al color para que el error no dependa solo de él (Estándar GUI 2.1). */
+.base-campo__icono-error {
+  flex-shrink: 0;
+  width: 1.25em;
+  height: 1.25em;
 }
 </style>

@@ -1,0 +1,197 @@
+import { AxiosError, type AxiosResponse, type InternalAxiosRequestConfig } from 'axios';
+import { createPinia, setActivePinia } from 'pinia';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { authService } from '@/modules/auth/services/authService';
+import type { LoginResponse, Usuario } from '@/modules/auth/types/Auth';
+import { useAuthStore } from '../authStore';
+
+vi.mock('@/modules/auth/services/authService', () => ({
+  authService: {
+    login: vi.fn<() => Promise<unknown>>(),
+    me: vi.fn<() => Promise<unknown>>(),
+    logout: vi.fn<() => Promise<unknown>>(),
+  },
+}));
+
+function crearAxiosError401(): AxiosError {
+  const config = {} as InternalAxiosRequestConfig;
+  const respuesta: AxiosResponse = {
+    data: { message: 'Token expirado' },
+    status: 401,
+    statusText: 'Unauthorized',
+    headers: {},
+    config,
+  };
+  return new AxiosError('No autorizado', 'ERR_BAD_REQUEST', config, null, respuesta);
+}
+
+describe('useAuthStore', () => {
+  const usuarioPrueba: Usuario = {
+    id: 'uuid-1',
+    nombres: 'Juan Carlos',
+    apellidoPaterno: 'Pérez',
+    apellidoMaterno: 'Rodríguez',
+    correo: 'admin@colegio.edu.pe',
+    roles: ['Director', 'Docente'],
+  };
+
+  const loginResponsePrueba: LoginResponse = {
+    access_token: 'token-jwt-secreto-123',
+    usuario: usuarioPrueba,
+  };
+
+  beforeEach(() => {
+    setActivePinia(createPinia());
+    localStorage.clear();
+    vi.clearAllMocks();
+  });
+
+  describe('Estado inicial y getters', () => {
+    it('inicia con usuario = null, token = null y estaAutenticado = false', () => {
+      const store = useAuthStore();
+
+      expect(store.usuario).toBeNull();
+      expect(store.token).toBeNull();
+      expect(store.estaAutenticado).toBe(false);
+      expect(store.roles).toEqual([]);
+      expect(store.rolPrincipal).toBeNull();
+      expect(store.nombreCompleto).toBe('');
+    });
+  });
+
+  describe('login', () => {
+    it('guarda token en state y localStorage, usuario en state y estaAutenticado pasa a true', async () => {
+      vi.mocked(authService.login).mockResolvedValueOnce(loginResponsePrueba);
+      const store = useAuthStore();
+
+      await store.login('admin@colegio.edu.pe', 'Admin123!');
+
+      expect(store.token).toBe('token-jwt-secreto-123');
+      expect(localStorage.getItem('auth_token')).toBe('token-jwt-secreto-123');
+      expect(store.usuario).toEqual(usuarioPrueba);
+      expect(store.estaAutenticado).toBe(true);
+      expect(store.roles).toEqual(['Director', 'Docente']);
+      expect(store.rolPrincipal).toBe('Director');
+      expect(store.nombreCompleto).toBe('Juan Carlos Pérez Rodríguez');
+    });
+
+    it('propaga el error y mantiene el state intacto si el login falla', async () => {
+      vi.mocked(authService.login).mockRejectedValueOnce(new Error('Credenciales incorrectas'));
+      const store = useAuthStore();
+
+      await expect(store.login('invalido@colegio.edu.pe', 'clave')).rejects.toThrow(
+        'Credenciales incorrectas',
+      );
+
+      expect(store.token).toBeNull();
+      expect(store.usuario).toBeNull();
+      expect(store.estaAutenticado).toBe(false);
+      expect(localStorage.getItem('auth_token')).toBeNull();
+    });
+  });
+
+  describe('logout', () => {
+    it('limpia usuario, token y localStorage al cerrar sesión', async () => {
+      vi.mocked(authService.logout).mockResolvedValueOnce();
+      const store = useAuthStore();
+
+      store.usuario = usuarioPrueba;
+      store.token = 'token-activo';
+      localStorage.setItem('auth_token', 'token-activo');
+
+      await store.logout();
+
+      expect(authService.logout).toHaveBeenCalledOnce();
+      expect(store.usuario).toBeNull();
+      expect(store.token).toBeNull();
+      expect(store.estaAutenticado).toBe(false);
+      expect(localStorage.getItem('auth_token')).toBeNull();
+    });
+
+    it('limpia la sesión local aunque la petición logout falle en el servidor', async () => {
+      vi.mocked(authService.logout).mockRejectedValueOnce(new Error('Fallo de red'));
+      const store = useAuthStore();
+
+      store.usuario = usuarioPrueba;
+      store.token = 'token-activo';
+      localStorage.setItem('auth_token', 'token-activo');
+
+      await store.logout();
+
+      expect(store.usuario).toBeNull();
+      expect(store.token).toBeNull();
+      expect(store.estaAutenticado).toBe(false);
+      expect(localStorage.getItem('auth_token')).toBeNull();
+    });
+  });
+
+  describe('limpiarSesion', () => {
+    it('limpia state y localStorage sin invocar a authService', () => {
+      const store = useAuthStore();
+      store.usuario = usuarioPrueba;
+      store.token = 'token-activo';
+      localStorage.setItem('auth_token', 'token-activo');
+
+      store.limpiarSesion();
+
+      expect(store.usuario).toBeNull();
+      expect(store.token).toBeNull();
+      expect(store.estaAutenticado).toBe(false);
+      expect(localStorage.getItem('auth_token')).toBeNull();
+      expect(authService.logout).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('inicializar', () => {
+    it('retorna sin llamar a authService.me si no existe token en localStorage', async () => {
+      const store = useAuthStore();
+
+      await store.inicializar();
+
+      expect(authService.me).not.toHaveBeenCalled();
+      expect(store.token).toBeNull();
+      expect(store.usuario).toBeNull();
+      expect(store.estaAutenticado).toBe(false);
+    });
+
+    it('setea token y llama a authService.me para cargar usuario con token válido', async () => {
+      localStorage.setItem('auth_token', 'token-guardado-123');
+      vi.mocked(authService.me).mockResolvedValueOnce(usuarioPrueba);
+      const store = useAuthStore();
+
+      await store.inicializar();
+
+      expect(authService.me).toHaveBeenCalledOnce();
+      expect(store.token).toBe('token-guardado-123');
+      expect(store.usuario).toEqual(usuarioPrueba);
+      expect(store.estaAutenticado).toBe(true);
+    });
+
+    it('limpia la sesión si authService.me falla por token inválido o expirado (401)', async () => {
+      localStorage.setItem('auth_token', 'token-expirado-401');
+      vi.mocked(authService.me).mockRejectedValueOnce(crearAxiosError401());
+      const store = useAuthStore();
+
+      await store.inicializar();
+
+      expect(authService.me).toHaveBeenCalledOnce();
+      expect(store.usuario).toBeNull();
+      expect(store.token).toBeNull();
+      expect(store.estaAutenticado).toBe(false);
+      expect(localStorage.getItem('auth_token')).toBeNull();
+    });
+  });
+
+  describe('nombreCompleto', () => {
+    it('formatea nombre sin apellido materno si este es null', () => {
+      const store = useAuthStore();
+      store.usuario = {
+        ...usuarioPrueba,
+        apellidoMaterno: null,
+      };
+
+      expect(store.nombreCompleto).toBe('Juan Carlos Pérez');
+    });
+  });
+});

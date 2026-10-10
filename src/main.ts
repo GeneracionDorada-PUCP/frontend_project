@@ -31,6 +31,4 @@ configurarPermisos({
   obtenerRoles: () => authStore.roles,
 });
 
-await authStore.inicializar();
-
 app.mount('#app');

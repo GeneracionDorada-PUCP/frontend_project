@@ -33,8 +33,16 @@ const router = createRouter({
   routes: rutas,
 });
 
-router.beforeEach((to) => {
+let hidratacionInicial = false;
+
+router.beforeEach(async (to) => {
   const authStore = useAuthStore();
+
+  if (!hidratacionInicial) {
+    await authStore.inicializar();
+    hidratacionInicial = true;
+  }
+
   const meta = to.meta as MetaRuta;
 
   if (authStore.estaAutenticado && (to.name === 'login' || to.name === 'home' || to.path === '/')) {

@@ -1,0 +1,113 @@
+import axios from 'axios';
+import { defineStore } from 'pinia';
+import { computed, ref } from 'vue';
+
+import { authService } from '@/modules/auth/services/authService';
+import type { Usuario } from '@/modules/auth/types/Auth';
+
+const CLAVE_STORAGE_TOKEN = 'auth_token';
+
+/**
+ * Store de Pinia para la gestion del estado global de autenticacion y sesion del usuario.
+ */
+export const useAuthStore = defineStore('auth', () => {
+  const usuario = ref<Usuario | null>(null);
+  const token = ref<string | null>(null);
+
+  /** Indica si existe una sesion activa y validada en el cliente. */
+  const estaAutenticado = computed<boolean>(() => {
+    return token.value !== null && usuario.value !== null;
+  });
+
+  /** Lista de roles con los que cuenta el usuario actual en el sistema. */
+  const roles = computed<string[]>(() => {
+    return usuario.value?.roles ?? [];
+  });
+
+  /** Rol primario para determinar vistas por defecto o jerarquia principal. */
+  const rolPrincipal = computed<string | null>(() => {
+    return usuario.value?.roles[0] ?? null;
+  });
+
+  /** Nombre completo formal unificando nombres y apellidos disponibles. */
+  const nombreCompleto = computed<string>(() => {
+    if (!usuario.value) {
+      return '';
+    }
+    const { nombres, apellidoPaterno, apellidoMaterno } = usuario.value;
+    return apellidoMaterno
+      ? `${nombres} ${apellidoPaterno} ${apellidoMaterno}`
+      : `${nombres} ${apellidoPaterno}`;
+  });
+
+  /**
+   * Ejecuta la autenticacion contra el backend y persiste el token para mantener la sesion.
+   * Los errores se propagan sin captura para que la vista los traduzca con `useErrorApi`.
+   */
+  async function login(correoAcceso: string, contrasena: string): Promise<void> {
+    const respuesta = await authService.login({ correoAcceso, contrasena });
+
+    token.value = respuesta.access_token;
+    localStorage.setItem(CLAVE_STORAGE_TOKEN, respuesta.access_token);
+    usuario.value = respuesta.usuario;
+  }
+
+  /**
+   * Restablece el estado reactivo del store y elimina el token del almacenamiento persistente.
+   */
+  function limpiarSesion(): void {
+    usuario.value = null;
+    token.value = null;
+    localStorage.removeItem(CLAVE_STORAGE_TOKEN);
+  }
+
+  /**
+   * Solicita el cierre de sesion al servidor y limpia el estado local independientemente
+   * de si la peticion remota tuvo exito o fallo de red.
+   */
+  async function logout(): Promise<void> {
+    try {
+      await authService.logout();
+    } catch {
+      // Se ignora cualquier fallo de red para garantizar que el cliente cierre sesion local
+      // y no quede en un estado inconsistente si el servidor no responde.
+    } finally {
+      limpiarSesion();
+    }
+  }
+
+  /**
+   * Recupera el token guardado en el navegador e hidrata los datos del usuario desde la API.
+   * Si el token expiro (401), se purga la sesion para evitar accesos no autorizados.
+   */
+  async function inicializar(): Promise<void> {
+    const tokenAlmacenado = localStorage.getItem(CLAVE_STORAGE_TOKEN);
+    if (!tokenAlmacenado) {
+      return;
+    }
+
+    token.value = tokenAlmacenado;
+
+    try {
+      usuario.value = await authService.me();
+    } catch (error: unknown) {
+      // Si el backend rechaza el token por vencimiento o invalidez, se descarta localmente.
+      if (axios.isAxiosError(error) && error.response?.status === 401) {
+        limpiarSesion();
+      }
+    }
+  }
+
+  return {
+    usuario,
+    token,
+    estaAutenticado,
+    roles,
+    rolPrincipal,
+    nombreCompleto,
+    login,
+    logout,
+    limpiarSesion,
+    inicializar,
+  };
+});

@@ -17,8 +17,6 @@ export const rutasDev: RouteRecordRaw[] = [
     meta: {
       titulo: 'Inicio',
       icono: House,
-      roles: ['DEMO'],
-      menu: true,
       orden: 1,
     } satisfies MetaRuta,
   },

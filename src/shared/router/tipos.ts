@@ -16,6 +16,8 @@ export type MetaRuta = {
   menu?: boolean;
   /** Posición de la opción en el menú, de menor a mayor. */
   orden?: number;
+  /** Si es `true`, la ruta no requiere autenticación (login, no autorizado, 404). */
+  publica?: boolean;
 };
 
 /**

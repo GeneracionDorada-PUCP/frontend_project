@@ -1,0 +1,338 @@
+<script setup lang="ts">
+import { computed, ref } from 'vue';
+import { ArrowLeft, Check, Pencil } from '@lucide/vue';
+
+import { useConfiguracionAcademicaStore } from '@/modules/academico/stores/configuracionAcademicaStore';
+import {
+  ETIQUETA_CONDICION,
+  ETIQUETA_NIVEL,
+} from '@/modules/academico/utils/equivalencias';
+import { useComponentesCurricularesStore } from '@/modules/estructura-escolar/stores/componentesCurricularesStore';
+import BaseAlerta from '@/shared/components/feedback/BaseAlerta.vue';
+import BaseBoton from '@/shared/components/forms/BaseBoton.vue';
+import { useErrorApi } from '@/shared/composables/useErrorApi';
+
+const emit = defineEmits<{ anterior: []; editarPaso: [numero: number]; finalizado: [] }>();
+
+const configStore = useConfiguracionAcademicaStore();
+const componentesStore = useComponentesCurricularesStore();
+const { mensaje, detalles, tipoAlerta, manejarError, limpiarError } = useErrorApi();
+
+const finalizada = ref(false);
+
+const config = computed(() => configStore.configuracion);
+const anio = computed(() => configStore.anioSeleccionado?.anio);
+const esCuantitativo = computed(() => config.value?.tipoRegistro === 'CUANTITATIVO');
+
+const totalCompetencias = computed(() => {
+  const ids = new Set<string>();
+  for (const componente of componentesStore.componentes) {
+    for (const competencia of componente.competencias) {
+      ids.add(competencia.id);
+    }
+  }
+  return ids.size;
+});
+
+const conArea = computed(
+  () => componentesStore.componentes.filter((componente) => componente.areaCurricularId).length,
+);
+
+/** Lo que falta para poder finalizar; vacío significa que la configuración está completa. */
+const pendientes = computed(() => {
+  const lista: string[] = [];
+  if (!config.value?.configurada) {
+    lista.push('Guarde el régimen de calificación en el Paso 1.');
+  }
+  if (componentesStore.componentes.length === 0) {
+    lista.push('Registre al menos un curso en el Paso 2.');
+  }
+  return lista;
+});
+
+function etiquetaGrados(grados: { nombre: string }[]): string {
+  if (grados.length === componentesStore.grados.length && grados.length > 0) {
+    return 'Todos los grados';
+  }
+  return grados.map((grado) => grado.nombre).join(', ');
+}
+
+async function handleFinalizar(): Promise<void> {
+  limpiarError();
+  if (pendientes.value.length > 0 || !config.value?.tipoRegistro) {
+    return;
+  }
+  try {
+    // Se reenvía el mismo régimen (sin cambios) para dejar registrado que el asistente terminó.
+    await configStore.guardarRegimen({
+      tipoRegistro: config.value.tipoRegistro,
+      equivalencias: esCuantitativo.value
+        ? config.value.equivalencias.map((e) => ({
+            nivelLogroId: e.nivelLogroId,
+            valorMinimo: e.valorMinimo,
+            valorMaximo: e.valorMaximo,
+          }))
+        : undefined,
+      idStep: 3,
+    });
+    finalizada.value = true;
+    emit('finalizado');
+  } catch (error) {
+    manejarError(error);
+  }
+}
+</script>
+
+<template>
+  <section class="paso">
+    <h2 class="paso__titulo">Paso 3: Resumen consolidado de la configuración académica</h2>
+    <p class="paso__subtitulo">
+      Revisa el régimen de calificación y los cursos cargados. Puedes modificar cualquier parámetro
+      haciendo clic en "Editar".
+    </p>
+
+    <BaseAlerta v-if="pendientes.length > 0" tipo="advertencia" titulo="Aún falta completar la configuración">
+      <ul class="paso__detalles">
+        <li v-for="pendiente in pendientes" :key="pendiente">{{ pendiente }}</li>
+      </ul>
+    </BaseAlerta>
+    <BaseAlerta v-if="mensaje" :tipo="tipoAlerta">
+      {{ mensaje }}
+      <ul v-if="detalles.length > 1" class="paso__detalles">
+        <li v-for="detalle in detalles" :key="detalle">{{ detalle }}</li>
+      </ul>
+    </BaseAlerta>
+    <BaseAlerta v-if="finalizada" tipo="exito" titulo="Configuración académica finalizada">
+      La configuración quedó vinculada al año escolar {{ anio }}.
+    </BaseAlerta>
+
+    <div class="tarjetas">
+      <section class="tarjeta">
+        <header class="tarjeta__cabecera">
+          <h3 class="tarjeta__titulo">1. Régimen evaluativo y tabla de conversión</h3>
+          <button type="button" class="tarjeta__editar" @click="emit('editarPaso', 1)">
+            <Pencil class="tarjeta__icono" aria-hidden="true" /> Editar
+          </button>
+        </header>
+        <dl class="datos">
+          <div class="datos__fila">
+            <dt>Alcance institucional</dt>
+            <dd>Todos los grados de Secundaria</dd>
+          </div>
+          <div class="datos__fila">
+            <dt>Régimen de calificación</dt>
+            <dd v-if="config?.tipoRegistro">
+              {{ esCuantitativo ? 'Cuantitativo vigesimal (0 a 20)' : 'Cualitativo oficial (AD, A, B, C)' }}
+            </dd>
+            <dd v-else>Sin configurar</dd>
+          </div>
+          <div v-if="config?.tipoRegistro" class="datos__fila">
+            <dt>Conversión oficial</dt>
+            <dd>{{ esCuantitativo ? 'Unidireccional a cualitativo (AD, A, B, C)' : 'Registro directo por niveles' }}</dd>
+          </div>
+          <div v-if="esCuantitativo && config?.notaMinimaAprobatoria !== null" class="datos__fila">
+            <dt>Nota mínima aprobatoria</dt>
+            <dd>{{ config?.notaMinimaAprobatoria?.toFixed(0) }}</dd>
+          </div>
+        </dl>
+        <table v-if="esCuantitativo" class="mini">
+          <thead>
+            <tr><th scope="col">Nivel</th><th scope="col">Rango oficial</th><th scope="col">Condición</th></tr>
+          </thead>
+          <tbody>
+            <tr v-for="fila in config?.equivalencias" :key="fila.nivelLogroId">
+              <td>{{ ETIQUETA_NIVEL[fila.nivel] ?? fila.nivel }}</td>
+              <td>{{ Math.ceil(fila.valorMinimo) }} – {{ Math.floor(fila.valorMaximo) }}</td>
+              <td>{{ ETIQUETA_CONDICION[fila.condicion] }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section class="tarjeta">
+        <header class="tarjeta__cabecera">
+          <h3 class="tarjeta__titulo">2. Estructura curricular cargada</h3>
+          <button type="button" class="tarjeta__editar" @click="emit('editarPaso', 2)">
+            <Pencil class="tarjeta__icono" aria-hidden="true" /> Editar
+          </button>
+        </header>
+        <div class="totales">
+          <p class="totales__item">
+            <strong>{{ componentesStore.componentes.length }} cursos</strong>
+            <span>{{ conArea }} con área curricular del MINEDU</span>
+          </p>
+          <p class="totales__item">
+            <strong>{{ totalCompetencias }} competencias</strong>
+            <span>Provenientes de las áreas asociadas</span>
+          </p>
+        </div>
+        <table class="mini">
+          <thead>
+            <tr><th scope="col">Curso</th><th scope="col">Área curricular</th><th scope="col">Alcance</th></tr>
+          </thead>
+          <tbody>
+            <tr v-for="componente in componentesStore.componentes" :key="componente.id">
+              <td>{{ componente.nombre }} ({{ componente.codigo }})</td>
+              <td>{{ componente.areaCurricular?.nombre ?? 'Sin área' }}</td>
+              <td>{{ etiquetaGrados(componente.grados) }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+    </div>
+
+    <div class="acciones">
+      <BaseBoton variante="secundario" :icono="ArrowLeft" @click="emit('anterior')">
+        Paso anterior: Cursos
+      </BaseBoton>
+      <BaseBoton
+        :icono="Check"
+        :cargando="configStore.guardando"
+        :deshabilitado="pendientes.length > 0"
+        @click="handleFinalizar"
+      >
+        Finalizar configuración académica
+      </BaseBoton>
+    </div>
+  </section>
+</template>
+
+<style scoped>
+.paso {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-md);
+}
+
+.paso__titulo {
+  margin: 0;
+  font-size: var(--texto-seccion);
+}
+
+.paso__subtitulo {
+  margin: 0;
+  color: var(--color-texto-secundario);
+  font-size: var(--texto-secundario);
+}
+
+.paso__detalles {
+  margin: 0;
+  padding-left: var(--espacio-lg);
+}
+
+.tarjetas {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: var(--espacio-lg);
+}
+
+.tarjeta {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-md);
+  padding: var(--espacio-lg);
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio);
+  background: var(--color-superficie);
+}
+
+.tarjeta__cabecera {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.tarjeta__titulo {
+  margin: 0;
+  font-size: var(--texto-subtitulo);
+}
+
+.tarjeta__editar {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border: 0;
+  background: none;
+  color: var(--color-primario);
+  font-family: inherit;
+  font-size: var(--texto-secundario);
+  cursor: pointer;
+}
+
+.tarjeta__icono {
+  width: 14px;
+  height: 14px;
+}
+
+.datos {
+  margin: 0;
+}
+
+.datos__fila {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--espacio-md);
+  padding: var(--espacio-sm) 0;
+  border-bottom: 1px solid var(--color-borde);
+  font-size: var(--texto-secundario);
+}
+
+.datos__fila dt {
+  color: var(--color-texto-secundario);
+}
+
+.datos__fila dd {
+  margin: 0;
+  font-weight: 600;
+  text-align: right;
+}
+
+.totales {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--espacio-md);
+}
+
+.totales__item {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: var(--espacio-md);
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio);
+  font-size: var(--texto-pequeno);
+  color: var(--color-texto-secundario);
+}
+
+.totales__item strong {
+  color: var(--color-primario);
+  font-size: var(--texto-subtitulo);
+}
+
+.mini {
+  width: 100%;
+  max-height: 260px;
+  border-collapse: collapse;
+  font-size: var(--texto-secundario);
+}
+
+.mini th,
+.mini td {
+  padding: var(--espacio-sm);
+  border-top: 1px solid var(--color-borde);
+  text-align: left;
+}
+
+.acciones {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--espacio-md);
+  padding-top: var(--espacio-md);
+}
+
+@media (max-width: 900px) {
+  .tarjetas {
+    grid-template-columns: 1fr;
+  }
+}
+</style>

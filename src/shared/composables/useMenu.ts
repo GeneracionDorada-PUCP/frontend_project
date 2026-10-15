@@ -24,7 +24,8 @@ export function useMenu(rol: MaybeRefOrGetter<string | null>): ComputedRef<Opcio
       .getRoutes()
       .filter((ruta) => obtenerMetaRuta(ruta).menu === true)
       .filter((ruta) => {
-        const roles = obtenerMetaRuta(ruta).roles;
+        const meta = obtenerMetaRuta(ruta);
+        const roles = meta.menuRoles ?? meta.roles;
         return roles === undefined || (rolActual !== null && roles.includes(rolActual));
       })
       .sort((a, b) => (obtenerMetaRuta(a).orden ?? 0) - (obtenerMetaRuta(b).orden ?? 0))

@@ -12,6 +12,12 @@ export type MetaRuta = {
   icono?: Component;
   /** Roles con acceso a la ruta. Si se omite, cualquier sesión puede entrar. */
   roles?: string[];
+  /**
+   * Roles para los que la ruta aparece en el menú lateral. Si se omite, aparece para todos los
+   * roles con acceso (`roles`). Sirve para que un rol pueda entrar a una ruta sin que ocupe un
+   * lugar en su menú.
+   */
+  menuRoles?: string[];
   /** Si es `true`, la ruta aparece como opción del menú lateral. */
   menu?: boolean;
   /** Posición de la opción en el menú, de menor a mayor. */

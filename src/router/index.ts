@@ -1,5 +1,6 @@
 import { createRouter, createWebHistory, type RouteRecordRaw } from 'vue-router';
 
+import { rutasAcademicoPrivadas } from '@/modules/academico/rutas';
 import { rutasPlaceholder } from '@/modules/auth/rutas-placeholder';
 import { rutasAuthPrivadas, rutasAuthPublicas } from '@/modules/auth/rutas';
 import { useAuthStore } from '@/modules/auth/stores/authStore';
@@ -21,6 +22,7 @@ const rutas: RouteRecordRaw[] = [
     component: LayoutAutenticado,
     children: [
       ...rutasAuthPrivadas,
+      ...rutasAcademicoPrivadas,
       ...rutasPlaceholder,
       ...(import.meta.env.DEV ? rutasDev : []),
     ],

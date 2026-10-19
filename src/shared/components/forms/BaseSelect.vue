@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue';
-import { Check, ChevronDown, Search } from '@lucide/vue';
+import { Check, ChevronDown, LoaderCircle, Search } from '@lucide/vue';
 
+import BaseBadgeEstado from '../data/BaseBadgeEstado.vue';
 import BaseCampo from './BaseCampo.vue';
 import type { OpcionSelect, ValorSelect } from './tipos';
 
@@ -14,6 +15,8 @@ interface Props {
   ayuda?: string;
   error?: string;
   deshabilitado?: boolean;
+  /** Las opciones se están cargando: se muestra un indicador y el selector no se puede abrir. */
+  cargando?: boolean;
 }
 
 /** Con más opciones que este número, la lista incluye un buscador. */
@@ -27,6 +30,7 @@ const props = withDefaults(defineProps<Props>(), {
   ayuda: undefined,
   error: undefined,
   deshabilitado: false,
+  cargando: false,
 });
 
 const valor = defineModel<ValorSelect>({ default: null });
@@ -39,6 +43,7 @@ const boton = ref<HTMLButtonElement | null>(null);
 const buscador = ref<HTMLInputElement | null>(null);
 
 const idGenerado = useId();
+const bloqueado = computed(() => props.deshabilitado || props.cargando);
 const idControl = computed(() => props.id ?? idGenerado);
 const idLista = computed(() => `${idControl.value}-lista`);
 
@@ -108,7 +113,7 @@ function desplazarHastaActiva(): void {
 }
 
 async function abrir(): Promise<void> {
-  if (props.deshabilitado || abierto.value) {
+  if (bloqueado.value || abierto.value) {
     return;
   }
   consulta.value = '';
@@ -225,14 +230,11 @@ watch(consulta, () => {
   indiceActivo.value = buscarHabilitada(0, 1);
 });
 
-watch(
-  () => props.deshabilitado,
-  (deshabilitado) => {
-    if (deshabilitado) {
-      cerrar(false);
-    }
-  },
-);
+watch(bloqueado, (estaBloqueado) => {
+  if (estaBloqueado) {
+    cerrar(false);
+  }
+});
 
 onMounted(() => document.addEventListener('pointerdown', handleClicFuera));
 onBeforeUnmount(() => document.removeEventListener('pointerdown', handleClicFuera));
@@ -264,12 +266,18 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', handleClicFuer
         :aria-invalid="error ? 'true' : undefined"
         :aria-required="obligatorio ? 'true' : undefined"
         :aria-describedby="idDescripcion"
-        :disabled="deshabilitado"
+        :disabled="bloqueado"
+        :aria-busy="cargando ? 'true' : undefined"
         @click="handleAlternar"
         @keydown="handleTeclas"
       >
         <span class="base-select__texto">{{ textoMostrado }}</span>
-        <ChevronDown class="base-select__flecha" aria-hidden="true" />
+        <LoaderCircle
+          v-if="cargando"
+          class="base-select__flecha base-select__giro"
+          aria-hidden="true"
+        />
+        <ChevronDown v-else class="base-select__flecha" aria-hidden="true" />
       </button>
 
       <div v-if="abierto" class="base-select__panel">
@@ -312,8 +320,11 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', handleClicFuer
             @mousemove="indiceActivo = indice"
             @click="seleccionar(opcion)"
           >
-            <span>{{ opcion.etiqueta }}</span>
-            <Check v-if="opcion.valor === valor" class="base-select__marca" aria-hidden="true" />
+            <span class="base-select__texto-opcion">{{ opcion.etiqueta }}</span>
+            <span v-if="opcion.insignia || opcion.valor === valor" class="base-select__extra">
+              <BaseBadgeEstado v-if="opcion.insignia" v-bind="opcion.insignia" />
+              <Check v-if="opcion.valor === valor" class="base-select__marca" aria-hidden="true" />
+            </span>
           </li>
           <li v-if="opcionesVisibles.length === 0" class="base-select__vacio" role="presentation">
             Sin resultados
@@ -378,6 +389,22 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', handleClicFuer
   width: var(--tamano-icono);
   height: var(--tamano-icono);
   color: var(--color-texto-secundario);
+}
+
+.base-select__giro {
+  animation: base-select-giro 1s linear infinite;
+}
+
+@keyframes base-select-giro {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .base-select__giro {
+    animation-duration: 3s;
+  }
 }
 
 .base-select__panel {
@@ -458,6 +485,20 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', handleClicFuer
 .base-select__opcion--deshabilitada {
   color: var(--color-texto-deshabilitado);
   cursor: not-allowed;
+}
+
+.base-select__texto-opcion {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.base-select__extra {
+  display: flex;
+  flex-shrink: 0;
+  gap: var(--espacio-sm);
+  align-items: center;
 }
 
 .base-select__marca {

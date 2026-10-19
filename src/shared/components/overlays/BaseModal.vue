@@ -1,27 +1,8 @@
-<script lang="ts">
-// Cantidad de modales abiertos: el scroll de la página solo se libera al cerrar el último.
-let modalesAbiertos = 0;
-let overflowPrevio = '';
-
-function bloquearScroll(): void {
-  if (modalesAbiertos === 0) {
-    overflowPrevio = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-  }
-  modalesAbiertos++;
-}
-
-function liberarScroll(): void {
-  modalesAbiertos = Math.max(0, modalesAbiertos - 1);
-  if (modalesAbiertos === 0) {
-    document.body.style.overflow = overflowPrevio;
-  }
-}
-</script>
-
 <script setup lang="ts">
-import { nextTick, onBeforeUnmount, ref, useId, watch } from 'vue';
+import { ref, useId } from 'vue';
 import { X } from '@lucide/vue';
+
+import { useDialogoModal } from '@/shared/composables/useDialogoModal';
 
 interface Props {
   titulo: string;
@@ -40,28 +21,9 @@ const abierto = defineModel<boolean>({ default: false });
 /** El usuario descartó el modal (Esc, X o clic en el fondo); `abierto` ya pasó a falso. */
 const emit = defineEmits<{ cerrar: [] }>();
 
-const SELECTOR_ENFOCABLES = [
-  'a[href]',
-  'button:not([disabled])',
-  'input:not([disabled]):not([type="hidden"])',
-  'select:not([disabled])',
-  'textarea:not([disabled])',
-  '[tabindex]:not([tabindex="-1"])',
-].join(',');
-
 const idTitulo = useId();
 const dialogo = ref<HTMLElement | null>(null);
-let elementoPrevio: HTMLElement | null = null;
-let bloqueando = false;
-
-function obtenerEnfocables(): HTMLElement[] {
-  return Array.from(dialogo.value?.querySelectorAll<HTMLElement>(SELECTOR_ENFOCABLES) ?? []);
-}
-
-function enfocarInicial(): void {
-  const preferido = dialogo.value?.querySelector<HTMLElement>('[data-autofocus]');
-  (preferido ?? obtenerEnfocables()[0] ?? dialogo.value)?.focus();
-}
+const { atraparTab } = useDialogoModal(abierto, dialogo);
 
 function descartar(): void {
   abierto.value = false;
@@ -76,28 +38,7 @@ function handleTeclas(evento: KeyboardEvent): void {
     }
     return;
   }
-
-  if (evento.key !== 'Tab') {
-    return;
-  }
-
-  // El foco no sale del modal: Tab en el último elemento vuelve al primero y viceversa.
-  const enfocables = obtenerEnfocables();
-  const primero = enfocables[0];
-  const ultimo = enfocables[enfocables.length - 1];
-  if (!primero || !ultimo) {
-    evento.preventDefault();
-    return;
-  }
-  const activo = document.activeElement;
-
-  if (evento.shiftKey && (activo === primero || activo === dialogo.value)) {
-    evento.preventDefault();
-    ultimo.focus();
-  } else if (!evento.shiftKey && activo === ultimo) {
-    evento.preventDefault();
-    primero.focus();
-  }
+  atraparTab(evento);
 }
 
 function handleClicFondo(): void {
@@ -105,41 +46,6 @@ function handleClicFondo(): void {
     descartar();
   }
 }
-
-function alAbrir(): void {
-  elementoPrevio = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-  bloquearScroll();
-  bloqueando = true;
-  void nextTick(enfocarInicial);
-}
-
-function alCerrar(): void {
-  if (bloqueando) {
-    liberarScroll();
-    bloqueando = false;
-  }
-  // El foco regresa al botón que abrió el modal (Estándar GUI v3.0).
-  elementoPrevio?.focus();
-  elementoPrevio = null;
-}
-
-watch(
-  abierto,
-  (ahoraAbierto, antes) => {
-    if (ahoraAbierto) {
-      alAbrir();
-    } else if (antes) {
-      alCerrar();
-    }
-  },
-  { immediate: true },
-);
-
-onBeforeUnmount(() => {
-  if (abierto.value) {
-    alCerrar();
-  }
-});
 </script>
 
 <template>

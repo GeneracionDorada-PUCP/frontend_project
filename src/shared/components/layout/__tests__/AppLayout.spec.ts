@@ -1,4 +1,5 @@
 import { mount } from '@vue/test-utils';
+import { createPinia } from 'pinia';
 import { createMemoryHistory, createRouter } from 'vue-router';
 import { describe, expect, it } from 'vitest';
 
@@ -14,7 +15,9 @@ function montar() {
       anioEscolar: '2026',
     },
     slots: { default: '<p class="contenido-de-prueba">Contenido</p>' },
-    global: { plugins: [createRouter({ history: createMemoryHistory(), routes: [] })] },
+    global: {
+      plugins: [createRouter({ history: createMemoryHistory(), routes: [] }), createPinia()],
+    },
   });
 }
 

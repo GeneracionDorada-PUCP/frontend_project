@@ -1,7 +1,7 @@
 import { AxiosError, type InternalAxiosRequestConfig } from 'axios';
 import { describe, expect, it } from 'vitest';
 
-import { interpretarErrorApi } from '../errores';
+import { interpretarErrorApi, obtenerCodigoError, obtenerDetalleError } from '../errores';
 
 const configuracion = { headers: {} } as InternalAxiosRequestConfig;
 
@@ -124,5 +124,39 @@ describe('interpretarErrorApi', () => {
 
     expect(resultado.categoria).toBe('operacion');
     expect(resultado.mensaje).toBe('Ocurrió un error inesperado. Intente nuevamente.');
+  });
+});
+
+describe('obtenerCodigoError y obtenerDetalleError', () => {
+  it('devuelven el código y el detalle que envía el servidor', () => {
+    const error = errorConRespuesta(409, {
+      statusCode: 409,
+      message: 'Hay un cruce de horario',
+      codigo: 'CRUCE',
+      detalle: [{ tipo: 'DOCENTE' }],
+    });
+
+    expect(obtenerCodigoError(error)).toBe('CRUCE');
+    expect(obtenerDetalleError(error)).toEqual([{ tipo: 'DOCENTE' }]);
+  });
+
+  it('devuelven null y undefined cuando el error no trae código', () => {
+    const error = errorConRespuesta(409, { statusCode: 409, message: 'Conflicto' });
+
+    expect(obtenerCodigoError(error)).toBeNull();
+    expect(obtenerDetalleError(error)).toBeUndefined();
+  });
+
+  it('devuelven null y undefined si no hay respuesta o el error no es de la API', () => {
+    const sinRespuesta = new AxiosError('red', AxiosError.ERR_NETWORK, configuracion);
+
+    expect(obtenerCodigoError(sinRespuesta)).toBeNull();
+    expect(obtenerCodigoError(new Error('x'))).toBeNull();
+    expect(obtenerDetalleError(new Error('x'))).toBeUndefined();
+  });
+
+  it('ignoran un cuerpo que no es un objeto', () => {
+    expect(obtenerCodigoError(errorConRespuesta(502, 'Bad Gateway'))).toBeNull();
+    expect(obtenerCodigoError(errorConRespuesta(409, null))).toBeNull();
   });
 });

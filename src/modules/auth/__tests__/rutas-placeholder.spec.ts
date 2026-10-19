@@ -52,6 +52,7 @@ describe('Sidebar y rutas placeholder por rol', () => {
       'Pagos y pensiones',
       'Credenciales de apoderado',
       'Retiros y bajas',
+      'Horarios',
     ]);
   });
 

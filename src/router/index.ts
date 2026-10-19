@@ -4,6 +4,7 @@ import { rutasAcademicoPrivadas } from '@/modules/academico/rutas';
 import { rutasPlaceholder } from '@/modules/auth/rutas-placeholder';
 import { rutasAuthPrivadas, rutasAuthPublicas } from '@/modules/auth/rutas';
 import { useAuthStore } from '@/modules/auth/stores/authStore';
+import { rutasHorariosPrivadas } from '@/modules/horarios/rutas';
 import LayoutAutenticado from '@/shared/components/layout/LayoutAutenticado.vue';
 import type { MetaRuta } from '@/shared/router/tipos';
 
@@ -23,6 +24,7 @@ const rutas: RouteRecordRaw[] = [
     children: [
       ...rutasAuthPrivadas,
       ...rutasAcademicoPrivadas,
+      ...rutasHorariosPrivadas,
       ...rutasPlaceholder,
       ...(import.meta.env.DEV ? rutasDev : []),
     ],

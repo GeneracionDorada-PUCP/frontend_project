@@ -201,6 +201,70 @@ describe('BaseSelect', () => {
     expect(control.attributes('aria-describedby')).toBe(`${control.attributes('id')}-error`);
   });
 
+  it('mientras carga muestra un indicador, queda ocupado y no se abre', async () => {
+    const wrapper = montar({ cargando: true });
+    const control = wrapper.find('[role="combobox"]');
+
+    expect(control.attributes('aria-busy')).toBe('true');
+    expect(control.attributes('disabled')).toBeDefined();
+    expect(wrapper.find('.base-select__giro').exists()).toBe(true);
+
+    await control.trigger('click');
+    expect(wrapper.find('[role="listbox"]').exists()).toBe(false);
+  });
+
+  it('si empieza a cargar con la lista abierta, se cierra', async () => {
+    const wrapper = montar();
+    await wrapper.find('[role="combobox"]').trigger('click');
+    expect(wrapper.find('[role="listbox"]').exists()).toBe(true);
+
+    await wrapper.setProps({ cargando: true });
+
+    expect(wrapper.find('[role="listbox"]').exists()).toBe(false);
+  });
+
+  it('sin cargar no muestra el indicador ni queda ocupado', () => {
+    const wrapper = montar();
+
+    expect(wrapper.find('.base-select__giro').exists()).toBe(false);
+    expect(wrapper.find('[role="combobox"]').attributes('aria-busy')).toBeUndefined();
+  });
+
+  it('muestra la insignia de estado de una opción en la lista, no en el control cerrado', async () => {
+    const wrapper = montar({
+      modelValue: 1,
+      opciones: [
+        {
+          valor: 1,
+          etiqueta: 'Matemática',
+          insignia: { estado: 'pendiente', etiqueta: 'Borrador' },
+        },
+        { valor: 2, etiqueta: 'Comunicación' },
+      ],
+    });
+    expect(wrapper.find('[role="combobox"]').text()).toBe('Matemática');
+
+    await wrapper.find('[role="combobox"]').trigger('click');
+    const opciones = wrapper.findAll('[role="option"]');
+
+    expect(opciones[0]?.find('.base-badge-estado').text()).toBe('Borrador');
+    expect(opciones[1]?.find('.base-badge-estado').exists()).toBe(false);
+    expect(opciones[0]?.find('.base-select__texto-opcion').text()).toBe('Matemática');
+  });
+
+  it('una opción con insignia y seleccionada muestra ambas', async () => {
+    const wrapper = montar({
+      modelValue: 1,
+      opciones: [{ valor: 1, etiqueta: 'Matemática', insignia: { estado: 'activo' } }],
+    });
+
+    await wrapper.find('[role="combobox"]').trigger('click');
+    const opcion = wrapper.find('[role="option"]');
+
+    expect(opcion.find('.base-badge-estado').text()).toBe('Activo');
+    expect(opcion.find('.base-select__marca').exists()).toBe(true);
+  });
+
   it('marca el campo como obligatorio', () => {
     const wrapper = montar({ obligatorio: true });
 

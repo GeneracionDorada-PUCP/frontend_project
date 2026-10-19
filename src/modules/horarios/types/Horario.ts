@@ -1,0 +1,170 @@
+import type { EstadoAnioEscolar } from '@/modules/estructura-escolar/types/EstructuraEscolar';
+
+/** Día de la semana de una clase; el horario escolar va de lunes a viernes. */
+export type DiaSemana = 'LUNES' | 'MARTES' | 'MIERCOLES' | 'JUEVES' | 'VIERNES';
+
+/** Días en el orden en que se muestran las columnas de la matriz, con su texto en pantalla. */
+export const DIAS_SEMANA: readonly { valor: DiaSemana; etiqueta: string }[] = [
+  { valor: 'LUNES', etiqueta: 'Lunes' },
+  { valor: 'MARTES', etiqueta: 'Martes' },
+  { valor: 'MIERCOLES', etiqueta: 'Miércoles' },
+  { valor: 'JUEVES', etiqueta: 'Jueves' },
+  { valor: 'VIERNES', etiqueta: 'Viernes' },
+];
+
+/** Estado de un horario: en borrador se edita; publicado es el horario aprobado. */
+export type EstadoHorario = 'BORRADOR' | 'PUBLICADO';
+
+/**
+ * Situación de un curso frente a sus horas semanales: `SIN_HORAS_DEFINIDAS` ocurre cuando el curso
+ * no tiene horas semanales y, mientras tanto, impide aprobar el horario.
+ */
+export type EstadoCurso = 'COMPLETO' | 'INCOMPLETO' | 'EXCEDIDO' | 'SIN_HORAS_DEFINIDAS';
+
+/** Códigos de error de negocio que envía el armado de horarios. */
+export type CodigoErrorHorario =
+  | 'HORARIO_NO_EDITABLE'
+  | 'ESTADO_INVALIDO'
+  | 'FRANJA_INVALIDA'
+  | 'BLOQUES_NO_CONTIGUOS'
+  | 'DOCENTE_DISTINTO'
+  | 'ASIGNACION_INEXISTENTE'
+  | 'CELDA_VACIA'
+  | 'CRUCE'
+  | 'HORAS_EXCEDIDAS'
+  | 'HORARIO_INCOMPLETO'
+  | 'HORARIO_MODIFICADO';
+
+/** Sección tal como la resumen las respuestas del armado de horarios. */
+export interface SeccionResumen {
+  id: string;
+  nombre: string;
+  gradoId: string;
+  gradoNombre: string;
+  anioEscolarId: string;
+  estadoAnio: EstadoAnioEscolar;
+  aforo: number;
+}
+
+/** Fila de `GET /horarios/secciones`: la sección y el estado de su horario (null si no tiene). */
+export interface SeccionConEstadoHorario {
+  seccion: SeccionResumen;
+  estadoHorario: EstadoHorario | null;
+}
+
+/** Hora pedagógica de la jornada; `horaInicio` y `horaFin` vienen como `HH:mm`. */
+export interface Franja {
+  id: string;
+  orden: number;
+  horaInicio: string;
+  horaFin: string;
+}
+
+/**
+ * Celda de la matriz. `INICIO` es la primera franja de una clase y trae su `alto` en franjas;
+ * `CONTINUACION` son las siguientes franjas de esa misma clase y ya están cubiertas por la celda
+ * de inicio.
+ */
+export type CeldaMatriz =
+  | { tipo: 'VACIA' }
+  | { tipo: 'INICIO'; componenteId: string; docenteId: string; alto: number }
+  | { tipo: 'CONTINUACION'; componenteId: string; docenteId: string };
+
+export type CeldasPorDia = Record<DiaSemana, CeldaMatriz>;
+
+/** Fila de la matriz: una franja con sus cinco celdas, o un receso entre dos horas. */
+export type FilaMatriz =
+  | { tipo: 'FRANJA'; franja: Franja; celdas: CeldasPorDia }
+  | {
+      tipo: 'RECESO';
+      despuesDeHora: number;
+      horaInicio: string;
+      horaFin: string;
+      duracionMin: number;
+    };
+
+export interface MatrizHorario {
+  filas: FilaMatriz[];
+}
+
+/** Avance de un curso frente a las horas semanales que exige su plan. */
+export interface AvanceCurso {
+  componenteId: string;
+  nombre: string;
+  horasRequeridas: number | null;
+  horasAsignadas: number;
+  docenteId: string | null;
+  estado: EstadoCurso;
+}
+
+export interface DocenteResumen {
+  id: string;
+  nombre: string;
+}
+
+/** Horario de una sección tal como lo devuelve `GET /horarios/secciones/:id` y toda edición. */
+export interface VistaHorario {
+  seccion: SeccionResumen;
+  /** `false` cuando la sección aún no tiene horario; entonces `matriz` es null. */
+  existe: boolean;
+  estado: EstadoHorario | null;
+  aprobadoPorId: string | null;
+  fechaAprobacion: string | null;
+  matriz: MatrizHorario | null;
+  cursos: AvanceCurso[];
+  docentes: DocenteResumen[];
+  /** Verdadero cuando todos los cursos cumplen exactamente sus horas: solo entonces se aprueba. */
+  completo: boolean;
+}
+
+/** Choque de una franja con otra clase, de la sección o de un docente. */
+export interface Cruce {
+  tipo: 'SECCION' | 'DOCENTE';
+  dia: DiaSemana;
+  franjaId: string;
+  seccionId?: string;
+}
+
+export interface DisponibilidadDocente {
+  docente: DocenteResumen;
+  /** Franjas en las que el docente ya está ocupado en otra sección; vacío si está libre. */
+  cruces: Cruce[];
+}
+
+/** Respuesta de `GET /horarios/secciones/:id/disponibilidad`. */
+export interface VistaDisponibilidad {
+  /** Docente que ya dicta el curso en este horario; si existe, es el único que se ofrece. */
+  docenteFijoId: string | null;
+  crucesSeccion: Cruce[];
+  docentes: DisponibilidadDocente[];
+}
+
+/** Respuesta de `GET /horarios/secciones/:id/cursos/:componenteId/docentes`. */
+export interface VistaDocentesCurso {
+  /** Docente que dicta hoy el curso en este horario; null si el curso aún no tiene clases. */
+  docenteActualId: string | null;
+  /** Docentes habilitados, con sus cruces en todas las clases del curso. */
+  docentes: DisponibilidadDocente[];
+}
+
+/** Cuerpo de `PUT /horarios/secciones/:id/clases`. */
+export interface ColocarClaseDto {
+  componenteId: string;
+  docenteId: string;
+  dia: DiaSemana;
+  /** Franjas consecutivas que ocupa la clase, en el orden de la jornada. */
+  franjaIds: string[];
+}
+
+/** Cuerpo de `POST /horarios/secciones/:id/clases/liberar`. */
+export interface LiberarClaseDto {
+  dia: DiaSemana;
+  franjaIds: string[];
+}
+
+/** Parámetros de `GET /horarios/secciones/:id/disponibilidad`. */
+export interface ConsultaDisponibilidad {
+  componenteId: string;
+  dia: DiaSemana;
+  franjaIds: string[];
+}

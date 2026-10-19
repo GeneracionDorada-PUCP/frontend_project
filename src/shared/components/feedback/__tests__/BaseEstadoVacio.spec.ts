@@ -24,6 +24,18 @@ describe('BaseEstadoVacio', () => {
     expect(vacio.find('.icono-de-prueba').exists()).toBe(true);
   });
 
+  it('muestra el texto de apoyo solo si se entrega', () => {
+    const sin = mount(BaseEstadoVacio, { props: { mensaje: 'Sin datos' } });
+    const con = mount(BaseEstadoVacio, {
+      props: { mensaje: 'Sin datos', descripcion: 'Elija un filtro para continuar.' },
+    });
+
+    expect(sin.find('.base-estado-vacio__descripcion').exists()).toBe(false);
+    expect(con.find('.base-estado-vacio__descripcion').text()).toBe(
+      'Elija un filtro para continuar.',
+    );
+  });
+
   it('no muestra botón si no hay texto de acción', () => {
     const vacio = mount(BaseEstadoVacio, { props: { mensaje: 'Sin datos' } });
 

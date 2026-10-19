@@ -31,6 +31,27 @@ function extraerMensajes(datos: unknown): string[] {
 }
 
 /**
+ * Código estable que el servidor envía en un error de regla de negocio (`CRUCE`,
+ * `HORARIO_MODIFICADO`, etc.), o `null` si el error no lo trae. Permite a una pantalla reaccionar
+ * a un caso concreto sin comparar mensajes de texto.
+ */
+export function obtenerCodigoError(error: unknown): string | null {
+  if (!axios.isAxiosError(error) || typeof error.response?.data !== 'object') {
+    return null;
+  }
+  const { codigo } = (error.response.data ?? {}) as Partial<ApiError>;
+  return typeof codigo === 'string' ? codigo : null;
+}
+
+/** Datos del conflicto que acompañan al código de un error de negocio, o `undefined` si no hay. */
+export function obtenerDetalleError(error: unknown): unknown {
+  if (!axios.isAxiosError(error) || typeof error.response?.data !== 'object') {
+    return undefined;
+  }
+  return ((error.response.data ?? {}) as Partial<ApiError>).detalle;
+}
+
+/**
  * Convierte cualquier error de una llamada a la API en un mensaje entendible para el usuario y lo
  * clasifica. Nunca expone texto técnico: un error del servidor (5xx) o uno que no viene de la API se
  * reemplaza por un mensaje genérico.

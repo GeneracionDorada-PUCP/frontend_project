@@ -3,7 +3,7 @@ import type { Component } from 'vue';
 import { LoaderCircle } from '@lucide/vue';
 
 interface Props {
-  variante?: 'primario' | 'secundario' | 'eliminar';
+  variante?: 'primario' | 'secundario' | 'cancelar' | 'eliminar';
   tipo?: 'button' | 'submit' | 'reset';
   deshabilitado?: boolean;
   cargando?: boolean;
@@ -86,6 +86,11 @@ withDefaults(defineProps<Props>(), {
   color: var(--color-primario);
   background-color: var(--color-superficie);
   border-color: var(--color-campo-borde);
+}
+
+.base-boton--cancelar {
+  color: var(--color-texto-inverso);
+  background-color: var(--color-neutro-boton);
 }
 
 .base-boton--eliminar {

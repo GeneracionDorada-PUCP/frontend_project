@@ -34,16 +34,11 @@ describe('Sidebar y rutas placeholder por rol', () => {
 
     expect(titulos).toEqual([
       'Inicio',
-      'Estructura académica',
-      'Configuración de evaluación',
-      'Aprobación de horarios',
-      'Consolidados y reportes',
-      'Promoción y actas',
-      'Estudiantes y apoderados',
-      'Matrícula',
-      'Pagos y pensiones',
-      'Credenciales de apoderado',
-      'Retiros y bajas',
+      'Mis cursos',
+      'Evaluaciones/Notas',
+      'Asistencia',
+      'Usuarios y permisos',
+      'Administración',
     ]);
   });
 

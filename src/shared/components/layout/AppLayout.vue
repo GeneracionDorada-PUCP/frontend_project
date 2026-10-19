@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { ref } from 'vue';
 
+import ContenedorToasts from '../feedback/ContenedorToasts.vue';
+import ContenedorConfirmacion from '../overlays/ContenedorConfirmacion.vue';
 import AppHeader from './AppHeader.vue';
 import AppSidebar from './AppSidebar.vue';
 
@@ -50,6 +52,10 @@ function handleCerrarSesion(): void {
         <slot />
       </main>
     </div>
+
+    <!-- Avisos y confirmaciones globales: cualquier pantalla los usa con useToast y useConfirmar. -->
+    <ContenedorToasts />
+    <ContenedorConfirmacion />
   </div>
 </template>
 

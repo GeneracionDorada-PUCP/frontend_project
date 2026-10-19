@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 import GrillaHorario from '@/modules/horarios/components/GrillaHorario.vue';
 
-import { vistaDePrueba } from './horarioDePrueba';
+import { filaDePrueba, franjaDePrueba, recesoDePrueba, vistaDePrueba } from './horarioDePrueba';
 
 const filas = vistaDePrueba().matriz?.filas ?? [];
 
@@ -79,6 +79,64 @@ describe('GrillaHorario', () => {
 
     await grilla.find('.grilla__clase').trigger('click');
 
+    expect(grilla.emitted('seleccionar')?.[0]).toEqual([{ dia: 'LUNES', indiceFranja: 0 }]);
+  });
+
+  it('una clase que cruza el receso se dibuja en dos partes y el receso queda libre', () => {
+    const grilla = mount(GrillaHorario, {
+      props: {
+        filas: [
+          filaDePrueba(franjaDePrueba(1, '08:00', '08:45')),
+          filaDePrueba(franjaDePrueba(2, '08:45', '09:30'), {
+            MARTES: { tipo: 'INICIO', componenteId: 'mate', docenteId: 'd1', alto: 2 },
+          }),
+          recesoDePrueba,
+          filaDePrueba(franjaDePrueba(3, '09:50', '10:35'), {
+            MARTES: { tipo: 'CONTINUACION', componenteId: 'mate', docenteId: 'd1' },
+          }),
+        ],
+        nombreCurso: () => 'Matemática',
+        nombreDocente: () => 'Rosa Quispe',
+        editable: true,
+      },
+    });
+
+    const partes = grilla.findAll('.grilla__clase');
+
+    expect(partes).toHaveLength(2);
+    expect(partes[0]?.text()).toContain('Matemática');
+    expect(partes[1]?.text()).toContain('Matemática');
+    expect(partes[0]?.text()).toBe(partes[1]?.text());
+    expect(partes[0]?.attributes('aria-label')).toContain('parte 1 de 2');
+    expect(partes[1]?.attributes('aria-label')).toContain('parte 2 de 2');
+    // La fila del receso (la 5ª línea de la grilla) no queda cubierta por ninguna parte.
+    expect(partes[0]?.attributes('style')).toContain('grid-row: 3 / 4');
+    expect(partes[1]?.attributes('style')).toContain('grid-row: 5 / 6');
+  });
+
+  it('elegir cualquiera de las dos partes selecciona la misma clase', async () => {
+    const grilla = mount(GrillaHorario, {
+      props: {
+        filas: [
+          filaDePrueba(franjaDePrueba(1, '08:00', '08:45'), {
+            LUNES: { tipo: 'INICIO', componenteId: 'mate', docenteId: 'd1', alto: 2 },
+          }),
+          recesoDePrueba,
+          filaDePrueba(franjaDePrueba(2, '09:50', '10:35'), {
+            LUNES: { tipo: 'CONTINUACION', componenteId: 'mate', docenteId: 'd1' },
+          }),
+        ],
+        nombreCurso: () => 'Matemática',
+        nombreDocente: () => 'Rosa Quispe',
+        editable: true,
+        seleccion: { dia: 'LUNES', indiceFranja: 0 },
+      },
+    });
+
+    const partes = grilla.findAll('.grilla__clase');
+    expect(partes.every((p) => p.classes().includes('grilla__clase--seleccionada'))).toBe(true);
+
+    await partes[1]?.trigger('click');
     expect(grilla.emitted('seleccionar')?.[0]).toEqual([{ dia: 'LUNES', indiceFranja: 0 }]);
   });
 

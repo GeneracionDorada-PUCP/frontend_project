@@ -1,4 +1,5 @@
-import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
+import { DOMWrapper, flushPromises, mount, type VueWrapper } from '@vue/test-utils';
+import { AxiosError, type InternalAxiosRequestConfig } from 'axios';
 import { createPinia, setActivePinia } from 'pinia';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -21,6 +22,18 @@ const docentes = [
   { id: 'd2', nombre: 'Luis Rojas' },
 ];
 
+const configuracion = { headers: {} } as InternalAxiosRequestConfig;
+
+function errorApi(status: number, codigo: string, message: string): AxiosError {
+  return new AxiosError('fallo', AxiosError.ERR_BAD_REQUEST, configuracion, null, {
+    status,
+    statusText: '',
+    headers: {},
+    config: configuracion,
+    data: { statusCode: status, message, codigo },
+  });
+}
+
 function disponibilidad(parcial: Partial<VistaDisponibilidad> = {}): VistaDisponibilidad {
   return {
     docenteFijoId: null,
@@ -32,10 +45,15 @@ function disponibilidad(parcial: Partial<VistaDisponibilidad> = {}): VistaDispon
 
 const montados: VueWrapper[] = [];
 
-async function montar(seleccion: SeleccionCelda, soloLectura = false) {
+/** El panel se dibuja en el body (Teleport): se consulta el documento y no el componente. */
+function cuerpo(): DOMWrapper<HTMLElement> {
+  return new DOMWrapper(document.body);
+}
+
+async function montar(seleccion: SeleccionCelda, soloLectura = false, vista = vistaDePrueba()) {
   const pinia = createPinia();
   setActivePinia(pinia);
-  vi.mocked(armadoHorariosService.obtener).mockResolvedValue(vistaDePrueba());
+  vi.mocked(armadoHorariosService.obtener).mockResolvedValue(vista);
   const store = useArmadoHorarioStore();
   await store.abrirHorario('sec1');
 
@@ -49,21 +67,34 @@ async function montar(seleccion: SeleccionCelda, soloLectura = false) {
   return { wrapper, store };
 }
 
+function combos() {
+  return cuerpo().findAll('[role="combobox"]');
+}
+
 /** Abre la lista desplegable número `posicion` del panel y elige la opción que empieza con `texto`. */
-async function elegir(wrapper: VueWrapper, posicion: number, texto: string): Promise<void> {
-  await wrapper.findAll('[role="combobox"]')[posicion]?.trigger('click');
-  const opcion = wrapper.findAll('[role="option"]').find((o) => o.text().startsWith(texto));
+async function elegir(posicion: number, texto: string): Promise<void> {
+  await combos()[posicion]?.trigger('click');
+  const opcion = cuerpo()
+    .findAll('[role="option"]')
+    .find((o) => o.find('.base-select__texto-opcion').text().startsWith(texto));
   await opcion?.trigger('click');
   await flushPromises();
 }
 
-function textosDeOpciones(opciones: { text: () => string }[]): string[] {
-  return opciones.map((o) => o.text());
+function etiquetasDeOpciones(): string[] {
+  return cuerpo()
+    .findAll('[role="option"]')
+    .map((o) => o.find('.base-select__texto-opcion').text());
+}
+
+function boton(texto: string) {
+  return cuerpo()
+    .findAll('button')
+    .find((b) => b.text() === texto);
 }
 
 beforeEach(() => {
   vi.resetAllMocks();
-  // Respuestas por omisión: cada prueba reemplaza la que necesite.
   vi.mocked(armadoHorariosService.consultarDisponibilidad).mockResolvedValue(disponibilidad());
   vi.mocked(armadoHorariosService.consultarDocentesDeCurso).mockResolvedValue({
     docenteActualId: 'd1',
@@ -74,6 +105,7 @@ beforeEach(() => {
 afterEach(() => {
   montados.splice(0).forEach((w) => w.unmount());
   document.body.innerHTML = '';
+  document.body.style.overflow = '';
 });
 
 // En la matriz de prueba, el martes a las 08:00 hay tres franjas libres seguidas (índice 0).
@@ -82,65 +114,163 @@ const MARTES_PRIMERA: SeleccionCelda = { dia: 'MARTES', indiceFranja: 0 };
 const LUNES_ULTIMA: SeleccionCelda = { dia: 'LUNES', indiceFranja: 2 };
 const LUNES_CLASE: SeleccionCelda = { dia: 'LUNES', indiceFranja: 0 };
 
-describe('PanelClase: clase nueva', () => {
-  it('muestra el día y la franja y pide curso, horas y docente', async () => {
+describe('PanelClase: estructura del panel', () => {
+  it('es un panel modal con título y subtítulo con el día y la franja', async () => {
+    await montar(MARTES_PRIMERA);
+
+    const dialogo = cuerpo().find('[role="dialog"]');
+    expect(dialogo.attributes('aria-modal')).toBe('true');
+    expect(cuerpo().find('h2').text()).toBe('Nueva asignación de bloque');
+    expect(dialogo.text()).toContain('Martes 08:00 – 08:45');
+  });
+
+  it('muestra la tarjeta de horario heredada de la fila con su duración', async () => {
+    await montar(MARTES_PRIMERA);
+
+    const tarjeta = cuerpo().find('[aria-label="Horario de la franja"]');
+
+    expect(tarjeta.text()).toContain('Heredado de la fila');
+    expect(tarjeta.text()).toContain('08:00 – 08:45');
+    expect(tarjeta.text()).toContain('Duración: 45 minutos (1 hora)');
+    expect(tarjeta.text()).toContain('Martes');
+  });
+
+  it('muestra el aula como la sección, de solo lectura', async () => {
+    await montar(MARTES_PRIMERA);
+
+    const texto = cuerpo().text();
+
+    expect(texto).toContain('Espacio / Aula');
+    expect(texto).toContain('1.° de Secundaria · Sección A');
+    expect(texto).toContain('Asignada a la sección · Aforo 30');
+  });
+
+  it('recuerda la regla institucional de cruces y el efecto de los cruces', async () => {
+    await montar(MARTES_PRIMERA);
+
+    expect(cuerpo().find('[aria-label="Regla institucional"]').text()).toContain(
+      'Ningún docente puede impartir clases en dos secciones a la misma hora',
+    );
+    expect(cuerpo().text()).toContain('Los cruces impiden la publicación definitiva');
+  });
+
+  it('Escape cierra el panel', async () => {
     const { wrapper } = await montar(MARTES_PRIMERA);
 
-    expect(wrapper.find('h2').text()).toBe('Agregar clase');
-    expect(wrapper.text()).toContain('Martes · 08:00 – 08:45');
-    expect(wrapper.findAll('[role="combobox"]')).toHaveLength(3);
+    await cuerpo().find('[role="dialog"]').trigger('keydown', { key: 'Escape' });
+
+    expect(wrapper.emitted('cerrar')).toHaveLength(1);
+  });
+
+  it('la X lo cierra', async () => {
+    const { wrapper } = await montar(MARTES_PRIMERA);
+
+    await cuerpo().find('button[aria-label="Cerrar panel"]').trigger('click');
+
+    expect(wrapper.emitted('cerrar')).toHaveLength(1);
+  });
+
+  it('el botón Cancelar lo cierra', async () => {
+    const { wrapper } = await montar(MARTES_PRIMERA);
+
+    await boton('Cancelar')?.trigger('click');
+
+    expect(wrapper.emitted('cerrar')).toHaveLength(1);
+  });
+});
+
+describe('PanelClase: clase nueva', () => {
+  it('pide curso, horas y docente', async () => {
+    await montar(MARTES_PRIMERA);
+
+    const etiquetas = cuerpo()
+      .findAll('label')
+      .map((l) => l.text().replace('*', '').trim());
+
+    expect(etiquetas).toEqual(['Curso asignado', 'Cantidad de horas', 'Docente titular']);
+    expect(combos()).toHaveLength(3);
   });
 
   it('ofrece los cursos con su avance y bloquea los completos o sin horas definidas', async () => {
-    const { wrapper } = await montar(MARTES_PRIMERA);
+    await montar(MARTES_PRIMERA);
 
-    await wrapper.findAll('[role="combobox"]')[0]?.trigger('click');
-    const opciones = wrapper.findAll('[role="option"]');
+    await combos()[0]?.trigger('click');
 
-    expect(textosDeOpciones(opciones)).toEqual([
+    expect(etiquetasDeOpciones()).toEqual([
       'Matemática · 2/4 h',
       'Comunicación · 0/2 h',
       'Arte · sin horas definidas',
     ]);
-    expect(opciones[2]?.attributes('aria-disabled')).toBe('true');
+    expect(cuerpo().findAll('[role="option"]')[2]?.attributes('aria-disabled')).toBe('true');
   });
 
   it('al elegir un curso propone 1 hora y limita las horas a las que quedan y a las libres', async () => {
-    const { wrapper } = await montar(MARTES_PRIMERA);
+    await montar(MARTES_PRIMERA);
 
-    await elegir(wrapper, 0, 'Matemática');
-    await wrapper.findAll('[role="combobox"]')[1]?.trigger('click');
+    await elegir(0, 'Matemática');
+    await combos()[1]?.trigger('click');
 
     // A Matemática le quedan 2 h y hay 3 franjas libres: máximo 2.
-    expect(textosDeOpciones(wrapper.findAll('[role="option"]'))).toEqual(['1 hora', '2 horas']);
-    expect(wrapper.findAll('[role="combobox"]')[1]?.text()).toBe('1 hora');
+    expect(etiquetasDeOpciones()).toEqual(['1 hora', '2 horas']);
+    expect(combos()[1]?.text()).toBe('1 hora');
   });
 
   it('con una sola franja libre solo se puede elegir 1 hora', async () => {
-    const { wrapper } = await montar(LUNES_ULTIMA);
+    await montar(LUNES_ULTIMA);
 
-    await elegir(wrapper, 0, 'Matemática');
-    await wrapper.findAll('[role="combobox"]')[1]?.trigger('click');
+    await elegir(0, 'Matemática');
+    await combos()[1]?.trigger('click');
 
-    expect(textosDeOpciones(wrapper.findAll('[role="option"]'))).toEqual(['1 hora']);
+    expect(etiquetasDeOpciones()).toEqual(['1 hora']);
+  });
+
+  it('la tarjeta de horario se actualiza con las horas elegidas', async () => {
+    await montar(MARTES_PRIMERA);
+
+    await elegir(0, 'Comunicación');
+    await elegir(1, '2 horas');
+
+    const tarjeta = cuerpo().find('[aria-label="Horario de la franja"]');
+    expect(tarjeta.text()).toContain('08:00 – 09:30');
+    expect(tarjeta.text()).toContain('Duración: 90 minutos (2 horas)');
+    expect(cuerpo().find('[role="dialog"]').text()).toContain('Martes 08:00 – 09:30');
   });
 
   it('consulta los docentes disponibles con las franjas de la clase', async () => {
-    vi.mocked(armadoHorariosService.consultarDisponibilidad).mockResolvedValue(disponibilidad());
-    const { wrapper } = await montar(MARTES_PRIMERA);
+    await montar(MARTES_PRIMERA);
 
-    await elegir(wrapper, 0, 'Comunicación');
-    await elegir(wrapper, 1, '2 horas');
+    await elegir(0, 'Comunicación');
+    await elegir(1, '2 horas');
 
     expect(armadoHorariosService.consultarDisponibilidad).toHaveBeenLastCalledWith('sec1', {
       componenteId: 'com',
       dia: 'MARTES',
       franjaIds: ['f1', 'f2'],
     });
-    expect(wrapper.text()).toContain('Martes · 08:00 – 09:30');
   });
 
-  it('bloquea a los docentes que ya están ocupados en esas franjas', async () => {
+  it('el selector de docente muestra una carga mientras llega la lista', async () => {
+    await montar(MARTES_PRIMERA);
+    let responder: (vista: VistaDisponibilidad) => void = () => undefined;
+    vi.mocked(armadoHorariosService.consultarDisponibilidad).mockReturnValue(
+      new Promise((resolver) => {
+        responder = resolver;
+      }),
+    );
+
+    await elegir(0, 'Comunicación');
+
+    expect(combos()[2]?.attributes('aria-busy')).toBe('true');
+    expect(combos()[2]?.attributes('disabled')).toBeDefined();
+
+    responder(disponibilidad());
+    await flushPromises();
+
+    expect(combos()[2]?.attributes('aria-busy')).toBeUndefined();
+    expect(combos()[2]?.attributes('disabled')).toBeUndefined();
+  });
+
+  it('rotula como Ocupado y bloquea a los docentes con cruce en esas franjas', async () => {
     vi.mocked(armadoHorariosService.consultarDisponibilidad).mockResolvedValue(
       disponibilidad({
         docentes: [
@@ -152,17 +282,16 @@ describe('PanelClase: clase nueva', () => {
         ],
       }),
     );
-    const { wrapper } = await montar(MARTES_PRIMERA);
+    await montar(MARTES_PRIMERA);
 
-    await elegir(wrapper, 0, 'Comunicación');
-    await wrapper.findAll('[role="combobox"]')[2]?.trigger('click');
-    const opciones = wrapper.findAll('[role="option"]');
+    await elegir(0, 'Comunicación');
+    await combos()[2]?.trigger('click');
+    const opciones = cuerpo().findAll('[role="option"]');
 
-    expect(textosDeOpciones(opciones)).toEqual([
-      'Rosa Quispe',
-      'Luis Rojas · ocupado en ese horario',
-    ]);
+    expect(etiquetasDeOpciones()).toEqual(['Rosa Quispe', 'Luis Rojas']);
+    expect(opciones[1]?.find('.base-badge-estado').text()).toBe('Ocupado');
     expect(opciones[1]?.attributes('aria-disabled')).toBe('true');
+    expect(opciones[0]?.find('.base-badge-estado').exists()).toBe(false);
   });
 
   it('si el curso ya tiene docente en la sección lo deja elegido y lo avisa', async () => {
@@ -172,48 +301,45 @@ describe('PanelClase: clase nueva', () => {
         docentes: [{ docente: docentes[0]!, cruces: [] }],
       }),
     );
-    const { wrapper } = await montar(MARTES_PRIMERA);
+    await montar(MARTES_PRIMERA);
 
-    await elegir(wrapper, 0, 'Matemática');
+    await elegir(0, 'Matemática');
 
-    expect(wrapper.findAll('[role="combobox"]')[2]?.text()).toBe('Rosa Quispe');
-    expect(wrapper.text()).toContain('Rosa Quispe ya dicta este curso en esta sección.');
+    expect(combos()[2]?.text()).toBe('Rosa Quispe');
+    expect(cuerpo().text()).toContain('Rosa Quispe ya dicta este curso en esta sección.');
   });
 
   it('avisa cuando el curso no tiene docentes habilitados', async () => {
     vi.mocked(armadoHorariosService.consultarDisponibilidad).mockResolvedValue(
       disponibilidad({ docentes: [] }),
     );
-    const { wrapper } = await montar(MARTES_PRIMERA);
+    await montar(MARTES_PRIMERA);
 
-    await elegir(wrapper, 0, 'Comunicación');
+    await elegir(0, 'Comunicación');
 
-    expect(wrapper.text()).toContain('Este curso no tiene docentes habilitados.');
+    expect(cuerpo().text()).toContain('Este curso no tiene docentes habilitados.');
   });
 
   it('no deja guardar hasta elegir curso, horas y docente', async () => {
-    vi.mocked(armadoHorariosService.consultarDisponibilidad).mockResolvedValue(disponibilidad());
-    const { wrapper } = await montar(MARTES_PRIMERA);
-    const guardar = () => wrapper.find('button[type="submit"]');
+    await montar(MARTES_PRIMERA);
 
-    expect(guardar().attributes('disabled')).toBeDefined();
+    expect(boton('Guardar asignación')?.attributes('disabled')).toBeDefined();
 
-    await elegir(wrapper, 0, 'Comunicación');
-    expect(guardar().attributes('disabled')).toBeDefined();
+    await elegir(0, 'Comunicación');
+    expect(boton('Guardar asignación')?.attributes('disabled')).toBeDefined();
 
-    await elegir(wrapper, 2, 'Rosa Quispe');
-    expect(guardar().attributes('disabled')).toBeUndefined();
+    await elegir(2, 'Rosa Quispe');
+    expect(boton('Guardar asignación')?.attributes('disabled')).toBeUndefined();
   });
 
   it('guarda la clase, avisa con un toast y se cierra', async () => {
-    vi.mocked(armadoHorariosService.consultarDisponibilidad).mockResolvedValue(disponibilidad());
     vi.mocked(armadoHorariosService.colocarClase).mockResolvedValue(vistaDePrueba());
     const { wrapper } = await montar(MARTES_PRIMERA);
-    await elegir(wrapper, 0, 'Comunicación');
-    await elegir(wrapper, 1, '2 horas');
-    await elegir(wrapper, 2, 'Luis Rojas');
+    await elegir(0, 'Comunicación');
+    await elegir(1, '2 horas');
+    await elegir(2, 'Luis Rojas');
 
-    await wrapper.find('form').trigger('submit');
+    await boton('Guardar asignación')?.trigger('click');
     await flushPromises();
 
     expect(armadoHorariosService.colocarClase).toHaveBeenCalledWith('sec1', {
@@ -226,33 +352,46 @@ describe('PanelClase: clase nueva', () => {
     expect(wrapper.emitted('cerrar')).toHaveLength(1);
   });
 
-  it('si el servidor rechaza la clase muestra el motivo y no se cierra', async () => {
-    vi.mocked(armadoHorariosService.consultarDisponibilidad).mockResolvedValue(disponibilidad());
-    vi.mocked(armadoHorariosService.colocarClase).mockRejectedValue(new Error('x'));
+  it('un cruce al guardar se muestra como incompatibilidad detectada y no se cierra', async () => {
+    vi.mocked(armadoHorariosService.colocarClase).mockRejectedValue(
+      errorApi(409, 'CRUCE', 'Hay cruces de docente o de sección en las franjas elegidas'),
+    );
     const { wrapper } = await montar(MARTES_PRIMERA);
-    await elegir(wrapper, 0, 'Comunicación');
-    await elegir(wrapper, 2, 'Rosa Quispe');
+    await elegir(0, 'Comunicación');
+    await elegir(2, 'Rosa Quispe');
 
-    await wrapper.find('form').trigger('submit');
+    await boton('Guardar asignación')?.trigger('click');
     await flushPromises();
 
-    expect(wrapper.find('[role="alert"]').exists()).toBe(true);
+    const alerta = cuerpo().find('[role="alert"], [role="status"].base-alerta');
+    expect(cuerpo().text()).toContain('Incompatibilidad detectada');
+    expect(cuerpo().text()).toContain('Hay cruces de docente o de sección');
+    expect(alerta.exists()).toBe(true);
     expect(wrapper.emitted('cerrar')).toBeUndefined();
   });
 
-  it('en solo lectura no ofrece el formulario', async () => {
-    const { wrapper } = await montar(MARTES_PRIMERA, true);
+  it('otro error del servidor se muestra sin el título de incompatibilidad', async () => {
+    vi.mocked(armadoHorariosService.colocarClase).mockRejectedValue(
+      errorApi(409, 'HORAS_EXCEDIDAS', 'La clase supera las horas semanales del curso'),
+    );
+    await montar(MARTES_PRIMERA);
+    await elegir(0, 'Comunicación');
+    await elegir(2, 'Rosa Quispe');
 
-    expect(wrapper.find('form').exists()).toBe(false);
-    expect(wrapper.text()).toContain('Esta franja está libre.');
+    await boton('Guardar asignación')?.trigger('click');
+    await flushPromises();
+
+    expect(cuerpo().text()).toContain('La clase supera las horas semanales del curso');
+    expect(cuerpo().text()).not.toContain('Incompatibilidad detectada');
   });
 
-  it('Escape cierra el panel', async () => {
-    const { wrapper } = await montar(MARTES_PRIMERA);
+  it('en solo lectura una franja libre no ofrece el formulario', async () => {
+    await montar(MARTES_PRIMERA, true);
 
-    await wrapper.find('aside').trigger('keydown', { key: 'Escape' });
-
-    expect(wrapper.emitted('cerrar')).toHaveLength(1);
+    expect(combos()).toHaveLength(0);
+    expect(cuerpo().text()).toContain('Esta franja está libre.');
+    expect(boton('Guardar asignación')).toBeUndefined();
+    expect(boton('Cerrar')).toBeDefined();
   });
 });
 
@@ -265,21 +404,24 @@ describe('PanelClase: clase existente', () => {
     ],
   };
 
-  it('muestra el curso, el rango, la duración y el docente', async () => {
+  beforeEach(() => {
     vi.mocked(armadoHorariosService.consultarDocentesDeCurso).mockResolvedValue(docentesCurso);
-    const { wrapper } = await montar(LUNES_CLASE);
+  });
 
-    expect(wrapper.find('h2').text()).toBe('Matemática');
-    expect(wrapper.text()).toContain('Lunes · 08:00 – 09:30');
-    expect(wrapper.text()).toContain('2 horas');
-    expect(wrapper.text()).toContain('Rosa Quispe');
+  it('muestra el título de edición, el curso (solo lectura), el rango y la duración', async () => {
+    await montar(LUNES_CLASE);
+
+    expect(cuerpo().find('h2').text()).toBe('Editar asignación de bloque');
+    expect(cuerpo().find('[role="dialog"]').text()).toContain('Lunes 08:00 – 09:30');
+    expect(cuerpo().text()).toContain('Duración: 90 minutos (2 horas)');
+    expect(combos()[0]?.text()).toBe('Matemática');
+    expect(combos()[0]?.attributes('disabled')).toBeDefined();
   });
 
   it('avisa que cambiar el docente afecta todas las clases del curso', async () => {
-    vi.mocked(armadoHorariosService.consultarDocentesDeCurso).mockResolvedValue(docentesCurso);
-    const { wrapper } = await montar(LUNES_CLASE);
+    await montar(LUNES_CLASE);
 
-    expect(wrapper.text()).toContain('afecta todas las clases de Matemática');
+    expect(cuerpo().text()).toContain('afecta todas las clases de Matemática');
   });
 
   it('lista los docentes del curso, marca al actual y bloquea a los que tendrían cruce', async () => {
@@ -296,55 +438,86 @@ describe('PanelClase: clase existente', () => {
         },
       ],
     });
-    const { wrapper } = await montar(LUNES_CLASE);
+    await montar(LUNES_CLASE);
 
-    await wrapper.findAll('[role="combobox"]')[0]?.trigger('click');
-    const opciones = wrapper.findAll('[role="option"]');
+    await combos()[1]?.trigger('click');
+    const opciones = cuerpo().findAll('[role="option"]');
 
-    expect(textosDeOpciones(opciones)).toEqual([
-      'Rosa Quispe · docente actual',
-      'Luis Rojas · con cruce en 2 clases',
-    ]);
+    expect(etiquetasDeOpciones()).toEqual(['Rosa Quispe', 'Luis Rojas']);
+    expect(opciones[0]?.find('.base-badge-estado').text()).toBe('Actual');
+    expect(opciones[1]?.find('.base-badge-estado').text()).toBe('Cruce en 2 clases');
     expect(opciones[1]?.attributes('aria-disabled')).toBe('true');
   });
 
-  it('solo permite guardar el docente cuando es distinto del actual', async () => {
-    vi.mocked(armadoHorariosService.consultarDocentesDeCurso).mockResolvedValue(docentesCurso);
-    const { wrapper } = await montar(LUNES_CLASE);
-    const guardar = () => wrapper.findAll('button').find((b) => b.text() === 'Guardar docente');
+  it('el selector de docente muestra una carga mientras llega la lista', async () => {
+    let responder: (vista: VistaDocentesCurso) => void = () => undefined;
+    vi.mocked(armadoHorariosService.consultarDocentesDeCurso).mockReturnValue(
+      new Promise((resolver) => {
+        responder = resolver;
+      }),
+    );
+    const pinia = createPinia();
+    setActivePinia(pinia);
+    vi.mocked(armadoHorariosService.obtener).mockResolvedValue(vistaDePrueba());
+    await useArmadoHorarioStore().abrirHorario('sec1');
+    const wrapper = mount(PanelClase, {
+      props: { seleccion: LUNES_CLASE },
+      global: { plugins: [pinia] },
+      attachTo: document.body,
+    });
+    montados.push(wrapper);
+    await flushPromises();
 
-    expect(guardar()?.attributes('disabled')).toBeDefined();
+    expect(combos()[1]?.attributes('aria-busy')).toBe('true');
 
-    await elegir(wrapper, 0, 'Luis Rojas');
-    expect(guardar()?.attributes('disabled')).toBeUndefined();
+    responder(docentesCurso);
+    await flushPromises();
+
+    expect(combos()[1]?.attributes('aria-busy')).toBeUndefined();
+    expect(combos()[1]?.text()).toBe('Rosa Quispe');
+  });
+
+  it('solo permite guardar cuando el docente es distinto del actual', async () => {
+    await montar(LUNES_CLASE);
+
+    expect(boton('Guardar asignación')?.attributes('disabled')).toBeDefined();
+
+    await elegir(1, 'Luis Rojas');
+    expect(boton('Guardar asignación')?.attributes('disabled')).toBeUndefined();
   });
 
   it('cambia el docente del curso y se cierra', async () => {
-    vi.mocked(armadoHorariosService.consultarDocentesDeCurso).mockResolvedValue(docentesCurso);
     vi.mocked(armadoHorariosService.reasignarDocente).mockResolvedValue(vistaDePrueba());
     const { wrapper } = await montar(LUNES_CLASE);
-    await elegir(wrapper, 0, 'Luis Rojas');
+    await elegir(1, 'Luis Rojas');
 
-    await wrapper
-      .findAll('button')
-      .find((b) => b.text() === 'Guardar docente')
-      ?.trigger('click');
+    await boton('Guardar asignación')?.trigger('click');
     await flushPromises();
 
     expect(armadoHorariosService.reasignarDocente).toHaveBeenCalledWith('sec1', 'mate', 'd2');
     expect(wrapper.emitted('cerrar')).toHaveLength(1);
   });
 
+  it('un cruce al cambiar el docente se muestra como incompatibilidad detectada', async () => {
+    vi.mocked(armadoHorariosService.reasignarDocente).mockRejectedValue(
+      errorApi(409, 'CRUCE', 'Hay cruces de docente o de sección en las franjas elegidas'),
+    );
+    const { wrapper } = await montar(LUNES_CLASE);
+    await elegir(1, 'Luis Rojas');
+
+    await boton('Guardar asignación')?.trigger('click');
+    await flushPromises();
+
+    expect(cuerpo().text()).toContain('Incompatibilidad detectada');
+    expect(wrapper.emitted('cerrar')).toBeUndefined();
+  });
+
   it('libera la clase tras confirmar', async () => {
-    vi.mocked(armadoHorariosService.consultarDocentesDeCurso).mockResolvedValue(docentesCurso);
     vi.mocked(armadoHorariosService.liberarClase).mockResolvedValue(vistaDePrueba());
     confirmarMock.mockResolvedValue(true);
     const { wrapper } = await montar(LUNES_CLASE);
 
-    await wrapper
-      .findAll('button')
-      .find((b) => b.text() === 'Liberar clase')
-      ?.trigger('click');
+    await boton('Liberar clase')?.trigger('click');
     await flushPromises();
 
     expect(confirmarMock).toHaveBeenCalledWith(expect.objectContaining({ peligro: true }));
@@ -355,27 +528,65 @@ describe('PanelClase: clase existente', () => {
     expect(wrapper.emitted('cerrar')).toHaveLength(1);
   });
 
+  it('al liberar la última clase del curso avisa que podrá elegir otro docente', async () => {
+    confirmarMock.mockResolvedValue(false);
+    await montar(LUNES_CLASE);
+
+    await boton('Liberar clase')?.trigger('click');
+    await flushPromises();
+
+    // En la matriz de prueba Matemática tiene 2 horas asignadas y esta clase es de 2.
+    expect(confirmarMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        mensaje: expect.stringContaining('última clase del curso'),
+      }),
+    );
+  });
+
+  it('si al curso le quedan otras clases avisa que conserva su docente', async () => {
+    confirmarMock.mockResolvedValue(false);
+    const base = vistaDePrueba();
+    await montar(
+      LUNES_CLASE,
+      false,
+      vistaDePrueba({
+        cursos: base.cursos.map((c) =>
+          c.componenteId === 'mate' ? { ...c, horasAsignadas: 4 } : c,
+        ),
+      }),
+    );
+
+    await boton('Liberar clase')?.trigger('click');
+    await flushPromises();
+
+    expect(confirmarMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        mensaje: expect.stringContaining('conserva su docente mientras tenga otras clases'),
+      }),
+    );
+  });
+
   it('no libera la clase si se cancela la confirmación', async () => {
-    vi.mocked(armadoHorariosService.consultarDocentesDeCurso).mockResolvedValue(docentesCurso);
     confirmarMock.mockResolvedValue(false);
     const { wrapper } = await montar(LUNES_CLASE);
 
-    await wrapper
-      .findAll('button')
-      .find((b) => b.text() === 'Liberar clase')
-      ?.trigger('click');
+    await boton('Liberar clase')?.trigger('click');
     await flushPromises();
 
     expect(armadoHorariosService.liberarClase).not.toHaveBeenCalled();
     expect(wrapper.emitted('cerrar')).toBeUndefined();
   });
 
-  it('en solo lectura muestra la clase sin acciones ni consultas', async () => {
-    const { wrapper } = await montar(LUNES_CLASE, true);
+  it('en solo lectura muestra la clase sin acciones, sin consultas y sin la regla', async () => {
+    await montar(LUNES_CLASE, true);
 
-    expect(wrapper.text()).toContain('Matemática');
-    expect(wrapper.find('[role="combobox"]').exists()).toBe(false);
-    expect(wrapper.findAll('button').map((b) => b.text())).not.toContain('Liberar clase');
+    expect(cuerpo().find('h2').text()).toBe('Detalle de la asignación');
+    expect(cuerpo().text()).toContain('Rosa Quispe');
+    expect(combos()).toHaveLength(1);
+    expect(boton('Liberar clase')).toBeUndefined();
+    expect(boton('Guardar asignación')).toBeUndefined();
+    expect(boton('Cerrar')).toBeDefined();
+    expect(cuerpo().find('[aria-label="Regla institucional"]').exists()).toBe(false);
     expect(armadoHorariosService.consultarDocentesDeCurso).not.toHaveBeenCalled();
   });
 });

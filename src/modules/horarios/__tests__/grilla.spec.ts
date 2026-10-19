@@ -10,6 +10,7 @@ import type {
 import {
   construirGrilla,
   describirRango,
+  duracionMinutos,
   franjasDeClase,
   franjasDelDia,
   franjasLibresDesde,
@@ -84,7 +85,7 @@ describe('construirGrilla', () => {
     expect(lunes).toMatchObject({ columna: 2, filaInicio: 2, filaFin: 4, indiceFranja: 0 });
   });
 
-  it('una clase que cruza un receso ocupa también la fila del receso', () => {
+  it('una clase que cruza un receso se parte en dos celdas y deja libre la fila del receso', () => {
     const conCruce = construirGrilla([
       fila(franja(1, '08:00', '08:45'), { MARTES: clase(1) }),
       fila(franja(2, '08:45', '09:30'), { MARTES: clase(2) }),
@@ -92,9 +93,50 @@ describe('construirGrilla', () => {
       fila(franja(3, '09:50', '10:35'), { MARTES: continuacion }),
     ]);
 
-    const inicio = conCruce.celdas.find((c) => c.dia === 'MARTES' && c.indiceFranja === 1);
+    const partes = conCruce.celdas.filter((c) => c.dia === 'MARTES' && c.indiceFranja === 1);
 
-    expect(inicio).toMatchObject({ filaInicio: 3, filaFin: 6 });
+    // Antes del receso: fila 3. Después del receso (fila 4): fila 5. La fila 4 queda sin cubrir.
+    expect(partes.map((c) => [c.filaInicio, c.filaFin, c.parte, c.partes])).toEqual([
+      [3, 4, 1, 2],
+      [5, 6, 2, 2],
+    ]);
+    expect(conCruce.recesos[0]?.fila).toBe(4);
+  });
+
+  it('una clase que no cruza ningún receso es una sola celda', () => {
+    const lunes = grilla.celdas.find((c) => c.dia === 'LUNES' && c.celda.tipo === 'INICIO');
+
+    expect(lunes).toMatchObject({ parte: 1, partes: 1 });
+  });
+
+  it('una clase de varias horas con receso en medio reparte las horas entre sus partes', () => {
+    const larga = construirGrilla([
+      fila(franja(1, '08:00', '08:45'), { JUEVES: clase(4) }),
+      fila(franja(2, '08:45', '09:30'), { JUEVES: continuacion }),
+      receso,
+      fila(franja(3, '09:50', '10:35'), { JUEVES: continuacion }),
+      fila(franja(4, '10:35', '11:20'), { JUEVES: continuacion }),
+    ]);
+
+    const partes = larga.celdas.filter((c) => c.dia === 'JUEVES');
+
+    expect(partes.map((c) => [c.filaInicio, c.filaFin])).toEqual([
+      [2, 4],
+      [5, 7],
+    ]);
+  });
+
+  it('todas las partes de una clase conservan la franja donde empieza', () => {
+    const conCruce = construirGrilla([
+      fila(franja(1, '08:00', '08:45')),
+      fila(franja(2, '08:45', '09:30'), { MARTES: clase(2) }),
+      receso,
+      fila(franja(3, '09:50', '10:35'), { MARTES: continuacion }),
+    ]);
+
+    const partes = conCruce.celdas.filter((c) => c.dia === 'MARTES' && c.celda.tipo === 'INICIO');
+
+    expect(partes.map((c) => c.indiceFranja)).toEqual([1, 1]);
   });
 
   it('numera las columnas de los días a partir de la segunda', () => {
@@ -151,5 +193,19 @@ describe('franjasDeClase y describirRango', () => {
 
   it('devuelve un texto vacío si no hay franjas', () => {
     expect(describirRango([])).toBe('');
+  });
+});
+
+describe('duracionMinutos', () => {
+  it('suma los minutos de cada franja', () => {
+    expect(duracionMinutos([franja(1, '08:00', '08:45'), franja(2, '08:45', '09:30')])).toBe(90);
+  });
+
+  it('no cuenta el receso que quede entre dos franjas', () => {
+    expect(duracionMinutos([franja(2, '08:45', '09:30'), franja(3, '09:50', '10:35')])).toBe(90);
+  });
+
+  it('una lista vacía dura cero minutos', () => {
+    expect(duracionMinutos([])).toBe(0);
   });
 });

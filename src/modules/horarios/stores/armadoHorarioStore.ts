@@ -26,32 +26,39 @@ const CODIGOS_HORARIO_DESACTUALIZADO = new Set([
   'ESTADO_INVALIDO',
 ]);
 
-/**
- * Elige el año que se arma por defecto: el que está por abrirse (el horario se prepara antes de
- * que empiece el año), si no el activo y, si no, el más reciente.
- */
-export function elegirAnioPorDefecto(anios: AnioEscolar[]): AnioEscolar | null {
-  const masReciente = (lista: AnioEscolar[]): AnioEscolar | undefined =>
-    [...lista].sort((a, b) => b.anio - a.anio)[0];
-
-  return (
-    masReciente(anios.filter((anio) => anio.activo === 'POR_ABRIR')) ??
-    masReciente(anios.filter((anio) => anio.activo === 'ACTIVO')) ??
-    masReciente(anios) ??
-    null
-  );
+/** Filtros de una búsqueda de secciones; el grado y la sección son opcionales. */
+interface FiltrosBusqueda {
+  anioId: string;
+  gradoId: string | null;
+  seccionId: string | null;
 }
 
 /**
- * Estado del armado de horarios: el selector de secciones (año, grado y sus horarios) y el horario
- * que se está armando. Los errores se propagan a la pantalla.
+ * Estado del armado de horarios: la búsqueda de secciones (año, grado y sección elegidos, y sus
+ * horarios) y el horario que se está armando. Los errores se propagan a la pantalla.
  */
 export const useArmadoHorarioStore = defineStore('armadoHorario', () => {
   const anios = ref<AnioEscolar[]>([]);
   const grados = ref<Grado[]>([]);
   const anioSeleccionadoId = ref<string | null>(null);
   const gradoFiltroId = ref<string | null>(null);
+  const seccionFiltroId = ref<string | null>(null);
+  /** Secciones del año y grado elegidos: alimentan el selector de sección. */
   const secciones = ref<SeccionConEstadoHorario[]>([]);
+  /**
+   * Resultado de la última búsqueda. Solo cambia al pulsar Buscar: modificar un filtro después no
+   * altera lo que se está mostrando.
+   */
+  const resultados = ref<SeccionConEstadoHorario[]>([]);
+  /** Verdadero una vez hecha la primera búsqueda; hasta entonces la pantalla no muestra resultados. */
+  const buscado = ref(false);
+  const buscando = ref(false);
+  /** Se están pidiendo las secciones que ofrece el selector de sección. */
+  const cargandoSecciones = ref(false);
+  // Identifica la última consulta de secciones: una respuesta atrasada de una anterior se descarta.
+  let ultimaConsultaSecciones = 0;
+  /** Filtros con los que se hizo la última búsqueda, para actualizar sus resultados al volver. */
+  let filtrosBuscados: FiltrosBusqueda | null = null;
 
   const vista = ref<VistaHorario | null>(null);
   const cargando = ref(false);
@@ -88,7 +95,10 @@ export const useArmadoHorarioStore = defineStore('armadoHorario', () => {
     return vista.value?.docentes.find((d) => d.id === docenteId)?.nombre ?? 'Docente';
   }
 
-  /** Carga los años y grados, y deja elegido un año con las secciones que tiene. */
+  /**
+   * Carga los años y grados para los selectores. Si se indica un año (por ejemplo, al volver desde
+   * un horario), queda elegido y se buscan sus secciones; si no, el selector arranca sin elegir.
+   */
   async function inicializar(anioPreferidoId?: string): Promise<void> {
     cargando.value = true;
     try {
@@ -100,45 +110,119 @@ export const useArmadoHorarioStore = defineStore('armadoHorario', () => {
       grados.value = listaGrados;
 
       const preferido = anios.value.find((anio) => anio.id === anioPreferidoId);
-      anioSeleccionadoId.value = (preferido ?? elegirAnioPorDefecto(anios.value))?.id ?? null;
-      gradoFiltroId.value = null;
-
-      await cargarSecciones();
+      if (preferido && anioSeleccionadoId.value === null) {
+        anioSeleccionadoId.value = preferido.id;
+        await buscar();
+      }
     } finally {
       cargando.value = false;
     }
   }
 
-  /** Vuelve a pedir las secciones del año y del grado elegidos. */
+  /** Pide las secciones del año y grado elegidos; sin año no hay nada que pedir. */
   async function cargarSecciones(): Promise<void> {
+    const consulta = ++ultimaConsultaSecciones;
     if (anioSeleccionadoId.value === null) {
       secciones.value = [];
+      cargandoSecciones.value = false;
       return;
     }
-    secciones.value = await armadoHorariosService.listarSecciones(
-      anioSeleccionadoId.value,
-      gradoFiltroId.value ?? undefined,
-    );
+
+    cargandoSecciones.value = true;
+    try {
+      const lista = await armadoHorariosService.listarSecciones(
+        anioSeleccionadoId.value,
+        gradoFiltroId.value ?? undefined,
+      );
+      if (consulta === ultimaConsultaSecciones) {
+        secciones.value = lista;
+      }
+    } finally {
+      if (consulta === ultimaConsultaSecciones) {
+        cargandoSecciones.value = false;
+      }
+    }
   }
 
-  async function seleccionarAnio(anioId: string): Promise<void> {
+  /**
+   * Cambia el año o el grado y vuelve a pedir las secciones para que el selector de sección ofrezca
+   * solo las que corresponden. Los resultados mostrados no cambian hasta que se pulse Buscar.
+   */
+  async function cambiarFiltro(aplicar: () => void): Promise<void> {
     cargando.value = true;
     try {
-      anioSeleccionadoId.value = anioId;
-      gradoFiltroId.value = null;
+      aplicar();
+      seccionFiltroId.value = null;
       await cargarSecciones();
     } finally {
       cargando.value = false;
     }
   }
 
-  async function seleccionarGrado(gradoId: string | null): Promise<void> {
-    cargando.value = true;
-    try {
+  const seleccionarAnio = (anioId: string | null) =>
+    cambiarFiltro(() => {
+      anioSeleccionadoId.value = anioId;
+    });
+
+  const seleccionarGrado = (gradoId: string | null) =>
+    cambiarFiltro(() => {
       gradoFiltroId.value = gradoId;
-      await cargarSecciones();
+    });
+
+  function seleccionarSeccion(seccionId: string | null): void {
+    seccionFiltroId.value = seccionId;
+  }
+
+  /** Pide las secciones de unos filtros y deja como resultado todas, o solo la sección elegida. */
+  async function consultarResultados(filtros: FiltrosBusqueda): Promise<SeccionConEstadoHorario[]> {
+    const lista = await armadoHorariosService.listarSecciones(
+      filtros.anioId,
+      filtros.gradoId ?? undefined,
+    );
+    return filtros.seccionId === null
+      ? lista
+      : lista.filter((fila) => fila.seccion.id === filtros.seccionId);
+  }
+
+  /**
+   * Busca las secciones con los filtros elegidos, completos o parciales, y muestra los
+   * resultados. Pide el año: sin él no se puede buscar y devuelve false. Si la búsqueda falla se
+   * conservan los resultados anteriores.
+   */
+  async function buscar(): Promise<boolean> {
+    if (anioSeleccionadoId.value === null) {
+      return false;
+    }
+    const filtros: FiltrosBusqueda = {
+      anioId: anioSeleccionadoId.value,
+      gradoId: gradoFiltroId.value,
+      seccionId: seccionFiltroId.value,
+    };
+
+    buscando.value = true;
+    try {
+      resultados.value = await consultarResultados(filtros);
+      filtrosBuscados = filtros;
+      buscado.value = true;
+      return true;
     } finally {
-      cargando.value = false;
+      buscando.value = false;
+    }
+  }
+
+  /**
+   * Vuelve a consultar los resultados con los filtros de la última búsqueda, aunque se hayan
+   * cambiado después sin buscar. Sirve para actualizar los estados al volver desde un horario.
+   */
+  async function refrescarResultados(): Promise<void> {
+    if (filtrosBuscados === null) {
+      return;
+    }
+    buscando.value = true;
+    try {
+      resultados.value = await consultarResultados(filtrosBuscados);
+    } finally {
+      buscando.value = false;
     }
   }
 
@@ -224,7 +308,12 @@ export const useArmadoHorarioStore = defineStore('armadoHorario', () => {
     anioSeleccionadoId,
     anioSeleccionado,
     gradoFiltroId,
+    seccionFiltroId,
     secciones,
+    resultados,
+    buscado,
+    buscando,
+    cargandoSecciones,
     vista,
     cargando,
     guardando,
@@ -242,6 +331,9 @@ export const useArmadoHorarioStore = defineStore('armadoHorario', () => {
     cargarSecciones,
     seleccionarAnio,
     seleccionarGrado,
+    seleccionarSeccion,
+    buscar,
+    refrescarResultados,
     abrirHorario,
     cerrarHorario,
     crearHorario,

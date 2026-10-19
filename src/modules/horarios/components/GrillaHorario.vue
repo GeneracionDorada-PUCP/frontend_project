@@ -51,7 +51,8 @@ function descripcionClase(celda: CeldaGrilla): string {
   }
   const curso = props.nombreCurso(celda.celda.componenteId);
   const docente = props.nombreDocente(celda.celda.docenteId);
-  return `${etiquetaDia(celda.dia)}: ${curso}, ${docente}, ${celda.celda.alto} h`;
+  const parte = celda.partes > 1 ? `, parte ${celda.parte} de ${celda.partes}` : '';
+  return `${etiquetaDia(celda.dia)}: ${curso}, ${docente}, ${celda.celda.alto} h${parte}`;
 }
 
 function handleSeleccionar(celda: CeldaGrilla): void {
@@ -90,7 +91,10 @@ function handleSeleccionar(celda: CeldaGrilla): void {
       Receso {{ receso.horaInicio }} – {{ receso.horaFin }}
     </div>
 
-    <template v-for="celda in grilla.celdas" :key="`${celda.dia}-${celda.indiceFranja}`">
+    <template
+      v-for="celda in grilla.celdas"
+      :key="`${celda.dia}-${celda.indiceFranja}-${celda.parte}`"
+    >
       <button
         v-if="celda.celda.tipo === 'INICIO'"
         type="button"

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { CalendarX, CircleCheck, RotateCcw } from '@lucide/vue';
+import { CalendarX, CircleCheck, LoaderCircle, RotateCcw } from '@lucide/vue';
 
 import GrillaHorario, {
   type SeleccionCelda,
@@ -49,6 +49,11 @@ const badge = computed<{ estado: EstadoBadge; etiqueta: string } | null>(() => {
   }
   return store.esBorrador ? { estado: 'pendiente', etiqueta: 'Borrador' } : null;
 });
+
+// El año solo se conoce si se llegó desde la búsqueda; con un enlace directo no se muestra.
+const subtituloAnio = computed(() =>
+  vista.value && store.anioSeleccionado ? `Año escolar ${store.anioSeleccionado.anio}` : undefined,
+);
 
 const fechaAprobacion = computed(() => {
   const fecha = vista.value?.fechaAprobacion;
@@ -143,11 +148,10 @@ onBeforeUnmount(() => store.cerrarHorario());
   <div class="armado">
     <PageHeader
       :titulo="titulo"
-      :subtitulo="vista ? `Año escolar ${store.anioSeleccionado?.anio ?? ''}`.trim() : undefined"
+      :subtitulo="subtituloAnio"
       :migas="[
         { etiqueta: 'Inicio', destino: { name: 'inicio' } },
-        { etiqueta: 'Horarios' },
-        { etiqueta: 'Armado de horarios', destino: { name: 'admin-horarios' } },
+        { etiqueta: 'Horarios', destino: { name: 'admin-horarios' } },
         { etiqueta: titulo },
       ]"
     >
@@ -182,7 +186,12 @@ onBeforeUnmount(() => store.cerrarHorario());
       </ul>
     </BaseAlerta>
 
-    <template v-if="vista">
+    <div v-if="store.cargando && !vista" class="armado__cargando" role="status">
+      <LoaderCircle class="armado__giro" aria-hidden="true" />
+      <p>Cargando horario…</p>
+    </div>
+
+    <template v-else-if="vista">
       <BaseEstadoVacio
         v-if="!existe"
         :icono="CalendarX"
@@ -211,46 +220,43 @@ onBeforeUnmount(() => store.cerrarHorario());
           Para aprobar el horario, cada curso debe tener exactamente sus horas semanales.
         </BaseAlerta>
 
-        <div class="armado__cuerpo" :class="{ 'armado__cuerpo--con-panel': seleccion }">
-          <div class="armado__principal">
-            <GrillaHorario
-              :filas="store.filas"
-              :nombre-curso="store.nombreCurso"
-              :nombre-docente="(id) => store.nombreDocente(id)"
-              :editable="puedeEditar"
-              :seleccion="seleccion"
-              @seleccionar="handleSeleccionar"
-            />
-
-            <section class="armado__avance" aria-labelledby="titulo-avance">
-              <h2 id="titulo-avance" class="armado__titulo-avance">Avance de cursos</h2>
-              <ul class="armado__cursos">
-                <li v-for="curso in vista.cursos" :key="curso.componenteId" class="armado__curso">
-                  <div>
-                    <p class="armado__curso-nombre">{{ curso.nombre }}</p>
-                    <p class="armado__curso-detalle">
-                      {{ curso.horasAsignadas
-                      }}<template v-if="curso.horasRequeridas !== null">
-                        / {{ curso.horasRequeridas }}</template
-                      >
-                      h · {{ store.nombreDocente(curso.docenteId) }}
-                    </p>
-                  </div>
-                  <BaseBadgeEstado v-bind="badgeCurso(curso)" />
-                </li>
-              </ul>
-            </section>
-          </div>
-
-          <PanelClase
-            v-if="seleccion"
-            :key="`${seleccion.dia}-${seleccion.indiceFranja}`"
+        <div class="armado__principal">
+          <GrillaHorario
+            :filas="store.filas"
+            :nombre-curso="store.nombreCurso"
+            :nombre-docente="(id) => store.nombreDocente(id)"
+            :editable="puedeEditar"
             :seleccion="seleccion"
-            :solo-lectura="!puedeEditar"
-            class="armado__panel"
-            @cerrar="handleCerrarPanel"
+            @seleccionar="handleSeleccionar"
           />
+
+          <section class="armado__avance" aria-labelledby="titulo-avance">
+            <h2 id="titulo-avance" class="armado__titulo-avance">Avance de cursos</h2>
+            <ul class="armado__cursos">
+              <li v-for="curso in vista.cursos" :key="curso.componenteId" class="armado__curso">
+                <div>
+                  <p class="armado__curso-nombre">{{ curso.nombre }}</p>
+                  <p class="armado__curso-detalle">
+                    {{ curso.horasAsignadas
+                    }}<template v-if="curso.horasRequeridas !== null">
+                      / {{ curso.horasRequeridas }}</template
+                    >
+                    h · {{ store.nombreDocente(curso.docenteId) }}
+                  </p>
+                </div>
+                <BaseBadgeEstado v-bind="badgeCurso(curso)" />
+              </li>
+            </ul>
+          </section>
         </div>
+
+        <PanelClase
+          v-if="seleccion"
+          :key="`${seleccion.dia}-${seleccion.indiceFranja}`"
+          :seleccion="seleccion"
+          :solo-lectura="!puedeEditar"
+          @cerrar="handleCerrarPanel"
+        />
       </template>
     </template>
   </div>
@@ -266,21 +272,32 @@ onBeforeUnmount(() => store.cerrarHorario());
   margin-top: var(--espacio-xs);
 }
 
-.armado__cuerpo {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: var(--espacio-xl);
-  align-items: start;
+.armado__cargando {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-lg);
+  align-items: center;
+  padding: var(--espacio-xxl) var(--espacio-lg);
+  font-size: var(--texto-normal);
+  color: var(--color-texto-secundario);
 }
 
-@media (min-width: 1100px) {
-  .armado__cuerpo--con-panel {
-    grid-template-columns: minmax(0, 1fr) 380px;
-  }
+.armado__giro {
+  width: 40px;
+  height: 40px;
+  color: var(--color-primario);
+  animation: armado-giro 1s linear infinite;
+}
 
-  .armado__panel {
-    position: sticky;
-    top: var(--espacio-lg);
+@keyframes armado-giro {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .armado__giro {
+    animation-duration: 3s;
   }
 }
 

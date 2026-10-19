@@ -7,7 +7,10 @@ export interface FranjaDelDia {
   celda: CeldaMatriz;
 }
 
-/** Celda que se dibuja en la matriz: una franja libre o el inicio de una clase. */
+/**
+ * Celda que se dibuja en la matriz: una franja libre o una parte de una clase. Una clase que cruza
+ * un receso se dibuja en dos partes, una antes y otra después, para no tapar el receso.
+ */
 export interface CeldaGrilla {
   dia: DiaSemana;
   /** Línea de la columna en la grilla CSS (la 1 es la de las horas). */
@@ -15,8 +18,11 @@ export interface CeldaGrilla {
   /** Líneas de inicio y fin de fila en la grilla CSS (la 1 es el encabezado de los días). */
   filaInicio: number;
   filaFin: number;
-  /** Posición de la franja dentro de la columna del día, ver `franjasDelDia`. */
+  /** Posición de la franja donde empieza la clase, ver `franjasDelDia`; es la misma en todas sus partes. */
   indiceFranja: number;
+  /** Número de esta parte de la clase (1 si no cruza ningún receso) y cuántas partes tiene. */
+  parte: number;
+  partes: number;
   celda: Extract<CeldaMatriz, { tipo: 'VACIA' | 'INICIO' }>;
 }
 
@@ -53,9 +59,10 @@ export function franjasDelDia(filas: readonly FilaMatriz[], dia: DiaSemana): Fra
 }
 
 /**
- * Ubica cada elemento de la matriz en una grilla CSS. Una clase de varias horas ocupa varias filas
- * (y también las de los recesos que queden en medio, porque el receso no las separa); las celdas de
- * continuación no se dibujan porque la celda de inicio ya las cubre.
+ * Ubica cada elemento de la matriz en una grilla CSS. Una clase de varias horas ocupa varias filas;
+ * si en medio hay un receso, se parte en dos celdas para dejar libre la fila del receso (aunque
+ * para el horario siga siendo una sola clase, porque el receso no separa sus horas). Las celdas de
+ * continuación de la matriz no se dibujan: la celda de inicio ya las cubre.
  */
 export function construirGrilla(filas: readonly FilaMatriz[]): GrillaHorario {
   const etiquetas: EtiquetaHora[] = [];
@@ -83,13 +90,18 @@ export function construirGrilla(filas: readonly FilaMatriz[]): GrillaHorario {
       }
 
       const alto = celda.tipo === 'INICIO' ? celda.alto : 1;
-      celdas.push({
-        dia,
-        columna: indiceDia + 2,
-        filaInicio: filaGrilla,
-        filaFin: finDeFilas(filas, indiceFila, alto) + FILA_ENCABEZADO + 1,
-        indiceFranja,
-        celda,
+      const tramos = tramosDeClase(filas, indiceFila, alto);
+      tramos.forEach((tramo, indiceTramo) => {
+        celdas.push({
+          dia,
+          columna: indiceDia + 2,
+          filaInicio: tramo.inicio + FILA_ENCABEZADO + 1,
+          filaFin: tramo.fin + FILA_ENCABEZADO + 1,
+          indiceFranja,
+          parte: indiceTramo + 1,
+          partes: tramos.length,
+          celda,
+        });
       });
     });
   });
@@ -97,17 +109,34 @@ export function construirGrilla(filas: readonly FilaMatriz[]): GrillaHorario {
   return { etiquetas, recesos, celdas };
 }
 
-/** Índice (exclusivo) de la fila donde termina una clase que empieza en `inicio` y ocupa `alto` franjas. */
-function finDeFilas(filas: readonly FilaMatriz[], inicio: number, alto: number): number {
+/** Tramo de filas seguidas (índices de `filas`, el fin es exclusivo). */
+interface Tramo {
+  inicio: number;
+  fin: number;
+}
+
+/**
+ * Tramos de filas que ocupa una clase que empieza en la fila `inicio` y dura `alto` franjas. Cada
+ * receso que queda en medio la corta en un tramo nuevo, así el receso no queda cubierto.
+ */
+function tramosDeClase(filas: readonly FilaMatriz[], inicio: number, alto: number): Tramo[] {
+  const tramos: Tramo[] = [];
   let franjasCubiertas = 0;
-  let indice = inicio;
-  while (indice < filas.length && franjasCubiertas < alto) {
-    if (filas[indice]?.tipo === 'FRANJA') {
-      franjasCubiertas++;
+
+  for (let indice = inicio; indice < filas.length && franjasCubiertas < alto; indice++) {
+    if (filas[indice]?.tipo !== 'FRANJA') {
+      continue;
     }
-    indice++;
+    franjasCubiertas++;
+
+    const ultimo = tramos[tramos.length - 1];
+    if (ultimo && ultimo.fin === indice) {
+      ultimo.fin = indice + 1;
+    } else {
+      tramos.push({ inicio: indice, fin: indice + 1 });
+    }
   }
-  return indice;
+  return tramos;
 }
 
 /**
@@ -139,4 +168,19 @@ export function describirRango(franjas: readonly Franja[]): string {
   const primera = franjas[0];
   const ultima = franjas[franjas.length - 1];
   return primera && ultima ? `${primera.horaInicio} – ${ultima.horaFin}` : '';
+}
+
+const MINUTOS_POR_HORA = 60;
+
+function aMinutos(hora: string): number {
+  const [horas = 0, minutos = 0] = hora.split(':').map(Number);
+  return horas * MINUTOS_POR_HORA + minutos;
+}
+
+/** Minutos de clase que suman unas franjas; un receso entre ellas no cuenta. */
+export function duracionMinutos(franjas: readonly Franja[]): number {
+  return franjas.reduce(
+    (total, franja) => total + aMinutos(franja.horaFin) - aMinutos(franja.horaInicio),
+    0,
+  );
 }

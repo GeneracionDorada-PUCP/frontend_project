@@ -70,6 +70,20 @@ describe('ArmadoHorarioView', () => {
     expect(vista.text()).toContain('Sin horas definidas');
   });
 
+  it('la ruta de navegación es Inicio > Horarios > la sección, con Horarios como enlace', async () => {
+    const vista = await montar(vistaDePrueba());
+
+    const migas = vista.findAll('.page-header__miga');
+
+    expect(migas.map((m) => m.text())).toEqual([
+      'Inicio',
+      'Horarios',
+      '1.° de Secundaria · Sección A',
+    ]);
+    expect(migas[1]?.find('a').attributes('href')).toBe('/admin/horarios');
+    expect(vista.find('[aria-current="page"]').text()).toBe('1.° de Secundaria · Sección A');
+  });
+
   it('si la sección no tiene horario ofrece crearlo y lo crea en borrador', async () => {
     vi.mocked(armadoHorariosService.crear).mockResolvedValue(vistaDePrueba());
     const vista = await montar(vistaDePrueba({ existe: false, estado: null, matriz: null }));
@@ -151,20 +165,61 @@ describe('ArmadoHorarioView', () => {
     expect(boton(vista, 'Aprobar horario')).toBeUndefined();
   });
 
-  it('abre el panel al elegir una franja libre y lo cierra con su botón', async () => {
+  it('abre el panel lateral al elegir una franja libre y lo cierra con su botón', async () => {
     vi.mocked(armadoHorariosService.consultarDisponibilidad).mockResolvedValue({
       docenteFijoId: null,
       crucesSeccion: [],
       docentes: [],
     });
     const vista = await montar(vistaDePrueba());
+    const dialogo = () => document.body.querySelector('[role="dialog"]');
 
     await vista.find('button.grilla__libre').trigger('click');
-    expect(vista.find('aside').exists()).toBe(true);
-    expect(vista.find('aside h2').text()).toBe('Agregar clase');
+    expect(dialogo()).not.toBeNull();
+    expect(dialogo()?.querySelector('h2')?.textContent).toBe('Nueva asignación de bloque');
 
-    await vista.find('button[aria-label="Cerrar panel"]').trigger('click');
-    expect(vista.find('aside').exists()).toBe(false);
+    document.body.querySelector<HTMLButtonElement>('button[aria-label="Cerrar panel"]')?.click();
+    await flushPromises();
+    expect(dialogo()).toBeNull();
+  });
+
+  it('muestra una carga en la pantalla mientras trae el horario', async () => {
+    configurarPermisos({ obtenerRoles: () => ['Administrador'] });
+    let responder: (vista: VistaHorario) => void = () => undefined;
+    vi.mocked(armadoHorariosService.obtener).mockReturnValue(
+      new Promise((resolver) => {
+        responder = resolver;
+      }),
+    );
+    const pinia = createPinia();
+    setActivePinia(pinia);
+    const router = createRouter({
+      history: createMemoryHistory(),
+      routes: [
+        { path: '/', name: 'inicio', component: { template: '<div />' } },
+        { path: '/admin/horarios', name: 'admin-horarios', component: { template: '<div />' } },
+        {
+          path: '/admin/horarios/:seccionId',
+          name: 'admin-horario-seccion',
+          component: ArmadoHorarioView,
+        },
+      ],
+    });
+    await router.push({ name: 'admin-horario-seccion', params: { seccionId: 'sec1' } });
+    const wrapper = mount(ArmadoHorarioView, { global: { plugins: [pinia, router] } });
+    montados.push(wrapper);
+    await flushPromises();
+
+    const carga = wrapper.find('[role="status"]');
+    expect(carga.exists()).toBe(true);
+    expect(carga.text()).toContain('Cargando horario');
+    expect(wrapper.find('.grilla').exists()).toBe(false);
+
+    responder(vistaDePrueba());
+    await flushPromises();
+
+    expect(wrapper.find('[role="status"].armado__cargando').exists()).toBe(false);
+    expect(wrapper.find('.grilla').exists()).toBe(true);
   });
 
   it('muestra el error del servidor cuando falla una acción', async () => {

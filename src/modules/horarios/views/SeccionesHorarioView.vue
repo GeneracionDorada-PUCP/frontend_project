@@ -39,6 +39,10 @@ const errorAnio = ref('');
 const gradoTodos = ref(false);
 const seccionTodas = ref(false);
 
+function handleConfigurarJornada(): void {
+  void router.push({ name: 'admin-configuracion-horario' });
+}
+
 const opcionesAnio = computed<OpcionSelect[]>(() =>
   store.anios.map((anio) => ({
     valor: anio.id,
@@ -170,7 +174,13 @@ onMounted(async () => {
       titulo="Horario Escolar Semanal"
       subtitulo="Planificación académica por sección y asignación de bloques horarios."
       :migas="[{ etiqueta: 'Inicio', destino: { name: 'inicio' } }, { etiqueta: 'Horarios' }]"
-    />
+    >
+      <template #acciones>
+        <BaseBoton variante="secundario" @click="handleConfigurarJornada"
+          >Configurar jornada</BaseBoton
+        >
+      </template>
+    </PageHeader>
 
     <BaseAlerta v-if="mensaje" :tipo="tipoAlerta" class="secciones__alerta">
       {{ mensaje }}

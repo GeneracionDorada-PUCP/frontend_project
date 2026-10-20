@@ -89,8 +89,7 @@ export const rutasPlaceholder: RouteRecordRaw[] = [
       icono: Users,
       roles: ['Director', 'Administrador'],
       menuRoles: ['Administrador'],
-      menu: true,
-      orden: 7,
+      menu: false,
     } satisfies MetaRuta,
   },
   {
@@ -103,7 +102,7 @@ export const rutasPlaceholder: RouteRecordRaw[] = [
       roles: ['Director', 'Administrador'],
       menuRoles: ['Administrador'],
       menu: true,
-      orden: 8,
+      orden: 2,
     } satisfies MetaRuta,
   },
   {
@@ -111,12 +110,12 @@ export const rutasPlaceholder: RouteRecordRaw[] = [
     name: 'admin-pagos',
     component: VistaEnConstruccion,
     meta: {
-      titulo: 'Pagos y pensiones',
+      titulo: 'Pagos',
       icono: CreditCard,
       roles: ['Director', 'Administrador'],
       menuRoles: ['Administrador'],
       menu: true,
-      orden: 9,
+      orden: 4,
     } satisfies MetaRuta,
   },
   {
@@ -128,8 +127,7 @@ export const rutasPlaceholder: RouteRecordRaw[] = [
       icono: KeyRound,
       roles: ['Director', 'Administrador'],
       menuRoles: ['Administrador'],
-      menu: true,
-      orden: 10,
+      menu: false,
     } satisfies MetaRuta,
   },
   {
@@ -141,8 +139,19 @@ export const rutasPlaceholder: RouteRecordRaw[] = [
       icono: UserMinus,
       roles: ['Director', 'Administrador'],
       menuRoles: ['Administrador'],
+      menu: false,
+    } satisfies MetaRuta,
+  },
+  {
+    path: '/admin/usuarios-permisos',
+    name: 'admin-usuarios-permisos',
+    component: VistaEnConstruccion,
+    meta: {
+      titulo: 'Usuarios y permisos',
+      icono: UserCog,
+      roles: ['Administrador'],
       menu: true,
-      orden: 11,
+      orden: 6,
     } satisfies MetaRuta,
   },
 

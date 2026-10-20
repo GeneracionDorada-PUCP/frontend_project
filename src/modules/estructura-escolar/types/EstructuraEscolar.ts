@@ -6,6 +6,7 @@ export interface AnioEscolar {
   id: string;
   anio: number;
   activo: EstadoAnioEscolar;
+  fechaInicio?: string;
 }
 
 /** Grado tal como lo devuelve `GET /grado`. */

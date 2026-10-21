@@ -22,6 +22,12 @@ interface Props {
 /** Con más opciones que este número, la lista incluye un buscador. */
 const OPCIONES_PARA_BUSCADOR = 8;
 
+/** Separación mínima, en píxeles, entre la lista y el borde de la ventana. */
+const MARGEN_VENTANA = 12;
+
+/** Alto mínimo, en píxeles, que se deja a las opciones cuando la lista se achica para caber. */
+const ALTURA_MINIMA_LISTA = 120;
+
 const props = withDefaults(defineProps<Props>(), {
   id: undefined,
   etiqueta: undefined,
@@ -40,6 +46,12 @@ const consulta = ref('');
 const indiceActivo = ref(-1);
 const contenedor = ref<HTMLElement | null>(null);
 const boton = ref<HTMLButtonElement | null>(null);
+const panel = ref<HTMLElement | null>(null);
+const lista = ref<HTMLElement | null>(null);
+// La lista se abre hacia abajo; si ahí no cabe y arriba hay más lugar, se abre hacia arriba. Si no
+// cabe completa, se limita su alto para que no salga de la ventana.
+const abreHaciaArriba = ref(false);
+const alturaMaximaLista = ref<number | null>(null);
 const buscador = ref<HTMLInputElement | null>(null);
 
 const idGenerado = useId();
@@ -112,16 +124,44 @@ function desplazarHastaActiva(): void {
   });
 }
 
+/**
+ * Decide hacia dónde se abre la lista según el espacio libre en la ventana. Una lista que se sale
+ * por abajo agranda el área desplazable de la página, y en una pantalla corta deja el contenido
+ * cortado y el menú lateral a medias.
+ */
+function ubicarPanel(): void {
+  const control = boton.value;
+  if (!control || !panel.value || !lista.value) {
+    return;
+  }
+  const rectangulo = control.getBoundingClientRect();
+  const espacioAbajo = window.innerHeight - rectangulo.bottom - MARGEN_VENTANA;
+  const espacioArriba = rectangulo.top - MARGEN_VENTANA;
+  const alturaPanel = panel.value.offsetHeight;
+  if (alturaPanel <= espacioAbajo) {
+    return;
+  }
+
+  abreHaciaArriba.value = espacioArriba > espacioAbajo;
+  const espacioDisponible = abreHaciaArriba.value ? espacioArriba : espacioAbajo;
+  // Lo que ocupa el panel además de las opciones: el buscador y los bordes.
+  const alturaFija = alturaPanel - lista.value.offsetHeight;
+  alturaMaximaLista.value = Math.max(ALTURA_MINIMA_LISTA, espacioDisponible - alturaFija);
+}
+
 async function abrir(): Promise<void> {
   if (bloqueado.value || abierto.value) {
     return;
   }
   consulta.value = '';
+  abreHaciaArriba.value = false;
+  alturaMaximaLista.value = null;
   abierto.value = true;
   const indiceElegido = opcionesVisibles.value.findIndex((o) => o.valor === valor.value);
   indiceActivo.value = indiceElegido >= 0 ? indiceElegido : buscarHabilitada(0, 1);
 
   await nextTick();
+  ubicarPanel();
   if (tieneBuscador.value) {
     buscador.value?.focus();
   }
@@ -280,7 +320,12 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', handleClicFuer
         <ChevronDown v-else class="base-select__flecha" aria-hidden="true" />
       </button>
 
-      <div v-if="abierto" class="base-select__panel">
+      <div
+        v-if="abierto"
+        ref="panel"
+        class="base-select__panel"
+        :class="{ 'base-select__panel--arriba': abreHaciaArriba }"
+      >
         <div v-if="tieneBuscador" class="base-select__busqueda">
           <Search class="base-select__icono-busqueda" aria-hidden="true" />
           <input
@@ -299,9 +344,11 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', handleClicFuer
 
         <ul
           :id="idLista"
+          ref="lista"
           class="base-select__lista"
           role="listbox"
           :aria-label="etiqueta ?? placeholder"
+          :style="alturaMaximaLista === null ? undefined : { maxHeight: `${alturaMaximaLista}px` }"
         >
           <li
             v-for="(opcion, indice) in opcionesVisibles"
@@ -417,6 +464,12 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', handleClicFuer
   border: 1px solid var(--color-borde);
   border-radius: var(--radio);
   box-shadow: var(--sombra-tarjeta);
+}
+
+/* Sin espacio debajo del selector, la lista se abre por encima. */
+.base-select__panel--arriba {
+  top: auto;
+  bottom: calc(100% + var(--espacio-xs));
 }
 
 .base-select__busqueda {

@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { estructuraEscolarService } from '@/modules/estructura-escolar/services/estructuraEscolarService';
 import { armadoHorariosService } from '@/modules/horarios/services/armadoHorariosService';
+import { useArmadoHorarioStore } from '@/modules/horarios/stores/armadoHorarioStore';
 import SeccionesHorarioView from '@/modules/horarios/views/SeccionesHorarioView.vue';
 import type { SeccionConEstadoHorario } from '@/modules/horarios/types/Horario';
 import { configurarPermisos } from '@/shared/composables/usePermisos';
@@ -315,26 +316,86 @@ describe('SeccionesHorarioView', () => {
     expect(wrapper.findAll('tbody tr')).toHaveLength(3);
   });
 
-  it('al volver a la pantalla conserva los filtros y actualiza los estados', async () => {
-    const primera = await montar();
-    await elegir(primera.wrapper, 0, '2026');
-    await buscar(primera.wrapper);
-    primera.wrapper.unmount();
+  /** Desmonta la pantalla y la vuelve a montar con el mismo store, como al salir y volver. */
+  async function volver(anterior: Awaited<ReturnType<typeof montar>>): Promise<VueWrapper> {
+    anterior.wrapper.unmount();
     montados.pop();
-    vi.mocked(armadoHorariosService.listarSecciones).mockResolvedValue([
-      fila('s1', 'A', 'BORRADOR'),
-    ]);
-
     const wrapper = mount(SeccionesHorarioView, {
-      global: { plugins: [primera.wrapper.vm.$pinia, primera.router] },
+      global: { plugins: [anterior.wrapper.vm.$pinia, anterior.router] },
       attachTo: document.body,
     });
     montados.push(wrapper);
     await flushPromises();
+    return wrapper;
+  }
+
+  it('al volver a la pantalla conserva los filtros y los resultados', async () => {
+    const primera = await montar();
+    await elegir(primera.wrapper, 0, '2026');
+    await buscar(primera.wrapper);
+
+    const wrapper = await volver(primera);
 
     expect(wrapper.findAll('[role="combobox"]')[0]?.text()).toContain('2026');
+    expect(wrapper.findAll('tbody tr')).toHaveLength(3);
+  });
+
+  it('al volver sin haber abierto un horario no consulta nada ni muestra cargador', async () => {
+    const primera = await montar();
+    await elegir(primera.wrapper, 0, '2026');
+    await buscar(primera.wrapper);
+    vi.mocked(armadoHorariosService.listarSecciones).mockClear();
+    vi.mocked(estructuraEscolarService.listarAniosEscolares).mockClear();
+    vi.mocked(estructuraEscolarService.listarGradosVigentes).mockClear();
+
+    const wrapper = await volver(primera);
+
+    expect(armadoHorariosService.listarSecciones).not.toHaveBeenCalled();
+    expect(estructuraEscolarService.listarAniosEscolares).not.toHaveBeenCalled();
+    expect(estructuraEscolarService.listarGradosVigentes).not.toHaveBeenCalled();
+    expect(wrapper.find('.secciones__cargando').exists()).toBe(false);
+  });
+
+  it('al volver desde un horario actualiza los estados sin tapar la tabla con un cargador', async () => {
+    vi.mocked(armadoHorariosService.obtener).mockResolvedValue({
+      seccion: { id: 's2' },
+    } as Awaited<ReturnType<typeof armadoHorariosService.obtener>>);
+    const primera = await montar();
+    await elegir(primera.wrapper, 0, '2026');
+    await buscar(primera.wrapper);
+    await useArmadoHorarioStore().abrirHorario('s2');
+    let responder: (filas: ReturnType<typeof fila>[]) => void = () => undefined;
+    vi.mocked(armadoHorariosService.listarSecciones).mockReturnValue(
+      new Promise((resolver) => {
+        responder = resolver;
+      }),
+    );
+
+    const wrapper = await volver(primera);
+
+    expect(wrapper.find('.secciones__cargando').exists()).toBe(false);
+    expect(wrapper.findAll('tbody tr')).toHaveLength(3);
+    responder([fila('s1', 'A', 'BORRADOR')]);
+    await flushPromises();
     expect(wrapper.findAll('tbody tr')).toHaveLength(1);
     expect(wrapper.find('tbody').text()).toContain('Borrador');
+    expect(wrapper.find('.secciones__cargando').exists()).toBe(false);
+  });
+
+  it('si la actualización al volver falla, la tabla sigue como estaba y no muestra error', async () => {
+    vi.mocked(armadoHorariosService.obtener).mockResolvedValue({
+      seccion: { id: 's2' },
+    } as Awaited<ReturnType<typeof armadoHorariosService.obtener>>);
+    const primera = await montar();
+    await elegir(primera.wrapper, 0, '2026');
+    await buscar(primera.wrapper);
+    await useArmadoHorarioStore().abrirHorario('s2');
+    vi.mocked(armadoHorariosService.listarSecciones).mockRejectedValue(new Error('sin red'));
+
+    const wrapper = await volver(primera);
+
+    expect(wrapper.findAll('tbody tr')).toHaveLength(3);
+    expect(wrapper.find('[role="alert"]').exists()).toBe(false);
   });
 
   it('cambiar el filtro de sección no hace desaparecer las filas mostradas', async () => {

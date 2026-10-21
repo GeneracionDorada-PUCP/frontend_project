@@ -1,5 +1,5 @@
 import { mount } from '@vue/test-utils';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import BaseSelect from '../BaseSelect.vue';
 import type { OpcionSelect } from '../tipos';
@@ -269,5 +269,112 @@ describe('BaseSelect', () => {
     const wrapper = montar({ obligatorio: true });
 
     expect(wrapper.find('[role="combobox"]').attributes('aria-required')).toBe('true');
+  });
+
+  describe('ubicación de la lista', () => {
+    const ALTURA_PANEL = 300;
+    const ALTURA_LISTA = 250;
+    const alturaOriginal = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'offsetHeight');
+    const ventanaOriginal = window.innerHeight;
+
+    /** Simula una ventana de `ventana` px y un selector que ocupa de `arriba` a `abajo`. */
+    function simular(ventana: number, arriba: number, abajo: number): void {
+      Object.defineProperty(window, 'innerHeight', { value: ventana, configurable: true });
+      Object.defineProperty(HTMLElement.prototype, 'offsetHeight', {
+        configurable: true,
+        get(this: HTMLElement) {
+          if (this.classList.contains('base-select__panel')) {
+            return ALTURA_PANEL;
+          }
+          return this.classList.contains('base-select__lista') ? ALTURA_LISTA : 0;
+        },
+      });
+      vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (
+        this: HTMLElement,
+      ) {
+        const esControl = this.getAttribute('role') === 'combobox';
+        return { top: esControl ? arriba : 0, bottom: esControl ? abajo : 0 } as DOMRect;
+      });
+    }
+
+    afterEach(() => {
+      vi.restoreAllMocks();
+      Object.defineProperty(window, 'innerHeight', {
+        value: ventanaOriginal,
+        configurable: true,
+      });
+      if (alturaOriginal) {
+        Object.defineProperty(HTMLElement.prototype, 'offsetHeight', alturaOriginal);
+      }
+    });
+
+    async function abrirLista() {
+      const wrapper = montar();
+      await wrapper.find('[role="combobox"]').trigger('click');
+      return wrapper;
+    }
+
+    it('se abre hacia abajo y sin límite de alto cuando cabe', async () => {
+      simular(900, 100, 140);
+
+      const wrapper = await abrirLista();
+
+      expect(wrapper.find('.base-select__panel--arriba').exists()).toBe(false);
+      expect(wrapper.find('.base-select__lista').attributes('style')).toBeUndefined();
+    });
+
+    it('se abre hacia arriba cuando abajo no cabe y arriba hay más lugar', async () => {
+      simular(800, 600, 640);
+
+      const wrapper = await abrirLista();
+
+      expect(wrapper.find('.base-select__panel--arriba').exists()).toBe(true);
+    });
+
+    it('al abrirse hacia arriba limita el alto a lo que hay encima si tampoco cabe ahí', async () => {
+      simular(300, 200, 240);
+
+      const wrapper = await abrirLista();
+
+      // Encima quedan 188 px; el panel necesita 50 px fijos además de las opciones.
+      expect(wrapper.find('.base-select__panel--arriba').exists()).toBe(true);
+      expect(wrapper.find('.base-select__lista').attributes('style')).toContain(
+        'max-height: 138px',
+      );
+    });
+
+    it('se queda abajo y limita su alto cuando arriba hay menos lugar que abajo', async () => {
+      simular(400, 100, 140);
+
+      const wrapper = await abrirLista();
+
+      // Abajo quedan 248 px, y el panel necesita 50 px fijos además de las opciones.
+      expect(wrapper.find('.base-select__panel--arriba').exists()).toBe(false);
+      expect(wrapper.find('.base-select__lista').attributes('style')).toContain(
+        'max-height: 198px',
+      );
+    });
+
+    it('nunca deja la lista con menos de un alto mínimo', async () => {
+      simular(200, 90, 130);
+
+      const wrapper = await abrirLista();
+
+      expect(wrapper.find('.base-select__lista').attributes('style')).toContain(
+        'max-height: 120px',
+      );
+    });
+
+    it('al abrirla de nuevo recalcula la ubicación', async () => {
+      simular(800, 600, 640);
+      const wrapper = await abrirLista();
+      expect(wrapper.find('.base-select__panel--arriba').exists()).toBe(true);
+      await wrapper.find('[role="combobox"]').trigger('click');
+
+      simular(900, 100, 140);
+      await wrapper.find('[role="combobox"]').trigger('click');
+
+      expect(wrapper.find('.base-select__panel--arriba').exists()).toBe(false);
+    });
   });
 });

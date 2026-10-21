@@ -59,6 +59,14 @@ export const useArmadoHorarioStore = defineStore('armadoHorario', () => {
   let ultimaConsultaSecciones = 0;
   /** Filtros con los que se hizo la última búsqueda, para actualizar sus resultados al volver. */
   let filtrosBuscados: FiltrosBusqueda | null = null;
+  // Cuenta las búsquedas hechas: una actualización en segundo plano que termina después de una
+  // búsqueda nueva ya no corresponde a lo que se ve y se descarta.
+  let versionResultados = 0;
+  /**
+   * Los estados mostrados pueden haber cambiado: se enciende al abrir un horario, porque ahí se
+   * arma, aprueba o reabre, y se apaga al buscar o al actualizar los resultados.
+   */
+  const resultadosDesactualizados = ref(false);
 
   const vista = ref<VistaHorario | null>(null);
   const cargando = ref(false);
@@ -96,18 +104,21 @@ export const useArmadoHorarioStore = defineStore('armadoHorario', () => {
   }
 
   /**
-   * Carga los años y grados para los selectores. Si se indica un año (por ejemplo, al volver desde
-   * un horario), queda elegido y se buscan sus secciones; si no, el selector arranca sin elegir.
+   * Carga los años y grados para los selectores; si ya están cargados no los vuelve a pedir. Si se
+   * indica un año (por ejemplo, al volver desde un horario), queda elegido y se buscan sus
+   * secciones; si no, el selector arranca sin elegir.
    */
   async function inicializar(anioPreferidoId?: string): Promise<void> {
     cargando.value = true;
     try {
-      const [listaAnios, listaGrados] = await Promise.all([
-        estructuraEscolarService.listarAniosEscolares(),
-        estructuraEscolarService.listarGradosVigentes(),
-      ]);
-      anios.value = [...listaAnios].sort((a, b) => b.anio - a.anio);
-      grados.value = listaGrados;
+      if (anios.value.length === 0 || grados.value.length === 0) {
+        const [listaAnios, listaGrados] = await Promise.all([
+          estructuraEscolarService.listarAniosEscolares(),
+          estructuraEscolarService.listarGradosVigentes(),
+        ]);
+        anios.value = [...listaAnios].sort((a, b) => b.anio - a.anio);
+        grados.value = listaGrados;
+      }
 
       const preferido = anios.value.find((anio) => anio.id === anioPreferidoId);
       if (preferido && anioSeleccionadoId.value === null) {
@@ -199,11 +210,13 @@ export const useArmadoHorarioStore = defineStore('armadoHorario', () => {
       seccionId: seccionFiltroId.value,
     };
 
+    versionResultados += 1;
     buscando.value = true;
     try {
       resultados.value = await consultarResultados(filtros);
       filtrosBuscados = filtros;
       buscado.value = true;
+      resultadosDesactualizados.value = false;
       return true;
     } finally {
       buscando.value = false;
@@ -211,23 +224,30 @@ export const useArmadoHorarioStore = defineStore('armadoHorario', () => {
   }
 
   /**
-   * Vuelve a consultar los resultados con los filtros de la última búsqueda, aunque se hayan
-   * cambiado después sin buscar. Sirve para actualizar los estados al volver desde un horario.
+   * Actualiza en segundo plano los estados de los resultados mostrados, con los filtros de la
+   * última búsqueda aunque se hayan cambiado después sin buscar. No hace nada si los resultados no
+   * pueden haber cambiado. No enciende `buscando`, así la tabla no se tapa con un cargador, y si
+   * falla conserva lo que ya se ve y reintenta en la próxima visita.
    */
-  async function refrescarResultados(): Promise<void> {
-    if (filtrosBuscados === null) {
+  async function actualizarResultados(): Promise<void> {
+    if (filtrosBuscados === null || !resultadosDesactualizados.value) {
       return;
     }
-    buscando.value = true;
+    const version = versionResultados;
     try {
-      resultados.value = await consultarResultados(filtrosBuscados);
-    } finally {
-      buscando.value = false;
+      const lista = await consultarResultados(filtrosBuscados);
+      if (version === versionResultados) {
+        resultados.value = lista;
+        resultadosDesactualizados.value = false;
+      }
+    } catch {
+      // La tabla ya muestra datos válidos; un fallo en segundo plano no debe interrumpir al usuario.
     }
   }
 
   /** Carga el horario de una sección; si aún no existe, `vista.existe` es false. */
   async function abrirHorario(seccionId: string): Promise<void> {
+    resultadosDesactualizados.value = true;
     cargando.value = true;
     vista.value = null;
     try {
@@ -313,6 +333,7 @@ export const useArmadoHorarioStore = defineStore('armadoHorario', () => {
     resultados,
     buscado,
     buscando,
+    resultadosDesactualizados,
     cargandoSecciones,
     vista,
     cargando,
@@ -333,7 +354,7 @@ export const useArmadoHorarioStore = defineStore('armadoHorario', () => {
     seleccionarGrado,
     seleccionarSeccion,
     buscar,
-    refrescarResultados,
+    actualizarResultados,
     abrirHorario,
     cerrarHorario,
     crearHorario,

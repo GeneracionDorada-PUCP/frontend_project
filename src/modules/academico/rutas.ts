@@ -31,12 +31,21 @@ export const rutasAcademicoPrivadas: RouteRecordRaw[] = [
     ],
   },
   {
-    path: 'docente/registro-entregables',
-    name: 'docente-registro-entregables',
-    component: () => import('./views/RegistroEntregablesView.vue'),
-    meta: {
-      titulo: 'Registro de entregables',
-      roles: ['Docente'],
-    } satisfies MetaRuta,
-  },
+  path: 'docente/registro-entregables',
+  name: 'docente-cursos-entregables',
+  component: () => import('./views/CursosAsignadosView.vue'),
+  meta: {
+    titulo: 'Mis cursos asignados',
+    roles: ['Docente'],
+  } satisfies MetaRuta,
+},
+{
+  path: 'docente/registro-entregables/:asignacionCursoId',
+  name: 'docente-registro-entregables',
+  component: () => import('./views/RegistroEntregablesView.vue'),
+  meta: {
+    titulo: 'Registro de entregables',
+    roles: ['Docente'],
+  } satisfies MetaRuta,
+},
 ];

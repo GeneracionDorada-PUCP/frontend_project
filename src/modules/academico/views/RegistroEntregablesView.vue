@@ -4,11 +4,50 @@ import { storeToRefs } from 'pinia';
 
 import { useEntregablesStore } from '../stores/entregablesStore';
 
-const ASIGNACION_DEMO = 'demo-biologia-3a';
-const PERIODO_DEMO = 'demo-bimestre-4';
+
+import { computed, watch } from 'vue';
+import { useRoute } from 'vue-router';
+import { CURSOS_ASIGNADOS_DEMO } from '../utils/cursosAsignadosDemo';
+
+//esto sera reemplazado por los datos reales del curso y periodo academico
+//const ASIGNACION_DEMO = 'demo-biologia-3a';
+//const PERIODO_DEMO = 'demo-bimestre-4';
 
 const entregablesStore = useEntregablesStore();
 const { entregables, cargando, mensajeError } = storeToRefs(entregablesStore);
+
+//
+
+const route = useRoute();
+
+const cursoSeleccionado = computed(() => {
+  const asignacionCursoId = String(
+    route.params.asignacionCursoId ?? '',
+  );
+
+  return CURSOS_ASIGNADOS_DEMO.find(
+    (curso) => curso.id === asignacionCursoId,
+  );
+});
+
+watch(
+  cursoSeleccionado,
+  async (curso) => {
+    if (!curso) {
+      return;
+    }
+
+    await entregablesStore.cargar(
+      curso.id,
+      curso.periodoAcademicoId,
+    );
+  },
+  { immediate: true },
+);
+
+
+//
+
 
 const mostrarFormulario = ref(false);
 const nombre = ref('');
@@ -16,10 +55,6 @@ const descripcion = ref('');
 const fechaLimite = ref('');
 const peso = ref(1);
 const errorFormulario = ref('');
-
-onMounted(async () => {
-  await entregablesStore.cargar(ASIGNACION_DEMO, PERIODO_DEMO);
-});
 
 function handleMostrarFormulario(): void {
   mostrarFormulario.value = true;
@@ -31,6 +66,9 @@ function handleCancelar(): void {
 }
 
 async function handleGuardar(): Promise<void> {
+
+    
+
   errorFormulario.value = '';
 
   if (!nombre.value.trim() || !descripcion.value.trim()) {
@@ -43,9 +81,15 @@ async function handleGuardar(): Promise<void> {
     return;
   }
 
+  const curso = cursoSeleccionado.value;
+
+    if (!curso) {
+     return;
+    }
+
   const guardado = await entregablesStore.registrar({
-    asignacionCursoId: ASIGNACION_DEMO,
-    periodoAcademicoId: PERIODO_DEMO,
+    asignacionCursoId: curso.id,
+    periodoAcademicoId: curso.periodoAcademicoId,
     entregablePadreId: null,
     nombre: nombre.value.trim(),
     descripcion: descripcion.value.trim(),
@@ -64,10 +108,19 @@ async function handleGuardar(): Promise<void> {
 </script>
 
 <template>
-  <section class="registro-entregables">
+
+  <section v-if="cursoSeleccionado" class="registro-entregables">
+
+    <RouterLink :to="{ name: 'docente-cursos-entregables' }">
+    ← Volver a mis cursos
+    </RouterLink>
+
     <header>
       <h1>Registro de entregables</h1>
-      <p>Biología — 3.º Secundaria A · IV Bimestre</p>
+      <p>
+        {{ cursoSeleccionado?.nombre }}, {{ cursoSeleccionado?.grado }}, {{ cursoSeleccionado?.seccion }} y {{ cursoSeleccionado?.periodoNombre }}
+
+      </p>
       <p>Modo demostración: los datos no se guardan en el servidor.</p>
     </header>
 
@@ -119,6 +172,13 @@ async function handleGuardar(): Promise<void> {
       </li>
     </ul>
   </section>
+
+
+  <section v-else>
+    <h1>Curso no encontrado</h1>
+    <p>La asignación seleccionada no existe.</p>
+  </section>
+
 </template>
 
 <style scoped>

@@ -1,8 +1,10 @@
 <script setup lang="ts">
+import { computed } from 'vue';
 import { GraduationCap } from '@lucide/vue';
 import { useRoute } from 'vue-router';
 
 import { useMenu } from '@/shared/composables/useMenu';
+import { obtenerMetaRuta } from '@/shared/router/tipos';
 
 interface Props {
   nombreInstitucion: string;
@@ -15,6 +17,9 @@ const emit = defineEmits<{ navegar: [] }>();
 
 const opciones = useMenu(() => props.rol);
 const route = useRoute();
+
+// Opción que se resalta aunque la pantalla visitada no tenga una propia en el menú.
+const opcionActiva = computed(() => obtenerMetaRuta(route).menuActivo);
 
 function handleNavegar(): void {
   emit('navegar');
@@ -34,10 +39,7 @@ function handleNavegar(): void {
         :key="String(opcion.nombre)"
         :to="{ name: opcion.nombre }"
         class="app-sidebar__enlace"
-        :class="{
-          'app-sidebar__enlace--activo':
-            opcion.nombre === 'admin-horarios' && route.name === 'admin-configuracion-horario',
-        }"
+        :class="{ 'app-sidebar__enlace--activo': opcion.nombre === opcionActiva }"
         @click="handleNavegar"
       >
         <component

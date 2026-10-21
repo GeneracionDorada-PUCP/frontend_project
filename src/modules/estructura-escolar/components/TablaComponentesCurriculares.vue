@@ -5,8 +5,6 @@ import type { ComponenteCurricular } from '@/modules/estructura-escolar/types/Co
 
 interface Props {
   componentes: ComponenteCurricular[];
-  /** Cantidad total de grados vigentes, para mostrar "Todos los grados" cuando corresponde. */
-  totalGrados: number;
   /** Deshabilita las acciones mientras se procesa una operación. */
   ocupado?: boolean;
 }
@@ -19,16 +17,6 @@ const emit = defineEmits<{
 }>();
 
 const confirmandoId = ref<string | null>(null);
-
-function etiquetaGrados(componente: ComponenteCurricular, total: number): string {
-  if (componente.grados.length === 0) {
-    return 'Sin grados';
-  }
-  if (total > 0 && componente.grados.length === total) {
-    return 'Todos los grados';
-  }
-  return componente.grados.map((grado) => grado.nombre).join(', ');
-}
 
 function etiquetaCompetencias(componente: ComponenteCurricular): string {
   const cantidad = componente.competencias.length;
@@ -61,7 +49,7 @@ function handleConfirmarEliminar(componente: ComponenteCurricular): void {
         <tr>
           <th scope="col">Área / Curso</th>
           <th scope="col">Código</th>
-          <th scope="col">Grados de alcance</th>
+          <th scope="col">Horas semanales</th>
           <th scope="col">Competencias evaluables</th>
           <th scope="col" class="tabla__acciones-cabecera">Acciones</th>
         </tr>
@@ -78,7 +66,7 @@ function handleConfirmarEliminar(componente: ComponenteCurricular): void {
             </span>
           </td>
           <td>{{ componente.codigo }}</td>
-          <td>{{ etiquetaGrados(componente, totalGrados) }}</td>
+          <td>{{ componente.horasSemanas ?? '—' }}</td>
           <td>
             <template v-if="componente.competencias.length > 0">
               <span class="tabla__competencias">{{ etiquetaCompetencias(componente) }}</span>

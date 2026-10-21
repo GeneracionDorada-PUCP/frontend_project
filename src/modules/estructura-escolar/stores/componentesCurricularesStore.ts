@@ -8,29 +8,26 @@ import type {
   CreateComponenteCurricularDto,
   UpdateComponenteCurricularDto,
 } from '@/modules/estructura-escolar/types/ComponenteCurricular';
-import type { AreaCurricular, Grado } from '@/modules/estructura-escolar/types/EstructuraEscolar';
+import type { AreaCurricular } from '@/modules/estructura-escolar/types/EstructuraEscolar';
 
 /**
  * Estado de los componentes curriculares (AC-H22) y de los catálogos que necesita el formulario
- * (grados y áreas curriculares). Los errores de la API se propagan para que la pantalla los muestre.
+ * (áreas curriculares). Los errores de la API se propagan para que la pantalla los muestre.
  */
 export const useComponentesCurricularesStore = defineStore('componentesCurriculares', () => {
   const componentes = ref<ComponenteCurricular[]>([]);
-  const grados = ref<Grado[]>([]);
   const areas = ref<AreaCurricular[]>([]);
   const cargando = ref(false);
 
-  /** Carga los componentes y los catálogos de grados y áreas. */
+  /** Carga los componentes y el catálogo de áreas curriculares. */
   async function cargar(): Promise<void> {
     cargando.value = true;
     try {
-      const [listaComponentes, listaGrados, listaAreas] = await Promise.all([
+      const [listaComponentes, listaAreas] = await Promise.all([
         componenteCurricularService.listar(),
-        estructuraEscolarService.listarGradosVigentes(),
         estructuraEscolarService.listarAreasCurriculares(),
       ]);
       componentes.value = listaComponentes;
-      grados.value = [...listaGrados].sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
       areas.value = listaAreas;
     } finally {
       cargando.value = false;
@@ -61,5 +58,5 @@ export const useComponentesCurricularesStore = defineStore('componentesCurricula
     await recargarComponentes();
   }
 
-  return { componentes, grados, areas, cargando, cargar, crear, actualizar, eliminar };
+  return { componentes, areas, cargando, cargar, crear, actualizar, eliminar };
 });

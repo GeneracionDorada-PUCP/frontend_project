@@ -4,25 +4,24 @@ import { describe, expect, it } from 'vitest';
 import FormularioComponenteCurricular from '@/modules/estructura-escolar/components/FormularioComponenteCurricular.vue';
 import type { ComponenteCurricular } from '@/modules/estructura-escolar/types/ComponenteCurricular';
 
-const grados = [
-  { id: 'g1', nombre: '1.° de Secundaria', vigente: true },
-  { id: 'g2', nombre: '2.° de Secundaria', vigente: true },
-];
 const areas = [{ id: 'ar1', nombre: 'Ciencia y Tecnología', vigencia: true }];
 
-function montar(componente: ComponenteCurricular | null = null) {
-  return mount(FormularioComponenteCurricular, { props: { grados, areas, componente } });
+function montar(
+  componente: ComponenteCurricular | null = null,
+  componentes: ComponenteCurricular[] = [],
+) {
+  return mount(FormularioComponenteCurricular, { props: { areas, componente, componentes } });
 }
 
 describe('FormularioComponenteCurricular (AC-H22)', () => {
-  it('pide nombre, código interno y grados antes de guardar', async () => {
+  it('pide nombre, código interno y horas semanales antes de guardar', async () => {
     const wrapper = montar();
 
     await wrapper.find('form').trigger('submit');
 
     expect(wrapper.text()).toContain('El nombre es obligatorio');
     expect(wrapper.text()).toContain('El código interno es obligatorio');
-    expect(wrapper.text()).toContain('Seleccione al menos un grado');
+    expect(wrapper.text()).toContain('Las horas semanales son obligatorias');
     expect(wrapper.emitted('guardar')).toBeUndefined();
   });
 
@@ -31,8 +30,8 @@ describe('FormularioComponenteCurricular (AC-H22)', () => {
     const [nombre, codigo] = wrapper.findAll('input[type="text"], input:not([type])');
     await nombre?.setValue('Tutoría');
     await codigo?.setValue('TUT-01');
+    await wrapper.find('input[type="number"]').setValue('2');
     await wrapper.find('textarea').setValue('Acompañamiento y orientación estudiantil.');
-    await wrapper.findAll('input[type="checkbox"]')[1]?.setValue(true); // 1.° de Secundaria
 
     await wrapper.find('form').trigger('submit');
 
@@ -41,19 +40,21 @@ describe('FormularioComponenteCurricular (AC-H22)', () => {
         nombre: 'Tutoría',
         codigo: 'TUT-01',
         descripcion: 'Acompañamiento y orientación estudiantil.',
-        gradoIds: ['g1'],
+        horasSemanas: 2,
         areaCurricularId: null,
       },
     ]);
+    expect(wrapper.find('input[type="text"]').element).toHaveProperty('value', 'Tutoría');
+    expect(wrapper.find('input[type="number"]').element).toHaveProperty('value', '2');
   });
 
-  it('"Todos los grados" marca todos los grados y se puede asociar un área', async () => {
+  it('permite asociar un área y registrar horas semanales', async () => {
     const wrapper = montar();
     const [nombre, codigo] = wrapper.findAll('input[type="text"], input:not([type])');
     await nombre?.setValue('Física');
     await codigo?.setValue('FIS');
     await wrapper.find('select').setValue('ar1');
-    await wrapper.findAll('input[type="checkbox"]')[0]?.setValue(true);
+    await wrapper.find('input[type="number"]').setValue('4');
 
     await wrapper.find('form').trigger('submit');
 
@@ -62,7 +63,7 @@ describe('FormularioComponenteCurricular (AC-H22)', () => {
         nombre: 'Física',
         codigo: 'FIS',
         descripcion: null,
-        gradoIds: ['g1', 'g2'],
+        horasSemanas: 4,
         areaCurricularId: 'ar1',
       },
     ]);
@@ -73,11 +74,32 @@ describe('FormularioComponenteCurricular (AC-H22)', () => {
     const [nombre, codigo] = wrapper.findAll('input[type="text"], input:not([type])');
     await nombre?.setValue('Robótica');
     await codigo?.setValue('ROB 01!');
-    await wrapper.findAll('input[type="checkbox"]')[1]?.setValue(true);
+    await wrapper.find('input[type="number"]').setValue('3');
 
     await wrapper.find('form').trigger('submit');
 
     expect(wrapper.text()).toContain('Use solo letras, números');
+    expect(wrapper.emitted('guardar')).toBeUndefined();
+  });
+
+  it('avisa al escribir un código existente y no envía el formulario', async () => {
+    const wrapper = montar(null, [
+      {
+        id: 'existente',
+        nombre: 'Robótica',
+        codigo: 'ROB-01',
+        horasSemanas: 4,
+        grados: [],
+        competencias: [],
+      },
+    ]);
+    const [nombre, codigo] = wrapper.findAll('input[type="text"], input:not([type])');
+    await nombre?.setValue('Robótica avanzada');
+    await codigo?.setValue('rob-01');
+
+    expect(wrapper.text()).toContain('Este código interno ya está registrado');
+    await wrapper.find('input[type="number"]').setValue('3');
+    await wrapper.find('form').trigger('submit');
     expect(wrapper.emitted('guardar')).toBeUndefined();
   });
 
@@ -86,9 +108,10 @@ describe('FormularioComponenteCurricular (AC-H22)', () => {
       id: 'c1',
       nombre: 'Robótica',
       codigo: 'ROB-01',
+      horasSemanas: 4,
       descripcion: 'Introducción a robótica.',
       areaCurricularId: 'ar1',
-      grados: [{ id: 'g1', nombre: '1.° de Secundaria' }],
+      grados: [],
       competencias: [],
     });
     expect(wrapper.text()).toContain('Editar componente curricular');
@@ -101,7 +124,7 @@ describe('FormularioComponenteCurricular (AC-H22)', () => {
         nombre: 'Robótica',
         codigo: 'ROB-01',
         descripcion: 'Introducción a robótica.',
-        gradoIds: ['g1'],
+        horasSemanas: 4,
         areaCurricularId: null,
       },
     ]);

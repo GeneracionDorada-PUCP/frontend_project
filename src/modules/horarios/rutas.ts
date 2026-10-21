@@ -21,6 +21,7 @@ export const rutasHorariosPrivadas: RouteRecordRaw[] = [
       titulo: 'Configuración de horario',
       icono: Settings2,
       roles: ['Administrador'],
+      menuActivo: 'admin-horarios',
     } satisfies MetaRuta,
   },
   {

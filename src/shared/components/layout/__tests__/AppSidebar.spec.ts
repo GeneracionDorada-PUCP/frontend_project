@@ -66,4 +66,57 @@ describe('AppSidebar', () => {
   it('no muestra las rutas sin `meta.menu`', () => {
     expect(textosDelMenu('DOCENTE')).not.toContain('Oculta');
   });
+
+  describe('opción activa', () => {
+    function crearRouterConAjustes() {
+      return createRouter({
+        history: createMemoryHistory(),
+        routes: [
+          {
+            path: '/notas',
+            name: 'notas',
+            component: Vacio,
+            meta: { titulo: 'Notas', roles: ['DOCENTE'], menu: true, orden: 1 },
+          },
+          {
+            path: '/inicio',
+            name: 'inicio',
+            component: Vacio,
+            meta: { titulo: 'Inicio', roles: ['DOCENTE'], menu: true, orden: 2 },
+          },
+          {
+            path: '/notas/ajustes',
+            name: 'ajustes-notas',
+            component: Vacio,
+            meta: { titulo: 'Ajustes', roles: ['DOCENTE'], menuActivo: 'notas' },
+          },
+        ],
+      });
+    }
+
+    async function activasEn(ruta: string): Promise<string[]> {
+      const router = crearRouterConAjustes();
+      await router.push(ruta);
+      const wrapper = mount(AppSidebar, {
+        props: { nombreInstitucion: 'Colegio de Prueba', rol: 'DOCENTE' },
+        global: { plugins: [router] },
+      });
+      return wrapper
+        .findAll('.app-sidebar__enlace')
+        .filter((enlace) =>
+          enlace
+            .classes()
+            .some((clase) => clase === 'router-link-active' || clase.endsWith('--activo')),
+        )
+        .map((enlace) => enlace.text());
+    }
+
+    it('resalta la opción indicada en `meta.menuActivo` cuando la pantalla no está en el menú', async () => {
+      expect(await activasEn('/notas/ajustes')).toEqual(['Notas']);
+    });
+
+    it('sin `meta.menuActivo` solo se resalta la opción que corresponde a la ruta', async () => {
+      expect(await activasEn('/inicio')).toEqual(['Inicio']);
+    });
+  });
 });

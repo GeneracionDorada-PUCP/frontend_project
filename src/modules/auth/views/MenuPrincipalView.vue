@@ -112,6 +112,7 @@ const TARJETAS_DOCENTE: TarjetaAcceso[] = [
     titulo: 'Evaluaciones/Notas',
     descripcion: 'Registro de evidencias, entregables y calificaciones por competencia.',
     icono: BarChart3,
+    ruta: { name: 'docente-entregables' },
   },
   {
     id: 'horarios',

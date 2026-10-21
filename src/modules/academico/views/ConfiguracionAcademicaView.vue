@@ -84,15 +84,14 @@ function handleSalir(): void {
           </select>
         </label> -->
         <span v-if="cambiosGuardados" class="guardado">
-          <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-check preview-icon"><path d="M20 6 9 17l-5-5"/></svg>
-           Cambios guardados
+          <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none"
+            stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+            class="lucide lucide-check preview-icon">
+            <path d="M20 6 9 17l-5-5" />
+          </svg>
+          Cambios guardados
         </span>
-        <BaseBoton
-          variante="secundario"
-          :icono="LogIn"
-          posicion-icono="izquierda"
-          @click="handleSalir"
-        >
+        <BaseBoton variante="secundario" :icono="LogIn" posicion-icono="izquierda" @click="handleSalir">
           Salir
         </BaseBoton>
         <!-- <button type="button" class="salir" @click="handleSalir">Salir</button> -->
@@ -111,19 +110,10 @@ function handleSalir(): void {
     <template v-else-if="store.anioSeleccionado">
       <StepperAsistente :pasos="PASOS" :paso-actual="pasoActual" @ir-a-paso="irAPaso" />
 
-      <PasoEvaluacion
-        v-if="pasoActual === 1"
-        @cancelar="handleSalir"
-        @guardado="cambiosGuardados = true"
-        @siguiente="irAPaso(2)"
-      />
+      <PasoEvaluacion v-if="pasoActual === 1" @cancelar="handleSalir" @guardado="cambiosGuardados = true"
+        @siguiente="irAPaso(2)" />
       <PasoComponentes v-else-if="pasoActual === 2" @anterior="irAPaso(1)" @siguiente="irAPaso(3)" />
-      <PasoResumen
-        v-else
-        @anterior="irAPaso(2)"
-        @editar-paso="irAPaso"
-        @finalizado="cambiosGuardados = true"
-      />
+      <PasoResumen v-else @anterior="irAPaso(2)" @editar-paso="irAPaso" @finalizado="cambiosGuardados = true" />
     </template>
   </div>
 </template>

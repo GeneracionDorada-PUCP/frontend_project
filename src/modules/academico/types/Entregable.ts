@@ -11,3 +11,8 @@ export interface Entregable {
 }
 
 export type CrearEntregablePayload = Omit<Entregable, 'id' | 'estado'>;
+
+export type DatosFormularioEntregable = Pick<
+  CrearEntregablePayload,
+  'nombre' | 'descripcion' | 'fechaLimite' | 'peso'
+>;

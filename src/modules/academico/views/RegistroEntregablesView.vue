@@ -1,5 +1,9 @@
-
 <script setup lang="ts">
+import EntregableFormulario from '../components/entregables/EntregableFormulario.vue';
+import EntregableConfirmacion from '../components/entregables/EntregableConfirmacion.vue';
+
+import type { DatosFormularioEntregable } from '../types/Entregable';
+
 import { computed, ref, watch } from 'vue';
 import { storeToRefs } from 'pinia';
 import { useRoute } from 'vue-router';
@@ -22,72 +26,61 @@ const entregablesStore = useEntregablesStore();
 
 const { entregables, cargando, mensajeError } = storeToRefs(entregablesStore);
 
-const mostrarFormulario = ref(false);
-const nombre = ref('');
-const descripcion = ref('');
-const fechaLimite = ref('');
-const peso = ref(1);
-const errorFormulario = ref('');
+type PasoRegistro = 'cerrado' | 'formulario' | 'confirmacion';
+
+const pasoRegistro = ref<PasoRegistro>('cerrado');
+
+const borrador = ref<DatosFormularioEntregable | null>(null);
 
 const cursoSeleccionado = computed(() => {
   const asignacionCursoId = String(route.params.asignacionCursoId ?? '');
 
-  return CURSOS_ASIGNADOS_DEMO.find(
-    (curso) => curso.id === asignacionCursoId,
-  );
+  return CURSOS_ASIGNADOS_DEMO.find((curso) => curso.id === asignacionCursoId);
 });
 
 const sumaPesos = computed(() => {
-  return entregables.value.reduce(
-    (total, entregable) => total + entregable.peso,
-    0,
-  );
+  return entregables.value.reduce((total, entregable) => total + entregable.peso, 0);
 });
 
 watch(
   cursoSeleccionado,
   async (curso) => {
-    mostrarFormulario.value = false;
+    pasoRegistro.value = 'cerrado';
+    borrador.value = null;
 
     if (!curso) {
       return;
     }
 
-    await entregablesStore.cargar(
-      curso.id,
-      curso.periodoAcademicoId,
-    );
+    await entregablesStore.cargar(curso.id, curso.periodoAcademicoId);
   },
   { immediate: true },
 );
 
 function handleMostrarFormulario(): void {
-  errorFormulario.value = '';
-  mostrarFormulario.value = true;
+  borrador.value = null;
+  pasoRegistro.value = 'formulario';
+}
+
+function handleContinuar(datos: DatosFormularioEntregable): void {
+  borrador.value = { ...datos };
+  pasoRegistro.value = 'confirmacion';
+}
+
+function handleVolverEditar(): void {
+  pasoRegistro.value = 'formulario';
 }
 
 function handleCancelar(): void {
-  mostrarFormulario.value = false;
-  errorFormulario.value = '';
+  pasoRegistro.value = 'cerrado';
+  borrador.value = null;
 }
 
-async function handleGuardar(): Promise<void> {
-  errorFormulario.value = '';
-
+async function handleConfirmarGuardar(): Promise<void> {
   const curso = cursoSeleccionado.value;
+  const datos = borrador.value;
 
-  if (!curso) {
-    errorFormulario.value = 'No se encontró el curso seleccionado.';
-    return;
-  }
-
-  if (!nombre.value.trim() || !descripcion.value.trim()) {
-    errorFormulario.value = 'Completa el nombre y la descripción.';
-    return;
-  }
-
-  if (!Number.isInteger(peso.value) || peso.value <= 0) {
-    errorFormulario.value = 'El peso debe ser un entero positivo.';
+  if (!curso || !datos || cargando.value) {
     return;
   }
 
@@ -95,32 +88,23 @@ async function handleGuardar(): Promise<void> {
     asignacionCursoId: curso.id,
     periodoAcademicoId: curso.periodoAcademicoId,
     entregablePadreId: null,
-    nombre: nombre.value.trim(),
-    descripcion: descripcion.value.trim(),
-    fechaLimite: fechaLimite.value || null,
-    peso: peso.value,
+    nombre: datos.nombre,
+    descripcion: datos.descripcion,
+    fechaLimite: datos.fechaLimite,
+    peso: datos.peso,
   });
 
   if (guardado) {
-    nombre.value = '';
-    descripcion.value = '';
-    fechaLimite.value = '';
-    peso.value = 1;
-    mostrarFormulario.value = false;
+    pasoRegistro.value = 'cerrado';
+    borrador.value = null;
   }
 }
 </script>
 
 <template>
-  <section
-    v-if="cursoSeleccionado"
-    class="registro-entregables"
-  >
+  <section v-if="cursoSeleccionado" class="registro-entregables">
     <!-- Navegación al listado de cursos -->
-    <RouterLink
-      class="volver"
-      :to="{ name: 'docente-cursos-entregables' }"
-    >
+    <RouterLink class="volver" :to="{ name: 'docente-cursos-entregables' }">
       <ArrowLeft :size="18" aria-hidden="true" />
       Volver a mis cursos
     </RouterLink>
@@ -146,9 +130,7 @@ async function handleGuardar(): Promise<void> {
         Entregables ({{ entregables.length }})
       </span>
 
-      <span class="pestana pestana-pendiente">
-        Competencias · Próximamente
-      </span>
+      <span class="pestana pestana-pendiente"> Competencias · Próximamente </span>
     </div>
 
     <!-- Resumen del curso y periodo -->
@@ -158,8 +140,7 @@ async function handleGuardar(): Promise<void> {
         <p>
           <BookOpen :size="18" aria-hidden="true" />
           {{ cursoSeleccionado.nombre }}
-          ({{ cursoSeleccionado.grado }}
-          {{ cursoSeleccionado.seccion }})
+          ({{ cursoSeleccionado.grado }} {{ cursoSeleccionado.seccion }})
         </p>
       </article>
 
@@ -190,15 +171,10 @@ async function handleGuardar(): Promise<void> {
       </article>
     </div>
 
-    <p class="aviso-demo">
-      Modo demostración: los datos no se guardan en el servidor.
-    </p>
+    <p class="aviso-demo">Modo demostración: los datos no se guardan en el servidor.</p>
 
     <!-- Resumen de ponderaciones numéricas -->
-    <div
-      v-if="entregables.length > 0 && !mostrarFormulario"
-      class="barra-listado panel"
-    >
+    <div v-if="entregables.length > 0" class="barra-listado panel">
       <div>
         <h2>Entregables del periodo</h2>
         <p>
@@ -207,163 +183,74 @@ async function handleGuardar(): Promise<void> {
         </p>
       </div>
 
-      <button
-        type="button"
-        class="boton-primario"
-        @click="handleMostrarFormulario"
-      >
+      <button type="button" class="boton-primario" @click="handleMostrarFormulario">
         <Plus :size="17" aria-hidden="true" />
         Crear entregable
       </button>
     </div>
 
-    <!-- Formulario provisional: se convertirá en modal en 2C -->
-    <form
-      v-if="mostrarFormulario"
-      class="formulario panel"
-      @submit.prevent="handleGuardar"
-    >
-      <h2>Crear entregable</h2>
-
-      <label for="nombre-entregable">
-        Nombre del entregable *
-      </label>
-      <input
-        id="nombre-entregable"
-        v-model="nombre"
-        required
-      />
-
-      <label for="descripcion-entregable">
-        Descripción *
-      </label>
-      <textarea
-        id="descripcion-entregable"
-        v-model="descripcion"
-        rows="4"
-        required
-      />
-
-      <label for="fecha-entregable">
-        Fecha límite (opcional)
-      </label>
-      <input
-        id="fecha-entregable"
-        v-model="fechaLimite"
-        type="date"
-      />
-
-      <label for="peso-entregable">
-        Peso relativo *
-      </label>
-      <input
-        id="peso-entregable"
-        v-model.number="peso"
-        type="number"
-        min="1"
-        step="1"
-        required
-      />
-
-      <p
-        v-if="errorFormulario"
-        class="error"
-        role="alert"
-      >
-        {{ errorFormulario }}
-      </p>
-
-      <p
-        v-if="mensajeError"
-        class="error"
-        role="alert"
-      >
-        {{ mensajeError }}
-      </p>
-
-      <div class="acciones">
-        <button
-          type="button"
-          class="boton-secundario"
-          @click="handleCancelar"
-        >
-          Cancelar
-        </button>
-
-        <button
-          type="submit"
-          class="boton-primario"
-          :disabled="cargando"
-        >
-          Guardar y publicar (demo)
-        </button>
-      </div>
-    </form>
-
     <!-- Estados del listado -->
-    <div
-      v-else-if="cargando"
-      class="estado-listado panel"
-      role="status"
-    >
-      Cargando entregables...
-    </div>
+    <div v-if="cargando" class="estado-listado panel" role="status">Cargando entregables...</div>
 
-    <div
-      v-else-if="mensajeError"
-      class="estado-listado panel error"
-      role="alert"
-    >
+    <div v-else-if="mensajeError" class="estado-listado panel error" role="alert">
       {{ mensajeError }}
     </div>
 
-    <div
-      v-else-if="entregables.length === 0"
-      class="estado-vacio panel"
-    >
+    <div v-else-if="entregables.length === 0" class="estado-vacio panel">
       <div class="icono-vacio">
         <FilePlus2 :size="36" aria-hidden="true" />
       </div>
 
-      <h2>
-        No hay entregables creados para este periodo
-      </h2>
+      <h2>No hay entregables creados para este periodo</h2>
 
       <p>
-        Comienza creando un entregable para organizar las
-        evaluaciones del curso. Podrás configurar sus pesos
-        relativos y asociarlo a competencias cuando corresponda.
+        Comienza creando un entregable para organizar las evaluaciones del curso. Podrás configurar
+        sus pesos relativos y asociarlo a competencias cuando corresponda.
       </p>
 
-      <button
-        type="button"
-        class="boton-primario"
-        @click="handleMostrarFormulario"
-      >
+      <button type="button" class="boton-primario" @click="handleMostrarFormulario">
         <Plus :size="18" aria-hidden="true" />
         Crear entregable
       </button>
     </div>
 
-    <div
-      v-else
-      class="lista-entregables"
-    >
+    <div v-else class="lista-entregables">
       <EntregableTarjeta
         v-for="entregable in entregables"
         :key="entregable.id"
         :entregable="entregable"
       />
     </div>
+
+    <EntregableFormulario
+      v-if="pasoRegistro === 'formulario' && cursoSeleccionado"
+      :valores-iniciales="borrador"
+      :curso-nombre="cursoSeleccionado.nombre"
+      :seccion-nombre="cursoSeleccionado.seccion"
+      :periodo-nombre="cursoSeleccionado.periodoNombre"
+      @continuar="handleContinuar"
+      @cancelar="handleCancelar"
+    />
+
+    <EntregableConfirmacion
+      v-if="pasoRegistro === 'confirmacion' && cursoSeleccionado && borrador"
+      :datos="borrador"
+      :curso-nombre="cursoSeleccionado.nombre"
+      :seccion-nombre="cursoSeleccionado.seccion"
+      :periodo-nombre="cursoSeleccionado.periodoNombre"
+      :guardando="cargando"
+      :mensaje-error="mensajeError"
+      @confirmar="handleConfirmarGuardar"
+      @volver-editar="handleVolverEditar"
+      @cancelar="handleCancelar"
+    />
   </section>
 
   <!-- La URL no corresponde a un curso disponible -->
   <section v-else class="curso-inexistente panel">
     <h1>Curso no encontrado</h1>
     <p>No existe una asignación con el identificador solicitado.</p>
-    <RouterLink :to="{ name: 'docente-cursos-entregables' }">
-      Volver a mis cursos
-    </RouterLink>
+    <RouterLink :to="{ name: 'docente-cursos-entregables' }"> Volver a mis cursos </RouterLink>
   </section>
 </template>
 
@@ -501,37 +388,6 @@ async function handleGuardar(): Promise<void> {
 .boton-primario:disabled {
   opacity: 0.6;
   cursor: not-allowed;
-}
-
-.formulario {
-  display: grid;
-  gap: 0.75rem;
-  max-width: 720px;
-}
-
-.formulario h2 {
-  margin: 0 0 0.5rem;
-}
-
-.formulario label {
-  font-weight: 600;
-  font-size: 0.875rem;
-}
-
-.formulario input,
-.formulario textarea {
-  width: 100%;
-  padding: 0.75rem;
-  font: inherit;
-  border: 1px solid var(--color-borde, #dce4ef);
-  border-radius: 0.375rem;
-}
-
-.acciones {
-  display: flex;
-  justify-content: flex-end;
-  gap: 0.75rem;
-  flex-wrap: wrap;
 }
 
 .error {

@@ -153,18 +153,16 @@ function handleAbrir(seccionId: string): void {
 }
 
 onMounted(async () => {
-  // Los filtros y la búsqueda se conservan al volver desde un horario; los estados pueden haber
-  // cambiado mientras tanto, así que se vuelve a consultar.
-  const habiaBusqueda = store.buscado;
   try {
     const preferido = typeof route.query.anio === 'string' ? route.query.anio : undefined;
     await store.inicializar(preferido);
-    if (habiaBusqueda) {
-      await store.refrescarResultados();
-    }
   } catch (error) {
     manejarError(error);
+    return;
   }
+  // Los filtros y la búsqueda se conservan al volver desde un horario. Si en él pudo cambiar un
+  // estado, se actualizan los resultados en segundo plano, sin esperar ni tapar la tabla.
+  void store.actualizarResultados();
 });
 </script>
 

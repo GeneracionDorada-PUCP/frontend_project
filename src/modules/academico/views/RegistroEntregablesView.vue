@@ -1,8 +1,11 @@
 <script setup lang="ts">
 import EntregableFormulario from '../components/entregables/EntregableFormulario.vue';
 import EntregableConfirmacion from '../components/entregables/EntregableConfirmacion.vue';
-
 import type { DatosFormularioEntregable } from '../types/Entregable';
+
+import EntregableDetalle from '../components/entregables/EntregableDetalle.vue';
+import type { Entregable } from '../types/Entregable';
+
 
 import { computed, ref, watch } from 'vue';
 import { storeToRefs } from 'pinia';
@@ -32,6 +35,16 @@ const pasoRegistro = ref<PasoRegistro>('cerrado');
 
 const borrador = ref<DatosFormularioEntregable | null>(null);
 
+const entregableSeleccionado = ref<Entregable | null>(null);
+
+function handleVerDetalle(entregable: Entregable): void {
+  entregableSeleccionado.value = entregable;
+}
+
+function handleCerrarDetalle(): void {
+  entregableSeleccionado.value = null;
+}
+
 const cursoSeleccionado = computed(() => {
   const asignacionCursoId = String(route.params.asignacionCursoId ?? '');
 
@@ -43,10 +56,13 @@ const sumaPesos = computed(() => {
 });
 
 watch(
+    
   cursoSeleccionado,
+  
   async (curso) => {
     pasoRegistro.value = 'cerrado';
     borrador.value = null;
+    entregableSeleccionado.value = null;
 
     if (!curso) {
       return;
@@ -215,11 +231,12 @@ async function handleConfirmarGuardar(): Promise<void> {
     </div>
 
     <div v-else class="lista-entregables">
-      <EntregableTarjeta
-        v-for="entregable in entregables"
-        :key="entregable.id"
-        :entregable="entregable"
-      />
+        <EntregableTarjeta
+            v-for="entregable in entregables"
+            :key="entregable.id"
+            :entregable="entregable"
+            @ver-detalle="handleVerDetalle"
+        />
     </div>
 
     <EntregableFormulario
@@ -244,6 +261,15 @@ async function handleConfirmarGuardar(): Promise<void> {
       @volver-editar="handleVolverEditar"
       @cancelar="handleCancelar"
     />
+
+    <EntregableDetalle
+        v-if="entregableSeleccionado"
+        :entregable="entregableSeleccionado"
+        :curso-nombre="cursoSeleccionado.nombre"
+        :periodo-nombre="cursoSeleccionado.periodoNombre"
+        @cerrar="handleCerrarDetalle"
+    />
+
   </section>
 
   <!-- La URL no corresponde a un curso disponible -->

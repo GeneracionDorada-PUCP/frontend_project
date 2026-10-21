@@ -5,6 +5,18 @@ import { CalendarDays, Scale } from '@lucide/vue';
 
 import type { Entregable } from '../../types/Entregable';
 
+
+import { Eye } from '@lucide/vue';
+
+const emit = defineEmits<{
+  verDetalle: [entregable: Entregable];
+}>();
+
+function handleVerDetalle(): void {
+  emit('verDetalle', props.entregable);
+}
+
+
 interface Props {
   entregable: Entregable;
 }
@@ -48,10 +60,36 @@ const fechaVisible = computed(() => {
         {{ fechaVisible }}
       </span>
     </div>
+        
+    <button
+        type="button"
+        class="boton-detalle"
+        @click="handleVerDetalle"
+    >
+    <Eye :size="17" aria-hidden="true" />
+    Ver detalle
+    </button>
+
+
   </article>
 </template>
 
 <style scoped>
+.boton-detalle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  margin-top: 1rem;
+  padding: 0.65rem 1rem;
+  border: 1px solid var(--color-borde, #dce4ef);
+  border-radius: 0.375rem;
+  background: var(--color-superficie, #fff);
+  color: var(--color-primario, #2344b4);
+  font: inherit;
+  cursor: pointer;
+}
+
 .entregable-tarjeta {
   padding: 1.25rem;
   background: var(--color-superficie, #fff);

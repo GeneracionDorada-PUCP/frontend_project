@@ -33,6 +33,14 @@ export interface EntregableAsignacion {
   subEntregables?: EntregableAsignacion[];
 }
 
+/** Avance de registro que entrega el resumen existente de calificaciones del docente. */
+export interface ProgresoEntregable {
+  id: string;
+  asignacionCursoId: string;
+  total: number;
+  registrados: number;
+}
+
 export interface DetalleCalificaciones {
   entregable: { id: string; titulo: string; fechaLimite: string; peso: number; competencia: string | null };
   curso: string;

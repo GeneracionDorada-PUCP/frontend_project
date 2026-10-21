@@ -1,7 +1,10 @@
 <script setup lang="ts">
+import { computed } from 'vue';
 import { GraduationCap } from '@lucide/vue';
+import { useRoute } from 'vue-router';
 
 import { useMenu } from '@/shared/composables/useMenu';
+import { obtenerMetaRuta } from '@/shared/router/tipos';
 
 interface Props {
   nombreInstitucion: string;
@@ -13,6 +16,10 @@ const props = defineProps<Props>();
 const emit = defineEmits<{ navegar: [] }>();
 
 const opciones = useMenu(() => props.rol);
+const route = useRoute();
+
+// Opción que se resalta aunque la pantalla visitada no tenga una propia en el menú.
+const opcionActiva = computed(() => obtenerMetaRuta(route).menuActivo);
 
 function handleNavegar(): void {
   emit('navegar');
@@ -32,6 +39,7 @@ function handleNavegar(): void {
         :key="String(opcion.nombre)"
         :to="{ name: opcion.nombre }"
         class="app-sidebar__enlace"
+        :class="{ 'app-sidebar__enlace--activo': opcion.nombre === opcionActiva }"
         @click="handleNavegar"
       >
         <component
@@ -103,7 +111,8 @@ function handleNavegar(): void {
   background-color: var(--color-menu-activo);
 }
 
-.app-sidebar__enlace.router-link-active {
+.app-sidebar__enlace.router-link-active,
+.app-sidebar__enlace--activo {
   background-color: var(--color-menu-activo);
   border-left: 4px solid var(--color-texto-inverso);
 }

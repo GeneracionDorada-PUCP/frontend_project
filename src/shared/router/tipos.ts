@@ -1,5 +1,5 @@
 import type { Component } from 'vue';
-import type { RouteRecordNormalized } from 'vue-router';
+import type { RouteRecordNameGeneric, RouteRecordNormalized } from 'vue-router';
 
 /**
  * Campos de `meta` que usan las rutas del proyecto. Al definir una ruta se declara con
@@ -22,14 +22,21 @@ export type MetaRuta = {
   menu?: boolean;
   /** Posición de la opción en el menú, de menor a mayor. */
   orden?: number;
+  /**
+   * Nombre de la opción del menú que se resalta mientras se visita esta ruta. Sirve para una
+   * pantalla que no tiene opción propia en el menú y se alcanza desde otra (por ejemplo, una
+   * configuración que se abre desde su listado).
+   */
+  menuActivo?: NonNullable<RouteRecordNameGeneric>;
   /** Si es `true`, la ruta no requiere autenticación (login, no autorizado, 404). */
   publica?: boolean;
 };
 
 /**
- * Devuelve el `meta` de una ruta ya registrada con el tipo del proyecto. Vue Router lo tipa como
- * un objeto abierto (`unknown`) y la ampliación de sus tipos no aplica en la versión usada.
+ * Devuelve el `meta` de una ruta, ya registrada o la que se está visitando, con el tipo del
+ * proyecto. Vue Router lo tipa como un objeto abierto (`unknown`) y la ampliación de sus tipos no
+ * aplica en la versión usada.
  */
-export function obtenerMetaRuta(ruta: RouteRecordNormalized): MetaRuta {
+export function obtenerMetaRuta(ruta: Pick<RouteRecordNormalized, 'meta'>): MetaRuta {
   return ruta.meta as MetaRuta;
 }

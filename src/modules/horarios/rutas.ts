@@ -1,10 +1,11 @@
-import { Calendar } from '@lucide/vue';
+import { Calendar, Settings2 } from '@lucide/vue';
 import type { RouteRecordRaw } from 'vue-router';
 
 import type { MetaRuta } from '@/shared/router/tipos';
 
 const SeccionesHorarioView = () => import('./views/SeccionesHorarioView.vue');
 const ArmadoHorarioView = () => import('./views/ArmadoHorarioView.vue');
+const ConfiguracionHorarioView = () => import('./views/ConfiguracionHorarioView.vue');
 
 /**
  * Rutas privadas del armado de horarios (van bajo el LayoutAutenticado). El Administrador arma y
@@ -12,6 +13,17 @@ const ArmadoHorarioView = () => import('./views/ArmadoHorarioView.vue');
  * Administrador.
  */
 export const rutasHorariosPrivadas: RouteRecordRaw[] = [
+  {
+    path: 'admin/horarios/configuracion',
+    name: 'admin-configuracion-horario',
+    component: ConfiguracionHorarioView,
+    meta: {
+      titulo: 'Configuración de horario',
+      icono: Settings2,
+      roles: ['Administrador'],
+      menuActivo: 'admin-horarios',
+    } satisfies MetaRuta,
+  },
   {
     path: 'admin/horarios',
     name: 'admin-horarios',
@@ -22,7 +34,7 @@ export const rutasHorariosPrivadas: RouteRecordRaw[] = [
       roles: ['Director', 'Administrador'],
       menuRoles: ['Administrador'],
       menu: true,
-      orden: 12,
+      orden: 3,
     } satisfies MetaRuta,
   },
   {

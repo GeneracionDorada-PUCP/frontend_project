@@ -77,6 +77,20 @@ describe('MenuPrincipalView', () => {
     expect(titulos).toEqual(['Mis cursos', 'Evaluaciones/Notas', 'Horarios']);
   });
 
+  it('navega a entregables al hacer clic en Evaluaciones/Notas como Docente', async () => {
+    configurarSesion('Docente');
+    const pushSpy = vi.spyOn(router, 'push').mockResolvedValue(undefined);
+    const wrapper = montar();
+
+    const tarjetaEvaluaciones = wrapper.findAll('.tarjeta-dashboard').find(
+      (tarjeta) => tarjeta.find('.tarjeta-dashboard__titulo').text() === 'Evaluaciones/Notas',
+    );
+    expect(tarjetaEvaluaciones).toBeDefined();
+    await tarjetaEvaluaciones!.trigger('click');
+
+    expect(pushSpy).toHaveBeenCalledWith({ name: 'docente-entregables' });
+  });
+
   it('muestra las tarjetas correspondientes al rol Tutor', () => {
     configurarSesion('Tutor');
     const wrapper = montar();

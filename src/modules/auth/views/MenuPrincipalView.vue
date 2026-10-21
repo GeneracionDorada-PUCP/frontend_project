@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, type Component } from 'vue';
+import { useRouter, type RouteLocationRaw } from 'vue-router';
 import {
   BarChart3,
   BookOpen,
@@ -21,9 +22,15 @@ interface TarjetaAcceso {
   titulo: string;
   descripcion: string;
   icono: Component;
+  /**
+   * Ruta destino cuando el módulo ya está implementado. Si se omite, al hacer clic se muestra el
+   * aviso de "en construcción" (comportamiento por defecto de las tarjetas sin ruta).
+   */
+  ruta?: RouteLocationRaw;
 }
 
 const authStore = useAuthStore();
+const router = useRouter();
 const moduloEnConstruccion = ref<string | null>(null);
 
 const TARJETAS_DIRECTOR: TarjetaAcceso[] = [
@@ -56,6 +63,7 @@ const TARJETAS_DIRECTOR: TarjetaAcceso[] = [
     titulo: 'Administración',
     descripcion: 'Configuración de aforos, periodos lectivos y estructura anual.',
     icono: Shield,
+    ruta: { name: 'director-administracion' },
   },
 ];
 
@@ -104,6 +112,7 @@ const TARJETAS_DOCENTE: TarjetaAcceso[] = [
     titulo: 'Evaluaciones/Notas',
     descripcion: 'Registro de evidencias, entregables y calificaciones por competencia.',
     icono: BarChart3,
+    ruta: { name: 'docente-entregables' },
   },
   {
     id: 'horarios',
@@ -202,6 +211,10 @@ const tarjetas = computed<TarjetaAcceso[]>(() => {
 });
 
 function handleSeleccionarTarjeta(tarjeta: TarjetaAcceso): void {
+  if (tarjeta.ruta) {
+    void router.push(tarjeta.ruta);
+    return;
+  }
   moduloEnConstruccion.value = tarjeta.titulo;
 }
 </script>

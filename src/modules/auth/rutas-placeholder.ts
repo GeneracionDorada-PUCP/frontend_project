@@ -8,9 +8,7 @@ import {
   CreditCard,
   FileSignature,
   FileSpreadsheet,
-  FileText,
   KeyRound,
-  TrendingUp,
   UserCheck,
   UserCog,
   UserMinus,
@@ -21,6 +19,7 @@ import type { RouteRecordRaw } from 'vue-router';
 import type { MetaRuta } from '@/shared/router/tipos';
 
 const VistaEnConstruccion = () => import('@/shared/views/VistaEnConstruccion.vue');
+const CalificacionesView = () => import('@/modules/academico/views/CalificacionesView.vue');
 
 /**
  * Rutas temporales de módulos en construcción organizadas por rol.
@@ -161,8 +160,8 @@ export const rutasPlaceholder: RouteRecordRaw[] = [
     name: 'docente-rendimiento',
     component: VistaEnConstruccion,
     meta: {
-      titulo: 'Rendimiento de estudiantes',
-      icono: TrendingUp,
+      titulo: 'Mis cursos',
+      icono: BookOpen,
       roles: ['Docente'],
       menu: true,
       orden: 2,
@@ -171,10 +170,10 @@ export const rutasPlaceholder: RouteRecordRaw[] = [
   {
     path: '/docente/entregables',
     name: 'docente-entregables',
-    component: VistaEnConstruccion,
+    component: CalificacionesView,
     meta: {
-      titulo: 'Entregables y evidencias',
-      icono: FileText,
+      titulo: 'Evaluaciones/Notas',
+      icono: ChartColumn,
       roles: ['Docente'],
       menu: true,
       orden: 3,
@@ -188,7 +187,7 @@ export const rutasPlaceholder: RouteRecordRaw[] = [
       titulo: 'Libreta de notas',
       icono: BarChart3,
       roles: ['Docente', 'Tutor'],
-      menu: true,
+      menu: false,
       orden: 4,
     } satisfies MetaRuta,
   },
@@ -212,7 +211,7 @@ export const rutasPlaceholder: RouteRecordRaw[] = [
       titulo: 'Excepciones de asistencia',
       icono: UserCheck,
       roles: ['Docente'],
-      menu: true,
+      menu: false,
       orden: 6,
     } satisfies MetaRuta,
   },

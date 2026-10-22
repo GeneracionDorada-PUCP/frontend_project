@@ -1,11 +1,5 @@
-
 <script setup lang="ts">
-import {
-  computed,
-  onBeforeUnmount,
-  onMounted,
-  ref,
-} from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { X } from '@lucide/vue';
 
 import type { Entregable } from '../../types/Entregable';
@@ -62,12 +56,7 @@ function handleCerrar(): void {
         <p>Consulta de los datos registrados.</p>
       </div>
 
-      <button
-        type="button"
-        class="boton-cerrar"
-        aria-label="Cerrar detalle"
-        @click="handleCerrar"
-      >
+      <button type="button" class="boton-cerrar" aria-label="Cerrar detalle" @click="handleCerrar">
         <X :size="20" aria-hidden="true" />
       </button>
     </header>
@@ -93,9 +82,7 @@ function handleCerrar(): void {
         <div>
           <dt>Tipo de entregable</dt>
           <dd>
-            {{ entregable.entregablePadreId
-              ? 'Entregable hijo'
-              : 'Entregable raíz' }}
+            {{ entregable.entregablePadreId ? 'Entregable hijo' : 'Entregable raíz' }}
           </dd>
         </div>
 
@@ -116,20 +103,13 @@ function handleCerrar(): void {
       </section>
 
       <p class="aviso">
-        Los datos pedagógicos de los entregables publicados
-        no pueden modificarse. La configuración de pesos
-        se implementará en AC10.
+        Los datos pedagógicos de los entregables publicados no pueden modificarse. Puedes ajustar
+        sus pesos desde Configurar ponderaciones mientras el periodo académico esté activo.
       </p>
     </div>
 
     <footer class="acciones">
-      <button
-        type="button"
-        class="boton-cerrar-detalle"
-        @click="handleCerrar"
-      >
-        Cerrar
-      </button>
+      <button type="button" class="boton-cerrar-detalle" @click="handleCerrar">Cerrar</button>
     </footer>
   </dialog>
 </template>

@@ -24,7 +24,6 @@ const campoNombre = ref<HTMLInputElement | null>(null);
 const nombre = ref(props.valoresIniciales?.nombre ?? '');
 const descripcion = ref(props.valoresIniciales?.descripcion ?? '');
 const fechaLimite = ref(props.valoresIniciales?.fechaLimite ?? '');
-const peso = ref(props.valoresIniciales?.peso ?? 1);
 const errorFormulario = ref<string | null>(null);
 
 onMounted(() => {
@@ -53,16 +52,11 @@ function handleContinuar(): void {
     return;
   }
 
-  if (!Number.isInteger(peso.value) || peso.value <= 0) {
-    errorFormulario.value = 'El peso debe ser un número entero positivo.';
-    return;
-  }
-
   emit('continuar', {
     nombre: nombre.value.trim(),
     descripcion: descripcion.value.trim(),
     fechaLimite: fechaLimite.value || null,
-    peso: peso.value,
+    peso: 1,
   });
 }
 </script>
@@ -138,16 +132,8 @@ function handleContinuar(): void {
           </div>
 
           <div class="campo">
-            <label for="entregable-peso"> Peso relativo <span class="obligatorio">*</span> </label>
-
-            <input
-              id="entregable-peso"
-              v-model.number="peso"
-              type="number"
-              min="1"
-              step="1"
-              required
-            />
+            <span>Peso relativo inicial</span>
+            <strong>1</strong>
           </div>
         </div>
 
@@ -155,7 +141,8 @@ function handleContinuar(): void {
           <strong>¿Qué significa el peso?</strong>
           <p>
             Determina la importancia relativa del entregable en el promedio ponderado del curso. El
-            valor inicial es 1.
+            valor inicial es 1. Podrás ajustarlo en Configurar ponderaciones tras crear el
+            entregable.
           </p>
         </div>
 

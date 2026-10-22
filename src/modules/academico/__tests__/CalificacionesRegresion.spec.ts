@@ -1,0 +1,63 @@
+import { flushPromises, mount } from '@vue/test-utils';
+import { createPinia, setActivePinia } from 'pinia';
+import { expect, it, vi } from 'vitest';
+
+import { useAuthStore } from '@/modules/auth/stores/authStore';
+import { calificacionesService } from '../services/calificacionesService';
+import { entregablesService } from '../services/entregablesService';
+import CalificacionesView from '../views/CalificacionesView.vue';
+
+it('conserva la consulta de cursos y entregables de Registro de notas sin usar AC10', async () => {
+  setActivePinia(createPinia());
+  useAuthStore().usuario = {
+    id: 'docente',
+    nombres: 'Docente',
+    apellidoPaterno: 'Prueba',
+    apellidoMaterno: '',
+    correo: 'docente@example.com',
+    roles: ['Docente'],
+  };
+  vi.spyOn(calificacionesService, 'listarDocentes').mockResolvedValue([
+    {
+      id: 'docente',
+      activo: true,
+      persona: {
+        nombres: 'Docente',
+        apellidoPaterno: 'Prueba',
+        apellidoMaterno: '',
+        correo: 'docente@example.com',
+      },
+    },
+  ]);
+  vi.spyOn(calificacionesService, 'listarAsignaciones').mockResolvedValue([
+    {
+      asignacionId: 'asignacion',
+      componenteCurricular: { id: 'biologia', nombre: 'Biología' },
+      horario: { id: 'horario', estado: 'PUBLICADO' },
+      seccion: { id: 'a', nombre: 'A', aforo: 30 },
+      grado: { id: 'tercero', nombre: '3.º Secundaria', nivel: 'Secundaria' },
+      anioEscolar: { id: 'anio', anio: 2026, estado: 'ACTIVO' },
+    },
+  ]);
+  const listar = vi.spyOn(calificacionesService, 'listarEntregables').mockResolvedValue([]);
+  const reponderar = vi.spyOn(entregablesService, 'reponderar');
+  const wrapper = mount(CalificacionesView);
+  try {
+    await flushPromises();
+    expect(wrapper.get('h1').text()).toBe('Evaluaciones y notas');
+    expect(wrapper.text()).toContain('Biología');
+    await wrapper
+      .findAll('button')
+      .find((b) => b.text() === 'Ver entregables')!
+      .trigger('click');
+    await flushPromises();
+    expect(listar).toHaveBeenCalledWith('asignacion');
+    expect(wrapper.text()).toContain('Este curso aún no tiene entregables hoja habilitados.');
+    await wrapper.get('button.volver').trigger('click');
+    expect(wrapper.find('.tarjeta-curso').exists()).toBe(true);
+    expect(reponderar).not.toHaveBeenCalled();
+  } finally {
+    wrapper.unmount();
+    vi.restoreAllMocks();
+  }
+});

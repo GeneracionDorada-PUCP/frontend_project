@@ -1,12 +1,4 @@
 <script setup lang="ts">
-import EntregableFormulario from '../components/entregables/EntregableFormulario.vue';
-import EntregableConfirmacion from '../components/entregables/EntregableConfirmacion.vue';
-import type { DatosFormularioEntregable } from '../types/Entregable';
-
-import EntregableDetalle from '../components/entregables/EntregableDetalle.vue';
-import type { Entregable } from '../types/Entregable';
-
-
 import { computed, ref, watch } from 'vue';
 import { storeToRefs } from 'pinia';
 import { useRoute } from 'vue-router';
@@ -20,9 +12,20 @@ import {
   Users,
 } from '@lucide/vue';
 
+import BaseBoton from '@/shared/components/forms/BaseBoton.vue';
+import EntregableConfirmacion from '../components/entregables/EntregableConfirmacion.vue';
+import EntregableDetalle from '../components/entregables/EntregableDetalle.vue';
+import EntregableFormulario from '../components/entregables/EntregableFormulario.vue';
+import EntregablePonderaciones from '../components/entregables/EntregablePonderaciones.vue';
 import EntregableTarjeta from '../components/entregables/EntregableTarjeta.vue';
 import { useEntregablesStore } from '../stores/entregablesStore';
+import type {
+  DatosFormularioEntregable,
+  Entregable,
+  PonderacionEntregable,
+} from '../types/Entregable';
 import { CURSOS_ASIGNADOS_DEMO } from '../utils/cursosAsignadosDemo';
+import { obtenerEstadoPeriodoSimulado } from '../utils/periodosAcademicosDemo';
 
 const route = useRoute();
 const entregablesStore = useEntregablesStore();
@@ -35,14 +38,15 @@ const pasoRegistro = ref<PasoRegistro>('cerrado');
 
 const borrador = ref<DatosFormularioEntregable | null>(null);
 
-const entregableSeleccionado = ref<Entregable | null>(null);
+const entregableSeleccionadoId = ref<string | null>(null);
+const ponderacionesAbiertas = ref(false);
 
 function handleVerDetalle(entregable: Entregable): void {
-  entregableSeleccionado.value = entregable;
+  entregableSeleccionadoId.value = entregable.id;
 }
 
 function handleCerrarDetalle(): void {
-  entregableSeleccionado.value = null;
+  entregableSeleccionadoId.value = null;
 }
 
 const cursoSeleccionado = computed(() => {
@@ -51,18 +55,54 @@ const cursoSeleccionado = computed(() => {
   return CURSOS_ASIGNADOS_DEMO.find((curso) => curso.id === asignacionCursoId);
 });
 
-const sumaPesos = computed(() => {
-  return entregables.value.reduce((total, entregable) => total + entregable.peso, 0);
-});
+const estadoPeriodo = computed(() =>
+  cursoSeleccionado.value
+    ? obtenerEstadoPeriodoSimulado(cursoSeleccionado.value.periodoAcademicoId)
+    : null,
+);
+const entregablesRaiz = computed(() =>
+  entregables.value.filter(
+    (entregable) =>
+      entregable.entregablePadreId === null &&
+      entregable.asignacionCursoId === cursoSeleccionado.value?.id &&
+      entregable.periodoAcademicoId === cursoSeleccionado.value?.periodoAcademicoId,
+  ),
+);
+const entregableSeleccionado = computed(
+  () =>
+    entregablesRaiz.value.find((entregable) => entregable.id === entregableSeleccionadoId.value) ??
+    null,
+);
+const sumaPesos = computed(() =>
+  entregablesRaiz.value.reduce((total, entregable) => total + entregable.peso, 0),
+);
+
+function handleAbrirPonderaciones(): void {
+  if (cargando.value || estadoPeriodo.value !== 'ACTIVO' || entregablesRaiz.value.length === 0)
+    return;
+  entregablesStore.mensajeError = null;
+  ponderacionesAbiertas.value = true;
+}
+
+async function handleGuardarPonderaciones(ponderaciones: PonderacionEntregable[]): Promise<void> {
+  const curso = cursoSeleccionado.value;
+  if (!curso || estadoPeriodo.value !== 'ACTIVO' || cargando.value) return;
+  const guardado = await entregablesStore.reponderar({
+    asignacionCursoId: curso.id,
+    periodoAcademicoId: curso.periodoAcademicoId,
+    ponderaciones,
+  });
+  if (guardado && cursoSeleccionado.value?.id === curso.id) ponderacionesAbiertas.value = false;
+}
 
 watch(
-    
   cursoSeleccionado,
-  
+
   async (curso) => {
     pasoRegistro.value = 'cerrado';
     borrador.value = null;
-    entregableSeleccionado.value = null;
+    entregableSeleccionadoId.value = null;
+    ponderacionesAbiertas.value = false;
 
     if (!curso) {
       return;
@@ -110,7 +150,7 @@ async function handleConfirmarGuardar(): Promise<void> {
     peso: datos.peso,
   });
 
-  if (guardado) {
+  if (guardado && cursoSeleccionado.value?.id === curso.id) {
     pasoRegistro.value = 'cerrado';
     borrador.value = null;
   }
@@ -143,7 +183,7 @@ async function handleConfirmarGuardar(): Promise<void> {
     <div class="pestanas">
       <span class="pestana pestana-activa">
         <ClipboardList :size="17" aria-hidden="true" />
-        Entregables ({{ entregables.length }})
+        Entregables ({{ entregablesRaiz.length }})
       </span>
 
       <span class="pestana pestana-pendiente"> Competencias · Próximamente </span>
@@ -173,7 +213,7 @@ async function handleConfirmarGuardar(): Promise<void> {
         <h2>Entregables creados</h2>
         <p>
           <ClipboardList :size="18" aria-hidden="true" />
-          {{ entregables.length }} entregables
+          {{ entregablesRaiz.length }} entregables
         </p>
       </article>
 
@@ -188,9 +228,22 @@ async function handleConfirmarGuardar(): Promise<void> {
     </div>
 
     <p class="aviso-demo">Modo demostración: los datos no se guardan en el servidor.</p>
+    <p class="aviso-demo">
+      Estado del periodo (simulado):
+      {{
+        estadoPeriodo === 'ACTIVO'
+          ? 'Activo'
+          : estadoPeriodo === 'CERRADO'
+            ? 'Cerrado'
+            : 'No disponible'
+      }}.
+      <span v-if="estadoPeriodo !== 'ACTIVO'"
+        >La modificación de ponderaciones está bloqueada.</span
+      >
+    </p>
 
     <!-- Resumen de ponderaciones numéricas -->
-    <div v-if="entregables.length > 0" class="barra-listado panel">
+    <div v-if="entregablesRaiz.length > 0" class="barra-listado panel">
       <div>
         <h2>Entregables del periodo</h2>
         <p>
@@ -199,10 +252,23 @@ async function handleConfirmarGuardar(): Promise<void> {
         </p>
       </div>
 
-      <button type="button" class="boton-primario" @click="handleMostrarFormulario">
-        <Plus :size="17" aria-hidden="true" />
-        Crear entregable
-      </button>
+      <div class="acciones-listado">
+        <BaseBoton
+          variante="secundario"
+          :deshabilitado="cargando || estadoPeriodo !== 'ACTIVO'"
+          @click="handleAbrirPonderaciones"
+          >Configurar ponderaciones</BaseBoton
+        >
+        <button
+          type="button"
+          class="boton-primario"
+          :disabled="cargando"
+          @click="handleMostrarFormulario"
+        >
+          <Plus :size="17" aria-hidden="true" />
+          Crear entregable
+        </button>
+      </div>
     </div>
 
     <!-- Estados del listado -->
@@ -212,7 +278,7 @@ async function handleConfirmarGuardar(): Promise<void> {
       {{ mensajeError }}
     </div>
 
-    <div v-else-if="entregables.length === 0" class="estado-vacio panel">
+    <div v-else-if="entregablesRaiz.length === 0" class="estado-vacio panel">
       <div class="icono-vacio">
         <FilePlus2 :size="36" aria-hidden="true" />
       </div>
@@ -231,12 +297,12 @@ async function handleConfirmarGuardar(): Promise<void> {
     </div>
 
     <div v-else class="lista-entregables">
-        <EntregableTarjeta
-            v-for="entregable in entregables"
-            :key="entregable.id"
-            :entregable="entregable"
-            @ver-detalle="handleVerDetalle"
-        />
+      <EntregableTarjeta
+        v-for="entregable in entregablesRaiz"
+        :key="entregable.id"
+        :entregable="entregable"
+        @ver-detalle="handleVerDetalle"
+      />
     </div>
 
     <EntregableFormulario
@@ -262,14 +328,25 @@ async function handleConfirmarGuardar(): Promise<void> {
       @cancelar="handleCancelar"
     />
 
-    <EntregableDetalle
-        v-if="entregableSeleccionado"
-        :entregable="entregableSeleccionado"
-        :curso-nombre="cursoSeleccionado.nombre"
-        :periodo-nombre="cursoSeleccionado.periodoNombre"
-        @cerrar="handleCerrarDetalle"
+    <EntregablePonderaciones
+      v-if="ponderacionesAbiertas"
+      :entregables="entregablesRaiz"
+      :curso-nombre="`${cursoSeleccionado.nombre} — ${cursoSeleccionado.grado} ${cursoSeleccionado.seccion}`"
+      :periodo-nombre="cursoSeleccionado.periodoNombre"
+      :periodo-activo="estadoPeriodo === 'ACTIVO'"
+      :guardando="cargando"
+      :mensaje-error="mensajeError"
+      @confirmar="handleGuardarPonderaciones"
+      @cancelar="ponderacionesAbiertas = false"
     />
 
+    <EntregableDetalle
+      v-if="entregableSeleccionado"
+      :entregable="entregableSeleccionado"
+      :curso-nombre="cursoSeleccionado.nombre"
+      :periodo-nombre="cursoSeleccionado.periodoNombre"
+      @cerrar="handleCerrarDetalle"
+    />
   </section>
 
   <!-- La URL no corresponde a un curso disponible -->
@@ -374,6 +451,13 @@ async function handleConfirmarGuardar(): Promise<void> {
   justify-content: space-between;
   align-items: center;
   gap: 1rem;
+}
+
+.acciones-listado {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--espacio-md);
 }
 
 .barra-listado h2 {

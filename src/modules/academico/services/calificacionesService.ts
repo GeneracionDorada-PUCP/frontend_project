@@ -1,5 +1,5 @@
 import { http } from '@/shared/api/http';
-import type { AsignacionDocente, DetalleCalificaciones, EntregableAsignacion, PerfilDocente } from '@/modules/academico/types/Calificaciones';
+import type { AsignacionDocente, DetalleCalificaciones, EntregableAsignacion, PerfilDocente, ProgresoEntregable } from '@/modules/academico/types/Calificaciones';
 
 export interface ResultadoCalificacionDto { matriculaId: string; nota?: number; nivel?: string }
 
@@ -18,6 +18,11 @@ async function listarEntregables(asignacionId: string): Promise<EntregableAsigna
   return respuesta.data;
 }
 
+async function listarProgresoEntregables(): Promise<ProgresoEntregable[]> {
+  const respuesta = await http.get<ProgresoEntregable[]>('/calificaciones/docente/entregables');
+  return respuesta.data;
+}
+
 async function obtener(entregableId: string): Promise<DetalleCalificaciones> {
   const respuesta = await http.get<DetalleCalificaciones>(`/calificaciones/entregable/${entregableId}`);
   return respuesta.data;
@@ -28,4 +33,4 @@ async function guardar(entregableId: string, resultados: ResultadoCalificacionDt
   return respuesta.data;
 }
 
-export const calificacionesService = { listarDocentes, listarAsignaciones, listarEntregables, obtener, guardar };
+export const calificacionesService = { listarDocentes, listarAsignaciones, listarEntregables, listarProgresoEntregables, obtener, guardar };

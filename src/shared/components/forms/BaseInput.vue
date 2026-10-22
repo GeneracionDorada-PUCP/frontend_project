@@ -6,7 +6,7 @@ import BaseCampo from './BaseCampo.vue';
 
 interface Props {
   id?: string;
-  tipo?: 'text' | 'password' | 'email' | 'number' | 'tel' | 'search';
+  tipo?: 'text' | 'password' | 'email' | 'number' | 'tel' | 'search' | 'time';
   etiqueta?: string;
   obligatorio?: boolean;
   placeholder?: string;

@@ -6,14 +6,14 @@ import type {
   ComponenteCurricular,
   CreateComponenteCurricularDto,
 } from '@/modules/estructura-escolar/types/ComponenteCurricular';
-import type { AreaCurricular, Grado } from '@/modules/estructura-escolar/types/EstructuraEscolar';
+import type { AreaCurricular } from '@/modules/estructura-escolar/types/EstructuraEscolar';
 import BaseBoton from '@/shared/components/forms/BaseBoton.vue';
 import BaseCampo from '@/shared/components/forms/BaseCampo.vue';
 import BaseInput from '@/shared/components/forms/BaseInput.vue';
 
 interface Props {
-  grados: Grado[];
   areas: AreaCurricular[];
+  componentes: ComponenteCurricular[];
   /** Componente que se edita; si es `null`, el formulario registra uno nuevo. */
   componente?: ComponenteCurricular | null;
   guardando?: boolean;
@@ -32,14 +32,14 @@ const MAXIMO_CODIGO = 30;
 const PATRON_CODIGO = /^[A-Za-z0-9_-]+$/;
 
 const idArea = useId();
-const idGrados = useId();
+const idHoras = useId();
 const idDescripcion = useId();
 
 const nombre = ref('');
 const codigo = ref('');
 const descripcion = ref('');
 const areaCurricularId = ref('');
-const gradoIds = ref<string[]>([]);
+const horasSemanas = ref('');
 const intentoGuardar = ref(false);
 
 const esEdicion = computed(() => props.componente !== null);
@@ -49,7 +49,7 @@ function limpiar(): void {
   codigo.value = '';
   descripcion.value = '';
   areaCurricularId.value = '';
-  gradoIds.value = [];
+  horasSemanas.value = '';
   intentoGuardar.value = false;
 }
 
@@ -65,7 +65,7 @@ watch(
     codigo.value = componente.codigo;
     descripcion.value = componente.descripcion ?? '';
     areaCurricularId.value = componente.areaCurricularId ?? '';
-    gradoIds.value = componente.grados.map((grado) => grado.id);
+    horasSemanas.value = componente.horasSemanas?.toString() ?? '';
     intentoGuardar.value = false;
   },
   { immediate: true },
@@ -87,37 +87,54 @@ const errorCodigo = computed(() => {
   if (texto.length > MAXIMO_CODIGO) {
     return `El código no puede exceder los ${MAXIMO_CODIGO} caracteres`;
   }
-  return PATRON_CODIGO.test(texto)
-    ? ''
-    : 'Use solo letras, números, guion (-) y guion bajo (_)';
+  if (!PATRON_CODIGO.test(texto)) {
+    return 'Use solo letras, números, guion (-) y guion bajo (_)';
+  }
+  const codigoNormalizado = texto.toUpperCase();
+  const duplicado = props.componentes.some(
+    (item) =>
+      item.codigo.trim().toUpperCase() === codigoNormalizado &&
+      item.id !== props.componente?.id,
+  );
+  return duplicado ? 'Este código interno ya está registrado en el catálogo de cursos.' : '';
 });
 
-const errorGrados = computed(() =>
-  gradoIds.value.length === 0 ? 'Seleccione al menos un grado' : '',
+const mensajeErrorCodigo = computed(() =>
+  intentoGuardar.value || codigo.value.trim() !== '' ? errorCodigo.value || undefined : undefined,
 );
 
-const todosSeleccionados = computed(
-  () => props.grados.length > 0 && gradoIds.value.length === props.grados.length,
+const mensajeErrorHoras = computed(() => 
+intentoGuardar.value || horasSemanas.value.trim() !== '' ? errorHoras.value || undefined : undefined,
 );
 
-function handleAlternarTodos(): void {
-  gradoIds.value = todosSeleccionados.value ? [] : props.grados.map((grado) => grado.id);
-}
+const errorHoras = computed(() => {
+  if (horasSemanas.value.trim() === '') {
+    return 'Las horas semanales son obligatorias';
+  }
+  const horas = Number(horasSemanas.value);
+  if (!Number.isInteger(horas)) {
+    return 'Las horas semanales deben ser un número entero';
+  }
+  return horas < 1 ? 'Las horas semanales deben ser mayores a 0' : '';
+});
 
 function handleGuardar(): void {
   intentoGuardar.value = true;
-  if (errorNombre.value !== '' || errorCodigo.value !== '' || errorGrados.value !== '') {
+  if (errorNombre.value !== '' || errorCodigo.value !== '' || errorHoras.value !== '') {
     return;
   }
   emit('guardar', {
     nombre: nombre.value.trim(),
     codigo: codigo.value.trim(),
     descripcion: descripcion.value.trim() || null,
-    gradoIds: [...gradoIds.value],
+    horasSemanas: Number(horasSemanas.value),
     // Sin área: se envía null para que, al editar, también se quite el área anterior.
     areaCurricularId: areaCurricularId.value === '' ? null : areaCurricularId.value,
   });
-  limpiar();
+}
+
+function handleHorasInput(evento: Event): void {
+  horasSemanas.value = (evento.target as HTMLInputElement).value;
 }
 
 function handleLimpiar(): void {
@@ -157,7 +174,7 @@ defineExpose({ limpiar });
         etiqueta="Código interno"
         obligatorio
         placeholder="Ej.: ROB-01"
-        :error="intentoGuardar ? errorCodigo : undefined"
+        :error="mensajeErrorCodigo"
         maxlength="30"
         autocomplete="off"
       />
@@ -176,22 +193,24 @@ defineExpose({ limpiar });
       </BaseCampo>
 
       <BaseCampo
-        :id-control="idGrados"
-        etiqueta="Grados en los que se aplica"
+        :id-control="idHoras"
+        etiqueta="Horas semanales"
         obligatorio
-        :error="intentoGuardar ? errorGrados : undefined"
+        ayuda="Cantidad de horas pedagógicas por semana."
+        :error="mensajeErrorHoras"
       >
-        <fieldset :id="idGrados" class="grados">
-          <legend class="sr-only">Grados en los que se aplica</legend>
-          <label class="grados__opcion grados__opcion--todos">
-            <input type="checkbox" :checked="todosSeleccionados" @change="handleAlternarTodos" />
-            Todos los grados
-          </label>
-          <label v-for="grado in grados" :key="grado.id" class="grados__opcion">
-            <input v-model="gradoIds" type="checkbox" :value="grado.id" />
-            {{ grado.nombre }}
-          </label>
-        </fieldset>
+        <input
+          :id="idHoras"
+          class="formulario__numero"
+          type="number"
+          min="1"
+          step="1"
+          inputmode="numeric"
+          placeholder="Ej.: 4"
+          :value="horasSemanas"
+          :required="true"
+          @input="handleHorasInput"
+        />
       </BaseCampo>
     </div>
 
@@ -256,6 +275,23 @@ defineExpose({ limpiar });
   font-size: var(--texto-normal);
 }
 
+.formulario__numero {
+  width: 100%;
+  height: var(--alto-control);
+  padding: 0 var(--espacio-md);
+  border: 1px solid var(--color-campo-borde);
+  border-radius: var(--radio);
+  color: var(--color-texto);
+  background: var(--color-superficie);
+  font: inherit;
+}
+
+.formulario__numero:focus {
+  outline: none;
+  border-color: var(--color-primario);
+  box-shadow: 0 0 0 3px var(--color-primario-suave);
+}
+
 .formulario__descripcion {
   width: 100%;
   min-height: 88px;
@@ -272,27 +308,6 @@ defineExpose({ limpiar });
   outline: none;
   border-color: var(--color-primario);
   box-shadow: 0 0 0 3px var(--color-primario-suave);
-}
-
-.grados {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--espacio-sm) var(--espacio-lg);
-  margin: 0;
-  padding: 0;
-  border: 0;
-}
-
-.grados__opcion {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--espacio-sm);
-  font-size: var(--texto-normal);
-  cursor: pointer;
-}
-
-.grados__opcion--todos {
-  font-weight: 600;
 }
 
 .formulario__acciones {

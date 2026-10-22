@@ -11,7 +11,7 @@ async function listar(): Promise<ComponenteCurricular[]> {
   return respuesta.data;
 }
 
-/** Registra un componente curricular con sus grados y, si se indica, su área curricular. */
+/** Registra un componente curricular con horas semanales y, si se indica, su área curricular. */
 async function crear(dto: CreateComponenteCurricularDto): Promise<ComponenteCurricular> {
   const respuesta = await http.post<ComponenteCurricular>('/componente-curricular', dto);
   return respuesta.data;

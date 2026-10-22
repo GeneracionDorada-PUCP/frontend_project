@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
-import { ArrowLeft, Check, ClipboardCheck, Eye, Search, Save, Trash2 } from '@lucide/vue';
+import { ArrowLeft, Check, ClipboardCheck, Eye, FileText, Search, Save, Trash2 } from '@lucide/vue';
 import { calificacionesService } from '@/modules/academico/services/calificacionesService';
 import type { AsignacionDocente, DetalleCalificaciones, EntregableAsignacion } from '@/modules/academico/types/Calificaciones';
 import type { ResultadoCalificacionDto } from '@/modules/academico/services/calificacionesService';
@@ -12,6 +12,8 @@ import { useErrorApi } from '@/shared/composables/useErrorApi';
 const authStore = useAuthStore();
 const asignaciones = ref<AsignacionDocente[]>([]);
 const entregablesPorAsignacion = ref<Record<string, EntregableAsignacion[]>>({});
+const progresoPorEntregable = ref<Record<string, { total: number; registrados: number }>>({});
+const progresoCargado = ref(false);
 const asignacionId = ref('');
 const entregableId = ref('');
 const detalle = ref<DetalleCalificaciones | null>(null);
@@ -31,6 +33,7 @@ const cursos = computed(() => {
 });
 const asignacionSeleccionada = computed(() => asignaciones.value.find((a) => a.asignacionId === asignacionId.value) ?? null);
 const entregablesSeleccionados = computed(() => (entregablesPorAsignacion.value[asignacionId.value] ?? []).filter((e) => !e.subEntregables?.length && e.estado !== 'BORRADOR'));
+const entregablesActivos = computed(() => entregablesSeleccionados.value.filter((e) => e.estado !== 'CERRADO').length);
 const tieneValor = (valor: string | number | undefined): boolean => String(valor ?? '').trim() !== '';
 const registrados = computed(() => detalle.value?.estudiantes.filter((e) => tieneValor(valores.value[e.matriculaId]) && !eliminaciones.value.includes(e.matriculaId)).length ?? 0);
 const pendientes = computed(() => detalle.value?.estudiantes.filter((e) => e.estado !== 'EXONERADO' && !tieneValor(valores.value[e.matriculaId])).length ?? 0);
@@ -55,11 +58,18 @@ async function abrirAsignacion(id: string): Promise<void> {
   entregableId.value = '';
   guardado.value = '';
   limpiarError();
-  if (Object.prototype.hasOwnProperty.call(entregablesPorAsignacion.value, id)) return;
-
   cargandoEntregables.value = true;
   try {
-    entregablesPorAsignacion.value[id] = await calificacionesService.listarEntregables(id);
+    if (!Object.prototype.hasOwnProperty.call(entregablesPorAsignacion.value, id)) {
+      entregablesPorAsignacion.value[id] = await calificacionesService.listarEntregables(id);
+    }
+    if (!progresoCargado.value) {
+      const avances = await calificacionesService.listarProgresoEntregables();
+      progresoPorEntregable.value = Object.fromEntries(
+        avances.map((avance) => [avance.id, { total: avance.total, registrados: avance.registrados }]),
+      );
+      progresoCargado.value = true;
+    }
   } catch (error) {
     manejarError(error);
   } finally {
@@ -81,6 +91,10 @@ async function seleccionar(id: string): Promise<void> {
     detalle.value = await calificacionesService.obtener(id);
     eliminaciones.value = [];
     valores.value = Object.fromEntries(detalle.value.estudiantes.map((e) => [e.matriculaId, e.nota !== null ? String(e.nota) : e.nivel ?? '']));
+    progresoPorEntregable.value[id] = {
+      total: detalle.value.estudiantes.length,
+      registrados: detalle.value.estudiantes.filter((estudiante) => estudiante.estado === 'CALIFICADA').length,
+    };
   } catch (error) { detalle.value = null; manejarError(error); }
   finally { cargando.value = false; }
 }
@@ -124,6 +138,35 @@ function restaurarResultado(matriculaId: string): void {
 
 function fecha(fechaIso: string): string {
   return new Intl.DateTimeFormat('es-PE').format(new Date(fechaIso));
+}
+
+function progreso(item: EntregableAsignacion): { total: number; registrados: number; pendientes: number; porcentaje: number } | null {
+  const datos = progresoPorEntregable.value[item.id];
+  if (!datos) return null;
+  const pendientes = Math.max(0, datos.total - datos.registrados);
+  return {
+    ...datos,
+    pendientes,
+    porcentaje: datos.total > 0 ? Math.round((datos.registrados / datos.total) * 100) : 0,
+  };
+}
+
+function etiquetaEstadoEntregable(item: EntregableAsignacion): string {
+  if (item.estado === 'CERRADO') return 'Cerrado';
+  const avance = progreso(item);
+  if (!avance) return 'Disponible para calificar';
+  return avance.pendientes > 0
+    ? `${avance.pendientes} pendientes`
+    : 'Completo (0 pendientes)';
+}
+
+function claseEstadoEntregable(item: EntregableAsignacion): string {
+  if (item.estado === 'CERRADO') return 'entregable-card__estado--cerrado';
+  const avance = progreso(item);
+  if (!avance) return 'entregable-card__estado--activo';
+  return avance.pendientes > 0
+    ? 'entregable-card__estado--pendiente'
+    : 'entregable-card__estado--completo';
 }
 </script>
 
@@ -169,27 +212,86 @@ function fecha(fechaIso: string): string {
       <button class="volver" type="button" @click="volverAAsignaciones">
         <ArrowLeft :size="17" /> Volver a cursos
       </button>
-      <section class="resumen">
-        <div><span class="etiqueta">{{ asignacionSeleccionada?.componenteCurricular.nombre }} · {{
-          asignacionSeleccionada?.grado.nombre }} {{ asignacionSeleccionada?.seccion.nombre }}</span>
+      <section class="entregables" aria-label="Entregables del curso seleccionado">
+        <header class="entregables__encabezado">
+          <span class="entregables__contexto">
+            {{ asignacionSeleccionada?.componenteCurricular.nombre }} · {{ asignacionSeleccionada?.grado.nombre }}
+            {{ asignacionSeleccionada?.seccion.nombre }}
+          </span>
           <h2>Entregables para calificar</h2>
           <p>Selecciona un entregable hoja para abrir el registro de estudiantes.</p>
+          <span class="entregables__contador">
+            <span class="entregables__punto" aria-hidden="true" />
+            {{ entregablesActivos }} {{ entregablesActivos === 1 ? 'entregable activo' : 'entregables activos' }}
+          </span>
+        </header>
+
+        <div v-if="cargandoEntregables" class="entregables__estado vacio" role="status">
+          Cargando entregables…
         </div>
-      </section>
-      <section class="lista-cursos" aria-label="Entregables del curso seleccionado">
-        <div v-if="cargandoEntregables" class="vacio">Cargando entregables…</div>
-        <article v-for="item in entregablesSeleccionados" :key="item.id" class="tarjeta-curso">
-          <div class="tarjeta-curso__info">
-            <h2>{{ item.titulo }}</h2>
-            <p>{{ item.descripcion || 'Sin descripción' }}</p>
-            <div class="progreso"><span>{{ item.estado === 'CERRADO' ? 'Cerrado' : 'Disponible para calificar'
-            }}</span><span>Ponderación: {{ item.pesoComponente }}%</span></div>
-          </div>
-          <BaseBoton :icono="ClipboardCheck" @click="entregableId = item.id; seleccionar(item.id)">Registrar notas
-          </BaseBoton>
-        </article>
-        <div v-if="!cargandoEntregables && !mensaje && !entregablesSeleccionados.length" class="vacio">Este curso aún no
-          tiene entregables hoja habilitados.</div>
+        <div v-else-if="!mensaje && !entregablesSeleccionados.length" class="entregables__estado vacio">
+          Este curso aún no tiene entregables hoja habilitados.
+        </div>
+        <div v-else class="entregables__rejilla">
+          <article
+            v-for="(item, indice) in entregablesSeleccionados"
+            :key="item.id"
+            class="entregable-card"
+            :class="{
+              'entregable-card--alterno': indice % 2 === 1,
+              'entregable-card--cerrado': item.estado === 'CERRADO',
+            }"
+          >
+            <div class="entregable-card__contenido">
+              <div class="entregable-card__superior">
+                <div class="entregable-card__tipo">
+                  <span class="entregable-card__icono"><FileText :size="18" aria-hidden="true" /></span>
+                  <span>ENTREGABLE · HOJA</span>
+                </div>
+                <span class="entregable-card__peso">Ponderación: {{ item.pesoComponente }}%</span>
+              </div>
+              <h3>{{ item.titulo }}</h3>
+              <p class="entregable-card__descripcion">{{ item.descripcion || 'Sin descripción' }}</p>
+              <div class="entregable-card__detalle">
+                <span
+                  class="entregable-card__estado"
+                  :class="claseEstadoEntregable(item)"
+                >
+                  <span class="entregable-card__estado-punto" aria-hidden="true" />
+                  {{ etiquetaEstadoEntregable(item) }}
+                </span>
+                <span v-if="progreso(item)" class="entregable-card__fecha">
+                  {{ progreso(item)?.registrados }} de {{ progreso(item)?.total }} calificados
+                </span>
+                <span v-else class="entregable-card__fecha">Fecha límite: {{ fecha(item.fechaLimite) }}</span>
+              </div>
+              <div v-if="progreso(item)" class="entregable-card__avance">
+                <div class="entregable-card__avance-etiqueta">
+                  <span>Progreso de registro</span>
+                  <strong>{{ progreso(item)?.porcentaje }}%</strong>
+                </div>
+                <div
+                  class="entregable-card__barra"
+                  role="progressbar"
+                  :aria-valuenow="progreso(item)?.porcentaje"
+                  aria-valuemin="0"
+                  aria-valuemax="100"
+                  :aria-label="`Progreso de calificación de ${item.titulo}`"
+                >
+                  <span :style="{ width: `${progreso(item)?.porcentaje ?? 0}%` }" />
+                </div>
+              </div>
+            </div>
+            <footer class="entregable-card__pie">
+              <BaseBoton
+                :icono="ClipboardCheck"
+                @click="entregableId = item.id; seleccionar(item.id)"
+              >
+                Registrar notas
+              </BaseBoton>
+            </footer>
+          </article>
+        </div>
       </section>
     </template>
 
@@ -343,10 +445,307 @@ function fecha(fechaIso: string): string {
   background: transparent
 }
 
-.cursos,
-.lista-cursos {
+.cursos {
   display: grid;
   gap: 16px
+}
+
+.entregables {
+  display: grid;
+  gap: 22px
+}
+
+.entregables__encabezado {
+  position: relative;
+  overflow: hidden;
+  padding: 28px;
+  border: 1px solid var(--color-borde);
+  border-radius: 16px;
+  background: linear-gradient(110deg, #fff 0%, #fff 78%, #f3f7ff 100%);
+}
+
+.entregables__encabezado::after {
+  position: absolute;
+  top: -58px;
+  right: -42px;
+  width: 220px;
+  height: 220px;
+  border-radius: 50%;
+  background: #edf3ff;
+  content: '';
+  pointer-events: none;
+}
+
+.entregables__contexto {
+  display: block;
+  margin-bottom: 7px;
+  color: var(--color-primario);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: .055em;
+  text-transform: uppercase;
+}
+
+.entregables__encabezado h2 {
+  position: relative;
+  z-index: 1;
+  margin: 0;
+  color: #10213c;
+  font-size: 23px;
+  letter-spacing: -.025em;
+}
+
+.entregables__encabezado p {
+  position: relative;
+  z-index: 1;
+  margin: 7px 0 0;
+  color: var(--color-texto-secundario);
+  font-size: 14px;
+}
+
+.entregables__contador {
+  position: absolute;
+  z-index: 1;
+  right: 26px;
+  bottom: 26px;
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 10px 14px;
+  border: 1px solid #e1e9f5;
+  border-radius: 12px;
+  background: #ffffffd9;
+  color: #354763;
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.entregables__punto,
+.entregable-card__estado-punto {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #2d67ed;
+}
+
+.entregables__rejilla {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 22px;
+}
+
+.entregables__estado {
+  border: 1px solid var(--color-borde);
+  border-radius: 14px;
+  background: var(--color-superficie);
+}
+
+.entregable-card {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid #e2e9f3;
+  border-radius: 16px;
+  background: var(--color-superficie);
+  box-shadow: 0 2px 8px #182d4a0b;
+  transition: box-shadow 160ms ease-out, transform 160ms ease-out;
+}
+
+.entregable-card::before {
+  height: 7px;
+  background: linear-gradient(90deg, #2555d9, #5b4ce6);
+  content: '';
+}
+
+.entregable-card--alterno::before {
+  background: linear-gradient(90deg, #0b9b91, #2864ee);
+}
+
+.entregable-card--cerrado::before {
+  background: #94a3b8;
+}
+
+.entregable-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px #182d4a12;
+}
+
+.entregable-card__contenido {
+  flex: 1;
+  padding: 23px 23px 19px;
+}
+
+.entregable-card__superior,
+.entregable-card__tipo,
+.entregable-card__detalle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.entregable-card__tipo {
+  justify-content: flex-start;
+  color: #8190a7;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .06em;
+}
+
+.entregable-card__icono {
+  display: grid;
+  width: 36px;
+  height: 36px;
+  flex: 0 0 36px;
+  place-items: center;
+  border-radius: 9px;
+  background: #eff5ff;
+  color: #285ce2;
+}
+
+.entregable-card--alterno .entregable-card__icono {
+  background: #effbf9;
+  color: #078c83;
+}
+
+.entregable-card__peso {
+  padding: 5px 10px;
+  border: 1px solid #ffe19b;
+  border-radius: 7px;
+  background: #fffaf0;
+  color: #9a4a00;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.entregable-card h3 {
+  margin: 19px 0 0;
+  color: #13243d;
+  font-size: 19px;
+  letter-spacing: -.015em;
+  text-wrap: balance;
+}
+
+.entregable-card__descripcion {
+  min-height: 22px;
+  margin: 8px 0 17px;
+  color: #52647f;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.entregable-card__detalle {
+  min-height: 43px;
+  justify-content: space-between;
+  border-top: 1px solid #edf1f6;
+  color: #66768e;
+  font-size: 12px;
+}
+
+.entregable-card__estado {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 9px;
+  border: 1px solid #9ce8c6;
+  border-radius: 999px;
+  background: #effcf6;
+  color: #087d5b;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.entregable-card__estado--cerrado {
+  border-color: #d9e0e9;
+  background: #f5f7fa;
+  color: #52637a;
+}
+
+.entregable-card__estado--completo {
+  border-color: #9ce8c6;
+  background: #effcf6;
+  color: #087d5b;
+}
+
+.entregable-card__estado--pendiente {
+  border-color: #ffdf8b;
+  background: #fffaf0;
+  color: #985000;
+}
+
+.entregable-card__estado--pendiente .entregable-card__estado-punto {
+  background: #f0a000;
+}
+
+.entregable-card__estado--cerrado .entregable-card__estado-punto {
+  background: #94a3b8;
+}
+
+.entregable-card__estado-punto {
+  width: 6px;
+  height: 6px;
+  background: #09a877;
+}
+
+.entregable-card__fecha {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.entregable-card__avance {
+  margin-top: 9px;
+}
+
+.entregable-card__avance-etiqueta {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 5px;
+  color: #33445f;
+  font-size: 12px;
+}
+
+.entregable-card__avance-etiqueta strong {
+  color: #244fc2;
+  font-variant-numeric: tabular-nums;
+}
+
+.entregable-card__barra {
+  height: 7px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: #edf2f8;
+}
+
+.entregable-card__barra span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: #2c64eb;
+  transition: width 180ms ease-out;
+}
+
+.entregable-card--alterno .entregable-card__barra span {
+  background: #0aae82;
+}
+
+.entregable-card--cerrado .entregable-card__barra span {
+  background: #94a3b8;
+}
+
+.entregable-card__pie {
+  padding: 15px 19px;
+  border-top: 1px solid #edf1f6;
+  background: #f9fbfd;
+}
+
+.entregable-card__pie :deep(button) {
+  width: 100%;
+  justify-content: center;
+  min-height: 44px;
 }
 
 .tarjeta-curso,
@@ -602,6 +1001,38 @@ td select {
 
   .panel__pie :deep(button) {
     align-self: flex-end
+  }
+
+  .entregables__encabezado {
+    padding: 23px 20px;
+  }
+
+  .entregables__encabezado h2 {
+    font-size: 21px;
+  }
+
+  .entregables__contador {
+    position: relative;
+    right: auto;
+    bottom: auto;
+    margin-top: 16px;
+  }
+
+  .entregables__rejilla {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+
+  .entregable-card__detalle {
+    align-items: flex-start;
+    flex-direction: column;
+    justify-content: center;
+    gap: 8px;
+    padding: 11px 0;
+  }
+
+  .entregable-card__fecha {
+    text-align: left;
   }
 }
 

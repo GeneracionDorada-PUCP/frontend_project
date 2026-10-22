@@ -19,6 +19,7 @@ const store = useComponentesCurricularesStore();
 const { mensaje, detalles, tipoAlerta, manejarError, limpiarError } = useErrorApi();
 
 const enEdicion = ref<ComponenteCurricular | null>(null);
+const formularioRef = ref<{ limpiar: () => void } | null>(null);
 const guardando = ref(false);
 const avisoExito = ref('');
 
@@ -42,6 +43,7 @@ async function handleGuardar(dto: CreateComponenteCurricularDto): Promise<void> 
     } else {
       await store.crear(dto);
       avisoExito.value = `Se registró el componente "${dto.nombre}".`;
+      formularioRef.value?.limpiar();
     }
   } catch (error) {
     manejarError(error);
@@ -97,8 +99,9 @@ async function handleEliminar(componente: ComponenteCurricular): Promise<void> {
     </BaseAlerta>
 
     <FormularioComponenteCurricular
-      :grados="store.grados"
+      ref="formularioRef"
       :areas="store.areas"
+      :componentes="store.componentes"
       :componente="enEdicion"
       :guardando="guardando"
       @guardar="handleGuardar"
@@ -115,7 +118,6 @@ async function handleEliminar(componente: ComponenteCurricular): Promise<void> {
       </header>
       <TablaComponentesCurriculares
         :componentes="store.componentes"
-        :total-grados="store.grados.length"
         :ocupado="guardando"
         @editar="handleEditar"
         @eliminar="handleEliminar"

@@ -28,6 +28,12 @@ describe('BaseBoton', () => {
     expect(boton.classes()).toContain('base-boton--eliminar');
   });
 
+  it('ofrece una variante cancelar', () => {
+    const boton = mount(BaseBoton, { props: { variante: 'cancelar' } });
+
+    expect(boton.classes()).toContain('base-boton--cancelar');
+  });
+
   it('ocupa todo el ancho cuando es de tipo bloque', () => {
     const boton = mount(BaseBoton, { props: { bloque: true } });
 

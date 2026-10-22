@@ -50,13 +50,6 @@ const pendientes = computed(() => {
   return lista;
 });
 
-function etiquetaGrados(grados: { nombre: string }[]): string {
-  if (grados.length === componentesStore.grados.length && grados.length > 0) {
-    return 'Todos los grados';
-  }
-  return grados.map((grado) => grado.nombre).join(', ');
-}
-
 async function handleFinalizar(): Promise<void> {
   limpiarError();
   if (pendientes.value.length > 0 || !config.value?.tipoRegistro) {
@@ -168,13 +161,13 @@ async function handleFinalizar(): Promise<void> {
         </div>
         <table class="mini">
           <thead>
-            <tr><th scope="col">Curso</th><th scope="col">Área curricular</th><th scope="col">Alcance</th></tr>
+            <tr><th scope="col">Curso</th><th scope="col">Área curricular</th><th scope="col">Horas semanales</th></tr>
           </thead>
           <tbody>
             <tr v-for="componente in componentesStore.componentes" :key="componente.id">
               <td>{{ componente.nombre }} ({{ componente.codigo }})</td>
               <td>{{ componente.areaCurricular?.nombre ?? 'Sin área' }}</td>
-              <td>{{ etiquetaGrados(componente.grados) }}</td>
+              <td>{{ componente.horasSemanas ?? '—' }}</td>
             </tr>
           </tbody>
         </table>

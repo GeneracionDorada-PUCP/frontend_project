@@ -19,6 +19,7 @@ export const rutasAcademicoPrivadas: RouteRecordRaw[] = [
       icono: Settings,
       roles: ['Director'],
       menu: true,
+      menuRoles: ['Director'],
       orden: 6,
     } satisfies MetaRuta,
     children: [
@@ -26,7 +27,10 @@ export const rutasAcademicoPrivadas: RouteRecordRaw[] = [
         path: 'configuracion-academica',
         name: 'director-configuracion-academica',
         component: ConfiguracionAcademicaView,
-        meta: { titulo: 'Configuración académica', roles: ['Director'] } satisfies MetaRuta,
+        meta: {
+          titulo: 'Configuración académica',
+          roles: ['Director', 'Administrador'],
+        } satisfies MetaRuta,
       },
     ],
   },
@@ -62,3 +66,17 @@ export const rutasAcademicoPrivadas: RouteRecordRaw[] = [
     ],
   },
 ];
+
+/** Acceso del Administrador al módulo académico compartido con la ruta de Administración. */
+rutasAcademicoPrivadas.push({
+  path: 'admin/gestion-academica',
+  name: 'admin-gestion-academica',
+  redirect: { name: 'director-configuracion-academica' },
+  meta: {
+    titulo: 'Gestión Académica',
+    icono: Settings,
+    roles: ['Administrador'],
+    menu: true,
+    orden: 5,
+  } satisfies MetaRuta,
+});

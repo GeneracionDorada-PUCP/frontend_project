@@ -17,7 +17,7 @@ async function handleCerrarSesion(): Promise<void> {
 <template>
   <AppLayout
     :nombre-institucion="NOMBRE_INSTITUCION"
-    :rol="authStore.rolPrincipal"
+    :roles="authStore.roles"
     :usuario-nombre="authStore.nombreCompleto"
     :usuario-rol="authStore.rolPrincipal ?? ''"
     @cerrar-sesion="handleCerrarSesion"

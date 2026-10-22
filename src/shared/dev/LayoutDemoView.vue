@@ -5,7 +5,7 @@ import AppLayout from '@/shared/components/layout/AppLayout.vue';
 <template>
   <AppLayout
     nombre-institucion="Colegio de Ejemplo"
-    rol="DEMO"
+    :roles="['DEMO']"
     usuario-nombre="Usuario de Prueba"
     usuario-rol="Rol de prueba"
     anio-escolar="2026"

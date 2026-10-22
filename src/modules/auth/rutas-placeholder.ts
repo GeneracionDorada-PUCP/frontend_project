@@ -20,6 +20,8 @@ import type { MetaRuta } from '@/shared/router/tipos';
 
 const VistaEnConstruccion = () => import('@/shared/views/VistaEnConstruccion.vue');
 const CalificacionesView = () => import('@/modules/academico/views/CalificacionesView.vue');
+const PersonalAdministrativoView = () =>
+  import('@/modules/usuarios/views/PersonalAdministrativoView.vue');
 
 /**
  * Rutas temporales de módulos en construcción organizadas por rol.
@@ -66,11 +68,11 @@ export const rutasPlaceholder: RouteRecordRaw[] = [
     } satisfies MetaRuta,
   },
   {
-    path: '/director/usuarios-permisos',
+    path: '/director/personal-administrativo',
     name: 'director-usuarios-permisos',
-    component: VistaEnConstruccion,
+    component: PersonalAdministrativoView,
     meta: {
-      titulo: 'Usuarios y permisos',
+      titulo: 'Personal Administrativo',
       icono: UserCog,
       roles: ['Director'],
       menu: true,
@@ -142,11 +144,11 @@ export const rutasPlaceholder: RouteRecordRaw[] = [
     } satisfies MetaRuta,
   },
   {
-    path: '/admin/usuarios-permisos',
+    path: '/admin/personal-administrativo',
     name: 'admin-usuarios-permisos',
-    component: VistaEnConstruccion,
+    component: PersonalAdministrativoView,
     meta: {
-      titulo: 'Usuarios y permisos',
+      titulo: 'Personal Administrativo',
       icono: UserCog,
       roles: ['Administrador'],
       menu: true,

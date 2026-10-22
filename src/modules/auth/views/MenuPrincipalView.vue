@@ -54,8 +54,8 @@ const TARJETAS_DIRECTOR: TarjetaAcceso[] = [
   },
   {
     id: 'usuarios',
-    titulo: 'Usuarios y permisos',
-    descripcion: 'Administración de cuentas institucionales y asignación de roles.',
+    titulo: 'Personal Administrativo',
+    descripcion: 'Administración de cuentas institucionales y personal administrativo.',
     icono: UserCog,
   },
   {
@@ -94,8 +94,8 @@ const TARJETAS_ADMINISTRADOR: TarjetaAcceso[] = [
   },
   {
     id: 'usuarios',
-    titulo: 'Usuarios y permisos',
-    descripcion: 'Registro de usuarios, personal docente y credenciales.',
+    titulo: 'Personal Administrativo',
+    descripcion: 'Registro de personal administrativo y credenciales.',
     icono: UserCog,
   },
 ];

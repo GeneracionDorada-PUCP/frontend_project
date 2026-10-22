@@ -37,7 +37,7 @@ describe('Sidebar y rutas placeholder por rol', () => {
       'Mis cursos',
       'Evaluaciones/Notas',
       'Asistencia',
-      'Usuarios y permisos',
+      'Personal Administrativo',
       'Administración',
     ]);
   });
@@ -51,7 +51,7 @@ describe('Sidebar y rutas placeholder por rol', () => {
       'Horarios',
       'Pagos',
       'Gestión Académica',
-      'Usuarios y permisos',
+      'Personal Administrativo',
     ]);
   });
 

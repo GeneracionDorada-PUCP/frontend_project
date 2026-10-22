@@ -106,6 +106,7 @@ const TARJETAS_DOCENTE: TarjetaAcceso[] = [
     titulo: 'Mis cursos',
     descripcion: 'Planificación de contenidos y sesiones de aprendizaje asignadas.',
     icono: BookOpen,
+    ruta: { name: 'docente-rendimiento' },
   },
   {
     id: 'evaluaciones',

@@ -146,18 +146,7 @@ export const rutasPlaceholder: RouteRecordRaw[] = [
   },
 
   // --- Módulos Docente ---
-  {
-    path: '/docente/rendimiento',
-    name: 'docente-rendimiento',
-    component: VistaEnConstruccion,
-    meta: {
-      titulo: 'Mis cursos',
-      icono: BookOpen,
-      roles: ['Docente'],
-      menu: true,
-      orden: 2,
-    } satisfies MetaRuta,
-  },
+  // Mis cursos vive en `modules/academico/rutas.ts` (cursos asignados y entregables).
   {
     path: '/docente/entregables',
     name: 'docente-entregables',

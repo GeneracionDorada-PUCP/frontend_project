@@ -1,32 +1,42 @@
-
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
 
-import { CURSOS_ASIGNADOS_DEMO } from '../utils/cursosAsignadosDemo';
+import { useErrorApi } from '@/shared/composables/useErrorApi';
+import { entregablesService } from '../services/entregablesService';
+import type { CursoAsignado } from '../types/EntregablesApi';
 
 const router = useRouter();
 const busqueda = ref('');
+const cursos = ref<CursoAsignado[]>([]);
+const cargando = ref(true);
+const { mensaje, manejarError, limpiarError } = useErrorApi();
+
+async function cargarCursos(): Promise<void> {
+  cargando.value = true;
+  limpiarError();
+  try {
+    cursos.value = await entregablesService.listarCursos();
+  } catch (error) {
+    manejarError(error);
+  } finally {
+    cargando.value = false;
+  }
+}
+
+onMounted(cargarCursos);
 
 const cursosFiltrados = computed(() => {
   const texto = busqueda.value.trim().toLowerCase();
 
-  return CURSOS_ASIGNADOS_DEMO.filter((curso) => {
-    const descripcion = [
-      curso.nombre,
-      curso.grado,
-      curso.seccion,
-    ]
-      .join(' ')
-      .toLowerCase();
+  return cursos.value.filter((curso) => {
+    const descripcion = [curso.nombre, curso.grado, curso.seccion].join(' ').toLowerCase();
 
     return descripcion.includes(texto);
   });
 });
 
-async function handleIngresarCurso(
-  asignacionCursoId: string,
-): Promise<void> {
+async function handleIngresarCurso(asignacionCursoId: string): Promise<void> {
   await router.push({
     name: 'docente-registro-entregables',
     params: { asignacionCursoId },
@@ -40,9 +50,8 @@ async function handleIngresarCurso(
       <div>
         <h1>Mis cursos asignados</h1>
         <p>Selecciona el curso donde registrarás entregables.</p>
-        <small>Vista de demostración: cursos simulados.</small>
       </div>
-      <p>{{ CURSOS_ASIGNADOS_DEMO.length }} cursos asignados</p>
+      <p>{{ cursos.length }} cursos asignados</p>
     </header>
 
     <label for="buscar-curso">Buscar curso</label>
@@ -53,31 +62,27 @@ async function handleIngresarCurso(
       placeholder="Filtrar por curso o sección..."
     />
 
-    <div class="cuadricula">
-      <article
-        v-for="curso in cursosFiltrados"
-        :key="curso.id"
-        class="tarjeta"
-      >
-        <p class="area">{{ curso.areaCurricular }}</p>
+    <p v-if="cargando" role="status">Cargando cursos asignados...</p>
+    <div v-else-if="mensaje" role="alert">
+      <p>{{ mensaje }}</p>
+      <button type="button" @click="cargarCursos">Reintentar</button>
+    </div>
+    <div v-else class="cuadricula">
+      <article v-for="curso in cursosFiltrados" :key="curso.id" class="tarjeta">
+        <p class="area">{{ curso.areaCurricular ?? 'Área no disponible' }}</p>
         <h2>{{ curso.nombre }}</h2>
         <p>{{ curso.grado }} — Sección {{ curso.seccion }}</p>
 
-        <p class="matriculados">
-          {{ curso.estudiantesMatriculados }} estudiantes
-        </p>
+        <p class="matriculados">{{ curso.estudiantesMatriculados ?? '—' }} estudiantes</p>
 
-        <button
-          type="button"
-          @click="handleIngresarCurso(curso.id)"
-        >
-          Ingresar al curso
-        </button>
+        <button type="button" @click="handleIngresarCurso(curso.id)">Ingresar al curso</button>
       </article>
     </div>
 
-    <p v-if="cursosFiltrados.length === 0">
-      No se encontraron cursos con ese criterio.
+    <p v-if="!cargando && !mensaje && cursosFiltrados.length === 0">
+      {{
+        cursos.length ? 'No se encontraron cursos con ese criterio.' : 'No tienes cursos asignados.'
+      }}
     </p>
   </section>
 </template>

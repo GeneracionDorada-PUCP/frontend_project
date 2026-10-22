@@ -135,10 +135,6 @@ function handleConfirmar(): void {
         </p>
       </section>
 
-      <p class="aviso-demo">
-        Modo demostración: el registro será temporal y no se guardará todavía en el backend.
-      </p>
-
       <p v-if="mensajeError" class="error" role="alert">
         {{ mensajeError }}
       </p>
@@ -257,13 +253,6 @@ function handleConfirmar(): void {
   color: var(--color-texto-secundario, #64748b);
   font-size: 0.875rem;
   line-height: 1.5;
-}
-
-.aviso-demo {
-  padding: 0.75rem;
-  border-radius: 0.375rem;
-  background: var(--color-fondo, #f1f5f9);
-  font-size: 0.875rem;
 }
 
 .error {

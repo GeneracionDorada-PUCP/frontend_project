@@ -36,15 +36,20 @@ const filas = ref(
     })),
 );
 const pesosValidos = computed(
-  () => filas.value.length > 0 && filas.value.every((fila) => esPesoValido(Number(fila.nuevo))),
+  () =>
+    filas.value.length > 0 &&
+    filas.value.every(
+      (fila) => String(fila.nuevo).trim() !== '' && esPesoValido(Number(fila.nuevo)),
+    ),
 );
 const hayCambios = computed(() => filas.value.some((fila) => Number(fila.nuevo) !== fila.anterior));
 const sumaPesos = computed(() =>
   filas.value.reduce((total, fila) => total + Number(fila.nuevo), 0),
 );
-const formula = computed(
-  () =>
-    `(${filas.value.map((fila, i) => `${Number(fila.nuevo)} × N${i + 1}`).join(' + ')}) / ${sumaPesos.value}`,
+const formula = computed(() =>
+  sumaPesos.value === 0
+    ? 'Nota Final: La suma de pesos de los entregables es 0'
+    : `(${filas.value.map((fila, i) => `${Number(fila.nuevo)} × N${i + 1}`).join(' + ')}) / ${sumaPesos.value}`,
 );
 const puedeGuardar = computed(
   () => props.periodoActivo && !props.guardando && pesosValidos.value && hayCambios.value,
@@ -97,7 +102,10 @@ function guardar(): void {
       </header>
 
       <div class="modal-contenido">
-        <p>Pesos relativos enteros de 1 a 100 para entregables raíz. No necesitan sumar 100.</p>
+        <p>
+          Pesos relativos de 0 a 100 para entregables raíz. Admiten decimales y no necesitan sumar
+          100.
+        </p>
         <BaseAlerta v-if="!periodoActivo" tipo="advertencia">
           El periodo está cerrado o su estado no está disponible. No se pueden modificar los pesos.
         </BaseAlerta>
@@ -125,19 +133,23 @@ function guardar(): void {
                     v-model="fila.nuevo"
                     tipo="number"
                     :aria-label="`Nuevo peso de ${fila.nombre}`"
-                    min="1"
+                    min="0"
                     max="100"
-                    step="1"
+                    step="any"
                     obligatorio
                     :deshabilitado="!periodoActivo || guardando || confirmando"
                     :error="
-                      esPesoValido(Number(fila.nuevo)) ? undefined : 'Ingresa un entero de 1 a 100.'
+                      String(fila.nuevo).trim() !== '' && esPesoValido(Number(fila.nuevo))
+                        ? undefined
+                        : 'Ingresa un número de 0 a 100.'
                     "
                   />
                 </td>
                 <td>
                   {{
-                    pesosValidos ? `${((Number(fila.nuevo) / sumaPesos) * 100).toFixed(2)} %` : '—'
+                    pesosValidos
+                      ? `${(sumaPesos > 0 ? (Number(fila.nuevo) / sumaPesos) * 100 : 0).toFixed(2)} %`
+                      : '—'
                   }}
                 </td>
               </tr>

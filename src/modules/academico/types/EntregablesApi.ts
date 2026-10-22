@@ -16,7 +16,7 @@ export interface EntregableApiDto {
   fechaEliminacion?: string | null;
 }
 
-/** Contrato objetivo de apis.md: el backend local aún exige fechaLimite. */
+/** Contrato de creación: descripción obligatoria y fecha límite opcional. */
 export interface CrearEntregableApiDto {
   asignacionCursoId: string;
   periodoAcademicoId: string;
@@ -50,7 +50,7 @@ export interface ResumenPonderacionesApiDto {
 }
 
 export interface AsignacionDocenteApiDto extends AsignacionDocente {
-  // Presentes en apis.md, ausentes de la entidad del backend local. No se inventan valores.
+  // Opcionales en DocenteAsignacionEntity. Aforo no equivale a matrícula.
   areaCurricular?: string;
   estudiantesMatriculados?: number;
 }
@@ -58,6 +58,17 @@ export interface AsignacionDocenteApiDto extends AsignacionDocente {
 export interface FiltrosAsignacionesDocenteApiDto {
   anioEscolarId?: string;
   periodoAcademicoId?: string;
+}
+
+export interface CursoAsignado {
+  id: string;
+  nombre: string;
+  areaCurricular?: string;
+  grado: string;
+  seccion: string;
+  estudiantesMatriculados?: number;
+  anioEscolarId: string;
+  anioEscolar: number;
 }
 
 export interface PeriodoAcademicoApiDto {

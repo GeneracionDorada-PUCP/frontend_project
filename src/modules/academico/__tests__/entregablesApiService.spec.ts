@@ -41,7 +41,7 @@ const resumen: ResumenPonderacionesApiDto = {
 
 afterEach(() => vi.restoreAllMocks());
 
-describe('Adaptador del contrato HTTP AC09 / AC10 (sin conexión de las pantallas)', () => {
+describe('Adaptador del contrato HTTP AC09 / AC10', () => {
   it('consulta asignaciones de la sesión sin sustituir el ID de cuenta por un docenteId', async () => {
     const get = vi.spyOn(http, 'get').mockResolvedValueOnce({ data: [] });
     expect(await entregablesApiService.listarAsignaciones()).toEqual([]);
@@ -67,17 +67,15 @@ describe('Adaptador del contrato HTTP AC09 / AC10 (sin conexión de las pantalla
   });
 
   it('mapea raíces del curso y periodo y excluye hijos, eliminados y otros contextos', async () => {
-    const get = vi
-      .spyOn(http, 'get')
-      .mockResolvedValueOnce({
-        data: [
-          dto,
-          { ...dto, id: 'hijo', entregablePadreId: dto.id },
-          { ...dto, id: 'otro-curso', asignacionCursoId: 'otra-asignacion' },
-          { ...dto, id: 'otro-periodo', periodoAcademicoId: 'otro-periodo' },
-          { ...dto, id: 'eliminado', fechaEliminacion: '2026-10-21' },
-        ],
-      });
+    const get = vi.spyOn(http, 'get').mockResolvedValueOnce({
+      data: [
+        dto,
+        { ...dto, id: 'hijo', entregablePadreId: dto.id },
+        { ...dto, id: 'otro-curso', asignacionCursoId: 'otra-asignacion' },
+        { ...dto, id: 'otro-periodo', periodoAcademicoId: 'otro-periodo' },
+        { ...dto, id: 'eliminado', fechaEliminacion: '2026-10-21' },
+      ],
+    });
     const resultado = await entregablesApiService.listar(
       dto.asignacionCursoId,
       dto.periodoAcademicoId,
@@ -93,6 +91,7 @@ describe('Adaptador del contrato HTTP AC09 / AC10 (sin conexión de las pantalla
       params: {
         asignacionCursoId: dto.asignacionCursoId,
         periodoAcademicoId: dto.periodoAcademicoId,
+        soloPadres: true,
       },
     });
   });

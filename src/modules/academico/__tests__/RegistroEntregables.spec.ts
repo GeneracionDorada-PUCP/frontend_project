@@ -1,14 +1,14 @@
 import { flushPromises, mount } from '@vue/test-utils';
 import { createPinia, setActivePinia } from 'pinia';
 import { createMemoryHistory, createRouter } from 'vue-router';
-import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import EntregableDetalle from '../components/entregables/EntregableDetalle.vue';
 import EntregableFormulario from '../components/entregables/EntregableFormulario.vue';
 import EntregablePonderaciones from '../components/entregables/EntregablePonderaciones.vue';
 import { entregablesService } from '../services/entregablesService';
 import { useEntregablesStore } from '../stores/entregablesStore';
-import { PERIODOS_ACADEMICOS_DEMO } from '../utils/periodosAcademicosDemo';
+import { instalarApiEntregablesPrueba } from './fixtures/entregablesHttp';
 import RegistroEntregablesView from '../views/RegistroEntregablesView.vue';
 
 beforeAll(() => {
@@ -16,9 +16,13 @@ beforeAll(() => {
   HTMLDialogElement.prototype.close = vi.fn();
 });
 const desmontar: Array<() => void> = [];
+let api: ReturnType<typeof instalarApiEntregablesPrueba>;
+beforeEach(() => {
+  vi.restoreAllMocks();
+  api = instalarApiEntregablesPrueba();
+});
 afterEach(() => {
   desmontar.splice(0).forEach((fn) => fn());
-  PERIODOS_ACADEMICOS_DEMO['demo-bimestre-4'] = 'ACTIVO';
 });
 
 async function abrir(seccion: string) {
@@ -39,7 +43,7 @@ async function abrir(seccion: string) {
       },
     ],
   });
-  await router.push(`/cursos/demo-biologia-3${seccion}`);
+  await router.push(`/cursos/asignacion-${seccion}`);
   const wrapper = mount(RegistroEntregablesView, { global: { plugins: [pinia, router] } });
   desmontar.push(() => wrapper.unmount());
   await flushPromises();
@@ -63,7 +67,7 @@ describe('Registro de entregables: AC09 y AC10', () => {
     const original = { ...store.entregables[0]! };
     expect(original.peso).toBe(1);
     await entregablesService.registrar({ ...original, nombre: 'Exposición genética' });
-    await store.cargar(original.asignacionCursoId, original.periodoAcademicoId);
+    await store.cargar(original.asignacionCursoId, original.periodoAcademicoId, 'ABIERTO');
     await flushPromises();
 
     await boton('Configurar ponderaciones').trigger('click');
@@ -96,20 +100,20 @@ describe('Registro de entregables: AC09 y AC10', () => {
     await boton('Configurar ponderaciones').trigger('click');
     modal = wrapper.getComponent(EntregablePonderaciones);
     await modal.findAll('input')[0]!.setValue('8');
-    await router.push('/cursos/demo-biologia-3b');
+    await router.push('/cursos/asignacion-b');
     await flushPromises();
     expect(wrapper.findComponent(EntregablePonderaciones).exists()).toBe(false);
     expect(wrapper.findAll('.entregable-tarjeta')).toHaveLength(0);
-    await router.push('/cursos/demo-biologia-3a');
+    await router.push('/cursos/asignacion-a');
     await flushPromises();
     expect(store.entregables.map((e) => e.peso)).toEqual([2, 3]);
   });
 
-  it('muestra el estado simulado y bloquea la configuración de un periodo cerrado', async () => {
-    PERIODOS_ACADEMICOS_DEMO['demo-bimestre-4'] = 'CERRADO';
+  it('muestra el estado real y bloquea la configuración de un periodo cerrado', async () => {
+    api.periodos[0]!.estado = 'CERRADO';
     await entregablesService.registrar({
-      asignacionCursoId: 'demo-biologia-3c',
-      periodoAcademicoId: 'demo-bimestre-4',
+      asignacionCursoId: 'asignacion-c',
+      periodoAcademicoId: 'periodo-abierto',
       entregablePadreId: null,
       nombre: 'Proyecto',
       descripcion: 'Descripción',
@@ -117,12 +121,50 @@ describe('Registro de entregables: AC09 y AC10', () => {
       peso: 1,
     });
     const { wrapper } = await abrir('c');
-    expect(wrapper.text()).toContain('Estado del periodo (simulado): Cerrado');
+    expect(wrapper.text()).toContain('Estado del periodo: Cerrado');
     const configurar = wrapper
       .findAll('button')
       .find((b) => b.text() === 'Configurar ponderaciones')!;
     expect(configurar.attributes('disabled')).toBeDefined();
     await configurar.trigger('click');
     expect(wrapper.findComponent(EntregablePonderaciones).exists()).toBe(false);
+  });
+
+  it('selecciona el periodo abierto y consulta el contexto al cambiar a un periodo cerrado', async () => {
+    api.periodos.unshift({
+      ...api.periodos[0]!,
+      id: 'periodo-cerrado',
+      orden: 3,
+      estado: 'CERRADO',
+    });
+    const { wrapper } = await abrir('a');
+    expect((wrapper.get('select').element as HTMLSelectElement).value).toBe('periodo-abierto');
+    await wrapper.get('select').setValue('periodo-cerrado');
+    await flushPromises();
+    expect(api.get).toHaveBeenCalledWith('/entregable', {
+      params: {
+        asignacionCursoId: 'asignacion-a',
+        periodoAcademicoId: 'periodo-cerrado',
+        soloPadres: true,
+      },
+    });
+    expect(wrapper.text()).toContain('Estado del periodo: Cerrado');
+    const crear = wrapper.findAll('button').find((b) => b.text() === 'Crear entregable')!;
+    expect(crear.attributes('disabled')).toBeDefined();
+  });
+
+  it('no inventa un periodo si el año de la asignación no tiene periodos', async () => {
+    api.periodos.splice(0);
+    const { wrapper } = await abrir('a');
+    expect(wrapper.text()).toContain('Sin periodos disponibles');
+    expect(api.get.mock.calls.some(([url]) => url === '/entregable')).toBe(false);
+    const crear = wrapper.findAll('button').find((b) => b.text() === 'Crear entregable')!;
+    expect(crear.attributes('disabled')).toBeDefined();
+  });
+
+  it('rechaza una asignación ajena sin consultar sus entregables', async () => {
+    const { wrapper } = await abrir('ajena');
+    expect(wrapper.text()).toContain('Curso no encontrado');
+    expect(api.get.mock.calls.map(([url]) => url)).toEqual(['/docentes/me/asignaciones']);
   });
 });

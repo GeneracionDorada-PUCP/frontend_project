@@ -106,6 +106,7 @@ function handleContinuar(): void {
             type="text"
             placeholder="Ej. Unidad 1 — Genética"
             required
+            maxlength="150"
           />
         </div>
 

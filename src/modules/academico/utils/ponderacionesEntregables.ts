@@ -1,17 +1,17 @@
 import type { Entregable, ReponderarEntregablesPayload } from '../types/Entregable';
-import type { EstadoPeriodoAcademico } from './periodosAcademicosDemo';
+import type { PeriodoAcademicoApiDto } from '../types/EntregablesApi';
 
 export function esPesoValido(peso: number): boolean {
-  return Number.isInteger(peso) && peso >= 1 && peso <= 100;
+  return Number.isFinite(peso) && peso >= 0 && peso <= 100;
 }
 
 /** Valida el lote completo antes de modificar cualquier entregable. */
 export function validarReponderacion(
   entregables: Entregable[],
   payload: ReponderarEntregablesPayload,
-  estadoPeriodo: EstadoPeriodoAcademico | null,
+  estadoPeriodo: PeriodoAcademicoApiDto['estado'] | null,
 ): void {
-  if (estadoPeriodo !== 'ACTIVO') {
+  if (estadoPeriodo !== 'ABIERTO') {
     throw new Error('Solo se pueden modificar ponderaciones de un periodo activo.');
   }
 
@@ -33,6 +33,6 @@ export function validarReponderacion(
   }
 
   if (payload.ponderaciones.some((ponderacion) => !esPesoValido(ponderacion.peso))) {
-    throw new Error('Todos los pesos deben ser números enteros entre 1 y 100.');
+    throw new Error('Todos los pesos deben ser números entre 0 y 100.');
   }
 }

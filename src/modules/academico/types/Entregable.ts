@@ -17,7 +17,7 @@ export interface PonderacionEntregable {
   peso: number;
 }
 
-/** Contrato provisional para la futura operación PATCH /entregable/reponderar. */
+/** Modelo de la UI; el adaptador HTTP lo convierte al DTO con items. */
 export interface ReponderarEntregablesPayload {
   asignacionCursoId: string;
   periodoAcademicoId: string;

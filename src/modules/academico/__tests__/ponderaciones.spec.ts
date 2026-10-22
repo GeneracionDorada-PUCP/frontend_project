@@ -1,20 +1,23 @@
 import { createPinia, setActivePinia } from 'pinia';
+import { AxiosError, AxiosHeaders } from 'axios';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { entregablesService } from '../services/entregablesService';
 import { useEntregablesStore } from '../stores/entregablesStore';
 import type { Entregable, ReponderarEntregablesPayload } from '../types/Entregable';
-import { PERIODOS_ACADEMICOS_DEMO } from '../utils/periodosAcademicosDemo';
+import type { ResumenPonderacionesApiDto } from '../types/EntregablesApi';
+import { instalarApiEntregablesPrueba } from './fixtures/entregablesHttp';
 
+let api: ReturnType<typeof instalarApiEntregablesPrueba>;
 beforeEach(() => {
   vi.restoreAllMocks();
   setActivePinia(createPinia());
+  api = instalarApiEntregablesPrueba();
 });
 
 async function preparar() {
-  const asignacionCursoId = crypto.randomUUID();
-  const periodoAcademicoId = crypto.randomUUID();
-  PERIODOS_ACADEMICOS_DEMO[periodoAcademicoId] = 'ACTIVO';
+  const asignacionCursoId = 'asignacion-a';
+  const periodoAcademicoId = 'periodo-abierto';
   const crear = (nombre: string) =>
     entregablesService.registrar({
       asignacionCursoId,
@@ -22,13 +25,13 @@ async function preparar() {
       entregablePadreId: null,
       nombre,
       descripcion: `Indicaciones de ${nombre}`,
-      fechaLimite: '2026-11-10',
-      peso: 77,
+      fechaLimite: null,
+      peso: 1,
     });
   const primero = await crear('Investigación');
   const segundo = await crear('Exposición');
   const store = useEntregablesStore();
-  await store.cargar(asignacionCursoId, periodoAcademicoId);
+  await store.cargar(asignacionCursoId, periodoAcademicoId, 'ABIERTO');
   const payload: ReponderarEntregablesPayload = {
     asignacionCursoId,
     periodoAcademicoId,
@@ -40,101 +43,92 @@ async function preparar() {
   return { store, primero, segundo, payload };
 }
 
-describe('Ponderaciones: servicio simulado y store', () => {
-  it('inicia en 1, guarda el lote publicado y conserva los datos pedagógicos', async () => {
+describe('Ponderaciones: store conectado a HTTP', () => {
+  it('guarda un solo lote, aplica el resumen del servidor y recupera pesos al recargar', async () => {
     const { store, primero, segundo, payload } = await preparar();
-    expect([primero.peso, segundo.peso]).toEqual([1, 1]);
     expect(await store.reponderar(payload)).toBe(true);
+    expect(api.patch).toHaveBeenCalledExactlyOnceWith('/entregable/reponderar', {
+      asignacionCursoId: payload.asignacionCursoId,
+      periodoAcademicoId: payload.periodoAcademicoId,
+      items: [
+        { id: primero.id, pesoComponente: 2 },
+        { id: segundo.id, pesoComponente: 3 },
+      ],
+    });
     expect(store.entregables).toEqual([
       { ...primero, peso: 2 },
       { ...segundo, peso: 3 },
     ]);
-    expect(store.entregables.reduce((suma, e) => suma + e.peso, 0)).toBe(5);
-    await store.cargar(payload.asignacionCursoId, payload.periodoAcademicoId);
-    expect(store.entregables.map((e) => e.peso)).toEqual([2, 3]);
+    expect(store.resumen?.formulaTexto).toBe('Nota Final = (2*E1 + 3*E2) / 5');
+    setActivePinia(createPinia());
+    const recargado = useEntregablesStore();
+    await recargado.cargar(payload.asignacionCursoId, payload.periodoAcademicoId, 'ABIERTO');
+    expect(recargado.entregables.map((e) => e.peso)).toEqual([2, 3]);
   });
 
-  for (const peso of [0, -1, 1.5, 101, NaN, Infinity]) {
+  for (const peso of [-1, 101, NaN, Infinity]) {
     it(`rechaza el lote completo si un peso es inválido (${peso})`, async () => {
       const { store, primero, segundo, payload } = await preparar();
       payload.ponderaciones[1]!.peso = peso;
       expect(await store.reponderar(payload)).toBe(false);
       expect(store.entregables).toEqual([primero, segundo]);
-      await expect(entregablesService.reponderar(payload)).rejects.toThrow('entre 1 y 100');
-      expect(
-        await entregablesService.listar(payload.asignacionCursoId, payload.periodoAcademicoId),
-      ).toEqual([primero, segundo]);
+      expect(api.patch).not.toHaveBeenCalled();
     });
   }
 
-  it('acepta los límites sin exigir una suma de 100', async () => {
+  it('acepta cero, decimales y el límite 100 sin exigir una suma de 100', async () => {
     const { store, payload } = await preparar();
-    payload.ponderaciones[0]!.peso = 1;
-    payload.ponderaciones[1]!.peso = 100;
-    expect(await store.reponderar(payload)).toBe(true);
-    expect(store.entregables.map((e) => e.peso)).toEqual([1, 100]);
+    for (const pesos of [
+      [0, 1.5],
+      [100, 100],
+      [0, 0],
+    ]) {
+      payload.ponderaciones.forEach((item, i) => {
+        item.peso = pesos[i]!;
+      });
+      expect(await store.reponderar(payload)).toBe(true);
+      expect(store.entregables.map((e) => e.peso)).toEqual(pesos);
+    }
   });
 
-  it('rechaza ids duplicados, ajenos y lotes incompletos sin cambios parciales', async () => {
-    const { payload, primero, segundo } = await preparar();
+  it('rechaza ids duplicados, ajenos y lotes incompletos sin llamar a HTTP', async () => {
+    const { store, payload, primero, segundo } = await preparar();
     for (const ponderaciones of [
       [payload.ponderaciones[0]!],
       [payload.ponderaciones[0]!, payload.ponderaciones[0]!],
       [payload.ponderaciones[0]!, { entregableId: 'ajeno', peso: 4 }],
-    ]) {
-      await expect(entregablesService.reponderar({ ...payload, ponderaciones })).rejects.toThrow(
-        'raíz',
-      );
+    ])
+      expect(await store.reponderar({ ...payload, ponderaciones })).toBe(false);
+    expect(store.entregables).toEqual([primero, segundo]);
+    expect(api.patch).not.toHaveBeenCalled();
+  });
+
+  it('bloquea periodos cerrados y desconocidos antes de enviar escrituras', async () => {
+    const { store, payload, primero } = await preparar();
+    api.post.mockClear();
+    for (const estado of ['CERRADO', null] as const) {
+      await store.cargar(payload.asignacionCursoId, payload.periodoAcademicoId, estado);
+      expect(await store.reponderar(payload)).toBe(false);
+      expect(await store.registrar(primero)).toBe(false);
     }
-    expect(
-      await entregablesService.listar(payload.asignacionCursoId, payload.periodoAcademicoId),
-    ).toEqual([primero, segundo]);
+    expect(api.patch).not.toHaveBeenCalled();
+    expect(api.post).not.toHaveBeenCalled();
   });
 
-  it('bloquea periodos cerrados y desconocidos tanto en store como en servicio', async () => {
+  it('conserva pesos y expone la restricción del backend si el PATCH falla', async () => {
     const { store, primero, segundo, payload } = await preparar();
-    PERIODOS_ACADEMICOS_DEMO[payload.periodoAcademicoId] = 'CERRADO';
-    expect(await store.reponderar(payload)).toBe(false);
-    await expect(entregablesService.reponderar(payload)).rejects.toThrow('periodo activo');
-    delete PERIODOS_ACADEMICOS_DEMO[payload.periodoAcademicoId];
-    await expect(entregablesService.reponderar(payload)).rejects.toThrow('periodo activo');
-    expect(store.entregables).toEqual([primero, segundo]);
-  });
-
-  it('aísla cursos, periodos y entregables hijos al actualizar raíces', async () => {
-    const { store, primero, payload } = await preparar();
-    const hijo = await entregablesService.registrar({
-      ...primero,
-      entregablePadreId: primero.id,
-      nombre: 'Hijo existente',
-    });
-    const otroCurso = await entregablesService.registrar({
-      ...primero,
-      asignacionCursoId: 'otro-curso',
-    });
-    const otroPeriodo = await entregablesService.registrar({
-      ...primero,
-      periodoAcademicoId: 'otro-periodo',
-    });
-    expect(await store.reponderar(payload)).toBe(true);
-    expect(store.entregables.find((e) => e.id === hijo.id)?.peso).toBe(1);
-    expect(await entregablesService.listar('otro-curso', payload.periodoAcademicoId)).toEqual([
-      otroCurso,
-    ]);
-    expect(await entregablesService.listar(payload.asignacionCursoId, 'otro-periodo')).toEqual([
-      otroPeriodo,
-    ]);
-    await store.cargar('otro-curso', payload.periodoAcademicoId);
-    expect(await store.reponderar(payload)).toBe(false);
-    expect(store.entregables).toEqual([otroCurso]);
-  });
-
-  it('mantiene los originales si el guardado falla', async () => {
-    const { store, primero, segundo, payload } = await preparar();
-    vi.spyOn(entregablesService, 'reponderar').mockRejectedValueOnce(new Error('Fallo simulado'));
+    api.patch.mockRejectedValueOnce(
+      new AxiosError('Forbidden', 'ERR_BAD_REQUEST', undefined, undefined, {
+        status: 403,
+        statusText: 'Forbidden',
+        headers: {},
+        config: { headers: new AxiosHeaders() },
+        data: { message: 'No tiene permisos sobre esta asignación' },
+      }),
+    );
     expect(await store.reponderar(payload)).toBe(false);
     expect(store.entregables).toEqual([primero, segundo]);
-    expect(store.mensajeError).toBe('Fallo simulado');
+    expect(store.mensajeError).toBe('No tiene permisos sobre esta asignación');
     expect(store.cargando).toBe(false);
   });
 
@@ -149,17 +143,18 @@ describe('Ponderaciones: servicio simulado y store', () => {
       )
       .mockResolvedValueOnce([]);
     const store = useEntregablesStore();
-    const pendiente = store.cargar('A', 'periodo');
-    await store.cargar('B', 'periodo');
+    const pendiente = store.cargar('A', 'periodo', 'ABIERTO');
+    await store.cargar('B', 'periodo', 'ABIERTO');
     resolver([{ id: 'A', asignacionCursoId: 'A' } as Entregable]);
     await pendiente;
     expect(store.entregables).toEqual([]);
+    expect(store.resumen?.asignacionCursoId).toBe('B');
     expect(store.cargando).toBe(false);
   });
 
   it('no aplica un guardado tardío al curso al que se acaba de navegar', async () => {
     const { store, payload } = await preparar();
-    let resolver!: (entregables: Entregable[]) => void;
+    let resolver!: (resumen: ResumenPonderacionesApiDto) => void;
     vi.spyOn(entregablesService, 'reponderar').mockImplementationOnce(
       () =>
         new Promise((resolve) => {
@@ -167,10 +162,23 @@ describe('Ponderaciones: servicio simulado y store', () => {
         }),
     );
     const pendiente = store.reponderar(payload);
-    await store.cargar('otro-curso-vacio', payload.periodoAcademicoId);
-    resolver([{ id: 'curso-anterior' } as Entregable]);
+    await store.cargar('otro-curso-vacio', payload.periodoAcademicoId, 'ABIERTO');
+    resolver(api.resumen(payload.asignacionCursoId, payload.periodoAcademicoId));
     await pendiente;
     expect(store.entregables).toEqual([]);
+    expect(store.resumen?.asignacionCursoId).toBe('otro-curso-vacio');
     expect(store.cargando).toBe(false);
+  });
+
+  it('no ofrece repetir un POST exitoso cuando falla después la consulta del resumen', async () => {
+    const { store, primero } = await preparar();
+    vi.spyOn(entregablesService, 'obtenerResumen').mockRejectedValueOnce(
+      new Error('Resumen no disponible'),
+    );
+    expect(await store.registrar({ ...primero, nombre: 'Nuevo' })).toBe(true);
+    expect(store.entregables).toHaveLength(3);
+    expect(store.mensajeError).toBeNull();
+    expect(store.errorResumen).toBe('Resumen no disponible');
+    expect(store.resumen).toBeNull();
   });
 });

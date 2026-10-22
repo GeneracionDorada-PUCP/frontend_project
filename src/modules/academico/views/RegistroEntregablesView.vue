@@ -2,6 +2,7 @@
 import { computed, ref, watch } from 'vue';
 import { storeToRefs } from 'pinia';
 import { useRoute } from 'vue-router';
+import { useErrorApi } from '@/shared/composables/useErrorApi';
 import {
   ArrowLeft,
   BookOpen,
@@ -19,18 +20,25 @@ import EntregableFormulario from '../components/entregables/EntregableFormulario
 import EntregablePonderaciones from '../components/entregables/EntregablePonderaciones.vue';
 import EntregableTarjeta from '../components/entregables/EntregableTarjeta.vue';
 import { useEntregablesStore } from '../stores/entregablesStore';
+import { entregablesService } from '../services/entregablesService';
+import type { CursoAsignado, PeriodoAcademicoApiDto } from '../types/EntregablesApi';
 import type {
   DatosFormularioEntregable,
   Entregable,
   PonderacionEntregable,
 } from '../types/Entregable';
-import { CURSOS_ASIGNADOS_DEMO } from '../utils/cursosAsignadosDemo';
-import { obtenerEstadoPeriodoSimulado } from '../utils/periodosAcademicosDemo';
 
 const route = useRoute();
 const entregablesStore = useEntregablesStore();
 
-const { entregables, cargando, mensajeError } = storeToRefs(entregablesStore);
+const { entregables, resumen, cargando, mensajeError, errorResumen } =
+  storeToRefs(entregablesStore);
+const asignacion = ref<CursoAsignado | null>(null);
+const periodos = ref<PeriodoAcademicoApiDto[]>([]);
+const periodoId = ref('');
+const cargandoContexto = ref(true);
+const { mensaje: errorContexto, manejarError, limpiarError } = useErrorApi();
+const periodoSeleccionado = computed(() => periodos.value.find((p) => p.id === periodoId.value));
 
 type PasoRegistro = 'cerrado' | 'formulario' | 'confirmacion';
 
@@ -50,16 +58,18 @@ function handleCerrarDetalle(): void {
 }
 
 const cursoSeleccionado = computed(() => {
-  const asignacionCursoId = String(route.params.asignacionCursoId ?? '');
-
-  return CURSOS_ASIGNADOS_DEMO.find((curso) => curso.id === asignacionCursoId);
+  const curso = asignacion.value;
+  if (!curso) return null;
+  return {
+    ...curso,
+    periodoAcademicoId: periodoSeleccionado.value?.id ?? '',
+    periodoNombre: periodoSeleccionado.value
+      ? `Periodo ${periodoSeleccionado.value.orden}`
+      : 'Sin periodo disponible',
+  };
 });
 
-const estadoPeriodo = computed(() =>
-  cursoSeleccionado.value
-    ? obtenerEstadoPeriodoSimulado(cursoSeleccionado.value.periodoAcademicoId)
-    : null,
-);
+const estadoPeriodo = computed(() => periodoSeleccionado.value?.estado ?? null);
 const entregablesRaiz = computed(() =>
   entregables.value.filter(
     (entregable) =>
@@ -73,12 +83,53 @@ const entregableSeleccionado = computed(
     entregablesRaiz.value.find((entregable) => entregable.id === entregableSeleccionadoId.value) ??
     null,
 );
-const sumaPesos = computed(() =>
-  entregablesRaiz.value.reduce((total, entregable) => total + entregable.peso, 0),
+const sumaPesos = computed(() => resumen.value?.totalPesoPadres ?? null);
+
+function cerrarModales(): void {
+  pasoRegistro.value = 'cerrado';
+  borrador.value = null;
+  entregableSeleccionadoId.value = null;
+  ponderacionesAbiertas.value = false;
+}
+
+watch(
+  () => route.params.asignacionCursoId,
+  async (id, _anterior, onCleanup) => {
+    let vigente = true;
+    onCleanup(() => {
+      vigente = false;
+    });
+    cerrarModales();
+    entregablesStore.limpiar();
+    asignacion.value = null;
+    periodos.value = [];
+    periodoId.value = '';
+    cargandoContexto.value = true;
+    limpiarError();
+    try {
+      const cursos = await entregablesService.listarCursos();
+      if (!vigente) return;
+      const curso = cursos.find((c) => c.id === String(id ?? ''));
+      if (!curso) return;
+      asignacion.value = curso;
+      const resultado = await entregablesService.listarPeriodos(curso.anioEscolarId);
+      if (!vigente) return;
+      periodos.value = resultado
+        .filter((p) => p.anioEscolarId === curso.anioEscolarId)
+        .sort((a, b) => a.orden - b.orden);
+      periodoId.value =
+        periodos.value.find((p) => p.estado === 'ABIERTO')?.id ?? periodos.value[0]?.id ?? '';
+    } catch (error) {
+      if (vigente) manejarError(error);
+    } finally {
+      if (vigente) cargandoContexto.value = false;
+    }
+  },
+  { immediate: true },
 );
 
 function handleAbrirPonderaciones(): void {
-  if (cargando.value || estadoPeriodo.value !== 'ACTIVO' || entregablesRaiz.value.length === 0)
+  if (cargando.value || estadoPeriodo.value !== 'ABIERTO' || entregablesRaiz.value.length === 0)
     return;
   entregablesStore.mensajeError = null;
   ponderacionesAbiertas.value = true;
@@ -86,34 +137,39 @@ function handleAbrirPonderaciones(): void {
 
 async function handleGuardarPonderaciones(ponderaciones: PonderacionEntregable[]): Promise<void> {
   const curso = cursoSeleccionado.value;
-  if (!curso || estadoPeriodo.value !== 'ACTIVO' || cargando.value) return;
+  if (!curso || estadoPeriodo.value !== 'ABIERTO' || cargando.value) return;
+  const periodoAcademicoId = curso.periodoAcademicoId;
   const guardado = await entregablesStore.reponderar({
     asignacionCursoId: curso.id,
     periodoAcademicoId: curso.periodoAcademicoId,
     ponderaciones,
   });
-  if (guardado && cursoSeleccionado.value?.id === curso.id) ponderacionesAbiertas.value = false;
+  if (
+    guardado &&
+    cursoSeleccionado.value?.id === curso.id &&
+    periodoId.value === periodoAcademicoId
+  )
+    ponderacionesAbiertas.value = false;
 }
 
 watch(
-  cursoSeleccionado,
+  [asignacion, periodoSeleccionado],
 
-  async (curso) => {
-    pasoRegistro.value = 'cerrado';
-    borrador.value = null;
-    entregableSeleccionadoId.value = null;
-    ponderacionesAbiertas.value = false;
-
-    if (!curso) {
+  async ([curso, periodo]) => {
+    cerrarModales();
+    if (!curso || !periodo) {
+      entregablesStore.limpiar();
       return;
     }
 
-    await entregablesStore.cargar(curso.id, curso.periodoAcademicoId);
+    await entregablesStore.cargar(curso.id, periodo.id, periodo.estado);
   },
   { immediate: true },
 );
 
 function handleMostrarFormulario(): void {
+  if (cargando.value || estadoPeriodo.value !== 'ABIERTO') return;
+  entregablesStore.mensajeError = null;
   borrador.value = null;
   pasoRegistro.value = 'formulario';
 }
@@ -136,7 +192,7 @@ async function handleConfirmarGuardar(): Promise<void> {
   const curso = cursoSeleccionado.value;
   const datos = borrador.value;
 
-  if (!curso || !datos || cargando.value) {
+  if (!curso || !datos || cargando.value || estadoPeriodo.value !== 'ABIERTO') {
     return;
   }
 
@@ -150,7 +206,11 @@ async function handleConfirmarGuardar(): Promise<void> {
     peso: datos.peso,
   });
 
-  if (guardado && cursoSeleccionado.value?.id === curso.id) {
+  if (
+    guardado &&
+    cursoSeleccionado.value?.id === curso.id &&
+    periodoId.value === curso.periodoAcademicoId
+  ) {
     pasoRegistro.value = 'cerrado';
     borrador.value = null;
   }
@@ -158,7 +218,14 @@ async function handleConfirmarGuardar(): Promise<void> {
 </script>
 
 <template>
-  <section v-if="cursoSeleccionado" class="registro-entregables">
+  <section v-if="cargandoContexto" class="panel" role="status">
+    Cargando curso y periodos...
+  </section>
+  <section v-else-if="errorContexto" class="panel error" role="alert">
+    <p>{{ errorContexto }}</p>
+    <RouterLink :to="{ name: 'docente-cursos-entregables' }">Volver a mis cursos</RouterLink>
+  </section>
+  <section v-else-if="cursoSeleccionado" class="registro-entregables">
     <!-- Navegación al listado de cursos -->
     <RouterLink class="volver" :to="{ name: 'docente-cursos-entregables' }">
       <ArrowLeft :size="18" aria-hidden="true" />
@@ -175,9 +242,17 @@ async function handleConfirmarGuardar(): Promise<void> {
 
       <p>
         Área curricular:
-        <strong>{{ cursoSeleccionado.areaCurricular }}</strong>
+        <strong>{{ cursoSeleccionado.areaCurricular ?? 'No disponible' }}</strong>
       </p>
     </header>
+
+    <label for="periodo-entregables">Periodo académico</label>
+    <select id="periodo-entregables" v-model="periodoId" :disabled="cargando || !periodos.length">
+      <option v-if="!periodos.length" value="">Sin periodos disponibles</option>
+      <option v-for="periodo in periodos" :key="periodo.id" :value="periodo.id">
+        Periodo {{ periodo.orden }} · {{ periodo.estado === 'ABIERTO' ? 'Abierto' : 'Cerrado' }}
+      </option>
+    </select>
 
     <!-- Navegación interna, aún sin lógica de competencias -->
     <div class="pestanas">
@@ -221,26 +296,34 @@ async function handleConfirmarGuardar(): Promise<void> {
         <h2>Estudiantes matriculados</h2>
         <p>
           <Users :size="18" aria-hidden="true" />
-          {{ cursoSeleccionado.estudiantesMatriculados }}
+          {{ cursoSeleccionado.estudiantesMatriculados ?? '—' }}
           estudiantes
         </p>
       </article>
     </div>
 
-    <p class="aviso-demo">Modo demostración: los datos no se guardan en el servidor.</p>
-    <p class="aviso-demo">
-      Estado del periodo (simulado):
+    <p class="aviso-periodo">
+      Estado del periodo:
       {{
-        estadoPeriodo === 'ACTIVO'
-          ? 'Activo'
+        estadoPeriodo === 'ABIERTO'
+          ? 'Abierto'
           : estadoPeriodo === 'CERRADO'
             ? 'Cerrado'
             : 'No disponible'
       }}.
-      <span v-if="estadoPeriodo !== 'ACTIVO'"
-        >La modificación de ponderaciones está bloqueada.</span
+      <span v-if="estadoPeriodo !== 'ABIERTO'"
+        >La creación de entregables y la modificación de ponderaciones están bloqueadas.</span
       >
     </p>
+    <p v-if="errorResumen" class="error" role="alert">
+      No se pudo consultar el resumen: {{ errorResumen }}
+    </p>
+    <div v-if="resumen" class="panel">
+      <p>{{ resumen.formulaTexto }}</p>
+      <p v-for="item in resumen.entregables" :key="item.id">
+        {{ item.titulo }}: {{ item.porcentajeRelativo }} %
+      </p>
+    </div>
 
     <!-- Resumen de ponderaciones numéricas -->
     <div v-if="entregablesRaiz.length > 0" class="barra-listado panel">
@@ -248,21 +331,21 @@ async function handleConfirmarGuardar(): Promise<void> {
         <h2>Entregables del periodo</h2>
         <p>
           Suma de pesos relativos:
-          <strong>{{ sumaPesos }}</strong>
+          <strong>{{ sumaPesos ?? 'No disponible' }}</strong>
         </p>
       </div>
 
       <div class="acciones-listado">
         <BaseBoton
           variante="secundario"
-          :deshabilitado="cargando || estadoPeriodo !== 'ACTIVO'"
+          :deshabilitado="cargando || estadoPeriodo !== 'ABIERTO'"
           @click="handleAbrirPonderaciones"
           >Configurar ponderaciones</BaseBoton
         >
         <button
           type="button"
           class="boton-primario"
-          :disabled="cargando"
+          :disabled="cargando || estadoPeriodo !== 'ABIERTO'"
           @click="handleMostrarFormulario"
         >
           <Plus :size="17" aria-hidden="true" />
@@ -290,7 +373,12 @@ async function handleConfirmarGuardar(): Promise<void> {
         sus pesos relativos y asociarlo a competencias cuando corresponda.
       </p>
 
-      <button type="button" class="boton-primario" @click="handleMostrarFormulario">
+      <button
+        type="button"
+        class="boton-primario"
+        :disabled="estadoPeriodo !== 'ABIERTO'"
+        @click="handleMostrarFormulario"
+      >
         <Plus :size="18" aria-hidden="true" />
         Crear entregable
       </button>
@@ -333,7 +421,7 @@ async function handleConfirmarGuardar(): Promise<void> {
       :entregables="entregablesRaiz"
       :curso-nombre="`${cursoSeleccionado.nombre} — ${cursoSeleccionado.grado} ${cursoSeleccionado.seccion}`"
       :periodo-nombre="cursoSeleccionado.periodoNombre"
-      :periodo-activo="estadoPeriodo === 'ACTIVO'"
+      :periodo-activo="estadoPeriodo === 'ABIERTO'"
       :guardando="cargando"
       :mensaje-error="mensajeError"
       @confirmar="handleGuardarPonderaciones"
@@ -440,7 +528,7 @@ async function handleConfirmarGuardar(): Promise<void> {
   color: var(--color-primario, #2344b4);
 }
 
-.aviso-demo {
+.aviso-periodo {
   margin: 0;
   color: var(--color-texto-secundario, #64748b);
   font-size: 0.875rem;

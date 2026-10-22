@@ -1,57 +1,27 @@
-import type {
-  CrearEntregablePayload,
-  Entregable,
-  ReponderarEntregablesPayload,
-} from '../types/Entregable';
-import { obtenerEstadoPeriodoSimulado } from '../utils/periodosAcademicosDemo';
-import { validarReponderacion } from '../utils/ponderacionesEntregables';
-
-// Implementación temporal hasta recibir el contrato HTTP.
-// No guarda información en el backend ni en PostgreSQL.
-let entregablesSimulados: Entregable[] = [];
+import { entregablesApiService } from './entregablesApiService';
+import type { CrearEntregablePayload } from '../types/Entregable';
+import type { CursoAsignado } from '../types/EntregablesApi';
 
 export const entregablesService = {
-  listar(asignacionCursoId: string, periodoAcademicoId: string): Promise<Entregable[]> {
-    const resultado = entregablesSimulados.filter(
-      (entregable) =>
-        entregable.asignacionCursoId === asignacionCursoId &&
-        entregable.periodoAcademicoId === periodoAcademicoId,
-    );
-
-    return Promise.resolve(resultado.map((entregable) => ({ ...entregable })));
+  async listarCursos(): Promise<CursoAsignado[]> {
+    const asignaciones = await entregablesApiService.listarAsignaciones();
+    return asignaciones.map((asignacion) => ({
+      id: asignacion.asignacionId,
+      nombre: asignacion.componenteCurricular.nombre,
+      areaCurricular: asignacion.areaCurricular,
+      grado: asignacion.grado.nombre,
+      seccion: asignacion.seccion.nombre,
+      estudiantesMatriculados: asignacion.estudiantesMatriculados,
+      anioEscolarId: asignacion.anioEscolar.id,
+      anioEscolar: asignacion.anioEscolar.anio,
+    }));
   },
-
-  registrar(payload: CrearEntregablePayload): Promise<Entregable> {
-    const entregable: Entregable = {
-      ...payload,
-      peso: 1,
-      id: crypto.randomUUID(),
-      estado: 'PUBLICADO',
-    };
-
-    entregablesSimulados.push(entregable);
-
-    return Promise.resolve({ ...entregable });
+  listarPeriodos: entregablesApiService.listarPeriodos,
+  listar: entregablesApiService.listar,
+  obtenerResumen: entregablesApiService.obtenerResumen,
+  registrar(payload: CrearEntregablePayload) {
+    // La confirmación existente dice «publicar»: corresponde a HABILITADO en la API.
+    return entregablesApiService.registrar(payload, 'HABILITADO');
   },
-
-  // Sustituir únicamente esta implementación por PATCH /entregable/reponderar.
-  async reponderar(payload: ReponderarEntregablesPayload): Promise<Entregable[]> {
-    validarReponderacion(
-      entregablesSimulados,
-      payload,
-      obtenerEstadoPeriodoSimulado(payload.periodoAcademicoId),
-    );
-    const pesos = new Map(
-      payload.ponderaciones.map(({ entregableId, peso }) => [entregableId, peso]),
-    );
-    const actualizados = entregablesSimulados.map((entregable) =>
-      entregable.asignacionCursoId === payload.asignacionCursoId &&
-      entregable.periodoAcademicoId === payload.periodoAcademicoId &&
-      entregable.entregablePadreId === null
-        ? { ...entregable, peso: pesos.get(entregable.id)! }
-        : entregable,
-    );
-    entregablesSimulados = actualizados;
-    return this.listar(payload.asignacionCursoId, payload.periodoAcademicoId);
-  },
+  reponderar: entregablesApiService.reponderar,
 };

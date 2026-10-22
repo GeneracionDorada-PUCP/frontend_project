@@ -58,14 +58,7 @@ describe('Sidebar y rutas placeholder por rol', () => {
   it('muestra las rutas correspondientes al rol Docente', () => {
     const titulos = obtenerTextosSidebar('Docente');
 
-    expect(titulos).toEqual([
-      'Inicio',
-      'Rendimiento de estudiantes',
-      'Entregables y evidencias',
-      'Libreta de notas',
-      'Mi horario',
-      'Excepciones de asistencia',
-    ]);
+    expect(titulos).toEqual(['Inicio', 'Mis cursos', 'Evaluaciones/Notas', 'Mi horario']);
   });
 
   it('muestra las rutas correspondientes al rol Tutor', () => {
@@ -75,7 +68,6 @@ describe('Sidebar y rutas placeholder por rol', () => {
       'Inicio',
       'Registro de asistencia',
       'Reportes de asistencia',
-      'Libreta de notas',
       'Mi horario',
       'Justificaciones',
     ]);

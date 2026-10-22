@@ -1,0 +1,79 @@
+import { flushPromises, mount } from '@vue/test-utils';
+import { createMemoryHistory, createRouter } from 'vue-router';
+import { AxiosError, AxiosHeaders } from 'axios';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import CursosAsignadosView from '../views/CursosAsignadosView.vue';
+import { instalarApiEntregablesPrueba } from './fixtures/entregablesHttp';
+
+let api: ReturnType<typeof instalarApiEntregablesPrueba>;
+const desmontar: Array<() => void> = [];
+beforeEach(() => {
+  vi.restoreAllMocks();
+  api = instalarApiEntregablesPrueba();
+});
+afterEach(() => desmontar.splice(0).forEach((fn) => fn()));
+
+async function abrir() {
+  const router = createRouter({
+    history: createMemoryHistory(),
+    routes: [
+      { path: '/', component: CursosAsignadosView },
+      {
+        path: '/curso/:asignacionCursoId',
+        name: 'docente-registro-entregables',
+        component: { template: '<div />' },
+      },
+    ],
+  });
+  await router.push('/');
+  const wrapper = mount(CursosAsignadosView, { global: { plugins: [router] } });
+  desmontar.push(() => wrapper.unmount());
+  await flushPromises();
+  return { wrapper, router };
+}
+
+describe('Cursos asignados desde la sesión del docente', () => {
+  it('muestra las asignaciones reales y navega usando asignacionId', async () => {
+    const { wrapper, router } = await abrir();
+    expect(wrapper.findAll('.tarjeta')).toHaveLength(3);
+    expect(wrapper.findAll('.tarjeta')[0]!.text()).toContain('28 estudiantes');
+    await wrapper.findAll('.tarjeta button')[1]!.trigger('click');
+    await flushPromises();
+    expect(router.currentRoute.value.params.asignacionCursoId).toBe('asignacion-b');
+    await wrapper.get('input').setValue('curso inexistente');
+    expect(wrapper.findAll('.tarjeta')).toHaveLength(0);
+  });
+
+  it('no usa aforo como matrícula ni rellena datos opcionales ausentes', async () => {
+    delete api.asignaciones[0]!.estudiantesMatriculados;
+    delete api.asignaciones[0]!.areaCurricular;
+    const { wrapper } = await abrir();
+    expect(wrapper.findAll('.tarjeta')[0]!.text()).toContain('— estudiantes');
+    expect(wrapper.findAll('.tarjeta')[0]!.text()).toContain('Área no disponible');
+  });
+
+  it('muestra la restricción del servidor y permite reintentar sin cursos simulados', async () => {
+    api.get.mockRejectedValueOnce(
+      new AxiosError('Forbidden', 'ERR_BAD_REQUEST', undefined, undefined, {
+        status: 403,
+        statusText: 'Forbidden',
+        headers: {},
+        config: { headers: new AxiosHeaders() },
+        data: { message: 'El usuario no tiene rol Docente' },
+      }),
+    );
+    const { wrapper } = await abrir();
+    expect(wrapper.get('[role="alert"]').text()).toContain('El usuario no tiene rol Docente');
+    expect(wrapper.findAll('.tarjeta')).toHaveLength(0);
+    await wrapper.get('button').trigger('click');
+    await flushPromises();
+    expect(wrapper.findAll('.tarjeta')).toHaveLength(3);
+  });
+
+  it('muestra el estado vacío sin asignaciones de demostración', async () => {
+    api.asignaciones.splice(0);
+    const { wrapper } = await abrir();
+    expect(wrapper.text()).toContain('No tienes cursos asignados.');
+    expect(wrapper.findAll('.tarjeta')).toHaveLength(0);
+  });
+});

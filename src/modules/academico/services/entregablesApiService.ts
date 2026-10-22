@@ -19,8 +19,7 @@ import {
 } from '../utils/entregablesApiMapper';
 
 /**
- * Adaptador del contrato objetivo apis.md. Aún no conectado al store: el backend local
- * carece de /me/asignaciones, resumen y reponderación. No incluye fallback simulado.
+ * Adaptador del contrato verificado en los controladores y DTO del backend.
  * Las rutas son relativas a la instancia compartida cuya baseURL ya es /api.
  */
 export const entregablesApiService = {
@@ -42,9 +41,9 @@ export const entregablesApiService = {
 
   async listar(asignacionCursoId: string, periodoAcademicoId: string): Promise<Entregable[]> {
     const { data } = await http.get<EntregableApiDto[]>('/entregable', {
-      params: { asignacionCursoId, periodoAcademicoId },
+      params: { asignacionCursoId, periodoAcademicoId, soloPadres: true },
     });
-    // El backend local no soporta soloPadres. También se filtra el contexto devuelto.
+    // Conserva el aislamiento del contexto y excluye registros eliminados.
     return data
       .filter(
         (dto) =>

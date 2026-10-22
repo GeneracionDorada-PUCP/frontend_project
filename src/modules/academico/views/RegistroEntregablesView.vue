@@ -24,6 +24,7 @@ import {
   obtenerRutaEntregable,
 } from '../utils/jerarquiaEntregables';
 import { useEntregablesStore } from '../stores/entregablesStore';
+import { restriccionCrearSubentregable } from '../utils/creacionSubentregables';
 import { entregablesService } from '../services/entregablesService';
 import type { CursoAsignado, PeriodoAcademicoApiDto } from '../types/EntregablesApi';
 import type {
@@ -31,12 +32,13 @@ import type {
   EditarEntregablePayload,
   Entregable,
   PonderacionEntregable,
+  ContextoPadreEntregable,
 } from '../types/Entregable';
 
 const route = useRoute();
 const entregablesStore = useEntregablesStore();
 
-const { entregables, resumen, cargando, mensajeError, errorResumen } =
+const { entregables, resumen, cargando, mensajeError, errorResumen, avisoRegistro } =
   storeToRefs(entregablesStore);
 const asignacion = ref<CursoAsignado | null>(null);
 const periodos = ref<PeriodoAcademicoApiDto[]>([]);
@@ -50,6 +52,8 @@ type PasoRegistro = 'cerrado' | 'formulario' | 'confirmacion';
 const pasoRegistro = ref<PasoRegistro>('cerrado');
 
 const borrador = ref<DatosFormularioEntregable | null>(null);
+const padreCreacion = ref<(ContextoPadreEntregable & { id: string }) | null>(null);
+const revelarId = ref<string | null>(null);
 
 const entregableSeleccionadoId = ref<string | null>(null);
 const ponderacionesAbiertas = ref(false);
@@ -102,6 +106,31 @@ const entregableSeleccionado = computed(() => nodoSeleccionado.value?.entregable
 const rutaSeleccionada = computed(() =>
   obtenerRutaEntregable(jerarquia.value, entregableSeleccionadoId.value ?? ''),
 );
+const contextoCreacion = computed(() => ({
+  asignacionCursoId: cursoSeleccionado.value?.id ?? '',
+  periodoAcademicoId: periodoId.value,
+  estadoPeriodo: estadoPeriodo.value,
+}));
+const puedeAgregarHijo = computed(
+  () =>
+    !cargando.value &&
+    restriccionCrearSubentregable(nodoSeleccionado.value?.entregable, contextoCreacion.value) ===
+      null,
+);
+
+function handleAgregarSubentregable(): void {
+  const padre = nodoSeleccionado.value;
+  if (!padre || !puedeAgregarHijo.value) return;
+  padreCreacion.value = {
+    id: padre.entregable.id,
+    nombre: padre.entregable.nombre,
+    nivelHijo: padre.nivel + 1,
+  };
+  entregablesStore.mensajeError = null;
+  borrador.value = null;
+  entregableSeleccionadoId.value = null;
+  pasoRegistro.value = 'formulario';
+}
 const entregableEnEdicion = computed(() =>
   entregablesRaiz.value.find((item) => item.id === edicionId.value),
 );
@@ -178,6 +207,8 @@ function cerrarModales(): void {
   busquedaEntregables.value = '';
   pasoRegistro.value = 'cerrado';
   borrador.value = null;
+  padreCreacion.value = null;
+  revelarId.value = null;
   entregableSeleccionadoId.value = null;
   ponderacionesAbiertas.value = false;
   edicionId.value = null;
@@ -264,6 +295,7 @@ function handleMostrarFormulario(): void {
   if (cargando.value || estadoPeriodo.value !== 'ABIERTO') return;
   entregablesStore.mensajeError = null;
   borrador.value = null;
+  padreCreacion.value = null;
   pasoRegistro.value = 'formulario';
 }
 
@@ -277,8 +309,11 @@ function handleVolverEditar(): void {
 }
 
 function handleCancelar(): void {
+  if (cargando.value) return;
+  if (padreCreacion.value) entregableSeleccionadoId.value = padreCreacion.value.id;
   pasoRegistro.value = 'cerrado';
   borrador.value = null;
+  padreCreacion.value = null;
 }
 
 async function handleConfirmarGuardar(): Promise<void> {
@@ -289,10 +324,20 @@ async function handleConfirmarGuardar(): Promise<void> {
     return;
   }
 
+  const padreId = padreCreacion.value?.id ?? null;
+  const padre = padreId ? jerarquia.value.porId.get(padreId)?.entregable : null;
+  if (padreId) {
+    const restriccion = restriccionCrearSubentregable(padre ?? undefined, contextoCreacion.value);
+    if (restriccion) {
+      entregablesStore.mensajeError = restriccion;
+      return;
+    }
+  }
+
   const guardado = await entregablesStore.registrar({
-    asignacionCursoId: curso.id,
-    periodoAcademicoId: curso.periodoAcademicoId,
-    entregablePadreId: null,
+    asignacionCursoId: padre?.asignacionCursoId ?? curso.id,
+    periodoAcademicoId: padre?.periodoAcademicoId ?? curso.periodoAcademicoId,
+    entregablePadreId: padreId,
     nombre: datos.nombre,
     descripcion: datos.descripcion,
     fechaLimite: datos.fechaLimite,
@@ -306,6 +351,12 @@ async function handleConfirmarGuardar(): Promise<void> {
   ) {
     pasoRegistro.value = 'cerrado';
     borrador.value = null;
+    padreCreacion.value = null;
+    if (padreId) {
+      busquedaEntregables.value = '';
+      revelarId.value = entregablesStore.ultimoCreadoId;
+      entregableSeleccionadoId.value = entregablesStore.avisoRegistro ? null : padreId;
+    }
   }
 }
 </script>
@@ -414,10 +465,23 @@ async function handleConfirmarGuardar(): Promise<void> {
       placeholder="Buscar por nombre o descripción..."
     />
     <BaseAlerta v-if="mensajeError" tipo="error">{{ mensajeError }}</BaseAlerta>
+    <BaseAlerta v-if="avisoRegistro" tipo="advertencia">
+      {{ avisoRegistro }}
+      <BaseBoton
+        variante="secundario"
+        :deshabilitado="cargando"
+        @click="entregablesStore.actualizarListado()"
+        >Actualizar listado</BaseBoton
+      >
+    </BaseAlerta>
     <BaseAlerta v-for="error in jerarquia.errores" :key="error" tipo="error">{{
       error
     }}</BaseAlerta>
-    <div v-if="cargando" class="academico-panel academico-cargando" role="status">
+    <div
+      v-if="cargando && !entregables.length"
+      class="academico-panel academico-cargando"
+      role="status"
+    >
       Cargando entregables...
     </div>
     <BaseEstadoVacio
@@ -437,6 +501,7 @@ async function handleConfirmarGuardar(): Promise<void> {
       v-else
       :jerarquia="jerarquia"
       :busqueda="busquedaEntregables"
+      :revelar-id="revelarId"
       @ver-detalle="handleVerDetalle"
       @editar="handleEditar"
       @eliminar="handleEliminar"
@@ -445,6 +510,9 @@ async function handleConfirmarGuardar(): Promise<void> {
     <EntregableFormulario
       v-if="pasoRegistro === 'formulario' && cursoSeleccionado"
       :valores-iniciales="borrador"
+      :padre="padreCreacion"
+      :guardando="cargando"
+      :mensaje-error="mensajeError"
       :curso-nombre="cursoSeleccionado.nombre"
       :seccion-nombre="cursoSeleccionado.seccion"
       :periodo-nombre="cursoSeleccionado.periodoNombre"
@@ -455,6 +523,7 @@ async function handleConfirmarGuardar(): Promise<void> {
     <EntregableConfirmacion
       v-if="pasoRegistro === 'confirmacion' && cursoSeleccionado && borrador"
       :datos="borrador"
+      :padre="padreCreacion"
       :curso-nombre="cursoSeleccionado.nombre"
       :seccion-nombre="cursoSeleccionado.seccion"
       :periodo-nombre="cursoSeleccionado.periodoNombre"
@@ -507,10 +576,12 @@ async function handleConfirmarGuardar(): Promise<void> {
       :entregable="entregableSeleccionado"
       :ruta="rutaSeleccionada"
       :hijos="nodoSeleccionado?.hijos.map((nodo) => nodo.entregable) ?? []"
+      :puede-agregar-hijo="puedeAgregarHijo"
       :curso-nombre="cursoSeleccionado.nombre"
       :periodo-nombre="cursoSeleccionado.periodoNombre"
       @cerrar="handleCerrarDetalle"
       @navegar="handleVerDetalle"
+      @agregar-subentregable="handleAgregarSubentregable"
     />
   </section>
   <section v-else class="academico-pagina">

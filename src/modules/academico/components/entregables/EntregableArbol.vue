@@ -7,9 +7,13 @@ import type { Entregable } from '../../types/Entregable';
 import type { JerarquiaEntregables, NodoEntregable } from '../../utils/jerarquiaEntregables';
 import { obtenerRutaEntregable } from '../../utils/jerarquiaEntregables';
 
-const props = withDefaults(defineProps<{ jerarquia: JerarquiaEntregables; busqueda?: string }>(), {
-  busqueda: '',
-});
+const props = withDefaults(
+  defineProps<{ jerarquia: JerarquiaEntregables; busqueda?: string; revelarId?: string | null }>(),
+  {
+    busqueda: '',
+    revelarId: null,
+  },
+);
 const emit = defineEmits<{
   verDetalle: [entregable: Entregable];
   editar: [entregable: Entregable];
@@ -20,6 +24,15 @@ const arbolId = useId();
 const arbol = ref<HTMLUListElement | null>(null);
 const expandidos = ref(new Set<string>());
 const enfocadoId = ref<string | null>(null);
+watch(
+  () => props.revelarId,
+  (id) => {
+    if (!id) return;
+    const ruta = obtenerRutaEntregable(props.jerarquia, id);
+    expandidos.value = new Set([...expandidos.value, ...ruta.slice(0, -1).map((item) => item.id)]);
+  },
+  { immediate: true },
+);
 const coincidencias = computed(() => {
   const texto = props.busqueda.trim().toLocaleLowerCase();
   if (!texto) return null;

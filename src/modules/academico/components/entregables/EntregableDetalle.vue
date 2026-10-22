@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
-import { X } from '@lucide/vue';
+import { Plus, X } from '@lucide/vue';
 import BaseBoton from '@/shared/components/forms/BaseBoton.vue';
 import EntregableEstado from './EntregableEstado.vue';
 
@@ -12,13 +12,19 @@ interface Props {
   periodoNombre: string;
   ruta?: Entregable[];
   hijos?: Entregable[];
+  puedeAgregarHijo?: boolean;
 }
 
-const props = withDefaults(defineProps<Props>(), { ruta: () => [], hijos: () => [] });
+const props = withDefaults(defineProps<Props>(), {
+  ruta: () => [],
+  hijos: () => [],
+  puedeAgregarHijo: false,
+});
 
 const emit = defineEmits<{
   cerrar: [];
   navegar: [entregable: Entregable];
+  agregarSubentregable: [];
 }>();
 
 const dialogo = ref<HTMLDialogElement | null>(null);
@@ -156,6 +162,9 @@ function handleCerrar(): void {
     </div>
 
     <footer class="modal-acciones">
+      <BaseBoton v-if="puedeAgregarHijo" :icono="Plus" @click="emit('agregarSubentregable')"
+        >Agregar subentregable</BaseBoton
+      >
       <BaseBoton variante="secundario" @click="handleCerrar">Cerrar</BaseBoton>
     </footer>
   </dialog>

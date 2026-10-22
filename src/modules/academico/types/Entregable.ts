@@ -8,9 +8,16 @@ export interface Entregable {
   fechaLimite: string | null;
   peso: number;
   estado: 'BORRADOR' | 'HABILITADO' | 'CERRADO';
+  /** undefined indica que la API no permitió verificar esta asociación. */
+  competenciaId?: string | null;
 }
 
-export type CrearEntregablePayload = Omit<Entregable, 'id' | 'estado'>;
+export type CrearEntregablePayload = Omit<Entregable, 'id' | 'estado' | 'competenciaId'>;
+
+export interface ContextoPadreEntregable {
+  nombre: string;
+  nivelHijo: number;
+}
 
 export type EditarEntregablePayload = Pick<Entregable, 'nombre' | 'descripcion' | 'fechaLimite'>;
 

@@ -81,12 +81,20 @@ export function instalarApiEntregablesPrueba() {
       };
     const ruta = url.match(/^\/entregable\/asignacion\/([^/]+)\/periodo\/([^/]+)\/resumen$/);
     if (ruta) return { data: resumen(ruta[1]!, ruta[2]!) };
+    const detalle = url.match(/^\/entregable\/([^/]+)$/);
+    if (detalle) {
+      const registro = registros.find(
+        (item) => item.id === decodeURIComponent(detalle[1]!) && item.fechaEliminacion == null,
+      );
+      if (!registro) throw new Error('Entregable padre no encontrado');
+      return { data: structuredClone(registro) };
+    }
     throw new Error(`GET inesperado en prueba: ${url}`);
   });
   const post = vi.spyOn(http, 'post').mockImplementation(async (url, payload) => {
     const data = payload as CrearEntregableApiDto;
     if (url !== '/entregable') throw new Error(`POST inesperado: ${url}`);
-    const creado = { ...structuredClone(data), id: crypto.randomUUID() };
+    const creado = { ...structuredClone(data), competenciaId: null, id: crypto.randomUUID() };
     registros.push(creado);
     return { data: structuredClone(creado) };
   });

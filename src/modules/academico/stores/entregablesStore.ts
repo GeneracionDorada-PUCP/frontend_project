@@ -12,6 +12,8 @@ import type {
 } from '../types/Entregable';
 import type { PeriodoAcademicoApiDto, ResumenPonderacionesApiDto } from '../types/EntregablesApi';
 import { validarReponderacion } from '../utils/ponderacionesEntregables';
+import { restriccionCrearSubentregable } from '../utils/creacionSubentregables';
+import { construirJerarquiaEntregables } from '../utils/jerarquiaEntregables';
 
 function mensajeDeError(error: unknown): string {
   if (axios.isAxiosError(error)) {
@@ -27,6 +29,8 @@ export const useEntregablesStore = defineStore('entregables', () => {
   const cargando = ref(false);
   const mensajeError = ref<string | null>(null);
   const errorResumen = ref<string | null>(null);
+  const avisoRegistro = ref<string | null>(null);
+  const ultimoCreadoId = ref<string | null>(null);
   let versionCarga = 0;
   let contextoActual: {
     asignacionCursoId: string;
@@ -51,6 +55,8 @@ export const useEntregablesStore = defineStore('entregables', () => {
     resumen.value = null;
     mensajeError.value = null;
     errorResumen.value = null;
+    avisoRegistro.value = null;
+    ultimoCreadoId.value = null;
     cargando.value = false;
   }
 
@@ -108,14 +114,62 @@ export const useEntregablesStore = defineStore('entregables', () => {
     const version = versionCarga;
     cargando.value = true;
     mensajeError.value = null;
+    avisoRegistro.value = null;
+    ultimoCreadoId.value = null;
     try {
+      if (payload.entregablePadreId !== null) {
+        const padreId = payload.entregablePadreId;
+        const validarPadre = (padre: Entregable | undefined) => {
+          const restriccion = restriccionCrearSubentregable(padre, contextoActual!);
+          if (restriccion) throw new Error(restriccion);
+          if (!construirJerarquiaEntregables(entregables.value).porId.has(padreId)) {
+            throw new Error('No se puede agregar un hijo a una rama con referencias inválidas.');
+          }
+        };
+        validarPadre(entregables.value.find((item) => item.id === padreId));
+        const padre = await entregablesService.obtener(padreId);
+        if (version !== versionCarga || !esContextoActual(payload)) return false;
+        entregables.value = entregables.value.map((item) => (item.id === padreId ? padre : item));
+        validarPadre(padre);
+      }
       const creado = await entregablesService.registrar(payload);
       if (version === versionCarga && esContextoActual(payload)) {
-        entregables.value.push(creado);
+        entregables.value = [...entregables.value.filter((item) => item.id !== creado.id), creado];
+        ultimoCreadoId.value = creado.id;
         // Un fallo del resumen no convierte un POST exitoso en un registro fallido.
         await actualizarResumen(payload.asignacionCursoId, payload.periodoAcademicoId, version);
+        if (version === versionCarga && payload.entregablePadreId !== null && errorResumen.value) {
+          avisoRegistro.value =
+            'El subentregable se creó correctamente, pero no se pudo actualizar el resumen. Actualiza el listado; no es necesario volver a guardarlo.';
+        }
       }
       return true;
+    } catch (error) {
+      if (version === versionCarga) mensajeError.value = mensajeDeError(error);
+      return false;
+    } finally {
+      if (version === versionCarga) cargando.value = false;
+    }
+  }
+
+  /** Reintenta únicamente lecturas y conserva el listado si alguna consulta falla. */
+  async function actualizarListado(): Promise<boolean> {
+    if (cargando.value || !contextoActual) return false;
+    const contexto = contextoActual;
+    const version = versionCarga;
+    cargando.value = true;
+    mensajeError.value = null;
+    try {
+      const resultado = await entregablesService.listar(
+        contexto.asignacionCursoId,
+        contexto.periodoAcademicoId,
+      );
+      if (version !== versionCarga) return false;
+      entregables.value = resultado;
+      await actualizarResumen(contexto.asignacionCursoId, contexto.periodoAcademicoId, version);
+      if (version !== versionCarga) return false;
+      if (!errorResumen.value) avisoRegistro.value = null;
+      return !errorResumen.value;
     } catch (error) {
       if (version === versionCarga) mensajeError.value = mensajeDeError(error);
       return false;
@@ -214,9 +268,12 @@ export const useEntregablesStore = defineStore('entregables', () => {
     cargando,
     mensajeError,
     errorResumen,
+    avisoRegistro,
+    ultimoCreadoId,
     limpiar,
     cargar,
     registrar,
+    actualizarListado,
     editar,
     eliminar,
     reponderar,

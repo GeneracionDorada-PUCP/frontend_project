@@ -11,6 +11,7 @@ import type {
   EstadoEntregableApi,
   ReponderarEntregablesApiDto,
 } from '../types/EntregablesApi';
+import { esPesoValido } from './ponderacionesEntregables';
 
 export function mapearEntregableApi(dto: EntregableApiDto): Entregable {
   return {
@@ -23,6 +24,7 @@ export function mapearEntregableApi(dto: EntregableApiDto): Entregable {
     fechaLimite: dto.fechaLimite ?? null,
     peso: dto.pesoComponente,
     estado: dto.estado,
+    ...(dto.competenciaId !== undefined ? { competenciaId: dto.competenciaId } : {}),
   };
 }
 
@@ -94,6 +96,7 @@ export function mapearCreacionEntregableApi(
   if (!titulo || titulo.length > 150)
     throw new Error('El nombre debe tener entre 1 y 150 caracteres.');
   if (!descripcion) throw new Error('La descripción del entregable es obligatoria.');
+  if (!esPesoValido(payload.peso)) throw new Error('El peso debe ser un número entre 0 y 100.');
   return {
     asignacionCursoId: payload.asignacionCursoId,
     periodoAcademicoId: payload.periodoAcademicoId,

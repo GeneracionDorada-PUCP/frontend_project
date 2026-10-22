@@ -4,7 +4,7 @@ import { ArrowLeft, Check, X } from '@lucide/vue';
 import BaseBoton from '@/shared/components/forms/BaseBoton.vue';
 import BaseAlerta from '@/shared/components/feedback/BaseAlerta.vue';
 
-import type { DatosFormularioEntregable } from '../../types/Entregable';
+import type { ContextoPadreEntregable, DatosFormularioEntregable } from '../../types/Entregable';
 
 interface Props {
   datos: DatosFormularioEntregable;
@@ -13,9 +13,10 @@ interface Props {
   periodoNombre: string;
   guardando: boolean;
   mensajeError: string | null;
+  padre?: ContextoPadreEntregable | null;
 }
 
-const props = defineProps<Props>();
+const props = withDefaults(defineProps<Props>(), { padre: null });
 
 const emit = defineEmits<{
   confirmar: [];
@@ -122,7 +123,17 @@ function handleConfirmar(): void {
         <dl>
           <div>
             <dt>Nivel</dt>
-            <dd>Entregable raíz (sin padre)</dd>
+            <dd>{{ padre ? padre.nivelHijo : 'Entregable raíz (sin padre)' }}</dd>
+          </div>
+
+          <div v-if="padre">
+            <dt>Padre</dt>
+            <dd>{{ padre.nombre }}</dd>
+          </div>
+
+          <div>
+            <dt>Estado inicial</dt>
+            <dd>Borrador (BORRADOR)</dd>
           </div>
 
           <div>
@@ -131,7 +142,11 @@ function handleConfirmar(): void {
           </div>
         </dl>
 
-        <p class="nota">
+        <p v-if="padre" class="nota">
+          El peso pertenece al grupo de hermanos; el nuevo hijo no agrega un segmento a la barra
+          principal.
+        </p>
+        <p v-else class="nota">
           El peso podrá ajustarse durante el periodo activo mediante la configuración de
           ponderaciones.
         </p>

@@ -58,6 +58,13 @@ export const entregablesApiService = {
     return mapearEntregableApi(data);
   },
 
+  async obtener(id: string): Promise<Entregable> {
+    const { data } = await http.get<EntregableApiDto>(`/entregable/${encodeURIComponent(id)}`);
+    if (data.id !== id || data.fechaEliminacion != null)
+      throw new Error('El entregable padre no está disponible.');
+    return mapearEntregableApi(data);
+  },
+
   async editar(id: string, payload: EditarEntregablePayload): Promise<Entregable> {
     const { data } = await http.patch<EntregableApiDto>(
       `/entregable/${encodeURIComponent(id)}`,

@@ -4,7 +4,12 @@ import { ArrowRight, Save, X } from '@lucide/vue';
 import BaseBoton from '@/shared/components/forms/BaseBoton.vue';
 import BaseAlerta from '@/shared/components/feedback/BaseAlerta.vue';
 
-import type { DatosFormularioEntregable, EditarEntregablePayload } from '../../types/Entregable';
+import type {
+  ContextoPadreEntregable,
+  DatosFormularioEntregable,
+  EditarEntregablePayload,
+} from '../../types/Entregable';
+import { esPesoValido } from '../../utils/ponderacionesEntregables';
 
 interface Props {
   valoresIniciales: DatosFormularioEntregable | null;
@@ -14,12 +19,14 @@ interface Props {
   modo?: 'crear' | 'editar';
   guardando?: boolean;
   mensajeError?: string | null;
+  padre?: ContextoPadreEntregable | null;
 }
 
 const props = withDefaults(defineProps<Props>(), {
   modo: 'crear',
   guardando: false,
   mensajeError: null,
+  padre: null,
 });
 
 const emit = defineEmits<{
@@ -35,6 +42,7 @@ const nombre = ref(props.valoresIniciales?.nombre ?? '');
 const descripcion = ref(props.valoresIniciales?.descripcion ?? '');
 const fechaLimite = ref(props.valoresIniciales?.fechaLimite?.slice(0, 10) ?? '');
 const errorFormulario = ref<string | null>(null);
+const peso = ref<number | string>(props.valoresIniciales?.peso ?? 1);
 
 onMounted(() => {
   dialogo.value?.showModal();
@@ -71,13 +79,22 @@ function handleContinuar(): void {
     return;
   }
 
+  if (
+    props.modo === 'crear' &&
+    props.padre &&
+    (typeof peso.value !== 'number' || !esPesoValido(peso.value))
+  ) {
+    errorFormulario.value = 'El peso debe ser un número entre 0 y 100.';
+    return;
+  }
+
   const datos = {
     nombre: nombre.value.trim(),
     descripcion: descripcion.value.trim(),
     fechaLimite: fechaLimite.value || null,
   };
   if (props.modo === 'editar') emit('guardar', datos);
-  else emit('continuar', { ...datos, peso: 1 });
+  else emit('continuar', { ...datos, peso: props.padre ? Number(peso.value) : 1 });
 }
 </script>
 
@@ -92,7 +109,13 @@ function handleContinuar(): void {
       <header class="modal-encabezado">
         <div>
           <h2 id="titulo-crear-entregable">
-            {{ modo === 'editar' ? 'Editar entregable' : 'Crear entregable' }}
+            {{
+              modo === 'editar'
+                ? 'Editar entregable'
+                : padre
+                  ? 'Crear subentregable'
+                  : 'Crear entregable'
+            }}
           </h2>
           <p>Configura los datos pedagógicos del entregable.</p>
         </div>
@@ -116,6 +139,11 @@ function handleContinuar(): void {
           <span>·</span>
           <strong>Periodo:</strong> {{ periodoNombre }}
         </div>
+
+        <p v-if="padre" class="contexto-curso">
+          <strong>Padre:</strong> {{ padre.nombre }} · <strong>Nivel del nuevo entregable:</strong>
+          {{ padre.nivelHijo }}
+        </p>
 
         <div class="campo">
           <label for="entregable-nombre">
@@ -158,14 +186,35 @@ function handleContinuar(): void {
           </div>
 
           <div class="campo">
-            <span>{{ modo === 'editar' ? 'Peso relativo actual' : 'Peso relativo inicial' }}</span>
-            <strong>{{ modo === 'editar' ? valoresIniciales?.peso : 1 }}</strong>
+            <template v-if="modo === 'crear' && padre">
+              <label for="entregable-peso">Peso relativo</label>
+              <input
+                id="entregable-peso"
+                v-model.number="peso"
+                type="number"
+                min="0"
+                max="100"
+                step="0.01"
+                required
+                :disabled="guardando"
+              />
+            </template>
+            <template v-else>
+              <span>{{
+                modo === 'editar' ? 'Peso relativo actual' : 'Peso relativo inicial'
+              }}</span>
+              <strong>{{ modo === 'editar' ? valoresIniciales?.peso : 1 }}</strong>
+            </template>
           </div>
         </div>
 
         <BaseAlerta tipo="info" class="informacion-peso">
           <strong>¿Qué significa el peso?</strong>
-          <p v-if="modo === 'crear'">
+          <p v-if="modo === 'crear' && padre">
+            Indica la importancia del subentregable dentro del grupo de hijos de su padre. El valor
+            inicial es 1. Los pesos de los hermanos no necesitan sumar 100.
+          </p>
+          <p v-else-if="modo === 'crear'">
             Determina la importancia relativa del entregable en el promedio ponderado del curso. El
             valor inicial es 1. Podrás ajustarlo en Configurar ponderaciones tras crear el
             entregable.

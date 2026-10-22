@@ -8,6 +8,7 @@ export interface EntregableApiDto {
   asignacionCursoId: string;
   periodoAcademicoId: string;
   entregablePadreId?: string | null;
+  competenciaId?: string | null;
   titulo: string;
   descripcion?: string | null;
   fechaLimite?: string | null;

@@ -1,209 +1,266 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
-import { Plus, X } from '@lucide/vue';
+import { computed, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue';
+import { Pencil, Plus, Trash2, X } from '@lucide/vue';
 import BaseBoton from '@/shared/components/forms/BaseBoton.vue';
 import EntregableEstado from './EntregableEstado.vue';
-
+import EntregableRuta from './EntregableRuta.vue';
 import type { Entregable } from '../../types/Entregable';
 
-interface Props {
-  entregable: Entregable;
-  cursoNombre: string;
-  periodoNombre: string;
-  ruta?: Entregable[];
-  hijos?: Entregable[];
-  puedeAgregarHijo?: boolean;
-}
-
-const props = withDefaults(defineProps<Props>(), {
-  ruta: () => [],
-  hijos: () => [],
-  puedeAgregarHijo: false,
-});
-
+const props = withDefaults(
+  defineProps<{
+    entregable: Entregable;
+    cursoNombre: string;
+    seccionNombre?: string;
+    periodoNombre: string;
+    estadoPeriodo?: 'ABIERTO' | 'CERRADO' | null;
+    ruta?: Entregable[];
+    hijos?: Entregable[];
+    puedeAgregarHijo?: boolean;
+    puedeEditar?: boolean;
+    puedeEliminar?: boolean;
+    porcentajeEnPadre?: number | null;
+  }>(),
+  {
+    seccionNombre: '',
+    estadoPeriodo: null,
+    ruta: () => [],
+    hijos: () => [],
+    puedeAgregarHijo: false,
+    puedeEditar: false,
+    puedeEliminar: false,
+    porcentajeEnPadre: null,
+  },
+);
 const emit = defineEmits<{
   cerrar: [];
   navegar: [entregable: Entregable];
   agregarSubentregable: [];
+  editar: [];
+  eliminar: [];
 }>();
-
 const dialogo = ref<HTMLDialogElement | null>(null);
 const tituloNodo = ref<HTMLHeadingElement | null>(null);
-
-watch(
-  () => props.entregable.id,
-  () => tituloNodo.value?.focus(),
-  { flush: 'post' },
-);
-
+const contenido = ref<HTMLDivElement | null>(null);
+const tituloId = useId();
+const rutaVisible = computed(() => (props.ruta.length ? props.ruta : [props.entregable]));
+const padre = computed(() => props.ruta[props.ruta.length - 2]);
+const tipo = computed(() => (props.hijos.length ? 'Entregable padre' : 'Entregable hoja'));
 const fechaVisible = computed(() => {
-  const fecha = props.entregable.fechaLimite;
-
-  if (!fecha) {
-    return 'Sin fecha límite';
-  }
-
-  const [anio, mes, dia] = fecha.slice(0, 10).split('-');
-
+  if (!props.entregable.fechaLimite) return 'Sin fecha límite';
+  const [anio, mes, dia] = props.entregable.fechaLimite.slice(0, 10).split('-');
   return `${dia}/${mes}/${anio}`;
 });
-
-onMounted(() => {
-  dialogo.value?.showModal();
-});
-
-onBeforeUnmount(() => {
-  dialogo.value?.close();
-});
-
-function handleCerrar(): void {
-  emit('cerrar');
-}
+watch(
+  () => props.entregable.id,
+  () => {
+    tituloNodo.value?.focus();
+    if (contenido.value) contenido.value.scrollTop = 0;
+  },
+  { flush: 'post' },
+);
+onMounted(() => dialogo.value?.showModal());
+onBeforeUnmount(() => dialogo.value?.close());
 </script>
 
 <template>
   <dialog
     ref="dialogo"
     class="modal-detalle academico-modal"
-    aria-labelledby="titulo-detalle"
-    @cancel.prevent="handleCerrar"
+    :aria-labelledby="tituloId"
+    @cancel.prevent="emit('cerrar')"
   >
     <header class="modal-encabezado">
-      <div>
-        <h2 id="titulo-detalle">Detalle del entregable</h2>
-        <p>Consulta de los datos registrados.</p>
+      <div class="detalle-cabecera">
+        <EntregableRuta :ruta="rutaVisible" @navegar="emit('navegar', $event)" />
+        <p class="detalle-etiqueta">Detalle del entregable</p>
+        <h2 :id="tituloId" ref="tituloNodo" class="detalle-titulo" tabindex="-1">
+          {{ entregable.nombre }}
+        </h2>
+        <div class="detalle-meta">
+          <EntregableEstado :estado="entregable.estado" /><span>Nivel {{ ruta.length || 1 }}</span
+          ><span v-if="!entregable.entregablePadreId">Raíz</span><span>{{ tipo }}</span>
+        </div>
       </div>
-
-      <button type="button" class="boton-cerrar" aria-label="Cerrar detalle" @click="handleCerrar">
+      <button
+        type="button"
+        class="boton-cerrar"
+        aria-label="Cerrar detalle"
+        @click="emit('cerrar')"
+      >
         <X :size="20" aria-hidden="true" />
       </button>
     </header>
-
-    <div class="modal-contenido">
-      <nav v-if="ruta.length > 1" aria-label="Ruta del entregable">
-        <ol class="ruta-entregable">
-          <li v-for="(ancestro, indice) in ruta" :key="ancestro.id">
-            <span v-if="indice" aria-hidden="true">/ </span>
-            <span v-if="ancestro.id === entregable.id" aria-current="page">{{
-              ancestro.nombre
-            }}</span>
-            <button v-else type="button" class="enlace-nodo" @click="emit('navegar', ancestro)">
-              {{ ancestro.nombre }}
-            </button>
-          </li>
-        </ol>
-      </nav>
-      <EntregableEstado :estado="entregable.estado" />
-
-      <h3 ref="tituloNodo" tabindex="-1">{{ entregable.nombre }}</h3>
-
-      <dl class="datos">
-        <div>
-          <dt>Nivel en la jerarquía</dt>
-          <dd>{{ ruta.length || 1 }}</dd>
-        </div>
-
-        <div>
-          <dt>Curso</dt>
-          <dd>{{ cursoNombre }}</dd>
-        </div>
-
-        <div>
-          <dt>Periodo académico</dt>
-          <dd>{{ periodoNombre }}</dd>
-        </div>
-
-        <div>
-          <dt>Tipo de entregable</dt>
-          <dd>
-            {{ entregable.entregablePadreId ? 'Entregable hijo' : 'Entregable raíz' }}
-          </dd>
-        </div>
-
-        <div>
-          <dt>Peso relativo</dt>
-          <dd>{{ entregable.peso }}</dd>
-        </div>
-
-        <div>
-          <dt>Fecha límite</dt>
-          <dd>{{ fechaVisible }}</dd>
-        </div>
-      </dl>
-
-      <section v-if="ruta.length > 1" class="relaciones">
-        <h4>Entregable padre</h4>
-        <button type="button" class="enlace-nodo" @click="emit('navegar', ruta[ruta.length - 2]!)">
-          Volver a {{ ruta[ruta.length - 2]!.nombre }}
-        </button>
+    <div ref="contenido" class="modal-contenido">
+      <section class="detalle-seccion">
+        <h3>Información general</h3>
+        <p class="detalle-descripcion">{{ entregable.descripcion || 'Sin descripción' }}</p>
+        <dl>
+          <div>
+            <dt>Fecha límite</dt>
+            <dd>{{ fechaVisible }}</dd>
+          </div>
+        </dl>
       </section>
-      <section v-if="hijos.length" class="relaciones">
+      <section class="detalle-seccion">
+        <h3>Contexto académico</h3>
+        <dl>
+          <div>
+            <dt>Curso y sección</dt>
+            <dd>
+              {{ cursoNombre }}<template v-if="seccionNombre"> · {{ seccionNombre }}</template>
+            </dd>
+          </div>
+          <div>
+            <dt>Periodo académico</dt>
+            <dd>
+              {{ periodoNombre }} ·
+              {{
+                estadoPeriodo === 'ABIERTO'
+                  ? 'Abierto'
+                  : estadoPeriodo === 'CERRADO'
+                    ? 'Cerrado'
+                    : 'No disponible'
+              }}
+            </dd>
+          </div>
+        </dl>
+      </section>
+      <section class="detalle-seccion relaciones">
+        <h3>Jerarquía</h3>
+        <div v-if="padre">
+          <span class="detalle-etiqueta">Padre inmediato</span
+          ><button type="button" class="enlace-nodo" @click="emit('navegar', padre)">
+            Volver a {{ padre.nombre }}
+          </button>
+        </div>
+        <p v-else class="detalle-etiqueta">Este entregable es raíz; no tiene padre.</p>
         <h4>Hijos directos ({{ hijos.length }})</h4>
-        <ul>
+        <ul v-if="hijos.length" class="detalle-hijos">
           <li v-for="hijo in hijos" :key="hijo.id">
             <button type="button" class="enlace-nodo" @click="emit('navegar', hijo)">
               {{ hijo.nombre }}
             </button>
-            <EntregableEstado :estado="hijo.estado" />
-            <span>Peso: {{ hijo.peso }}</span>
+            <div class="detalle-meta">
+              <EntregableEstado :estado="hijo.estado" /><span>Peso: {{ hijo.peso }}</span>
+            </div>
           </li>
         </ul>
+        <p v-else class="detalle-etiqueta">Es una hoja, sin hijos directos.</p>
+        <p v-if="hijos.length" class="detalle-etiqueta">
+          Abre un hijo para consultar y navegar por sus descendientes.
+        </p>
       </section>
-
-      <section class="descripcion">
-        <h4>Descripción e indicaciones pedagógicas</h4>
-        <p>{{ entregable.descripcion }}</p>
+      <section class="detalle-seccion">
+        <h3>Ponderación</h3>
+        <dl>
+          <div>
+            <dt>Peso relativo</dt>
+            <dd>{{ entregable.peso }}</dd>
+          </div>
+          <div v-if="porcentajeEnPadre !== null">
+            <dt>Participación dentro del padre</dt>
+            <dd>{{ porcentajeEnPadre }} %</dd>
+          </div>
+        </dl>
+        <p class="detalle-etiqueta">El peso se administra en Configurar ponderaciones.</p>
       </section>
-
-      <p v-if="!entregable.entregablePadreId" class="aviso">
-        Consulta aquí los datos registrados. Puedes ajustar los pesos desde Configurar ponderaciones
-        mientras el periodo académico esté activo.
-      </p>
     </div>
-
     <footer class="modal-acciones">
+      <BaseBoton v-if="puedeEditar" variante="secundario" :icono="Pencil" @click="emit('editar')"
+        >Editar</BaseBoton
+      >
+      <BaseBoton v-if="puedeEliminar" variante="eliminar" :icono="Trash2" @click="emit('eliminar')"
+        >Eliminar</BaseBoton
+      >
       <BaseBoton v-if="puedeAgregarHijo" :icono="Plus" @click="emit('agregarSubentregable')"
         >Agregar subentregable</BaseBoton
       >
-      <BaseBoton variante="secundario" @click="handleCerrar">Cerrar</BaseBoton>
+      <BaseBoton variante="secundario" @click="emit('cerrar')">Cerrar</BaseBoton>
     </footer>
   </dialog>
 </template>
 
 <style src="../../styles/academico.css"></style>
 <style scoped>
-.ruta-entregable {
+.modal-detalle {
+  width: min(780px, calc(100% - 2 * var(--espacio-lg)));
+}
+.detalle-cabecera {
+  display: grid;
+  gap: var(--espacio-sm);
+  min-width: 0;
+  flex: 1;
+}
+.modal-detalle .detalle-titulo {
+  font-size: clamp(1.35rem, 3vw, 1.85rem);
+  font-weight: 700;
+  overflow-wrap: anywhere;
+  line-height: 1.2;
+}
+.detalle-titulo:focus-visible {
+  outline: 2px solid var(--color-primario);
+  outline-offset: 4px;
+}
+.detalle-meta {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--espacio-sm);
-  padding: 0;
-  list-style: none;
+  align-items: center;
+  gap: var(--espacio-sm) var(--espacio-lg);
   font-size: var(--texto-secundario);
+  color: var(--color-texto-secundario);
+}
+.detalle-etiqueta {
+  font-size: var(--texto-secundario);
+  color: var(--color-texto-secundario);
+}
+.detalle-seccion {
+  display: grid;
+  gap: var(--espacio-md);
+  padding-bottom: var(--espacio-lg);
+  border-bottom: 1px solid var(--color-borde);
+}
+.detalle-seccion:last-child {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+.detalle-descripcion {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.detalle-hijos {
+  display: grid;
+  gap: var(--espacio-sm);
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.detalle-hijos li {
+  display: grid;
+  gap: var(--espacio-sm);
+  padding: var(--espacio-md);
+  background: var(--color-fondo);
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio);
+  min-width: 0;
 }
 .enlace-nodo {
   font: inherit;
   color: var(--color-primario);
-  background: none;
+  background: transparent;
   border: 0;
   padding: var(--espacio-xs);
   text-align: start;
   text-decoration: underline;
   cursor: pointer;
   overflow-wrap: anywhere;
+  min-width: 0;
 }
 .enlace-nodo:focus-visible {
   outline: 2px solid var(--color-primario);
   outline-offset: 2px;
 }
-.relaciones ul {
+.relaciones > div {
   display: grid;
-  gap: var(--espacio-sm);
-  padding-inline-start: var(--espacio-lg);
-}
-.relaciones li {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: var(--espacio-sm);
+  gap: var(--espacio-xs);
 }
 </style>

@@ -12,6 +12,7 @@ import BaseEstadoVacio from '@/shared/components/feedback/BaseEstadoVacio.vue';
 import PageHeader from '@/shared/components/layout/PageHeader.vue';
 import TarjetaCursoAcademico from '../components/TarjetaCursoAcademico.vue';
 import { useErrorApi } from '@/shared/composables/useErrorApi';
+import { periodoAcademicoService, ErrorContextoPeriodo, type ContextoPeriodoAcademico } from '../services/periodoAcademicoService';
 
 const authStore = useAuthStore();
 const asignaciones = ref<AsignacionDocente[]>([]);
@@ -29,6 +30,8 @@ const guardando = ref(false);
 const guardado = ref('');
 const filtro = ref('');
 const perfilNoEncontrado = ref(false);
+const contextoPeriodo = ref<ContextoPeriodoAcademico | null>(null);
+let versionAsignacion = 0;
 const { mensaje, tipoAlerta, manejarError, limpiarError } = useErrorApi();
 
 const cursos = computed(() => {
@@ -36,7 +39,8 @@ const cursos = computed(() => {
   return asignaciones.value.filter((a) => !termino || `${a.componenteCurricular.nombre} ${a.grado.nombre} ${a.seccion.nombre}`.toLocaleLowerCase().includes(termino));
 });
 const asignacionSeleccionada = computed(() => asignaciones.value.find((a) => a.asignacionId === asignacionId.value) ?? null);
-const entregablesSeleccionados = computed(() => (entregablesPorAsignacion.value[asignacionId.value] ?? []).filter((e) => !e.subEntregables?.length && e.estado !== 'BORRADOR'));
+const entregablesSeleccionados = computed(() => (entregablesPorAsignacion.value[asignacionId.value] ?? []).filter((e) => e.asignacionCursoId === asignacionId.value && e.periodoAcademicoId === contextoPeriodo.value?.periodo.id && e.fechaEliminacion == null && !e.subEntregables?.length && e.estado !== 'BORRADOR'));
+const puedeEditar = computed(() => contextoPeriodo.value?.puedeEditar === true && entregablesSeleccionados.value.find((item) => item.id === entregableId.value)?.estado === 'HABILITADO');
 const entregablesActivos = computed(() => entregablesSeleccionados.value.filter((e) => e.estado !== 'CERRADO').length);
 const tieneValor = (valor: string | number | undefined): boolean => String(valor ?? '').trim() !== '';
 const registrados = computed(() => detalle.value?.estudiantes.filter((e) => tieneValor(valores.value[e.matriculaId]) && !eliminaciones.value.includes(e.matriculaId)).length ?? 0);
@@ -57,31 +61,49 @@ onMounted(async () => {
 });
 
 async function abrirAsignacion(id: string): Promise<void> {
+  const version = ++versionAsignacion;
+  const asignacion = asignaciones.value.find((item) => item.asignacionId === id);
+  if (!asignacion) return;
+  cargando.value = false;
+  guardando.value = false;
   asignacionId.value = id;
   detalle.value = null;
   entregableId.value = '';
+  contextoPeriodo.value = null;
   guardado.value = '';
   limpiarError();
   cargandoEntregables.value = true;
   try {
-    if (!Object.prototype.hasOwnProperty.call(entregablesPorAsignacion.value, id)) {
-      entregablesPorAsignacion.value[id] = await calificacionesService.listarEntregables(id);
-    }
+    const contexto = await periodoAcademicoService.obtenerContexto(asignacion.anioEscolar.id, asignacion.anioEscolar.estado);
+    if (version !== versionAsignacion) return;
+    contextoPeriodo.value = contexto;
+    const entregables = await calificacionesService.listarEntregables(id, contexto.periodo.id);
+    if (version !== versionAsignacion) return;
+    entregablesPorAsignacion.value[id] = entregables;
     if (!progresoCargado.value) {
       const avances = await calificacionesService.listarProgresoEntregables();
+      if (version !== versionAsignacion) return;
       progresoPorEntregable.value = Object.fromEntries(
         avances.map((avance) => [avance.id, { total: avance.total, registrados: avance.registrados }]),
       );
       progresoCargado.value = true;
     }
   } catch (error) {
-    manejarError(error);
+    if (version === versionAsignacion) {
+      if (error instanceof ErrorContextoPeriodo) mensaje.value = error.message;
+      else manejarError(error);
+    }
   } finally {
-    cargandoEntregables.value = false;
+    if (version === versionAsignacion) cargandoEntregables.value = false;
   }
 }
 
 function volverAAsignaciones(): void {
+  versionAsignacion++;
+  cargando.value = false;
+  cargandoEntregables.value = false;
+  guardando.value = false;
+  contextoPeriodo.value = null;
   asignacionId.value = '';
   detalle.value = null;
   entregableId.value = '';
@@ -90,21 +112,31 @@ function volverAAsignaciones(): void {
 
 async function seleccionar(id: string): Promise<void> {
   if (!id) { detalle.value = null; return; }
+  if (!entregablesSeleccionados.value.some((item) => item.id === id)) return;
+  const version = versionAsignacion;
+  entregableId.value = id;
   cargando.value = true; limpiarError(); guardado.value = '';
   try {
-    detalle.value = await calificacionesService.obtener(id);
+    const resultado = await calificacionesService.obtener(id);
+    if (version !== versionAsignacion || entregableId.value !== id) return;
+    detalle.value = resultado;
     eliminaciones.value = [];
     valores.value = Object.fromEntries(detalle.value.estudiantes.map((e) => [e.matriculaId, e.nota !== null ? String(e.nota) : e.nivel ?? '']));
     progresoPorEntregable.value[id] = {
       total: detalle.value.estudiantes.length,
       registrados: detalle.value.estudiantes.filter((estudiante) => estudiante.estado === 'CALIFICADA').length,
     };
-  } catch (error) { detalle.value = null; manejarError(error); }
-  finally { cargando.value = false; }
+  } catch (error) { if (version === versionAsignacion) { detalle.value = null; manejarError(error); } }
+  finally { if (version === versionAsignacion) cargando.value = false; }
 }
 
 async function guardar(): Promise<void> {
-  if (!detalle.value || !entregableId.value) return;
+  if (!detalle.value || !entregableId.value || !puedeEditar.value || guardando.value) return;
+  const version = versionAsignacion;
+  const asignacion = asignacionId.value;
+  const id = entregableId.value;
+  const contexto = contextoPeriodo.value;
+  if (!contexto) return;
   limpiarError(); guardado.value = ''; guardando.value = true;
   const config = detalle.value.configuracion;
   const resultados: ResultadoCalificacionDto[] = detalle.value.estudiantes.flatMap<ResultadoCalificacionDto>((e) => {
@@ -121,16 +153,24 @@ async function guardar(): Promise<void> {
   });
   if (!resultados.length && !eliminaciones.value.length) { guardando.value = false; return; }
   try {
-    const resultado = await calificacionesService.guardar(entregableId.value, resultados, eliminaciones.value);
+    const curso = asignacionSeleccionada.value!;
+    const vigente = await periodoAcademicoService.obtenerContexto(curso.anioEscolar.id, curso.anioEscolar.estado);
+    if (version !== versionAsignacion || vigente.periodo.id !== contexto.periodo.id) return;
+    contextoPeriodo.value = vigente;
+    if (!vigente.puedeEditar) return;
+    const resultado = await calificacionesService.guardar(id, resultados, eliminaciones.value);
+    if (version !== versionAsignacion) return;
     guardado.value = resultado.mensaje;
     await seleccionar(entregableId.value);
     guardado.value = resultado.mensaje;
-    entregablesPorAsignacion.value[asignacionId.value] = await calificacionesService.listarEntregables(asignacionId.value);
-  } catch (error) { manejarError(error); }
-  finally { guardando.value = false; }
+    const entregables = await calificacionesService.listarEntregables(asignacion, contexto.periodo.id);
+    if (version === versionAsignacion) entregablesPorAsignacion.value[asignacion] = entregables;
+  } catch (error) { if (version === versionAsignacion) manejarError(error); }
+  finally { if (version === versionAsignacion) guardando.value = false; }
 }
 
 function quitarResultado(matriculaId: string): void {
+  if (!puedeEditar.value) return;
   const estudiante = detalle.value?.estudiantes.find((e) => e.matriculaId === matriculaId);
   if (estudiante?.estado === 'CALIFICADA' && !eliminaciones.value.includes(matriculaId)) eliminaciones.value.push(matriculaId);
   valores.value[matriculaId] = '';
@@ -140,7 +180,8 @@ function restaurarResultado(matriculaId: string): void {
   eliminaciones.value = eliminaciones.value.filter((id) => id !== matriculaId);
 }
 
-function fecha(fechaIso: string): string {
+function fecha(fechaIso: string | null): string {
+  if (!fechaIso) return 'Sin fecha límite';
   return new Intl.DateTimeFormat('es-PE').format(new Date(fechaIso));
 }
 
@@ -183,6 +224,8 @@ function claseEstadoEntregable(item: EntregableAsignacion): string {
     </PageHeader>
 
     <BaseAlerta v-if="mensaje" :tipo="tipoAlerta">{{ mensaje }}</BaseAlerta>
+    <p v-if="contextoPeriodo" role="status">Periodo académico: <strong>Periodo {{ contextoPeriodo.periodo.orden }}</strong> · {{ contextoPeriodo.periodo.estado === 'ABIERTO' ? 'Abierto' : 'Cerrado' }}</p>
+    <BaseAlerta v-if="contextoPeriodo?.aviso" tipo="advertencia">{{ contextoPeriodo.aviso }}</BaseAlerta>
     <div v-if="guardado" class="confirmacion" role="status">
       <Check :size="18" /> {{ guardado }}
     </div>
@@ -287,7 +330,7 @@ function claseEstadoEntregable(item: EntregableAsignacion): string {
                 :icono="ClipboardCheck"
                 @click="entregableId = item.id; seleccionar(item.id)"
               >
-                Registrar notas
+                {{ contextoPeriodo?.puedeEditar && item.estado === 'HABILITADO' ? 'Registrar notas' : 'Consultar notas' }}
               </BaseBoton>
             </footer>
           </article>
@@ -338,11 +381,11 @@ function claseEstadoEntregable(item: EntregableAsignacion): string {
                 <td>{{ estudiante.nombre }}</td>
                 <td>
                   <span v-if="estudiante.estado === 'EXONERADO'" class="estado estado--exonerado">EXO</span>
-                  <input v-else-if="detalle.configuracion.tipoRegistro === 'CUANTITATIVO'"
+                  <input v-else-if="detalle.configuracion.tipoRegistro === 'CUANTITATIVO'" :disabled="!puedeEditar || guardando"
                     v-model="valores[estudiante.matriculaId]" type="number" :min="detalle.configuracion.minimo ?? 0"
                     :max="detalle.configuracion.maximo ?? 20" step="0.01" :aria-label="`Nota de ${estudiante.nombre}`"
                     placeholder="—" @input="restaurarResultado(estudiante.matriculaId)" />
-                  <select v-else v-model="valores[estudiante.matriculaId]" :aria-label="`Nivel de ${estudiante.nombre}`"
+                  <select v-else v-model="valores[estudiante.matriculaId]" :disabled="!puedeEditar || guardando" :aria-label="`Nivel de ${estudiante.nombre}`"
                     @change="restaurarResultado(estudiante.matriculaId)">
                     <option value="">— Pendiente —</option>
                     <option v-for="nivel in detalle.configuracion.niveles" :key="nivel" :value="nivel">{{ nivel }}
@@ -354,7 +397,7 @@ function claseEstadoEntregable(item: EntregableAsignacion): string {
                       :class="estudiante.estado === 'EXONERADO' ? 'estado estado--exonerado' : tieneValor(valores[estudiante.matriculaId]) && !eliminaciones.includes(estudiante.matriculaId) ? 'estado estado--ok' : 'estado estado--pendiente'">{{
                         estudiante.estado === 'EXONERADO' ? 'Exonerado' : tieneValor(valores[estudiante.matriculaId]) &&
                           !eliminaciones.includes(estudiante.matriculaId) ? 'Calificado' : 'Pendiente' }}</span><button
-                      v-if="estudiante.estado === 'CALIFICADA' && !eliminaciones.includes(estudiante.matriculaId)"
+                      v-if="puedeEditar && estudiante.estado === 'CALIFICADA' && !eliminaciones.includes(estudiante.matriculaId)"
                       class="quitar" type="button" :aria-label="`Eliminar resultado de ${estudiante.nombre}`"
                       title="Eliminar resultado" @click="quitarResultado(estudiante.matriculaId)">
                       <Trash2 :size="16" />
@@ -369,7 +412,7 @@ function claseEstadoEntregable(item: EntregableAsignacion): string {
         </div>
         <footer class="panel__pie"><span>Los estudiantes con el campo vacío conservarán su estado pendiente.</span>
           <BaseBoton :icono="Save" :cargando="guardando"
-            :deshabilitado="guardando || cargando || detalle.estudiantes.length === 0" @click="guardar">Guardar notas
+            :deshabilitado="!puedeEditar || guardando || cargando || detalle.estudiantes.length === 0" @click="guardar">Guardar notas
           </BaseBoton>
         </footer>
       </section>

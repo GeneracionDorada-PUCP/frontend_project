@@ -49,6 +49,22 @@ export const entregablesApiService = {
     return mapearListadoEntregablesApi(data, asignacionCursoId, periodoAcademicoId);
   },
 
+  /** Solo orienta la selección inicial; el listado sigue filtrado por el periodo elegido. */
+  async listarPeriodosConEntregables(asignacionCursoId: string): Promise<string[]> {
+    const { data } = await http.get<EntregableApiDto[]>(
+      `/entregable/asignacion/${encodeURIComponent(asignacionCursoId)}`,
+    );
+    return [
+      ...new Set(
+        data
+          .filter(
+            (item) => item.asignacionCursoId === asignacionCursoId && item.fechaEliminacion == null,
+          )
+          .map((item) => item.periodoAcademicoId),
+      ),
+    ];
+  },
+
   async registrar(
     payload: CrearEntregablePayload,
     estado: EstadoEntregableApi,

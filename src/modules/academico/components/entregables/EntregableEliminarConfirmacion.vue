@@ -4,10 +4,12 @@ import { Trash2, X } from '@lucide/vue';
 import BaseBoton from '@/shared/components/forms/BaseBoton.vue';
 import BaseAlerta from '@/shared/components/feedback/BaseAlerta.vue';
 import EntregableEstado from './EntregableEstado.vue';
+import EntregableRuta from './EntregableRuta.vue';
 import type { Entregable } from '../../types/Entregable';
 
 const props = defineProps<{
   entregable: Entregable;
+  ruta?: Entregable[];
   cursoNombre: string;
   periodoNombre: string;
   guardando: boolean;
@@ -63,10 +65,18 @@ function confirmar(): void {
       <section class="resumen">
         <h3>{{ entregable.nombre }}</h3>
         <div><EntregableEstado :estado="entregable.estado" /></div>
+        <template v-if="ruta?.length">
+          <EntregableRuta :ruta="ruta" :navegable="false" />
+          <p>
+            Nivel {{ ruta.length }} · Padre:
+            {{ ruta[ruta.length - 2]?.nombre ?? 'Sin padre (entregable raíz)' }}
+          </p>
+        </template>
       </section>
       <BaseAlerta tipo="advertencia">
         <p :id="advertenciaId">
-          El entregable dejará de aparecer entre los entregables activos del curso y periodo.
+          Se realizará un borrado lógico: el entregable dejará de aparecer entre los entregables
+          activos del curso y periodo. No se eliminarán sus descendientes automáticamente.
         </p>
         <p>
           Si tiene evidencias vinculadas o subentregables activos, el servidor impedirá la

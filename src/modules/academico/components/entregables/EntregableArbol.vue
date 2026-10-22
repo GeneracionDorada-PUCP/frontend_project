@@ -8,10 +8,16 @@ import type { JerarquiaEntregables, NodoEntregable } from '../../utils/jerarquia
 import { obtenerRutaEntregable } from '../../utils/jerarquiaEntregables';
 
 const props = withDefaults(
-  defineProps<{ jerarquia: JerarquiaEntregables; busqueda?: string; revelarId?: string | null }>(),
+  defineProps<{
+    jerarquia: JerarquiaEntregables;
+    busqueda?: string;
+    revelarId?: string | null;
+    editable?: boolean;
+  }>(),
   {
     busqueda: '',
     revelarId: null,
+    editable: true,
   },
 );
 const emit = defineEmits<{
@@ -194,7 +200,7 @@ function manejarTecla(evento: KeyboardEvent, nodo: NodoEntregable, indice: numbe
         </div>
         <EntregableTarjeta
           :entregable="nodo.entregable"
-          :gestionable="nodo.nivel === 1"
+          :gestionable="editable && nodo.nivel === 1"
           @ver-detalle="emit('verDetalle', $event)"
           @editar="emit('editar', $event)"
           @eliminar="emit('eliminar', $event)"

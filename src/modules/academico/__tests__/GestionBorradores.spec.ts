@@ -294,7 +294,7 @@ describe('3C.2: eliminación lógica de borradores', () => {
     expect(confirmacion.text()).toContain(original.titulo);
     expect(confirmacion.text()).toContain('Borrador');
     expect(confirmacion.text()).toContain('Biología');
-    expect(confirmacion.text()).toContain('Periodo 4');
+    expect(confirmacion.text()).toContain('Periodo 1');
     expect(confirmacion.text()).toContain('dejará de aparecer entre los entregables activos');
     expect(api.eliminar).not.toHaveBeenCalled();
     await boton(confirmacion, 'Cancelar').trigger('click');

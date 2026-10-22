@@ -46,6 +46,15 @@ export interface EditarEntregableApiDto {
   fecha_limite?: null;
 }
 
+export interface PonderacionSubentregableApiDto {
+  id: string;
+  titulo: string;
+  pesoComponente: number;
+  porcentajeEnPadre: number;
+  porcentajeEfectivoCurso: number;
+  subEntregables?: PonderacionSubentregableApiDto[];
+}
+
 export interface ResumenPonderacionesApiDto {
   asignacionCursoId: string;
   periodoAcademicoId: string;
@@ -58,6 +67,7 @@ export interface ResumenPonderacionesApiDto {
     pesoComponente: number;
     porcentajeRelativo: number;
     esPadre: boolean;
+    subEntregables?: PonderacionSubentregableApiDto[];
   }>;
 }
 
@@ -81,6 +91,7 @@ export interface CursoAsignado {
   estudiantesMatriculados?: number;
   anioEscolarId: string;
   anioEscolar: number;
+  estadoAnioEscolar?: string;
 }
 
 export interface PeriodoAcademicoApiDto {

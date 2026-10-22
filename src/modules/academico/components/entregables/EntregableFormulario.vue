@@ -8,8 +8,10 @@ import type {
   ContextoPadreEntregable,
   DatosFormularioEntregable,
   EditarEntregablePayload,
+  Entregable,
 } from '../../types/Entregable';
 import { esPesoValido } from '../../utils/ponderacionesEntregables';
+import EntregableRuta from './EntregableRuta.vue';
 
 interface Props {
   valoresIniciales: DatosFormularioEntregable | null;
@@ -20,6 +22,7 @@ interface Props {
   guardando?: boolean;
   mensajeError?: string | null;
   padre?: ContextoPadreEntregable | null;
+  ruta?: Entregable[];
 }
 
 const props = withDefaults(defineProps<Props>(), {
@@ -27,6 +30,7 @@ const props = withDefaults(defineProps<Props>(), {
   guardando: false,
   mensajeError: null,
   padre: null,
+  ruta: () => [],
 });
 
 const emit = defineEmits<{
@@ -144,6 +148,17 @@ function handleContinuar(): void {
           <strong>Padre:</strong> {{ padre.nombre }} · <strong>Nivel del nuevo entregable:</strong>
           {{ padre.nivelHijo }}
         </p>
+        <section v-if="modo === 'editar' && ruta.length" class="contexto-jerarquia">
+          <EntregableRuta :ruta="ruta" :navegable="false" />
+          <p>
+            Nivel {{ ruta.length }} ·
+            {{
+              ruta.length > 1
+                ? `Padre: ${ruta[ruta.length - 2]!.nombre}`
+                : 'Entregable raíz, sin padre'
+            }}
+          </p>
+        </section>
 
         <div class="campo">
           <label for="entregable-nombre">

@@ -6,6 +6,7 @@ import { useAuthStore } from '@/modules/auth/stores/authStore';
 import { calificacionesService } from '../services/calificacionesService';
 import { entregablesService } from '../services/entregablesService';
 import CalificacionesView from '../views/CalificacionesView.vue';
+import { periodoAcademicoService } from '../services/periodoAcademicoService';
 
 it('conserva la consulta de cursos y entregables de Registro de notas sin usar AC10', async () => {
   setActivePinia(createPinia());
@@ -17,6 +18,18 @@ it('conserva la consulta de cursos y entregables de Registro de notas sin usar A
     correo: 'docente@example.com',
     roles: ['Docente'],
   };
+  vi.spyOn(periodoAcademicoService, 'obtenerContexto').mockResolvedValue({
+    periodo: {
+      id: 'periodo-real',
+      anioEscolarId: 'anio',
+      orden: 1,
+      estado: 'ABIERTO',
+      fechaInicio: '2026-03-01',
+      fechaFin: '2026-05-01',
+    },
+    puedeEditar: true,
+    aviso: null,
+  });
   vi.spyOn(calificacionesService, 'listarDocentes').mockResolvedValue([
     {
       id: 'docente',
@@ -62,7 +75,7 @@ it('conserva la consulta de cursos y entregables de Registro de notas sin usar A
       .find((b) => b.text() === 'Ver entregables')!
       .trigger('click');
     await flushPromises();
-    expect(listar).toHaveBeenCalledWith('asignacion');
+    expect(listar).toHaveBeenCalledWith('asignacion', 'periodo-real');
     expect(wrapper.text()).toContain('Este curso aún no tiene entregables hoja habilitados.');
     expect(wrapper.text()).not.toContain('Borrador que no debe ofrecerse para calificar');
     await wrapper.get('button.volver').trigger('click');

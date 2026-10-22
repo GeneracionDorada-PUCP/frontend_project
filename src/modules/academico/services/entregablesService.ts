@@ -14,10 +14,12 @@ export const entregablesService = {
       estudiantesMatriculados: asignacion.estudiantesMatriculados,
       anioEscolarId: asignacion.anioEscolar.id,
       anioEscolar: asignacion.anioEscolar.anio,
+      estadoAnioEscolar: asignacion.anioEscolar.estado,
     }));
   },
   listarPeriodos: entregablesApiService.listarPeriodos,
   listar: entregablesApiService.listar,
+  listarPeriodosConEntregables: entregablesApiService.listarPeriodosConEntregables,
   obtener: entregablesApiService.obtener,
   obtenerResumen: entregablesApiService.obtenerResumen,
   registrar(payload: CrearEntregablePayload) {

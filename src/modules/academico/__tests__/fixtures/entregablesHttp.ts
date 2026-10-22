@@ -17,7 +17,7 @@ export function instalarApiEntregablesPrueba() {
     {
       id: 'periodo-abierto',
       anioEscolarId: 'anio-prueba',
-      orden: 4,
+      orden: 1,
       estado: 'ABIERTO',
       fechaInicio: '2026-10-01',
       fechaFin: '2026-12-20',
@@ -81,6 +81,17 @@ export function instalarApiEntregablesPrueba() {
       };
     const ruta = url.match(/^\/entregable\/asignacion\/([^/]+)\/periodo\/([^/]+)\/resumen$/);
     if (ruta) return { data: resumen(ruta[1]!, ruta[2]!) };
+    const porAsignacion = url.match(/^\/entregable\/asignacion\/([^/]+)$/);
+    if (porAsignacion)
+      return {
+        data: structuredClone(
+          registros.filter(
+            (item) =>
+              item.asignacionCursoId === decodeURIComponent(porAsignacion[1]!) &&
+              item.fechaEliminacion == null,
+          ),
+        ),
+      };
     const detalle = url.match(/^\/entregable\/([^/]+)$/);
     if (detalle) {
       const registro = registros.find(

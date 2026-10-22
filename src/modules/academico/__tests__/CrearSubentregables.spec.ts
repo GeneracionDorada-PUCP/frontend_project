@@ -102,7 +102,7 @@ describe('Disponibilidad y contexto de creación hija', () => {
     expect(formulario.text()).toContain('Crear subentregable');
     expect(formulario.text()).toContain(padreOriginal.titulo);
     expect(formulario.text()).toContain('Biología');
-    expect(formulario.text()).toContain('Periodo 4');
+    expect(formulario.text()).toContain('Periodo 1');
     expect(formulario.props('padre')).toMatchObject({ nombre: padreOriginal.titulo, nivelHijo: 2 });
     expect((formulario.get('#entregable-peso').element as HTMLInputElement).value).toBe('1');
     expect(formulario.findAll('select')).toHaveLength(0);
@@ -192,7 +192,7 @@ describe('Persistencia y jerarquía', () => {
     expect(wrapper.findAll('.ponderaciones-resumen__segmento')).toHaveLength(1);
     expect(store.resumen?.formulaTexto).toBe(formulaAntes);
     expect(router.currentRoute.value.params.asignacionCursoId).toBe('asignacion-a');
-    expect(wrapper.get('#periodo-entregables').text()).toContain('Periodo 4');
+    expect(wrapper.get('#periodo-entregables').text()).toContain('Periodo 1');
     expect(api.patch).not.toHaveBeenCalled();
     expect(api.eliminar).not.toHaveBeenCalled();
   });

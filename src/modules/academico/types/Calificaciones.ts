@@ -10,12 +10,22 @@ export interface EstudianteCalificacion {
 export interface PerfilDocente {
   id: string;
   activo: boolean;
-  persona: { nombres: string; apellidoPaterno: string; apellidoMaterno: string | null; correo: string | null };
+  persona: {
+    nombres: string;
+    apellidoPaterno: string;
+    apellidoMaterno: string | null;
+    correo: string | null;
+  };
 }
 
 export interface AsignacionDocente {
   asignacionId: string;
-  componenteCurricular: { id: string; nombre: string; codigo?: string | null; horasSemanas?: number | null };
+  componenteCurricular: {
+    id: string;
+    nombre: string;
+    codigo?: string | null;
+    horasSemanas?: number | null;
+  };
   horario: { id: string; estado: string; fechaPublicacion?: string | null };
   seccion: { id: string; nombre: string; aforo: number };
   grado: { id: string; nombre: string; nivel: string | null };
@@ -24,6 +34,9 @@ export interface AsignacionDocente {
 
 export interface EntregableAsignacion {
   id: string;
+  asignacionCursoId?: string;
+  periodoAcademicoId?: string;
+  fechaEliminacion?: string | null;
   titulo: string;
   descripcion: string | null;
   estado: string;
@@ -42,10 +55,21 @@ export interface ProgresoEntregable {
 }
 
 export interface DetalleCalificaciones {
-  entregable: { id: string; titulo: string; fechaLimite: string; peso: number; competencia: string | null };
+  entregable: {
+    id: string;
+    titulo: string;
+    fechaLimite: string;
+    peso: number;
+    competencia: string | null;
+  };
   curso: string;
   seccion: string;
   anio: number;
-  configuracion: { tipoRegistro: 'CUANTITATIVO' | 'CUALITATIVO'; minimo: number | null; maximo: number | null; niveles: string[] } | null;
+  configuracion: {
+    tipoRegistro: 'CUANTITATIVO' | 'CUALITATIVO';
+    minimo: number | null;
+    maximo: number | null;
+    niveles: string[];
+  } | null;
   estudiantes: EstudianteCalificacion[];
 }

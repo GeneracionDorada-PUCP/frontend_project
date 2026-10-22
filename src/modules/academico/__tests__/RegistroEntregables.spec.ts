@@ -99,7 +99,8 @@ describe('Registro de entregables: AC09 y AC10', () => {
     expect(wrapper.findComponent(EntregableConfirmacion).exists()).toBe(false);
     expect(wrapper.get('.entregable-tarjeta').text()).toContain('Borrador');
     expect(router.currentRoute.value.params.asignacionCursoId).toBe('asignacion-a');
-    expect(wrapper.getComponent(BaseSelect).props('modelValue')).toBe('periodo-abierto');
+    expect(wrapper.findComponent(BaseSelect).exists()).toBe(false);
+    expect(wrapper.get('#periodo-entregables').text()).toContain('Periodo 1');
     const original = { ...store.entregables[0]! };
     expect(original.peso).toBe(1);
     expect(original.estado).toBe('BORRADOR');
@@ -311,7 +312,7 @@ describe('Registro de entregables: AC09 y AC10', () => {
     expect(wrapper.findComponent(EntregablePonderaciones).exists()).toBe(false);
   });
 
-  it('selecciona el periodo abierto y consulta el contexto al cambiar a un periodo cerrado', async () => {
+  it('mantiene el Periodo 1 compartido sin ofrecer selección de otros periodos', async () => {
     api.periodos.unshift({
       ...api.periodos[0]!,
       id: 'periodo-cerrado',
@@ -319,31 +320,23 @@ describe('Registro de entregables: AC09 y AC10', () => {
       estado: 'CERRADO',
     });
     const { wrapper } = await abrir('a');
-    expect(wrapper.getComponent(BaseSelect).props('modelValue')).toBe('periodo-abierto');
-    await wrapper.get('#periodo-entregables').trigger('click');
-    await wrapper
-      .findAll('[role="option"]')
-      .find((opcion) => opcion.text().includes('Periodo 3'))!
-      .trigger('click');
-    await flushPromises();
+    expect(wrapper.findComponent(BaseSelect).exists()).toBe(false);
+    expect(wrapper.get('#periodo-entregables').text()).toContain('Periodo 1');
     expect(api.get).toHaveBeenCalledWith('/entregable', {
       params: {
         asignacionCursoId: 'asignacion-a',
-        periodoAcademicoId: 'periodo-cerrado',
+        periodoAcademicoId: 'periodo-abierto',
       },
     });
-    expect(wrapper.text()).toContain('Estado del periodo: Cerrado');
-    const crear = wrapper.findAll('button').find((b) => b.text() === 'Crear entregable')!;
-    expect(crear.attributes('disabled')).toBeDefined();
+    expect(wrapper.find('[role="option"]').exists()).toBe(false);
   });
 
   it('no inventa un periodo si el año de la asignación no tiene periodos', async () => {
     api.periodos.splice(0);
     const { wrapper } = await abrir('a');
-    expect(wrapper.text()).toContain('Sin periodos disponibles');
+    expect(wrapper.text()).toContain('No se puede identificar un único Periodo 1');
     expect(api.get.mock.calls.some(([url]) => url === '/entregable')).toBe(false);
-    const crear = wrapper.findAll('button').find((b) => b.text() === 'Crear entregable')!;
-    expect(crear.attributes('disabled')).toBeDefined();
+    expect(wrapper.findAll('button').some((b) => b.text() === 'Crear entregable')).toBe(false);
   });
 
   it('rechaza una asignación ajena sin consultar sus entregables', async () => {

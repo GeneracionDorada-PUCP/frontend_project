@@ -26,6 +26,64 @@ export function mapearEntregableApi(dto: EntregableApiDto): Entregable {
   };
 }
 
+/** Conserva el orden plano del servidor y usa las relaciones anidadas solo como complemento. */
+export function mapearListadoEntregablesApi(
+  datos: EntregableApiDto[],
+  asignacionCursoId: string,
+  periodoAcademicoId: string,
+): Entregable[] {
+  const registros = new Map<string, EntregableApiDto>();
+  for (const dto of datos) if (!registros.has(dto.id)) registros.set(dto.id, dto);
+  const visitados = new WeakSet<EntregableApiDto>();
+  const pendientes = datos.map((dto) => ({ dto, padreId: null as string | null })).reverse();
+  while (pendientes.length) {
+    const { dto, padreId } = pendientes.pop()!;
+    if (
+      dto.asignacionCursoId !== asignacionCursoId ||
+      dto.periodoAcademicoId !== periodoAcademicoId ||
+      dto.fechaEliminacion != null
+    )
+      continue;
+    const existente = registros.get(dto.id);
+    // Una copia anidada no debe reactivar ni cambiar de contexto un registro canónico.
+    if (
+      existente &&
+      (existente.fechaEliminacion != null ||
+        existente.asignacionCursoId !== asignacionCursoId ||
+        existente.periodoAcademicoId !== periodoAcademicoId)
+    )
+      continue;
+    if (
+      padreId &&
+      (dto.id === padreId ||
+        (dto.entregablePadreId !== undefined && dto.entregablePadreId !== padreId) ||
+        (existente?.entregablePadreId !== undefined && existente.entregablePadreId !== padreId))
+    ) {
+      throw new Error(
+        'No se pudo visualizar la jerarquía: una relación entre padre e hijo es inválida.',
+      );
+    }
+    if (padreId && existente && existente.entregablePadreId === undefined) {
+      registros.set(dto.id, { ...existente, entregablePadreId: padreId });
+    }
+    if (visitados.has(dto)) continue;
+    visitados.add(dto);
+    if (!registros.has(dto.id))
+      registros.set(dto.id, { ...dto, entregablePadreId: dto.entregablePadreId ?? padreId });
+    for (let i = (dto.subEntregables?.length ?? 0) - 1; i >= 0; i--) {
+      pendientes.push({ dto: dto.subEntregables![i]!, padreId: dto.id });
+    }
+  }
+  return [...registros.values()]
+    .filter(
+      (dto) =>
+        dto.asignacionCursoId === asignacionCursoId &&
+        dto.periodoAcademicoId === periodoAcademicoId &&
+        dto.fechaEliminacion == null,
+    )
+    .map(mapearEntregableApi);
+}
+
 /** El llamador debe decidir explícitamente entre crear borrador, habilitado o cerrado. */
 export function mapearCreacionEntregableApi(
   payload: CrearEntregablePayload,

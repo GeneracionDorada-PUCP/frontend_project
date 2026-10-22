@@ -17,6 +17,7 @@ import {
   mapearCreacionEntregableApi,
   mapearEdicionEntregableApi,
   mapearEntregableApi,
+  mapearListadoEntregablesApi,
   mapearReponderacionApi,
 } from '../utils/entregablesApiMapper';
 
@@ -43,18 +44,9 @@ export const entregablesApiService = {
 
   async listar(asignacionCursoId: string, periodoAcademicoId: string): Promise<Entregable[]> {
     const { data } = await http.get<EntregableApiDto[]>('/entregable', {
-      params: { asignacionCursoId, periodoAcademicoId, soloPadres: true },
+      params: { asignacionCursoId, periodoAcademicoId },
     });
-    // Conserva el aislamiento del contexto y excluye registros eliminados.
-    return data
-      .filter(
-        (dto) =>
-          dto.asignacionCursoId === asignacionCursoId &&
-          dto.periodoAcademicoId === periodoAcademicoId &&
-          dto.entregablePadreId == null &&
-          dto.fechaEliminacion == null,
-      )
-      .map(mapearEntregableApi);
+    return mapearListadoEntregablesApi(data, asignacionCursoId, periodoAcademicoId);
   },
 
   async registrar(

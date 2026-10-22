@@ -14,6 +14,8 @@ export interface EntregableApiDto {
   pesoComponente: number;
   estado: EstadoEntregableApi;
   fechaEliminacion?: string | null;
+  /** Relación de lectura ya devuelta por EntregableEntity; no siempre está expandida. */
+  subEntregables?: EntregableApiDto[];
 }
 
 /** Contrato de creación: descripción obligatoria y fecha límite opcional. */

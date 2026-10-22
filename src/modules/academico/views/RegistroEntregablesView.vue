@@ -18,7 +18,11 @@ import EntregableDetalle from '../components/entregables/EntregableDetalle.vue';
 import EntregableEliminarConfirmacion from '../components/entregables/EntregableEliminarConfirmacion.vue';
 import EntregableFormulario from '../components/entregables/EntregableFormulario.vue';
 import EntregablePonderaciones from '../components/entregables/EntregablePonderaciones.vue';
-import EntregableTarjeta from '../components/entregables/EntregableTarjeta.vue';
+import EntregableArbol from '../components/entregables/EntregableArbol.vue';
+import {
+  construirJerarquiaEntregables,
+  obtenerRutaEntregable,
+} from '../utils/jerarquiaEntregables';
 import { useEntregablesStore } from '../stores/entregablesStore';
 import { entregablesService } from '../services/entregablesService';
 import type { CursoAsignado, PeriodoAcademicoApiDto } from '../types/EntregablesApi';
@@ -82,10 +86,21 @@ const entregablesRaiz = computed(() =>
       entregable.periodoAcademicoId === cursoSeleccionado.value?.periodoAcademicoId,
   ),
 );
-const entregableSeleccionado = computed(
-  () =>
-    entregablesRaiz.value.find((entregable) => entregable.id === entregableSeleccionadoId.value) ??
-    null,
+const jerarquia = computed(() =>
+  construirJerarquiaEntregables(
+    entregables.value.filter(
+      (item) =>
+        item.asignacionCursoId === cursoSeleccionado.value?.id &&
+        item.periodoAcademicoId === periodoId.value,
+    ),
+  ),
+);
+const nodoSeleccionado = computed(() =>
+  jerarquia.value.porId.get(entregableSeleccionadoId.value ?? ''),
+);
+const entregableSeleccionado = computed(() => nodoSeleccionado.value?.entregable ?? null);
+const rutaSeleccionada = computed(() =>
+  obtenerRutaEntregable(jerarquia.value, entregableSeleccionadoId.value ?? ''),
 );
 const entregableEnEdicion = computed(() =>
   entregablesRaiz.value.find((item) => item.id === edicionId.value),
@@ -158,12 +173,6 @@ async function handleGuardarEdicion(datos: EditarEntregablePayload): Promise<voi
   }
 }
 const busquedaEntregables = ref('');
-const entregablesFiltrados = computed(() => {
-  const texto = busquedaEntregables.value.trim().toLocaleLowerCase();
-  return entregablesRaiz.value.filter((item) =>
-    [item.nombre, item.descripcion].join(' ').toLocaleLowerCase().includes(texto),
-  );
-});
 
 function cerrarModales(): void {
   busquedaEntregables.value = '';
@@ -405,6 +414,9 @@ async function handleConfirmarGuardar(): Promise<void> {
       placeholder="Buscar por nombre o descripción..."
     />
     <BaseAlerta v-if="mensajeError" tipo="error">{{ mensajeError }}</BaseAlerta>
+    <BaseAlerta v-for="error in jerarquia.errores" :key="error" tipo="error">{{
+      error
+    }}</BaseAlerta>
     <div v-if="cargando" class="academico-panel academico-cargando" role="status">
       Cargando entregables...
     </div>
@@ -415,30 +427,21 @@ async function handleConfirmarGuardar(): Promise<void> {
       descripcion="No se encontraron periodos académicos para el año de esta asignación."
     />
     <BaseEstadoVacio
-      v-else-if="entregablesRaiz.length === 0"
+      v-else-if="entregablesRaiz.length === 0 && !jerarquia.errores.length"
       class="academico-panel"
       :icono="FilePlus2"
       mensaje="No hay entregables creados para este periodo"
       descripcion="Crea un entregable para organizar las evaluaciones. Su peso relativo podrá ajustarse después."
     />
-    <BaseEstadoVacio
-      v-else-if="!entregablesFiltrados.length"
-      class="academico-panel"
-      mensaje="No se encontraron entregables con ese criterio."
-      descripcion="Prueba con otro nombre o descripción."
-      texto-accion="Limpiar búsqueda"
-      @accion="busquedaEntregables = ''"
+    <EntregableArbol
+      v-else
+      :jerarquia="jerarquia"
+      :busqueda="busquedaEntregables"
+      @ver-detalle="handleVerDetalle"
+      @editar="handleEditar"
+      @eliminar="handleEliminar"
+      @limpiar-busqueda="busquedaEntregables = ''"
     />
-    <div v-else class="lista-entregables academico-rejilla">
-      <EntregableTarjeta
-        v-for="entregable in entregablesFiltrados"
-        :key="entregable.id"
-        :entregable="entregable"
-        @ver-detalle="handleVerDetalle"
-        @editar="handleEditar"
-        @eliminar="handleEliminar"
-      />
-    </div>
     <EntregableFormulario
       v-if="pasoRegistro === 'formulario' && cursoSeleccionado"
       :valores-iniciales="borrador"
@@ -502,9 +505,12 @@ async function handleConfirmarGuardar(): Promise<void> {
     <EntregableDetalle
       v-if="entregableSeleccionado"
       :entregable="entregableSeleccionado"
+      :ruta="rutaSeleccionada"
+      :hijos="nodoSeleccionado?.hijos.map((nodo) => nodo.entregable) ?? []"
       :curso-nombre="cursoSeleccionado.nombre"
       :periodo-nombre="cursoSeleccionado.periodoNombre"
       @cerrar="handleCerrarDetalle"
+      @navegar="handleVerDetalle"
     />
   </section>
   <section v-else class="academico-pagina">

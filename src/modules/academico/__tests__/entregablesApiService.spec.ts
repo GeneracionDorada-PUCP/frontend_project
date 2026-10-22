@@ -66,7 +66,7 @@ describe('Adaptador del contrato HTTP AC09 / AC10', () => {
     });
   });
 
-  it('mapea raíces del curso y periodo y excluye hijos, eliminados y otros contextos', async () => {
+  it('mapea todos los niveles del curso y periodo y excluye eliminados y otros contextos', async () => {
     const get = vi.spyOn(http, 'get').mockResolvedValueOnce({
       data: [
         dto,
@@ -86,12 +86,12 @@ describe('Adaptador del contrato HTTP AC09 / AC10', () => {
         id: dto.id,
         estado: 'HABILITADO',
       },
+      { ...creacion, id: 'hijo', entregablePadreId: dto.id, estado: 'HABILITADO' },
     ]);
     expect(get).toHaveBeenCalledExactlyOnceWith('/entregable', {
       params: {
         asignacionCursoId: dto.asignacionCursoId,
         periodoAcademicoId: dto.periodoAcademicoId,
-        soloPadres: true,
       },
     });
   });

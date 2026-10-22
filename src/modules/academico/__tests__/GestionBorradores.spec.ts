@@ -375,7 +375,7 @@ describe('3C.2: eliminación lógica de borradores', () => {
         status === 500 ? 'Ocurrió un problema en el servidor' : mensaje,
       );
       expect(wrapper.get('.entregable-tarjeta').text()).toContain(original.titulo);
-      expect(store.entregables).toHaveLength(1);
+      expect(store.entregables.map((item) => item.id)).toEqual([original.id, 'hijo']);
       expect(store.resumen).toEqual(resumenAntes);
       expect(api.registros).toHaveLength(2);
       expect(api.registros.every((item) => item.fechaEliminacion == null)).toBe(true);

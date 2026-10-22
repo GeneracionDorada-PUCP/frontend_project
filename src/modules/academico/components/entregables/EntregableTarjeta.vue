@@ -20,9 +20,10 @@ function handleVerDetalle(): void {
 
 interface Props {
   entregable: Entregable;
+  gestionable?: boolean;
 }
 
-const props = defineProps<Props>();
+const props = withDefaults(defineProps<Props>(), { gestionable: true });
 
 const fechaVisible = computed(() => {
   const fecha = props.entregable.fechaLimite;
@@ -39,7 +40,11 @@ const fechaVisible = computed(() => {
 <template>
   <article class="entregable-tarjeta">
     <div class="tarjeta-encabezado">
-      <span class="tipo-entregable"><FileText :size="18" aria-hidden="true" />Entregable raíz</span>
+      <span class="tipo-entregable"
+        ><FileText :size="18" aria-hidden="true" />{{
+          entregable.entregablePadreId ? 'Subentregable' : 'Entregable raíz'
+        }}</span
+      >
       <EntregableEstado :estado="entregable.estado" />
     </div>
 
@@ -66,14 +71,14 @@ const fechaVisible = computed(() => {
         >Ver detalle</BaseBoton
       >
       <BaseBoton
-        v-if="entregable.estado === 'BORRADOR'"
+        v-if="gestionable && entregable.estado === 'BORRADOR'"
         variante="secundario"
         :icono="Pencil"
         @click="emit('editar', entregable)"
         >Editar</BaseBoton
       >
       <BaseBoton
-        v-if="entregable.estado === 'BORRADOR'"
+        v-if="gestionable && entregable.estado === 'BORRADOR'"
         variante="eliminar"
         :icono="Trash2"
         @click="emit('eliminar', entregable)"

@@ -256,7 +256,6 @@ describe('Registro de entregables: AC09 y AC10', () => {
       params: {
         asignacionCursoId: 'asignacion-a',
         periodoAcademicoId: 'periodo-abierto',
-        soloPadres: true,
       },
     });
   });
@@ -331,7 +330,6 @@ describe('Registro de entregables: AC09 y AC10', () => {
       params: {
         asignacionCursoId: 'asignacion-a',
         periodoAcademicoId: 'periodo-cerrado',
-        soloPadres: true,
       },
     });
     expect(wrapper.text()).toContain('Estado del periodo: Cerrado');

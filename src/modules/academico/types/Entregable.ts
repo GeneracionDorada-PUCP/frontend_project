@@ -7,7 +7,7 @@ export interface Entregable {
   descripcion: string;
   fechaLimite: string | null;
   peso: number;
-  estado: 'BORRADOR' | 'PUBLICADO' | 'CERRADO';
+  estado: 'BORRADOR' | 'HABILITADO' | 'CERRADO';
 }
 
 export type CrearEntregablePayload = Omit<Entregable, 'id' | 'estado'>;

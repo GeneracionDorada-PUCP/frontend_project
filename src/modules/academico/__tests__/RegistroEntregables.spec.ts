@@ -1,13 +1,16 @@
-import { flushPromises, mount } from '@vue/test-utils';
+import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { createPinia, setActivePinia } from 'pinia';
 import { createMemoryHistory, createRouter } from 'vue-router';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { AxiosError, AxiosHeaders } from 'axios';
 
+import EntregableConfirmacion from '../components/entregables/EntregableConfirmacion.vue';
 import EntregableDetalle from '../components/entregables/EntregableDetalle.vue';
 import EntregableFormulario from '../components/entregables/EntregableFormulario.vue';
 import EntregablePonderaciones from '../components/entregables/EntregablePonderaciones.vue';
 import { entregablesService } from '../services/entregablesService';
 import { useEntregablesStore } from '../stores/entregablesStore';
+import type { CrearEntregableApiDto } from '../types/EntregablesApi';
 import { instalarApiEntregablesPrueba } from './fixtures/entregablesHttp';
 import BaseSelect from '@/shared/components/forms/BaseSelect.vue';
 import RegistroEntregablesView from '../views/RegistroEntregablesView.vue';
@@ -51,8 +54,20 @@ async function abrir(seccion: string) {
   return { wrapper, router, store: useEntregablesStore() };
 }
 
+async function revisarNuevo(wrapper: VueWrapper) {
+  await wrapper
+    .findAll('button')
+    .find((boton) => boton.text() === 'Crear entregable')!
+    .trigger('click');
+  const formulario = wrapper.getComponent(EntregableFormulario);
+  await formulario.get('#entregable-nombre').setValue('Borrador de investigación');
+  await formulario.get('#entregable-descripcion').setValue('Indicaciones del borrador');
+  await formulario.get('form').trigger('submit');
+  return wrapper.getComponent(EntregableConfirmacion);
+}
+
 describe('Registro de entregables: AC09 y AC10', () => {
-  it('crea, confirma, cancela un borrador, guarda pesos y actualiza tarjetas y detalle', async () => {
+  it('guarda un borrador, cancela cambios de pesos y actualiza tarjetas y detalle', async () => {
     const { wrapper, router, store } = await abrir('a');
     const boton = (texto: string) => wrapper.findAll('button').find((b) => b.text() === texto)!;
     await boton('Crear entregable').trigger('click');
@@ -62,11 +77,32 @@ describe('Registro de entregables: AC09 y AC10', () => {
     await formulario.get('#entregable-fecha').setValue('2026-11-10');
     await formulario.get('form').trigger('submit');
     expect(store.entregables).toHaveLength(0);
-    await boton('Confirmar y publicar').trigger('click');
+    expect(api.post).not.toHaveBeenCalled();
+    expect(wrapper.getComponent(EntregableConfirmacion).text()).toContain(
+      'todavía no estará disponible para registrar notas',
+    );
+    expect(wrapper.getComponent(EntregableConfirmacion).text()).not.toContain('publicar');
+    await boton('Guardar borrador').trigger('click');
     await flushPromises();
     expect(store.entregables).toHaveLength(1);
+    expect(api.post).toHaveBeenCalledExactlyOnceWith('/entregable', {
+      asignacionCursoId: 'asignacion-a',
+      periodoAcademicoId: 'periodo-abierto',
+      entregablePadreId: null,
+      titulo: 'Investigación genética',
+      descripcion: 'Indicaciones pedagógicas originales',
+      fechaLimite: '2026-11-10',
+      pesoComponente: 1,
+      estado: 'BORRADOR',
+    });
+    expect(api.registros[0]!.estado).toBe('BORRADOR');
+    expect(wrapper.findComponent(EntregableConfirmacion).exists()).toBe(false);
+    expect(wrapper.get('.entregable-tarjeta').text()).toContain('Borrador');
+    expect(router.currentRoute.value.params.asignacionCursoId).toBe('asignacion-a');
+    expect(wrapper.getComponent(BaseSelect).props('modelValue')).toBe('periodo-abierto');
     const original = { ...store.entregables[0]! };
     expect(original.peso).toBe(1);
+    expect(original.estado).toBe('BORRADOR');
     await entregablesService.registrar({ ...original, nombre: 'Exposición genética' });
     await store.cargar(original.asignacionCursoId, original.periodoAcademicoId, 'ABIERTO');
     await flushPromises();
@@ -96,6 +132,7 @@ describe('Registro de entregables: AC09 y AC10', () => {
       ...original,
       peso: 2,
     });
+    expect(wrapper.getComponent(EntregableDetalle).text()).toContain('Borrador');
     await boton('Cerrar').trigger('click');
 
     await boton('Configurar ponderaciones').trigger('click');
@@ -108,6 +145,150 @@ describe('Registro de entregables: AC09 y AC10', () => {
     await router.push('/cursos/asignacion-a');
     await flushPromises();
     expect(store.entregables.map((e) => e.peso)).toEqual([2, 3]);
+  });
+
+  it('espera la respuesta del POST y bloquea los controles mientras guarda', async () => {
+    const { wrapper, store } = await abrir('a');
+    const confirmacion = await revisarNuevo(wrapper);
+    let terminar!: () => void;
+    const espera = new Promise<void>((resolve) => {
+      terminar = resolve;
+    });
+    api.post.mockImplementationOnce(async (_url, payload) => {
+      await espera;
+      const creado = { ...(payload as CrearEntregableApiDto), id: 'borrador-confirmado' };
+      api.registros.push(creado);
+      return { data: creado };
+    });
+    await confirmacion
+      .findAll('button')
+      .find((boton) => boton.text() === 'Guardar borrador')!
+      .trigger('click');
+    expect(store.cargando).toBe(true);
+    expect(store.entregables).toHaveLength(0);
+    expect(api.registros).toHaveLength(0);
+    expect(confirmacion.text()).toContain('Guardando...');
+    expect(
+      confirmacion.findAll('button').every((boton) => boton.attributes('disabled') !== undefined),
+    ).toBe(true);
+    confirmacion.vm.$emit('confirmar');
+    expect(api.post).toHaveBeenCalledTimes(1);
+    terminar();
+    await flushPromises();
+    expect(store.cargando).toBe(false);
+    expect(wrapper.findComponent(EntregableConfirmacion).exists()).toBe(false);
+    expect(store.entregables[0]).toMatchObject({ id: 'borrador-confirmado', estado: 'BORRADOR' });
+    expect(wrapper.get('.entregable-tarjeta').text()).toContain('Borrador');
+  });
+
+  it('conserva la revisión y muestra el error real del servidor si falla el guardado', async () => {
+    const { wrapper, store } = await abrir('a');
+    const confirmacion = await revisarNuevo(wrapper);
+    const datos = { ...confirmacion.props('datos') };
+    api.post.mockRejectedValueOnce(
+      new AxiosError('Forbidden', 'ERR_BAD_REQUEST', undefined, undefined, {
+        status: 403,
+        statusText: 'Forbidden',
+        headers: {},
+        config: { headers: new AxiosHeaders() },
+        data: { message: 'No tiene permisos para guardar en esta asignación' },
+      }),
+    );
+    const guardar = () =>
+      confirmacion.findAll('button').find((boton) => boton.text() === 'Guardar borrador')!;
+    await guardar().trigger('click');
+    await flushPromises();
+    expect(wrapper.findComponent(EntregableConfirmacion).exists()).toBe(true);
+    expect(confirmacion.props('datos')).toEqual(datos);
+    expect(confirmacion.text()).toContain('No tiene permisos para guardar en esta asignación');
+    expect(store.entregables).toHaveLength(0);
+    expect(api.registros).toHaveLength(0);
+    expect(store.cargando).toBe(false);
+    expect(guardar().attributes('disabled')).toBeUndefined();
+    await guardar().trigger('click');
+    await flushPromises();
+    expect(api.post).toHaveBeenCalledTimes(2);
+    expect(api.registros).toHaveLength(1);
+    expect(store.entregables[0]!.estado).toBe('BORRADOR');
+    expect(wrapper.findComponent(EntregableConfirmacion).exists()).toBe(false);
+  });
+
+  it('cancela la revisión sin enviar un POST y conserva los datos al volver al formulario', async () => {
+    const { wrapper, store } = await abrir('a');
+    const confirmacion = await revisarNuevo(wrapper);
+    await confirmacion
+      .findAll('button')
+      .find((boton) => boton.text() === 'Volver a editar')!
+      .trigger('click');
+    const formulario = wrapper.getComponent(EntregableFormulario);
+    expect((formulario.get('#entregable-nombre').element as HTMLInputElement).value).toBe(
+      'Borrador de investigación',
+    );
+    expect((formulario.get('#entregable-descripcion').element as HTMLTextAreaElement).value).toBe(
+      'Indicaciones del borrador',
+    );
+    await formulario.get('form').trigger('submit');
+    await wrapper
+      .getComponent(EntregableConfirmacion)
+      .get('[aria-label="Cerrar confirmación"]')
+      .trigger('click');
+    expect(wrapper.findComponent(EntregableConfirmacion).exists()).toBe(false);
+    expect(api.post).not.toHaveBeenCalled();
+    expect(store.entregables).toHaveLength(0);
+  });
+
+  it('recupera el borrador desde HTTP con una instancia nueva de Pinia', async () => {
+    const { wrapper, store } = await abrir('a');
+    const confirmacion = await revisarNuevo(wrapper);
+    await confirmacion
+      .findAll('button')
+      .find((boton) => boton.text() === 'Guardar borrador')!
+      .trigger('click');
+    await flushPromises();
+    const original = { ...store.entregables[0]! };
+    const recargado = await abrir('a');
+    expect(recargado.store).not.toBe(store);
+    expect(recargado.store.entregables).toEqual([original]);
+    expect(recargado.store.entregables[0]!.estado).toBe('BORRADOR');
+    expect(recargado.wrapper.get('.entregable-tarjeta').text()).toContain('Borrador');
+    expect(api.post).toHaveBeenCalledTimes(1);
+    expect(api.get).toHaveBeenCalledWith('/entregable', {
+      params: {
+        asignacionCursoId: 'asignacion-a',
+        periodoAcademicoId: 'periodo-abierto',
+        soloPadres: true,
+      },
+    });
+  });
+
+  it.each([
+    ['BORRADOR', 'Borrador'],
+    ['HABILITADO', 'Publicado'],
+    ['CERRADO', 'Cerrado'],
+  ] as const)('conserva %s y muestra «%s» en tarjeta y detalle', async (estado, etiqueta) => {
+    api.registros.push({
+      id: 'existente',
+      asignacionCursoId: 'asignacion-a',
+      periodoAcademicoId: 'periodo-abierto',
+      entregablePadreId: null,
+      titulo: 'Entregable existente',
+      descripcion: 'Descripción',
+      fechaLimite: null,
+      pesoComponente: 1,
+      estado,
+    });
+    const { wrapper, store } = await abrir('a');
+    expect(store.entregables[0]!.estado).toBe(estado);
+    expect(wrapper.get('.entregable-tarjeta').text()).toContain(etiqueta);
+    expect(
+      wrapper
+        .get('.entregable-tarjeta')
+        .findAll('button')
+        .map((boton) => boton.text()),
+    ).toEqual(['Ver detalle']);
+    await wrapper.get('.entregable-tarjeta button').trigger('click');
+    expect(wrapper.getComponent(EntregableDetalle).text()).toContain(etiqueta);
+    expect(api.post).not.toHaveBeenCalled();
   });
 
   it('muestra el estado real y bloquea la configuración de un periodo cerrado', async () => {

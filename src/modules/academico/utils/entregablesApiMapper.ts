@@ -20,7 +20,7 @@ export function mapearEntregableApi(dto: EntregableApiDto): Entregable {
     descripcion: dto.descripcion ?? '',
     fechaLimite: dto.fechaLimite ?? null,
     peso: dto.pesoComponente,
-    estado: dto.estado === 'HABILITADO' ? 'PUBLICADO' : dto.estado,
+    estado: dto.estado,
   };
 }
 

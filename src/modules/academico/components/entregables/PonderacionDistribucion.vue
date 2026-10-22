@@ -11,9 +11,10 @@ interface NodoDistribucion {
   porcentajeEfectivoCurso?: number;
   subEntregables?: NodoDistribucion[];
 }
-const props = withDefaults(defineProps<{ item: NodoDistribucion; hijo?: boolean }>(), {
-  hijo: false,
-});
+const props = withDefaults(
+  defineProps<{ item: NodoDistribucion; hijo?: boolean; numero?: number; color?: string }>(),
+  { hijo: false },
+);
 const porcentaje = computed(() =>
   props.hijo ? props.item.porcentajeEfectivoCurso : props.item.porcentajeRelativo,
 );
@@ -23,7 +24,16 @@ const porcentaje = computed(() =>
   <li class="distribucion" :class="{ 'distribucion--hijo': hijo }">
     <div class="distribucion__fila">
       <div class="distribucion__nombre">
-        <span class="distribucion__tipo">{{ hijo ? 'Subentregable' : 'Entregable raíz' }}</span>
+        <span class="distribucion__tipo">
+          <span
+            v-if="!hijo && numero !== undefined"
+            class="distribucion__indicador"
+            :style="{ backgroundColor: color }"
+            aria-hidden="true"
+            >{{ numero }}</span
+          >
+          {{ hijo ? 'Subentregable' : `Entregable raíz ${numero ?? ''}` }}
+        </span>
         <strong>{{ item.titulo }}</strong>
       </div>
       <span class="distribucion__peso"
@@ -32,17 +42,6 @@ const porcentaje = computed(() =>
       <strong class="distribucion__porcentaje">{{
         porcentaje === undefined ? 'No disponible' : `${porcentaje} %`
       }}</strong>
-    </div>
-    <div
-      v-if="porcentaje !== undefined"
-      class="distribucion__barra"
-      role="meter"
-      :aria-label="`Participación de ${item.titulo} en el curso`"
-      :aria-valuenow="porcentaje"
-      aria-valuemin="0"
-      aria-valuemax="100"
-    >
-      <span :style="{ width: `${porcentaje}%` }" />
     </div>
     <p v-if="hijo" class="distribucion__nota">
       <template v-if="item.porcentajeEnPadre !== undefined"
@@ -78,6 +77,11 @@ const porcentaje = computed(() =>
 .distribucion + .distribucion {
   border-top: 1px solid var(--color-borde);
 }
+.distribucion:focus {
+  outline: 2px solid var(--color-primario);
+  outline-offset: var(--espacio-xs);
+  border-radius: var(--radio);
+}
 .distribucion__fila {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto auto;
@@ -94,8 +98,21 @@ const porcentaje = computed(() =>
   font-weight: 500;
 }
 .distribucion__tipo {
+  display: flex;
+  align-items: center;
+  gap: var(--espacio-sm);
   color: var(--color-texto-secundario);
   font-size: var(--texto-pequeno);
+}
+.distribucion__indicador {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  min-width: var(--espacio-xxl);
+  height: var(--espacio-xxl);
+  border-radius: var(--radio);
+  color: var(--color-texto-inverso);
+  font-weight: 700;
 }
 .distribucion__peso {
   color: var(--color-texto-secundario);
@@ -108,18 +125,6 @@ const porcentaje = computed(() =>
   font-variant-numeric: tabular-nums;
   min-width: 5ch;
   text-align: right;
-}
-.distribucion__barra {
-  height: var(--espacio-sm);
-  background: var(--color-primario-suave);
-  border-radius: var(--radio-pildora);
-  overflow: hidden;
-}
-.distribucion__barra span {
-  display: block;
-  height: 100%;
-  background: var(--color-primario);
-  border-radius: inherit;
 }
 .distribucion__nota {
   color: var(--color-texto-secundario);
@@ -139,9 +144,6 @@ const porcentaje = computed(() =>
   padding: 0 0 0 var(--espacio-lg);
   margin: var(--espacio-md) 0 0;
   border-left: 2px solid var(--color-borde);
-}
-.distribucion--hijo .distribucion__barra span {
-  background: var(--color-info);
 }
 @media (max-width: 600px) {
   .distribucion__fila {

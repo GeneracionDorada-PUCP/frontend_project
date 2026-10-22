@@ -7,9 +7,9 @@ defineProps<{ estado: Entregable['estado'] }>();
 
 <template>
   <BaseBadgeEstado
-    :estado="estado === 'PUBLICADO' ? 'activo' : estado === 'BORRADOR' ? 'pendiente' : 'inactivo'"
+    :estado="estado === 'HABILITADO' ? 'activo' : estado === 'BORRADOR' ? 'pendiente' : 'inactivo'"
     :etiqueta="
-      estado === 'PUBLICADO' ? 'Publicado' : estado === 'BORRADOR' ? 'Borrador' : 'Cerrado'
+      estado === 'HABILITADO' ? 'Publicado' : estado === 'BORRADOR' ? 'Borrador' : 'Cerrado'
     "
   />
 </template>

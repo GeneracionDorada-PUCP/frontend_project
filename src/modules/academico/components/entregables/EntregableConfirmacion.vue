@@ -70,9 +70,9 @@ function handleConfirmar(): void {
   >
     <header class="modal-encabezado">
       <div>
-        <h2 id="titulo-confirmacion">¿Confirmar y publicar el entregable?</h2>
+        <h2 id="titulo-confirmacion">Revisar y guardar borrador</h2>
 
-        <p>Revisa los datos antes de registrar el entregable.</p>
+        <p>Revisa los datos antes de guardar el entregable como borrador.</p>
       </div>
 
       <button
@@ -137,6 +137,10 @@ function handleConfirmar(): void {
         </p>
       </section>
 
+      <BaseAlerta tipo="info">
+        El entregable se guardará como borrador y todavía no estará disponible para registrar notas.
+      </BaseAlerta>
+
       <BaseAlerta v-if="mensajeError" tipo="error">
         {{ mensajeError }}
       </BaseAlerta>
@@ -153,7 +157,7 @@ function handleConfirmar(): void {
       </BaseBoton>
 
       <BaseBoton :icono="Check" :cargando="guardando" @click="handleConfirmar">
-        {{ guardando ? 'Guardando...' : 'Confirmar y publicar' }}
+        {{ guardando ? 'Guardando...' : 'Guardar borrador' }}
       </BaseBoton>
     </footer>
   </dialog>

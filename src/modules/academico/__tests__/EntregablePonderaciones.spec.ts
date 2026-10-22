@@ -21,7 +21,7 @@ function montar(periodoActivo = true) {
     descripcion: 'Indicaciones',
     fechaLimite: null,
     peso: 1,
-    estado: 'PUBLICADO',
+    estado: 'HABILITADO',
   }));
   const wrapper = mount(EntregablePonderaciones, {
     props: {

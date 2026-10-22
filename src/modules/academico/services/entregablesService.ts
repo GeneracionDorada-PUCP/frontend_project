@@ -20,8 +20,7 @@ export const entregablesService = {
   listar: entregablesApiService.listar,
   obtenerResumen: entregablesApiService.obtenerResumen,
   registrar(payload: CrearEntregablePayload) {
-    // La confirmación existente dice «publicar»: corresponde a HABILITADO en la API.
-    return entregablesApiService.registrar(payload, 'HABILITADO');
+    return entregablesApiService.registrar(payload, 'BORRADOR');
   },
   reponderar: entregablesApiService.reponderar,
 };

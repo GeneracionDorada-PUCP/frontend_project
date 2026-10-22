@@ -39,7 +39,17 @@ it('conserva la consulta de cursos y entregables de Registro de notas sin usar A
       anioEscolar: { id: 'anio', anio: 2026, estado: 'ACTIVO' },
     },
   ]);
-  const listar = vi.spyOn(calificacionesService, 'listarEntregables').mockResolvedValue([]);
+  const listar = vi.spyOn(calificacionesService, 'listarEntregables').mockResolvedValue([
+    {
+      id: 'borrador',
+      titulo: 'Borrador que no debe ofrecerse para calificar',
+      descripcion: 'Solo visible en Registro de entregables',
+      estado: 'BORRADOR',
+      fechaLimite: '2026-11-10',
+      pesoComponente: 1,
+      entregablePadreId: null,
+    },
+  ]);
   vi.spyOn(calificacionesService, 'listarProgresoEntregables').mockResolvedValue([]);
   const reponderar = vi.spyOn(entregablesService, 'reponderar');
   const wrapper = mount(CalificacionesView);
@@ -54,6 +64,7 @@ it('conserva la consulta de cursos y entregables de Registro de notas sin usar A
     await flushPromises();
     expect(listar).toHaveBeenCalledWith('asignacion');
     expect(wrapper.text()).toContain('Este curso aún no tiene entregables hoja habilitados.');
+    expect(wrapper.text()).not.toContain('Borrador que no debe ofrecerse para calificar');
     await wrapper.get('button.volver').trigger('click');
     expect(wrapper.find('.tarjeta-curso').exists()).toBe(true);
     expect(reponderar).not.toHaveBeenCalled();

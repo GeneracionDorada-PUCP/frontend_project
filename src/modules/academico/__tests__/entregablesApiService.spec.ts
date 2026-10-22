@@ -84,7 +84,7 @@ describe('Adaptador del contrato HTTP AC09 / AC10', () => {
       {
         ...creacion,
         id: dto.id,
-        estado: 'PUBLICADO',
+        estado: 'HABILITADO',
       },
     ]);
     expect(get).toHaveBeenCalledExactlyOnceWith('/entregable', {
@@ -96,8 +96,8 @@ describe('Adaptador del contrato HTTP AC09 / AC10', () => {
     });
   });
 
-  for (const estado of ['BORRADOR', 'CERRADO'] as const) {
-    it(`conserva ${estado} sin convertirlo en publicado`, () => {
+  for (const estado of ['BORRADOR', 'HABILITADO', 'CERRADO'] as const) {
+    it(`conserva el estado real ${estado} del servidor`, () => {
       expect(mapearEntregableApi({ ...dto, estado }).estado).toBe(estado);
     });
   }
@@ -122,7 +122,7 @@ describe('Adaptador del contrato HTTP AC09 / AC10', () => {
       estado: 'HABILITADO',
     });
     expect(resultado.id).toBe(dto.id);
-    expect(resultado.estado).toBe('PUBLICADO');
+    expect(resultado.estado).toBe('HABILITADO');
   });
 
   it('permite crear un borrador solo mediante una decisión explícita del llamador', async () => {

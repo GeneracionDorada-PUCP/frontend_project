@@ -109,10 +109,6 @@ async function handleFinalizar(): Promise<void> {
         </header>
         <dl class="datos">
           <div class="datos__fila">
-            <dt>Alcance institucional</dt>
-            <dd>Todos los grados de Secundaria</dd>
-          </div>
-          <div class="datos__fila">
             <dt>Régimen de calificación</dt>
             <dd v-if="config?.tipoRegistro">
               {{ esCuantitativo ? 'Cuantitativo vigesimal (0 a 20)' : 'Cualitativo oficial (AD, A, B, C)' }}
@@ -268,6 +264,7 @@ async function handleFinalizar(): Promise<void> {
   padding: var(--espacio-sm) 0;
   border-bottom: 1px solid var(--color-borde);
   font-size: var(--texto-secundario);
+  margin-top: 10px;
 }
 
 .datos__fila dt {

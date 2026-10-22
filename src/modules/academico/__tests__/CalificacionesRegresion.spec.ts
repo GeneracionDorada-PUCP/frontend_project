@@ -40,6 +40,7 @@ it('conserva la consulta de cursos y entregables de Registro de notas sin usar A
     },
   ]);
   const listar = vi.spyOn(calificacionesService, 'listarEntregables').mockResolvedValue([]);
+  vi.spyOn(calificacionesService, 'listarProgresoEntregables').mockResolvedValue([]);
   const reponderar = vi.spyOn(entregablesService, 'reponderar');
   const wrapper = mount(CalificacionesView);
   try {

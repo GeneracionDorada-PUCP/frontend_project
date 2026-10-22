@@ -34,6 +34,15 @@ export interface ReponderarEntregablesApiDto {
   items: Array<{ id: string; pesoComponente: number }>;
 }
 
+/** Subconjunto pedagógico de UpdateEntregableDto; no cambia estado ni contexto. */
+export interface EditarEntregableApiDto {
+  titulo: string;
+  descripcion: string;
+  fechaLimite?: string;
+  // El servicio actual de NestJS solo conserva el null explícito mediante este alias.
+  fecha_limite?: null;
+}
+
 export interface ResumenPonderacionesApiDto {
   asignacionCursoId: string;
   periodoAcademicoId: string;

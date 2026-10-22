@@ -12,6 +12,8 @@ export interface Entregable {
 
 export type CrearEntregablePayload = Omit<Entregable, 'id' | 'estado'>;
 
+export type EditarEntregablePayload = Pick<Entregable, 'nombre' | 'descripcion' | 'fechaLimite'>;
+
 export interface PonderacionEntregable {
   entregableId: string;
   peso: number;

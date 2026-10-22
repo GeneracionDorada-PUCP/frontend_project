@@ -23,4 +23,6 @@ export const entregablesService = {
     return entregablesApiService.registrar(payload, 'BORRADOR');
   },
   reponderar: entregablesApiService.reponderar,
+  editar: entregablesApiService.editar,
+  eliminar: entregablesApiService.eliminar,
 };

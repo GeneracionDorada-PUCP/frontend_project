@@ -285,7 +285,7 @@ describe('Registro de entregables: AC09 y AC10', () => {
         .get('.entregable-tarjeta')
         .findAll('button')
         .map((boton) => boton.text()),
-    ).toEqual(['Ver detalle']);
+    ).toEqual(estado === 'BORRADOR' ? ['Ver detalle', 'Editar', 'Eliminar'] : ['Ver detalle']);
     await wrapper.get('.entregable-tarjeta button').trigger('click');
     expect(wrapper.getComponent(EntregableDetalle).text()).toContain(etiqueta);
     expect(api.post).not.toHaveBeenCalled();

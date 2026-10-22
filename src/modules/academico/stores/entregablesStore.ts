@@ -6,6 +6,7 @@ import { interpretarErrorApi } from '@/shared/api/errores';
 import { entregablesService } from '../services/entregablesService';
 import type {
   CrearEntregablePayload,
+  EditarEntregablePayload,
   Entregable,
   ReponderarEntregablesPayload,
 } from '../types/Entregable';
@@ -123,6 +124,64 @@ export const useEntregablesStore = defineStore('entregables', () => {
     }
   }
 
+  function obtenerBorrador(id: string): Entregable | null {
+    const entregable = entregables.value.find((item) => item.id === id);
+    if (!entregable || !esContextoActual(entregable)) {
+      mensajeError.value = 'El entregable ya no está disponible en este curso y periodo.';
+      return null;
+    }
+    if (entregable.estado !== 'BORRADOR') {
+      mensajeError.value = 'Solo se pueden editar o eliminar entregables en Borrador.';
+      return null;
+    }
+    return entregable;
+  }
+
+  async function editar(id: string, datos: EditarEntregablePayload): Promise<boolean> {
+    if (cargando.value) return false;
+    const actual = obtenerBorrador(id);
+    if (!actual) return false;
+    const version = versionCarga;
+    cargando.value = true;
+    mensajeError.value = null;
+    try {
+      const actualizado = await entregablesService.editar(id, datos);
+      if (version === versionCarga && esContextoActual(actual)) {
+        entregables.value = entregables.value.map((item) => (item.id === id ? actualizado : item));
+        await actualizarResumen(actual.asignacionCursoId, actual.periodoAcademicoId, version);
+      }
+      return true;
+    } catch (error) {
+      if (version === versionCarga) mensajeError.value = mensajeDeError(error);
+      return false;
+    } finally {
+      if (version === versionCarga) cargando.value = false;
+    }
+  }
+
+  async function eliminar(id: string): Promise<boolean> {
+    if (cargando.value) return false;
+    const actual = obtenerBorrador(id);
+    if (!actual) return false;
+    const version = versionCarga;
+    cargando.value = true;
+    mensajeError.value = null;
+    try {
+      await entregablesService.eliminar(id);
+      if (version === versionCarga && esContextoActual(actual)) {
+        entregables.value = entregables.value.filter((item) => item.id !== id);
+        // DELETE ya terminó: un fallo posterior del resumen no debe ofrecer repetirlo.
+        await actualizarResumen(actual.asignacionCursoId, actual.periodoAcademicoId, version);
+      }
+      return true;
+    } catch (error) {
+      if (version === versionCarga) mensajeError.value = mensajeDeError(error);
+      return false;
+    } finally {
+      if (version === versionCarga) cargando.value = false;
+    }
+  }
+
   async function reponderar(payload: ReponderarEntregablesPayload): Promise<boolean> {
     if (cargando.value || !esContextoActual(payload)) return false;
     const version = versionCarga;
@@ -158,6 +217,8 @@ export const useEntregablesStore = defineStore('entregables', () => {
     limpiar,
     cargar,
     registrar,
+    editar,
+    eliminar,
     reponderar,
   };
 });

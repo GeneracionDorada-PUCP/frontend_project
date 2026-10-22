@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue';
-import { CalendarDays, Scale, FileText } from '@lucide/vue';
+import { CalendarDays, Scale, FileText, Pencil, Trash2 } from '@lucide/vue';
 import BaseBoton from '@/shared/components/forms/BaseBoton.vue';
 import EntregableEstado from './EntregableEstado.vue';
 
@@ -10,6 +10,8 @@ import { Eye } from '@lucide/vue';
 
 const emit = defineEmits<{
   verDetalle: [entregable: Entregable];
+  editar: [entregable: Entregable];
+  eliminar: [entregable: Entregable];
 }>();
 
 function handleVerDetalle(): void {
@@ -62,6 +64,20 @@ const fechaVisible = computed(() => {
     <footer class="acciones-tarjeta">
       <BaseBoton variante="secundario" :icono="Eye" @click="handleVerDetalle"
         >Ver detalle</BaseBoton
+      >
+      <BaseBoton
+        v-if="entregable.estado === 'BORRADOR'"
+        variante="secundario"
+        :icono="Pencil"
+        @click="emit('editar', entregable)"
+        >Editar</BaseBoton
+      >
+      <BaseBoton
+        v-if="entregable.estado === 'BORRADOR'"
+        variante="eliminar"
+        :icono="Trash2"
+        @click="emit('eliminar', entregable)"
+        >Eliminar</BaseBoton
       >
     </footer>
   </article>
@@ -121,6 +137,8 @@ h3 {
 }
 .acciones-tarjeta {
   display: flex;
+  flex-wrap: wrap;
+  gap: var(--espacio-sm);
   justify-content: flex-end;
   padding-top: var(--espacio-lg);
   margin-top: auto;

@@ -1,10 +1,12 @@
 import type {
   CrearEntregablePayload,
+  EditarEntregablePayload,
   Entregable,
   ReponderarEntregablesPayload,
 } from '../types/Entregable';
 import type {
   CrearEntregableApiDto,
+  EditarEntregableApiDto,
   EntregableApiDto,
   EstadoEntregableApi,
   ReponderarEntregablesApiDto,
@@ -56,5 +58,21 @@ export function mapearReponderacionApi(
       id: entregableId,
       pesoComponente: peso,
     })),
+  };
+}
+
+export function mapearEdicionEntregableApi(
+  payload: EditarEntregablePayload,
+): EditarEntregableApiDto {
+  const titulo = payload.nombre.trim();
+  const descripcion = payload.descripcion.trim();
+  if (!titulo || titulo.length > 150)
+    throw new Error('El nombre debe tener entre 1 y 150 caracteres.');
+  if (!descripcion) throw new Error('La descripción del entregable es obligatoria.');
+  return {
+    titulo,
+    descripcion,
+    // fechaLimite:null se pierde en el ?? del backend; el alias nulo sí borra la fecha.
+    ...(payload.fechaLimite ? { fechaLimite: payload.fechaLimite } : { fecha_limite: null }),
   };
 }

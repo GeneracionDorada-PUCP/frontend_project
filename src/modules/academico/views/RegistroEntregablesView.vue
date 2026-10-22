@@ -15,6 +15,7 @@ import BaseBadgeEstado from '@/shared/components/data/BaseBadgeEstado.vue';
 import EntregableResumenPonderaciones from '../components/entregables/EntregableResumenPonderaciones.vue';
 import EntregableConfirmacion from '../components/entregables/EntregableConfirmacion.vue';
 import EntregableDetalle from '../components/entregables/EntregableDetalle.vue';
+import EntregableEliminarConfirmacion from '../components/entregables/EntregableEliminarConfirmacion.vue';
 import EntregableFormulario from '../components/entregables/EntregableFormulario.vue';
 import EntregablePonderaciones from '../components/entregables/EntregablePonderaciones.vue';
 import EntregableTarjeta from '../components/entregables/EntregableTarjeta.vue';
@@ -23,6 +24,7 @@ import { entregablesService } from '../services/entregablesService';
 import type { CursoAsignado, PeriodoAcademicoApiDto } from '../types/EntregablesApi';
 import type {
   DatosFormularioEntregable,
+  EditarEntregablePayload,
   Entregable,
   PonderacionEntregable,
 } from '../types/Entregable';
@@ -47,6 +49,9 @@ const borrador = ref<DatosFormularioEntregable | null>(null);
 
 const entregableSeleccionadoId = ref<string | null>(null);
 const ponderacionesAbiertas = ref(false);
+const edicionId = ref<string | null>(null);
+const edicionesPendientes = ref<Record<string, DatosFormularioEntregable>>({});
+const eliminacionId = ref<string | null>(null);
 
 function handleVerDetalle(entregable: Entregable): void {
   entregableSeleccionadoId.value = entregable.id;
@@ -82,6 +87,76 @@ const entregableSeleccionado = computed(
     entregablesRaiz.value.find((entregable) => entregable.id === entregableSeleccionadoId.value) ??
     null,
 );
+const entregableEnEdicion = computed(() =>
+  entregablesRaiz.value.find((item) => item.id === edicionId.value),
+);
+const valoresEdicion = computed<DatosFormularioEntregable | null>(() => {
+  const item = entregableEnEdicion.value;
+  return item ? { ...(edicionesPendientes.value[item.id] ?? item), peso: item.peso } : null;
+});
+const entregableAEliminar = computed(() =>
+  entregablesRaiz.value.find((item) => item.id === eliminacionId.value),
+);
+
+function handleEliminar(entregable: Entregable): void {
+  const actual = entregablesRaiz.value.find((item) => item.id === entregable.id);
+  if (cargando.value || actual?.estado !== 'BORRADOR') return;
+  entregablesStore.mensajeError = null;
+  entregableSeleccionadoId.value = null;
+  eliminacionId.value = actual.id;
+}
+
+function handleCancelarEliminacion(): void {
+  if (cargando.value) return;
+  eliminacionId.value = null;
+  entregablesStore.mensajeError = null;
+}
+
+async function handleConfirmarEliminacion(): Promise<void> {
+  const actual = entregableAEliminar.value;
+  if (!actual || actual.estado !== 'BORRADOR' || cargando.value) return;
+  const eliminado = await entregablesStore.eliminar(actual.id);
+  if (
+    eliminado &&
+    eliminacionId.value === actual.id &&
+    cursoSeleccionado.value?.id === actual.asignacionCursoId &&
+    periodoId.value === actual.periodoAcademicoId
+  ) {
+    eliminacionId.value = null;
+    if (entregableSeleccionadoId.value === actual.id) entregableSeleccionadoId.value = null;
+    delete edicionesPendientes.value[actual.id];
+  }
+}
+
+function handleEditar(entregable: Entregable): void {
+  const actual = entregablesRaiz.value.find((item) => item.id === entregable.id);
+  if (cargando.value || actual?.estado !== 'BORRADOR') return;
+  entregablesStore.mensajeError = null;
+  entregableSeleccionadoId.value = null;
+  edicionId.value = actual.id;
+}
+
+function handleCancelarEdicion(datos?: DatosFormularioEntregable): void {
+  if (cargando.value) return;
+  if (edicionId.value && datos) edicionesPendientes.value[edicionId.value] = { ...datos };
+  edicionId.value = null;
+  entregablesStore.mensajeError = null;
+}
+
+async function handleGuardarEdicion(datos: EditarEntregablePayload): Promise<void> {
+  const actual = entregableEnEdicion.value;
+  if (!actual || actual.estado !== 'BORRADOR' || cargando.value) return;
+  const guardado = await entregablesStore.editar(actual.id, datos);
+  if (
+    guardado &&
+    edicionId.value === actual.id &&
+    cursoSeleccionado.value?.id === actual.asignacionCursoId &&
+    periodoId.value === actual.periodoAcademicoId
+  ) {
+    delete edicionesPendientes.value[actual.id];
+    edicionId.value = null;
+  }
+}
 const busquedaEntregables = ref('');
 const entregablesFiltrados = computed(() => {
   const texto = busquedaEntregables.value.trim().toLocaleLowerCase();
@@ -96,6 +171,9 @@ function cerrarModales(): void {
   borrador.value = null;
   entregableSeleccionadoId.value = null;
   ponderacionesAbiertas.value = false;
+  edicionId.value = null;
+  edicionesPendientes.value = {};
+  eliminacionId.value = null;
 }
 
 watch(
@@ -267,9 +345,7 @@ async function handleConfirmarGuardar(): Promise<void> {
           Año escolar <strong>{{ cursoSeleccionado.anioEscolar }}</strong>
         </p>
         <p v-if="cursoSeleccionado.estudiantesMatriculados !== undefined">
-          <Users :size="18" aria-hidden="true" />{{
-            cursoSeleccionado.estudiantesMatriculados
-          }}
+          <Users :size="18" aria-hidden="true" />{{ cursoSeleccionado.estudiantesMatriculados }}
           estudiantes matriculados
         </p>
       </div>
@@ -328,10 +404,10 @@ async function handleConfirmarGuardar(): Promise<void> {
       etiqueta="Buscar entregable"
       placeholder="Buscar por nombre o descripción..."
     />
+    <BaseAlerta v-if="mensajeError" tipo="error">{{ mensajeError }}</BaseAlerta>
     <div v-if="cargando" class="academico-panel academico-cargando" role="status">
       Cargando entregables...
     </div>
-    <BaseAlerta v-else-if="mensajeError" tipo="error">{{ mensajeError }}</BaseAlerta>
     <BaseEstadoVacio
       v-else-if="!periodoSeleccionado"
       class="academico-panel"
@@ -359,6 +435,8 @@ async function handleConfirmarGuardar(): Promise<void> {
         :key="entregable.id"
         :entregable="entregable"
         @ver-detalle="handleVerDetalle"
+        @editar="handleEditar"
+        @eliminar="handleEliminar"
       />
     </div>
     <EntregableFormulario
@@ -384,6 +462,20 @@ async function handleConfirmarGuardar(): Promise<void> {
       @cancelar="handleCancelar"
     />
 
+    <EntregableFormulario
+      v-if="entregableEnEdicion && cursoSeleccionado"
+      :key="entregableEnEdicion.id"
+      modo="editar"
+      :valores-iniciales="valoresEdicion"
+      :curso-nombre="cursoSeleccionado.nombre"
+      :seccion-nombre="cursoSeleccionado.seccion"
+      :periodo-nombre="cursoSeleccionado.periodoNombre"
+      :guardando="cargando"
+      :mensaje-error="mensajeError"
+      @guardar="handleGuardarEdicion"
+      @cancelar="handleCancelarEdicion"
+    />
+
     <EntregablePonderaciones
       v-if="ponderacionesAbiertas"
       :entregables="entregablesRaiz"
@@ -394,6 +486,17 @@ async function handleConfirmarGuardar(): Promise<void> {
       :mensaje-error="mensajeError"
       @confirmar="handleGuardarPonderaciones"
       @cancelar="ponderacionesAbiertas = false"
+    />
+
+    <EntregableEliminarConfirmacion
+      v-if="entregableAEliminar && cursoSeleccionado"
+      :entregable="entregableAEliminar"
+      :curso-nombre="`${cursoSeleccionado.nombre} · ${cursoSeleccionado.seccion}`"
+      :periodo-nombre="cursoSeleccionado.periodoNombre"
+      :guardando="cargando"
+      :mensaje-error="mensajeError"
+      @confirmar="handleConfirmarEliminacion"
+      @cancelar="handleCancelarEliminacion"
     />
 
     <EntregableDetalle

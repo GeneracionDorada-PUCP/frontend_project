@@ -3,6 +3,7 @@ import { http } from '@/shared/api/http';
 import type {
   AsignacionDocenteApiDto,
   CrearEntregableApiDto,
+  EditarEntregableApiDto,
   EntregableApiDto,
   PeriodoAcademicoApiDto,
   ReponderarEntregablesApiDto,
@@ -40,6 +41,7 @@ export function instalarApiEntregablesPrueba() {
       (e) =>
         e.asignacionCursoId === asignacionCursoId &&
         e.periodoAcademicoId === periodoAcademicoId &&
+        e.fechaEliminacion == null &&
         e.entregablePadreId == null,
     );
     const totalPesoPadres = raices.reduce((suma, e) => suma + e.pesoComponente, 0);
@@ -72,7 +74,8 @@ export function instalarApiEntregablesPrueba() {
           registros.filter(
             (e) =>
               e.asignacionCursoId === params?.asignacionCursoId &&
-              e.periodoAcademicoId === params?.periodoAcademicoId,
+              e.periodoAcademicoId === params?.periodoAcademicoId &&
+              e.fechaEliminacion == null,
           ),
         ),
       };
@@ -88,6 +91,17 @@ export function instalarApiEntregablesPrueba() {
     return { data: structuredClone(creado) };
   });
   const patch = vi.spyOn(http, 'patch').mockImplementation(async (url, payload) => {
+    const rutaEdicion = url.match(/^\/entregable\/([^/]+)$/);
+    if (rutaEdicion && url !== '/entregable/reponderar') {
+      const datos = payload as EditarEntregableApiDto;
+      const registro = registros.find((item) => item.id === decodeURIComponent(rutaEdicion[1]!))!;
+      registro.titulo = datos.titulo;
+      registro.descripcion = datos.descripcion;
+      // Reproduce el coalescente del backend, incluido el alias necesario para null.
+      const fecha = datos.fechaLimite ?? datos.fecha_limite;
+      if (fecha !== undefined) registro.fechaLimite = fecha;
+      return { data: structuredClone(registro) };
+    }
     const data = payload as ReponderarEntregablesApiDto;
     if (url !== '/entregable/reponderar') throw new Error(`PATCH inesperado: ${url}`);
     data.items.forEach((item) => {
@@ -95,5 +109,12 @@ export function instalarApiEntregablesPrueba() {
     });
     return { data: resumen(data.asignacionCursoId, data.periodoAcademicoId) };
   });
-  return { registros, periodos, asignaciones, get, post, patch, resumen };
+  const eliminar = vi.spyOn(http, 'delete').mockImplementation(async (url) => {
+    const ruta = url.match(/^\/entregable\/([^/]+)$/);
+    if (!ruta) throw new Error(`DELETE inesperado: ${url}`);
+    const registro = registros.find((item) => item.id === decodeURIComponent(ruta[1]!))!;
+    registro.fechaEliminacion = new Date().toISOString();
+    return { data: structuredClone(registro) };
+  });
+  return { registros, periodos, asignaciones, get, post, patch, eliminar, resumen };
 }

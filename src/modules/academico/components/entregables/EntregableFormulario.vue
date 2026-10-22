@@ -1,23 +1,31 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref } from 'vue';
-import { ArrowRight, X } from '@lucide/vue';
+import { ArrowRight, Save, X } from '@lucide/vue';
 import BaseBoton from '@/shared/components/forms/BaseBoton.vue';
 import BaseAlerta from '@/shared/components/feedback/BaseAlerta.vue';
 
-import type { DatosFormularioEntregable } from '../../types/Entregable';
+import type { DatosFormularioEntregable, EditarEntregablePayload } from '../../types/Entregable';
 
 interface Props {
   valoresIniciales: DatosFormularioEntregable | null;
   cursoNombre: string;
   seccionNombre: string;
   periodoNombre: string;
+  modo?: 'crear' | 'editar';
+  guardando?: boolean;
+  mensajeError?: string | null;
 }
 
-const props = defineProps<Props>();
+const props = withDefaults(defineProps<Props>(), {
+  modo: 'crear',
+  guardando: false,
+  mensajeError: null,
+});
 
 const emit = defineEmits<{
   continuar: [datos: DatosFormularioEntregable];
-  cancelar: [];
+  guardar: [datos: EditarEntregablePayload];
+  cancelar: [datos?: DatosFormularioEntregable];
 }>();
 
 const dialogo = ref<HTMLDialogElement | null>(null);
@@ -25,7 +33,7 @@ const campoNombre = ref<HTMLInputElement | null>(null);
 
 const nombre = ref(props.valoresIniciales?.nombre ?? '');
 const descripcion = ref(props.valoresIniciales?.descripcion ?? '');
-const fechaLimite = ref(props.valoresIniciales?.fechaLimite ?? '');
+const fechaLimite = ref(props.valoresIniciales?.fechaLimite?.slice(0, 10) ?? '');
 const errorFormulario = ref<string | null>(null);
 
 onMounted(() => {
@@ -38,10 +46,19 @@ onBeforeUnmount(() => {
 });
 
 function handleCancelar(): void {
-  emit('cancelar');
+  if (props.guardando) return;
+  if (props.modo === 'editar') {
+    emit('cancelar', {
+      nombre: nombre.value,
+      descripcion: descripcion.value,
+      fechaLimite: fechaLimite.value || null,
+      peso: props.valoresIniciales?.peso ?? 1,
+    });
+  } else emit('cancelar');
 }
 
 function handleContinuar(): void {
+  if (props.guardando) return;
   errorFormulario.value = null;
 
   if (!nombre.value.trim()) {
@@ -54,12 +71,13 @@ function handleContinuar(): void {
     return;
   }
 
-  emit('continuar', {
+  const datos = {
     nombre: nombre.value.trim(),
     descripcion: descripcion.value.trim(),
     fechaLimite: fechaLimite.value || null,
-    peso: 1,
-  });
+  };
+  if (props.modo === 'editar') emit('guardar', datos);
+  else emit('continuar', { ...datos, peso: 1 });
 }
 </script>
 
@@ -73,7 +91,9 @@ function handleContinuar(): void {
     <form @submit.prevent="handleContinuar">
       <header class="modal-encabezado">
         <div>
-          <h2 id="titulo-crear-entregable">Crear entregable</h2>
+          <h2 id="titulo-crear-entregable">
+            {{ modo === 'editar' ? 'Editar entregable' : 'Crear entregable' }}
+          </h2>
           <p>Configura los datos pedagógicos del entregable.</p>
         </div>
 
@@ -81,6 +101,7 @@ function handleContinuar(): void {
           type="button"
           class="boton-cerrar"
           aria-label="Cerrar formulario"
+          :disabled="guardando"
           @click="handleCancelar"
         >
           <X :size="20" aria-hidden="true" />
@@ -109,6 +130,7 @@ function handleContinuar(): void {
             placeholder="Ej. Unidad 1 — Genética"
             required
             maxlength="150"
+            :disabled="guardando"
           />
         </div>
 
@@ -124,6 +146,7 @@ function handleContinuar(): void {
             rows="4"
             placeholder="Describe el contenido y las indicaciones..."
             required
+            :disabled="guardando"
           />
         </div>
 
@@ -131,34 +154,46 @@ function handleContinuar(): void {
           <div class="campo">
             <label for="entregable-fecha"> Fecha límite (opcional) </label>
 
-            <input id="entregable-fecha" v-model="fechaLimite" type="date" />
+            <input id="entregable-fecha" v-model="fechaLimite" type="date" :disabled="guardando" />
           </div>
 
           <div class="campo">
-            <span>Peso relativo inicial</span>
-            <strong>1</strong>
+            <span>{{ modo === 'editar' ? 'Peso relativo actual' : 'Peso relativo inicial' }}</span>
+            <strong>{{ modo === 'editar' ? valoresIniciales?.peso : 1 }}</strong>
           </div>
         </div>
 
         <BaseAlerta tipo="info" class="informacion-peso">
           <strong>¿Qué significa el peso?</strong>
-          <p>
+          <p v-if="modo === 'crear'">
             Determina la importancia relativa del entregable en el promedio ponderado del curso. El
             valor inicial es 1. Podrás ajustarlo en Configurar ponderaciones tras crear el
             entregable.
+          </p>
+          <p v-else>
+            El peso se ajusta desde Configurar ponderaciones. Aquí solo se guardan los datos
+            pedagógicos del borrador.
           </p>
         </BaseAlerta>
 
         <BaseAlerta v-if="errorFormulario" tipo="error">
           {{ errorFormulario }}
         </BaseAlerta>
+        <BaseAlerta v-if="mensajeError" tipo="error">{{ mensajeError }}</BaseAlerta>
       </div>
 
       <footer class="modal-acciones">
-        <BaseBoton variante="secundario" @click="handleCancelar">Cancelar</BaseBoton>
+        <BaseBoton variante="secundario" :deshabilitado="guardando" @click="handleCancelar"
+          >Cancelar</BaseBoton
+        >
 
-        <BaseBoton tipo="submit" :icono="ArrowRight" posicion-icono="derecha">
-          Continuar
+        <BaseBoton
+          tipo="submit"
+          :icono="modo === 'editar' ? Save : ArrowRight"
+          posicion-icono="derecha"
+          :cargando="guardando"
+        >
+          {{ modo === 'editar' ? (guardando ? 'Guardando...' : 'Guardar cambios') : 'Continuar' }}
         </BaseBoton>
       </footer>
     </form>

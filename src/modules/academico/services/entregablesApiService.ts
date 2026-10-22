@@ -1,6 +1,7 @@
 import { http } from '@/shared/api/http';
 import type {
   CrearEntregablePayload,
+  EditarEntregablePayload,
   Entregable,
   ReponderarEntregablesPayload,
 } from '../types/Entregable';
@@ -14,6 +15,7 @@ import type {
 } from '../types/EntregablesApi';
 import {
   mapearCreacionEntregableApi,
+  mapearEdicionEntregableApi,
   mapearEntregableApi,
   mapearReponderacionApi,
 } from '../utils/entregablesApiMapper';
@@ -62,6 +64,18 @@ export const entregablesApiService = {
     const dto = mapearCreacionEntregableApi(payload, estado);
     const { data } = await http.post<EntregableApiDto>('/entregable', dto);
     return mapearEntregableApi(data);
+  },
+
+  async editar(id: string, payload: EditarEntregablePayload): Promise<Entregable> {
+    const { data } = await http.patch<EntregableApiDto>(
+      `/entregable/${encodeURIComponent(id)}`,
+      mapearEdicionEntregableApi(payload),
+    );
+    return mapearEntregableApi(data);
+  },
+
+  async eliminar(id: string): Promise<void> {
+    await http.delete(`/entregable/${encodeURIComponent(id)}`);
   },
 
   async obtenerResumen(

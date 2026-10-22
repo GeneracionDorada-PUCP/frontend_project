@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { X } from '@lucide/vue';
+import BaseBoton from '@/shared/components/forms/BaseBoton.vue';
+import EntregableEstado from './EntregableEstado.vue';
 
 import type { Entregable } from '../../types/Entregable';
 
@@ -46,11 +48,11 @@ function handleCerrar(): void {
 <template>
   <dialog
     ref="dialogo"
-    class="modal-detalle"
+    class="modal-detalle academico-modal"
     aria-labelledby="titulo-detalle"
     @cancel.prevent="handleCerrar"
   >
-    <header class="encabezado">
+    <header class="modal-encabezado">
       <div>
         <h2 id="titulo-detalle">Detalle del entregable</h2>
         <p>Consulta de los datos registrados.</p>
@@ -61,10 +63,8 @@ function handleCerrar(): void {
       </button>
     </header>
 
-    <div class="contenido">
-      <div class="estado">
-        {{ entregable.estado }}
-      </div>
+    <div class="modal-contenido">
+      <EntregableEstado :estado="entregable.estado" />
 
       <h3>{{ entregable.nombre }}</h3>
 
@@ -103,139 +103,15 @@ function handleCerrar(): void {
       </section>
 
       <p class="aviso">
-        Los datos pedagógicos de los entregables publicados no pueden modificarse. Puedes ajustar
-        sus pesos desde Configurar ponderaciones mientras el periodo académico esté activo.
+        Consulta aquí los datos registrados. Puedes ajustar los pesos desde Configurar ponderaciones
+        mientras el periodo académico esté activo.
       </p>
     </div>
 
-    <footer class="acciones">
-      <button type="button" class="boton-cerrar-detalle" @click="handleCerrar">Cerrar</button>
+    <footer class="modal-acciones">
+      <BaseBoton variante="secundario" @click="handleCerrar">Cerrar</BaseBoton>
     </footer>
   </dialog>
 </template>
 
-<style scoped>
-.modal-detalle {
-  width: min(650px, calc(100% - 2rem));
-  max-height: calc(100vh - 2rem);
-  margin: auto;
-  padding: 0;
-  border: 1px solid var(--color-borde, #dce4ef);
-  border-radius: 0.75rem;
-  background: var(--color-superficie, #fff);
-  color: inherit;
-  overflow-y: auto;
-}
-
-.modal-detalle::backdrop {
-  background: rgba(15, 23, 42, 0.58);
-}
-
-.encabezado,
-.contenido,
-.acciones {
-  padding: 1.5rem;
-}
-
-.encabezado {
-  display: flex;
-  justify-content: space-between;
-  gap: 1rem;
-  border-bottom: 1px solid var(--color-borde, #dce4ef);
-}
-
-.encabezado h2,
-.contenido h3 {
-  margin: 0;
-}
-
-.encabezado p {
-  color: var(--color-texto-secundario, #64748b);
-}
-
-.contenido {
-  display: grid;
-  gap: 1.25rem;
-}
-
-.estado {
-  width: fit-content;
-  padding: 0.4rem 0.8rem;
-  border-radius: 1rem;
-  background: #dcfce7;
-  color: #166534;
-  font-size: 0.8rem;
-  font-weight: 600;
-}
-
-.datos {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 1rem;
-  margin: 0;
-}
-
-.datos dt {
-  font-size: 0.8rem;
-  color: var(--color-texto-secundario, #64748b);
-}
-
-.datos dd {
-  margin: 0.35rem 0 0;
-  font-weight: 600;
-}
-
-.descripcion {
-  padding: 1rem;
-  border: 1px solid var(--color-borde, #dce4ef);
-  border-radius: 0.5rem;
-}
-
-.descripcion h4 {
-  margin: 0 0 0.75rem;
-}
-
-.descripcion p {
-  margin: 0;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
-
-.aviso {
-  padding: 0.75rem;
-  background: var(--color-fondo, #f1f5f9);
-  border-radius: 0.375rem;
-  font-size: 0.875rem;
-}
-
-.acciones {
-  display: flex;
-  justify-content: flex-end;
-  border-top: 1px solid var(--color-borde, #dce4ef);
-}
-
-.boton-cerrar,
-.boton-cerrar-detalle {
-  padding: 0.65rem 1rem;
-  cursor: pointer;
-  font: inherit;
-}
-
-.boton-cerrar {
-  border: 0;
-  background: transparent;
-}
-
-.boton-cerrar-detalle {
-  border: 1px solid var(--color-borde, #dce4ef);
-  border-radius: 0.375rem;
-  background: transparent;
-  color: inherit;
-}
-
-@media (max-width: 600px) {
-  .datos {
-    grid-template-columns: 1fr;
-  }
-}
-</style>
+<style src="../../styles/academico.css"></style>

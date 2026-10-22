@@ -1,12 +1,16 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
-import { ArrowLeft, Check, ClipboardCheck, Eye, FileText, Search, Save, Trash2 } from '@lucide/vue';
+import { ArrowLeft, Check, ClipboardCheck, Eye, FileText, Save, Trash2 } from '@lucide/vue';
 import { calificacionesService } from '@/modules/academico/services/calificacionesService';
 import type { AsignacionDocente, DetalleCalificaciones, EntregableAsignacion } from '@/modules/academico/types/Calificaciones';
 import type { ResultadoCalificacionDto } from '@/modules/academico/services/calificacionesService';
 import { useAuthStore } from '@/modules/auth/stores/authStore';
 import BaseAlerta from '@/shared/components/feedback/BaseAlerta.vue';
 import BaseBoton from '@/shared/components/forms/BaseBoton.vue';
+import BaseInput from '@/shared/components/forms/BaseInput.vue';
+import BaseEstadoVacio from '@/shared/components/feedback/BaseEstadoVacio.vue';
+import PageHeader from '@/shared/components/layout/PageHeader.vue';
+import TarjetaCursoAcademico from '../components/TarjetaCursoAcademico.vue';
 import { useErrorApi } from '@/shared/composables/useErrorApi';
 
 const authStore = useAuthStore();
@@ -171,14 +175,12 @@ function claseEstadoEntregable(item: EntregableAsignacion): string {
 </script>
 
 <template>
-  <main class="calificaciones">
-    <header class="calificaciones__encabezado">
-      <div>
-        <h1>Evaluaciones y notas</h1>
-        <p>Selecciona un curso y sección para registrar sus calificaciones.</p>
-      </div>
-      <div class="resumen-total"><span>Total asignados</span><strong>{{ asignaciones.length }} cursos</strong></div>
-    </header>
+  <section class="calificaciones academico-pagina">
+    <PageHeader titulo="Evaluaciones y notas" subtitulo="Selecciona un curso y sección para registrar sus calificaciones.">
+      <template #acciones>
+        <div class="academico-contador"><span>Total asignados</span><strong>{{ asignaciones.length }} cursos</strong></div>
+      </template>
+    </PageHeader>
 
     <BaseAlerta v-if="mensaje" :tipo="tipoAlerta">{{ mensaje }}</BaseAlerta>
     <div v-if="guardado" class="confirmacion" role="status">
@@ -190,22 +192,20 @@ function claseEstadoEntregable(item: EntregableAsignacion): string {
     </BaseAlerta>
 
     <div v-if="cargando && !asignacionId && !detalle" class="vacio">Cargando cursos asignados…</div>
-    <section v-else-if="!asignacionId && !perfilNoEncontrado" class="cursos">
-      <div class="barra-filtros"><label class="filtro">
-          <Search :size="18" /><span class="sr-only">Filtrar cursos</span><input v-model="filtro"
-            placeholder="Filtrar por nombre o sección…" />
-        </label></div>
-      <article v-for="item in cursos" :key="item.asignacionId" class="tarjeta-curso">
-        <div class="tarjeta-curso__info">
-          <h2>{{ item.componenteCurricular.nombre }} — {{ item.grado.nombre }} {{ item.seccion.nombre }}</h2>
-          <p>Sección {{ item.seccion.nombre }} <span>· {{ item.grado.nivel ?? item.grado.nombre }}</span></p>
-          <div class="progreso"><span>Consulta los entregables disponibles para calificar</span><span>Aforo: {{
-            item.seccion.aforo }}</span></div>
-        </div>
-        <BaseBoton :icono="Eye" @click="abrirAsignacion(item.asignacionId)">Ver entregables</BaseBoton>
-      </article>
-      <div v-if="!cursos.length && !mensaje && !cargando" class="vacio">No hay cursos o secciones asignados a este
-        docente.</div>
+    <section v-else-if="!asignacionId && !perfilNoEncontrado" class="cursos academico-rejilla">
+      <div class="academico-panel filtro-cursos">
+        <BaseInput v-model="filtro" tipo="search" etiqueta="Buscar curso" placeholder="Filtrar por nombre o sección…" />
+      </div>
+      <TarjetaCursoAcademico v-for="item in cursos" :key="item.asignacionId" class="tarjeta-curso"
+        :nombre="item.componenteCurricular.nombre" :grado="item.grado.nombre" :seccion="item.seccion.nombre"
+        :anio="item.anioEscolar.anio" :aforo="item.seccion.aforo">
+        Consulta los entregables disponibles para calificar.
+        <template #acciones>
+          <BaseBoton :icono="Eye" @click="abrirAsignacion(item.asignacionId)">Ver entregables</BaseBoton>
+        </template>
+      </TarjetaCursoAcademico>
+      <BaseEstadoVacio v-if="!cursos.length && !mensaje && !cargando" class="academico-panel filtro-cursos"
+        mensaje="No hay cursos o secciones asignados a este docente." />
     </section>
 
     <template v-else-if="asignacionId && !detalle">
@@ -248,7 +248,7 @@ function claseEstadoEntregable(item: EntregableAsignacion): string {
                   <span class="entregable-card__icono"><FileText :size="18" aria-hidden="true" /></span>
                   <span>ENTREGABLE · HOJA</span>
                 </div>
-                <span class="entregable-card__peso">Ponderación: {{ item.pesoComponente }}%</span>
+                <span class="entregable-card__peso">Peso relativo: {{ item.pesoComponente }}</span>
               </div>
               <h3>{{ item.titulo }}</h3>
               <p class="entregable-card__descripcion">{{ item.descripcion || 'Sin descripción' }}</p>
@@ -302,7 +302,7 @@ function claseEstadoEntregable(item: EntregableAsignacion): string {
       <section class="resumen">
         <div><span class="etiqueta">{{ detalle.curso }} · {{ detalle.seccion }} · {{ detalle.anio }}</span>
           <h2>{{ detalle.entregable.titulo }}</h2>
-          <p>Fecha límite: {{ fecha(detalle.entregable.fechaLimite) }} · Ponderación: {{ detalle.entregable.peso }}%</p>
+          <p>Fecha límite: {{ fecha(detalle.entregable.fechaLimite) }} · Peso relativo: {{ detalle.entregable.peso }}</p>
         </div>
         <span v-if="detalle.configuracion" class="regimen">{{ detalle.configuracion.tipoRegistro === 'CUANTITATIVO' ?
           `Escala ${detalle.configuracion.minimo}–${detalle.configuracion.maximo}` : 'Niveles de logro' }}</span>
@@ -374,14 +374,15 @@ function claseEstadoEntregable(item: EntregableAsignacion): string {
         </footer>
       </section>
     </template>
-  </main>
+  </section>
 </template>
 
+<style src="../styles/academico.css"></style>
 <style scoped>
 .calificaciones {
   max-width: 1200px;
   margin: 0 auto;
-  padding: var(--espacio-xl);
+  padding: 0;
   color: var(--color-texto)
 }
 
@@ -447,8 +448,10 @@ function claseEstadoEntregable(item: EntregableAsignacion): string {
 
 .cursos {
   display: grid;
-  gap: 16px
+  gap: var(--espacio-xl)
 }
+
+.filtro-cursos { grid-column: 1 / -1; }
 
 .entregables {
   display: grid;
@@ -748,31 +751,12 @@ function claseEstadoEntregable(item: EntregableAsignacion): string {
   min-height: 44px;
 }
 
-.tarjeta-curso,
 .resumen,
 .panel {
   background: var(--color-superficie);
   border: 1px solid var(--color-borde);
   border-radius: 12px;
   box-shadow: 0 2px 8px #182d4a0b
-}
-
-.tarjeta-curso {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 20px;
-  padding: 24px
-}
-
-.tarjeta-curso h2 {
-  font-size: 20px;
-  margin: 0
-}
-
-.tarjeta-curso p {
-  margin: 8px 0;
-  color: var(--color-texto-secundario)
 }
 
 .progreso {
@@ -974,11 +958,10 @@ td select {
 
 @media(max-width:760px) {
   .calificaciones {
-    padding: 16px
+    padding: 0
   }
 
   .calificaciones__encabezado,
-  .tarjeta-curso,
   .resumen,
   .panel__cabecera,
   .panel__pie {
@@ -989,10 +972,6 @@ td select {
   .filtro input {
     width: 100%;
     box-sizing: border-box
-  }
-
-  .tarjeta-curso {
-    padding: 18px
   }
 
   .panel__pie {

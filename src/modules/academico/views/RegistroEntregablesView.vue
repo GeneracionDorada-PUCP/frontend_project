@@ -3,17 +3,16 @@ import { computed, ref, watch } from 'vue';
 import { storeToRefs } from 'pinia';
 import { useRoute } from 'vue-router';
 import { useErrorApi } from '@/shared/composables/useErrorApi';
-import {
-  ArrowLeft,
-  BookOpen,
-  CalendarDays,
-  ClipboardList,
-  FilePlus2,
-  Plus,
-  Users,
-} from '@lucide/vue';
+import { ArrowLeft, BookOpen, FilePlus2, Plus, Users } from '@lucide/vue';
 
 import BaseBoton from '@/shared/components/forms/BaseBoton.vue';
+import PageHeader from '@/shared/components/layout/PageHeader.vue';
+import BaseInput from '@/shared/components/forms/BaseInput.vue';
+import BaseSelect from '@/shared/components/forms/BaseSelect.vue';
+import BaseAlerta from '@/shared/components/feedback/BaseAlerta.vue';
+import BaseEstadoVacio from '@/shared/components/feedback/BaseEstadoVacio.vue';
+import BaseBadgeEstado from '@/shared/components/data/BaseBadgeEstado.vue';
+import EntregableResumenPonderaciones from '../components/entregables/EntregableResumenPonderaciones.vue';
 import EntregableConfirmacion from '../components/entregables/EntregableConfirmacion.vue';
 import EntregableDetalle from '../components/entregables/EntregableDetalle.vue';
 import EntregableFormulario from '../components/entregables/EntregableFormulario.vue';
@@ -83,9 +82,16 @@ const entregableSeleccionado = computed(
     entregablesRaiz.value.find((entregable) => entregable.id === entregableSeleccionadoId.value) ??
     null,
 );
-const sumaPesos = computed(() => resumen.value?.totalPesoPadres ?? null);
+const busquedaEntregables = ref('');
+const entregablesFiltrados = computed(() => {
+  const texto = busquedaEntregables.value.trim().toLocaleLowerCase();
+  return entregablesRaiz.value.filter((item) =>
+    [item.nombre, item.descripcion].join(' ').toLocaleLowerCase().includes(texto),
+  );
+});
 
 function cerrarModales(): void {
+  busquedaEntregables.value = '';
   pasoRegistro.value = 'cerrado';
   borrador.value = null;
   entregableSeleccionadoId.value = null;
@@ -218,181 +224,143 @@ async function handleConfirmarGuardar(): Promise<void> {
 </script>
 
 <template>
-  <section v-if="cargandoContexto" class="panel" role="status">
+  <section
+    v-if="cargandoContexto"
+    class="academico-pagina academico-panel academico-cargando"
+    role="status"
+  >
     Cargando curso y periodos...
   </section>
-  <section v-else-if="errorContexto" class="panel error" role="alert">
-    <p>{{ errorContexto }}</p>
-    <RouterLink :to="{ name: 'docente-cursos-entregables' }">Volver a mis cursos</RouterLink>
+  <section v-else-if="errorContexto" class="academico-pagina">
+    <BaseAlerta tipo="error">{{ errorContexto }}</BaseAlerta>
+    <RouterLink class="academico-volver" :to="{ name: 'docente-cursos-entregables' }"
+      ><ArrowLeft :size="18" aria-hidden="true" />Volver a mis cursos</RouterLink
+    >
   </section>
-  <section v-else-if="cursoSeleccionado" class="registro-entregables">
-    <!-- Navegación al listado de cursos -->
-    <RouterLink class="volver" :to="{ name: 'docente-cursos-entregables' }">
-      <ArrowLeft :size="18" aria-hidden="true" />
-      Volver a mis cursos
-    </RouterLink>
-
-    <!-- Información del curso -->
-    <header class="encabezado-curso panel">
-      <h1>
-        {{ cursoSeleccionado.nombre }} —
-        {{ cursoSeleccionado.grado }}
-        {{ cursoSeleccionado.seccion }}
-      </h1>
-
-      <p>
-        Área curricular:
-        <strong>{{ cursoSeleccionado.areaCurricular ?? 'No disponible' }}</strong>
-      </p>
-    </header>
-
-    <label for="periodo-entregables">Periodo académico</label>
-    <select id="periodo-entregables" v-model="periodoId" :disabled="cargando || !periodos.length">
-      <option v-if="!periodos.length" value="">Sin periodos disponibles</option>
-      <option v-for="periodo in periodos" :key="periodo.id" :value="periodo.id">
-        Periodo {{ periodo.orden }} · {{ periodo.estado === 'ABIERTO' ? 'Abierto' : 'Cerrado' }}
-      </option>
-    </select>
-
-    <!-- Navegación interna, aún sin lógica de competencias -->
-    <div class="pestanas">
-      <span class="pestana pestana-activa">
-        <ClipboardList :size="17" aria-hidden="true" />
-        Entregables ({{ entregablesRaiz.length }})
-      </span>
-
-      <span class="pestana pestana-pendiente"> Competencias · Próximamente </span>
-    </div>
-
-    <!-- Resumen del curso y periodo -->
-    <div class="resumen">
-      <article class="indicador panel">
-        <h2>Curso y sección</h2>
-        <p>
-          <BookOpen :size="18" aria-hidden="true" />
-          {{ cursoSeleccionado.nombre }}
-          ({{ cursoSeleccionado.grado }} {{ cursoSeleccionado.seccion }})
+  <section v-else-if="cursoSeleccionado" class="registro-entregables academico-pagina">
+    <RouterLink class="volver academico-volver" :to="{ name: 'docente-cursos-entregables' }"
+      ><ArrowLeft :size="18" aria-hidden="true" />Volver a mis cursos</RouterLink
+    >
+    <PageHeader
+      titulo="Registro de entregables"
+      :subtitulo="`${cursoSeleccionado.nombre} · ${cursoSeleccionado.grado} · ${cursoSeleccionado.seccion} · ${cursoSeleccionado.periodoNombre}`"
+    >
+      <template #badge>
+        <BaseBadgeEstado
+          :estado="estadoPeriodo === 'ABIERTO' ? 'activo' : 'inactivo'"
+          :etiqueta="
+            estadoPeriodo === 'ABIERTO'
+              ? 'Periodo abierto'
+              : estadoPeriodo === 'CERRADO'
+                ? 'Periodo cerrado'
+                : 'Sin periodo'
+          "
+        />
+      </template>
+    </PageHeader>
+    <section class="academico-panel curso-contexto" aria-label="Contexto del curso y periodo">
+      <div class="curso-contexto__datos">
+        <p v-if="cursoSeleccionado.areaCurricular">
+          <BookOpen :size="18" aria-hidden="true" />{{ cursoSeleccionado.areaCurricular }}
         </p>
-      </article>
-
-      <article class="indicador panel">
-        <h2>Periodo</h2>
         <p>
-          <CalendarDays :size="18" aria-hidden="true" />
-          {{ cursoSeleccionado.periodoNombre }} ·
-          {{ cursoSeleccionado.anioEscolar }}
+          Año escolar <strong>{{ cursoSeleccionado.anioEscolar }}</strong>
         </p>
-      </article>
-
-      <article class="indicador panel">
-        <h2>Entregables creados</h2>
-        <p>
-          <ClipboardList :size="18" aria-hidden="true" />
-          {{ entregablesRaiz.length }} entregables
-        </p>
-      </article>
-
-      <article class="indicador panel">
-        <h2>Estudiantes matriculados</h2>
-        <p>
-          <Users :size="18" aria-hidden="true" />
-          {{ cursoSeleccionado.estudiantesMatriculados ?? '—' }}
-          estudiantes
-        </p>
-      </article>
-    </div>
-
-    <p class="aviso-periodo">
-      Estado del periodo:
-      {{
-        estadoPeriodo === 'ABIERTO'
-          ? 'Abierto'
-          : estadoPeriodo === 'CERRADO'
-            ? 'Cerrado'
-            : 'No disponible'
-      }}.
-      <span v-if="estadoPeriodo !== 'ABIERTO'"
-        >La creación de entregables y la modificación de ponderaciones están bloqueadas.</span
-      >
-    </p>
-    <p v-if="errorResumen" class="error" role="alert">
-      No se pudo consultar el resumen: {{ errorResumen }}
-    </p>
-    <div v-if="resumen" class="panel">
-      <p>{{ resumen.formulaTexto }}</p>
-      <p v-for="item in resumen.entregables" :key="item.id">
-        {{ item.titulo }}: {{ item.porcentajeRelativo }} %
-      </p>
-    </div>
-
-    <!-- Resumen de ponderaciones numéricas -->
-    <div v-if="entregablesRaiz.length > 0" class="barra-listado panel">
-      <div>
-        <h2>Entregables del periodo</h2>
-        <p>
-          Suma de pesos relativos:
-          <strong>{{ sumaPesos ?? 'No disponible' }}</strong>
+        <p v-if="cursoSeleccionado.estudiantesMatriculados !== undefined">
+          <Users :size="18" aria-hidden="true" />{{
+            cursoSeleccionado.estudiantesMatriculados
+          }}
+          estudiantes matriculados
         </p>
       </div>
-
-      <div class="acciones-listado">
+      <BaseSelect
+        id="periodo-entregables"
+        :model-value="periodoId"
+        etiqueta="Periodo académico"
+        :opciones="
+          periodos.map((periodo) => ({
+            valor: periodo.id,
+            etiqueta: `Periodo ${periodo.orden} · ${periodo.estado === 'ABIERTO' ? 'Abierto' : 'Cerrado'}`,
+          }))
+        "
+        :placeholder="periodos.length ? 'Seleccionar periodo' : 'Sin periodos disponibles'"
+        :deshabilitado="cargando || !periodos.length"
+        @update:model-value="periodoId = String($event ?? '')"
+      />
+    </section>
+    <BaseAlerta v-if="estadoPeriodo !== 'ABIERTO'" tipo="advertencia">
+      Estado del periodo: {{ estadoPeriodo === 'CERRADO' ? 'Cerrado' : 'No disponible' }}. La
+      creación de entregables y la modificación de ponderaciones están bloqueadas.
+    </BaseAlerta>
+    <BaseAlerta v-if="errorResumen" tipo="error"
+      >No se pudo consultar el resumen: {{ errorResumen }}</BaseAlerta
+    >
+    <EntregableResumenPonderaciones v-if="resumen" :resumen="resumen" />
+    <section class="academico-panel academico-barra" aria-label="Administrar entregables">
+      <div class="academico-barra__texto">
+        <h2>Entregables del periodo</h2>
+        <p class="academico-ayuda">
+          {{ entregablesRaiz.length }} entregables raíz · Administra las actividades evaluativas del
+          curso.
+        </p>
+      </div>
+      <div class="acciones-listado academico-acciones">
         <BaseBoton
+          v-if="entregablesRaiz.length"
           variante="secundario"
           :deshabilitado="cargando || estadoPeriodo !== 'ABIERTO'"
           @click="handleAbrirPonderaciones"
           >Configurar ponderaciones</BaseBoton
         >
-        <button
-          type="button"
-          class="boton-primario"
-          :disabled="cargando || estadoPeriodo !== 'ABIERTO'"
+        <BaseBoton
+          :icono="Plus"
+          :deshabilitado="cargando || estadoPeriodo !== 'ABIERTO'"
           @click="handleMostrarFormulario"
+          >Crear entregable</BaseBoton
         >
-          <Plus :size="17" aria-hidden="true" />
-          Crear entregable
-        </button>
       </div>
+    </section>
+    <BaseInput
+      v-if="entregablesRaiz.length"
+      id="buscar-entregable"
+      v-model="busquedaEntregables"
+      tipo="search"
+      etiqueta="Buscar entregable"
+      placeholder="Buscar por nombre o descripción..."
+    />
+    <div v-if="cargando" class="academico-panel academico-cargando" role="status">
+      Cargando entregables...
     </div>
-
-    <!-- Estados del listado -->
-    <div v-if="cargando" class="estado-listado panel" role="status">Cargando entregables...</div>
-
-    <div v-else-if="mensajeError" class="estado-listado panel error" role="alert">
-      {{ mensajeError }}
-    </div>
-
-    <div v-else-if="entregablesRaiz.length === 0" class="estado-vacio panel">
-      <div class="icono-vacio">
-        <FilePlus2 :size="36" aria-hidden="true" />
-      </div>
-
-      <h2>No hay entregables creados para este periodo</h2>
-
-      <p>
-        Comienza creando un entregable para organizar las evaluaciones del curso. Podrás configurar
-        sus pesos relativos y asociarlo a competencias cuando corresponda.
-      </p>
-
-      <button
-        type="button"
-        class="boton-primario"
-        :disabled="estadoPeriodo !== 'ABIERTO'"
-        @click="handleMostrarFormulario"
-      >
-        <Plus :size="18" aria-hidden="true" />
-        Crear entregable
-      </button>
-    </div>
-
-    <div v-else class="lista-entregables">
+    <BaseAlerta v-else-if="mensajeError" tipo="error">{{ mensajeError }}</BaseAlerta>
+    <BaseEstadoVacio
+      v-else-if="!periodoSeleccionado"
+      class="academico-panel"
+      mensaje="Sin periodos disponibles"
+      descripcion="No se encontraron periodos académicos para el año de esta asignación."
+    />
+    <BaseEstadoVacio
+      v-else-if="entregablesRaiz.length === 0"
+      class="academico-panel"
+      :icono="FilePlus2"
+      mensaje="No hay entregables creados para este periodo"
+      descripcion="Crea un entregable para organizar las evaluaciones. Su peso relativo podrá ajustarse después."
+    />
+    <BaseEstadoVacio
+      v-else-if="!entregablesFiltrados.length"
+      class="academico-panel"
+      mensaje="No se encontraron entregables con ese criterio."
+      descripcion="Prueba con otro nombre o descripción."
+      texto-accion="Limpiar búsqueda"
+      @accion="busquedaEntregables = ''"
+    />
+    <div v-else class="lista-entregables academico-rejilla">
       <EntregableTarjeta
-        v-for="entregable in entregablesRaiz"
+        v-for="entregable in entregablesFiltrados"
         :key="entregable.id"
         :entregable="entregable"
         @ver-detalle="handleVerDetalle"
       />
     </div>
-
     <EntregableFormulario
       v-if="pasoRegistro === 'formulario' && cursoSeleccionado"
       :valores-iniciales="borrador"
@@ -436,225 +404,46 @@ async function handleConfirmarGuardar(): Promise<void> {
       @cerrar="handleCerrarDetalle"
     />
   </section>
-
-  <!-- La URL no corresponde a un curso disponible -->
-  <section v-else class="curso-inexistente panel">
-    <h1>Curso no encontrado</h1>
-    <p>No existe una asignación con el identificador solicitado.</p>
-    <RouterLink :to="{ name: 'docente-cursos-entregables' }"> Volver a mis cursos </RouterLink>
+  <section v-else class="academico-pagina">
+    <PageHeader titulo="Curso no encontrado" />
+    <BaseEstadoVacio
+      class="academico-panel"
+      :icono="BookOpen"
+      mensaje="No existe una asignación con el identificador solicitado."
+    />
+    <RouterLink class="academico-volver" :to="{ name: 'docente-cursos-entregables' }"
+      ><ArrowLeft :size="18" aria-hidden="true" />Volver a mis cursos</RouterLink
+    >
   </section>
 </template>
 
+<style src="../styles/academico.css"></style>
 <style scoped>
-.registro-entregables {
+.curso-contexto {
   display: grid;
-  gap: 1.5rem;
-}
-
-.panel {
-  background: var(--color-superficie, #fff);
-  border: 1px solid var(--color-borde, #dce4ef);
-  border-radius: 0.625rem;
-  padding: 1.25rem;
-}
-
-.volver {
-  display: inline-flex;
+  grid-template-columns: minmax(0, 1fr) minmax(240px, 320px);
   align-items: center;
-  gap: 0.5rem;
-  width: fit-content;
-  color: var(--color-primario, #2344b4);
-  text-decoration: none;
-  font-weight: 500;
+  gap: var(--espacio-xxl);
 }
-
-.encabezado-curso h1 {
-  margin: 0 0 0.5rem;
-  font-size: 1.6rem;
-}
-
-.encabezado-curso p {
-  margin: 0;
-  color: var(--color-texto-secundario, #64748b);
-}
-
-.pestanas {
-  display: flex;
-  gap: 1.5rem;
-  border-bottom: 1px solid var(--color-borde, #dce4ef);
-}
-
-.pestana {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 0.75rem 0;
-  font-weight: 600;
-}
-
-.pestana-activa {
-  color: var(--color-primario, #2344b4);
-  border-bottom: 2px solid currentColor;
-}
-
-.pestana-pendiente {
-  color: var(--color-texto-secundario, #64748b);
-  opacity: 0.7;
-}
-
-.resumen {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 1rem;
-}
-
-.indicador h2 {
-  margin: 0 0 0.75rem;
-  font-size: 0.75rem;
-  text-transform: uppercase;
-  color: var(--color-texto-secundario, #64748b);
-}
-
-.indicador p {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  margin: 0;
-  font-weight: 600;
-}
-
-.indicador svg {
-  flex-shrink: 0;
-  color: var(--color-primario, #2344b4);
-}
-
-.aviso-periodo {
-  margin: 0;
-  color: var(--color-texto-secundario, #64748b);
-  font-size: 0.875rem;
-}
-
-.barra-listado {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 1rem;
-}
-
-.acciones-listado {
+.curso-contexto__datos {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
-  gap: var(--espacio-md);
+  gap: var(--espacio-md) var(--espacio-xxl);
+  color: var(--color-texto-secundario);
+  font-size: var(--texto-secundario);
 }
-
-.barra-listado h2 {
-  margin: 0 0 0.5rem;
-  font-size: 1.125rem;
-}
-
-.barra-listado p {
-  margin: 0;
-  color: var(--color-texto-secundario, #64748b);
-}
-
-.boton-primario,
-.boton-secundario {
-  display: inline-flex;
-  justify-content: center;
-  align-items: center;
-  gap: 0.5rem;
-  border-radius: 0.375rem;
-  padding: 0.75rem 1rem;
-  font: inherit;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.boton-primario {
-  background: var(--color-primario, #2344b4);
-  color: #fff;
-  border: 1px solid transparent;
-}
-
-.boton-secundario {
-  background: transparent;
-  color: var(--color-primario, #2344b4);
-  border: 1px solid var(--color-borde, #dce4ef);
-}
-
-.boton-primario:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
-}
-
-.error {
-  color: #b91c1c;
-}
-
-.estado-listado {
-  text-align: center;
-}
-
-.estado-vacio {
+.curso-contexto__datos p {
   display: flex;
-  flex-direction: column;
   align-items: center;
-  justify-content: center;
-  gap: 1.5rem;
-  min-height: 400px;
-  text-align: center;
+  gap: var(--espacio-sm);
 }
-
-.estado-vacio h2,
-.estado-vacio p {
-  margin: 0;
+.curso-contexto__datos svg {
+  flex-shrink: 0;
+  color: var(--color-primario);
 }
-
-.estado-vacio p {
-  max-width: 620px;
-  color: var(--color-texto-secundario, #64748b);
-  line-height: 1.6;
-}
-
-.icono-vacio {
-  display: grid;
-  place-items: center;
-  width: 80px;
-  height: 80px;
-  border-radius: 50%;
-  background: #eef4ff;
-  color: var(--color-primario, #2344b4);
-}
-
-.lista-entregables {
-  display: grid;
-  gap: 1rem;
-}
-
-.curso-inexistente {
-  display: grid;
-  gap: 1rem;
-}
-
-@media (max-width: 1000px) {
-  .resumen {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-@media (max-width: 600px) {
-  .resumen {
-    grid-template-columns: 1fr;
-  }
-
-  .barra-listado {
-    flex-direction: column;
-    align-items: stretch;
-  }
-
-  .estado-vacio {
-    min-height: 300px;
+@media (max-width: 767px) {
+  .curso-contexto {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 </style>

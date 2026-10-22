@@ -48,8 +48,9 @@ describe('Cursos asignados desde la sesión del docente', () => {
     delete api.asignaciones[0]!.estudiantesMatriculados;
     delete api.asignaciones[0]!.areaCurricular;
     const { wrapper } = await abrir();
-    expect(wrapper.findAll('.tarjeta')[0]!.text()).toContain('— estudiantes');
-    expect(wrapper.findAll('.tarjeta')[0]!.text()).toContain('Área no disponible');
+    expect(wrapper.findAll('.tarjeta')[0]!.text()).not.toContain('estudiantes');
+    expect(wrapper.findAll('.tarjeta')[0]!.text()).not.toContain('40');
+    expect(wrapper.findAll('.tarjeta')[0]!.text()).toContain('Año escolar 2026');
   });
 
   it('muestra la restricción del servidor y permite reintentar sin cursos simulados', async () => {

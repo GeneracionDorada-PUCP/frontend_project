@@ -78,7 +78,7 @@ function guardar(): void {
 <template>
   <dialog
     ref="dialogo"
-    class="modal-ponderaciones"
+    class="modal-ponderaciones academico-modal"
     :aria-labelledby="tituloId"
     @cancel.prevent="cancelar"
   >
@@ -127,10 +127,12 @@ function guardar(): void {
                 <th scope="row">
                   {{ fila.nombre }} <small>(N{{ indice + 1 }})</small>
                 </th>
-                <td>{{ fila.anterior }}</td>
+                <td><span class="etiqueta-celda">Peso anterior</span>{{ fila.anterior }}</td>
                 <td>
+                  <span class="etiqueta-celda">Nuevo peso</span>
                   <BaseInput
-                    v-model="fila.nuevo"
+                    :model-value="String(fila.nuevo)"
+                    @update:model-value="fila.nuevo = String($event)"
                     tipo="number"
                     :aria-label="`Nuevo peso de ${fila.nombre}`"
                     min="0"
@@ -146,6 +148,7 @@ function guardar(): void {
                   />
                 </td>
                 <td>
+                  <span class="etiqueta-celda">Porcentaje derivado</span>
                   {{
                     pesosValidos
                       ? `${(sumaPesos > 0 ? (Number(fila.nuevo) / sumaPesos) * 100 : 0).toFixed(2)} %`
@@ -203,47 +206,10 @@ function guardar(): void {
   </dialog>
 </template>
 
+<style src="../../styles/academico.css"></style>
 <style scoped>
 .modal-ponderaciones {
-  width: min(860px, calc(100% - 2rem));
-  max-height: calc(100vh - 2rem);
-  margin: auto;
-  padding: 0;
-  border: 1px solid var(--color-borde);
-  border-radius: var(--radio-modal);
-  color: var(--color-texto);
-  background: var(--color-superficie);
-  overflow-y: auto;
-}
-.modal-ponderaciones::backdrop {
-  background: rgba(15, 23, 42, 0.58);
-}
-.modal-encabezado,
-.modal-contenido,
-.modal-acciones {
-  padding: var(--espacio-xxl);
-}
-.modal-encabezado,
-.modal-acciones {
-  display: flex;
-  gap: var(--espacio-md);
-}
-.modal-encabezado {
-  justify-content: space-between;
-  border-bottom: 1px solid var(--color-borde);
-}
-h2 {
-  font-size: var(--texto-seccion);
-}
-.modal-encabezado p,
-.ayuda {
-  color: var(--color-texto-secundario);
-  font-size: var(--texto-secundario);
-}
-.modal-contenido,
-.resumen {
-  display: grid;
-  gap: var(--espacio-lg);
+  width: min(860px, calc(100% - 2 * var(--espacio-lg)));
 }
 .tabla-contenedor {
   overflow-x: auto;
@@ -252,41 +218,36 @@ table {
   width: 100%;
   border-collapse: collapse;
   text-align: left;
+  font-size: var(--texto-secundario);
 }
 th,
 td {
-  padding: var(--espacio-sm);
+  padding: var(--espacio-md);
   border-bottom: 1px solid var(--color-borde);
+}
+thead {
+  color: var(--color-texto-secundario);
+  background: var(--color-fondo);
 }
 td {
   min-width: 110px;
+  font-variant-numeric: tabular-nums;
 }
 th {
   overflow-wrap: anywhere;
 }
 small {
   white-space: nowrap;
+  color: var(--color-texto-secundario);
+}
+.etiqueta-celda {
+  display: none;
 }
 .resumen {
-  padding: var(--espacio-lg);
-  border-radius: var(--radio);
-  background: var(--color-fondo);
+  background: var(--color-primario-suave);
 }
 .formula {
-  overflow-wrap: anywhere;
-}
-.modal-acciones {
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  border-top: 1px solid var(--color-borde);
-}
-.boton-cerrar {
-  align-self: flex-start;
-  padding: var(--espacio-xs);
-  border: 0;
-  background: transparent;
-  color: inherit;
-  cursor: pointer;
+  font-size: var(--texto-subtitulo);
 }
 .sr-only {
   position: absolute;
@@ -296,10 +257,47 @@ small {
   clip-path: inset(50%);
 }
 @media (max-width: 600px) {
-  .modal-encabezado,
-  .modal-contenido,
-  .modal-acciones {
+  thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  table,
+  tbody {
+    display: block;
+  }
+  tbody {
+    display: grid;
+    gap: var(--espacio-lg);
+  }
+  tbody tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--espacio-lg);
     padding: var(--espacio-lg);
+    border: 1px solid var(--color-borde);
+    border-radius: var(--radio);
+  }
+  tbody th {
+    grid-column: 1 / -1;
+    text-align: left;
+  }
+  tbody th,
+  tbody td {
+    padding: 0;
+    border: 0;
+    min-width: 0;
+  }
+  tbody td:last-child {
+    grid-column: 1 / -1;
+  }
+  .etiqueta-celda {
+    display: block;
+    margin-bottom: var(--espacio-xs);
+    color: var(--color-texto-secundario);
+    font-size: var(--texto-pequeno);
   }
 }
 </style>

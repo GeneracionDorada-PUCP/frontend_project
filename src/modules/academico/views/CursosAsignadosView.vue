@@ -1,6 +1,13 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
+import { ArrowRight, BookOpen, LoaderCircle } from '@lucide/vue';
+import PageHeader from '@/shared/components/layout/PageHeader.vue';
+import BaseBoton from '@/shared/components/forms/BaseBoton.vue';
+import BaseInput from '@/shared/components/forms/BaseInput.vue';
+import BaseAlerta from '@/shared/components/feedback/BaseAlerta.vue';
+import BaseEstadoVacio from '@/shared/components/feedback/BaseEstadoVacio.vue';
+import TarjetaCursoAcademico from '../components/TarjetaCursoAcademico.vue';
 
 import { useErrorApi } from '@/shared/composables/useErrorApi';
 import { entregablesService } from '../services/entregablesService';
@@ -45,99 +52,75 @@ async function handleIngresarCurso(asignacionCursoId: string): Promise<void> {
 </script>
 
 <template>
-  <section class="cursos-asignados">
-    <header class="encabezado">
-      <div>
-        <h1>Mis cursos asignados</h1>
-        <p>Selecciona el curso donde registrarás entregables.</p>
-      </div>
-      <p>{{ cursos.length }} cursos asignados</p>
-    </header>
-
-    <label for="buscar-curso">Buscar curso</label>
-    <input
-      id="buscar-curso"
-      v-model="busqueda"
-      type="search"
-      placeholder="Filtrar por curso o sección..."
-    />
-
-    <p v-if="cargando" role="status">Cargando cursos asignados...</p>
-    <div v-else-if="mensaje" role="alert">
+  <section class="cursos-asignados academico-pagina">
+    <PageHeader
+      titulo="Mis cursos asignados"
+      subtitulo="Organiza las actividades evaluativas de tus cursos y secciones."
+    >
+      <template #acciones>
+        <span v-if="!cargando && !mensaje" class="academico-contador"
+          ><BookOpen :size="18" aria-hidden="true" /><strong>{{ cursos.length }}</strong> cursos
+          asignados</span
+        >
+      </template>
+    </PageHeader>
+    <div class="academico-panel academico-filtros">
+      <BaseInput
+        id="buscar-curso"
+        v-model="busqueda"
+        tipo="search"
+        etiqueta="Buscar curso"
+        placeholder="Filtrar por curso o sección..."
+      />
+      <p v-if="!cargando && !mensaje" class="academico-ayuda" aria-live="polite">
+        {{ cursosFiltrados.length }} de {{ cursos.length }} cursos
+      </p>
+    </div>
+    <div v-if="cargando" class="academico-panel academico-cargando" role="status">
+      <LoaderCircle :size="22" aria-hidden="true" /> Cargando cursos asignados...
+    </div>
+    <BaseAlerta v-else-if="mensaje" tipo="error">
       <p>{{ mensaje }}</p>
-      <button type="button" @click="cargarCursos">Reintentar</button>
+      <BaseBoton variante="secundario" @click="cargarCursos">Reintentar</BaseBoton>
+    </BaseAlerta>
+    <div v-else-if="cursosFiltrados.length" class="cuadricula academico-rejilla">
+      <TarjetaCursoAcademico
+        v-for="curso in cursosFiltrados"
+        :key="curso.id"
+        class="tarjeta"
+        :nombre="curso.nombre"
+        :grado="curso.grado"
+        :seccion="curso.seccion"
+        :anio="curso.anioEscolar"
+        :area="curso.areaCurricular"
+        :estudiantes="curso.estudiantesMatriculados"
+      >
+        <template #acciones>
+          <BaseBoton
+            :icono="ArrowRight"
+            posicion-icono="derecha"
+            @click="handleIngresarCurso(curso.id)"
+            >Ingresar al curso</BaseBoton
+          >
+        </template>
+      </TarjetaCursoAcademico>
     </div>
-    <div v-else class="cuadricula">
-      <article v-for="curso in cursosFiltrados" :key="curso.id" class="tarjeta">
-        <p class="area">{{ curso.areaCurricular ?? 'Área no disponible' }}</p>
-        <h2>{{ curso.nombre }}</h2>
-        <p>{{ curso.grado }} — Sección {{ curso.seccion }}</p>
-
-        <p class="matriculados">{{ curso.estudiantesMatriculados ?? '—' }} estudiantes</p>
-
-        <button type="button" @click="handleIngresarCurso(curso.id)">Ingresar al curso</button>
-      </article>
-    </div>
-
-    <p v-if="!cargando && !mensaje && cursosFiltrados.length === 0">
-      {{
+    <BaseEstadoVacio
+      v-else
+      class="academico-panel"
+      :icono="BookOpen"
+      :mensaje="
         cursos.length ? 'No se encontraron cursos con ese criterio.' : 'No tienes cursos asignados.'
-      }}
-    </p>
+      "
+      :descripcion="
+        cursos.length
+          ? 'Prueba con el nombre del curso, el grado o la sección.'
+          : 'Tus cursos aparecerán aquí cuando se registren tus asignaciones.'
+      "
+      :texto-accion="cursos.length ? 'Limpiar búsqueda' : undefined"
+      @accion="busqueda = ''"
+    />
   </section>
 </template>
 
-<style scoped>
-.cursos-asignados {
-  display: grid;
-  gap: 1.5rem;
-}
-
-.encabezado {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 1rem;
-  flex-wrap: wrap;
-}
-
-.encabezado p,
-.tarjeta p {
-  margin: 0.5rem 0;
-}
-
-.cuadricula {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
-  gap: 1rem;
-}
-
-.tarjeta {
-  display: flex;
-  flex-direction: column;
-  padding: 1.5rem;
-  gap: 0.75rem;
-  border: 1px solid var(--color-borde, currentColor);
-  border-radius: 0.5rem;
-  background: var(--color-superficie, Canvas);
-}
-
-.area {
-  font-size: 0.8rem;
-  font-weight: 600;
-  text-transform: uppercase;
-}
-
-.matriculados {
-  margin-top: auto !important;
-}
-
-.tarjeta button {
-  cursor: pointer;
-  padding: 0.75rem;
-  border: none;
-  border-radius: 0.35rem;
-  background: var(--color-primario, Highlight);
-  color: var(--color-texto-invertido, HighlightText);
-}
-</style>
+<style src="../styles/academico.css"></style>

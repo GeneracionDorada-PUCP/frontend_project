@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref } from 'vue';
 import { ArrowRight, X } from '@lucide/vue';
+import BaseBoton from '@/shared/components/forms/BaseBoton.vue';
+import BaseAlerta from '@/shared/components/feedback/BaseAlerta.vue';
 
 import type { DatosFormularioEntregable } from '../../types/Entregable';
 
@@ -64,7 +66,7 @@ function handleContinuar(): void {
 <template>
   <dialog
     ref="dialogo"
-    class="modal-entregable"
+    class="modal-entregable academico-modal"
     aria-labelledby="titulo-crear-entregable"
     @cancel.prevent="handleCancelar"
   >
@@ -138,181 +140,76 @@ function handleContinuar(): void {
           </div>
         </div>
 
-        <div class="informacion-peso">
+        <BaseAlerta tipo="info" class="informacion-peso">
           <strong>¿Qué significa el peso?</strong>
           <p>
             Determina la importancia relativa del entregable en el promedio ponderado del curso. El
             valor inicial es 1. Podrás ajustarlo en Configurar ponderaciones tras crear el
             entregable.
           </p>
-        </div>
+        </BaseAlerta>
 
-        <p v-if="errorFormulario" class="error" role="alert">
+        <BaseAlerta v-if="errorFormulario" tipo="error">
           {{ errorFormulario }}
-        </p>
+        </BaseAlerta>
       </div>
 
       <footer class="modal-acciones">
-        <button type="button" class="boton-secundario" @click="handleCancelar">Cancelar</button>
+        <BaseBoton variante="secundario" @click="handleCancelar">Cancelar</BaseBoton>
 
-        <button type="submit" class="boton-primario">
+        <BaseBoton tipo="submit" :icono="ArrowRight" posicion-icono="derecha">
           Continuar
-          <ArrowRight :size="17" aria-hidden="true" />
-        </button>
+        </BaseBoton>
       </footer>
     </form>
   </dialog>
 </template>
 
+<style src="../../styles/academico.css"></style>
 <style scoped>
-.modal-entregable {
-  width: min(680px, calc(100% - 2rem));
-  max-height: calc(100vh - 2rem);
-  margin: auto;
-  padding: 0;
-  border: 1px solid var(--color-borde, #dce4ef);
-  border-radius: 0.75rem;
-  background: var(--color-superficie, #fff);
-  color: inherit;
-  overflow-y: auto;
-}
-
-.modal-entregable::backdrop {
-  background: rgba(15, 23, 42, 0.58);
-}
-
-.modal-encabezado,
-.modal-contenido,
-.modal-acciones {
-  padding: 1.5rem;
-}
-
-.modal-encabezado {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: 1rem;
-  border-bottom: 1px solid var(--color-borde, #dce4ef);
-}
-
-.modal-encabezado h2 {
-  margin: 0;
-  font-size: 1.4rem;
-}
-
-.modal-encabezado p {
-  margin: 0.5rem 0 0;
-  color: var(--color-texto-secundario, #64748b);
-}
-
-.modal-contenido {
-  display: grid;
-  gap: 1.25rem;
-}
-
-.contexto-curso {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-  padding: 0.9rem;
-  border-radius: 0.5rem;
-  background: var(--color-fondo, #f1f5f9);
-  font-size: 0.875rem;
-}
-
 .campo {
   display: grid;
-  gap: 0.5rem;
+  gap: var(--espacio-sm);
 }
-
-.campo label {
-  font-size: 0.875rem;
-  font-weight: 600;
+.campo label,
+.campo > span {
+  font-size: var(--texto-secundario);
+  font-weight: 500;
 }
-
 .campo input,
 .campo textarea {
   width: 100%;
   min-width: 0;
-  padding: 0.75rem;
-  border: 1px solid var(--color-borde, #cbd5e1);
-  border-radius: 0.4rem;
-  font: inherit;
-  background: var(--color-superficie, #fff);
-  color: inherit;
+  padding: var(--espacio-sm) var(--espacio-md);
+  border: 1px solid var(--color-campo-borde);
+  border-radius: var(--radio);
+  background: var(--color-superficie);
+  color: var(--color-texto);
 }
-
+.campo input {
+  height: var(--alto-control);
+}
+.campo textarea {
+  resize: vertical;
+  min-height: 120px;
+}
+.campo input:focus,
+.campo textarea:focus {
+  outline: none;
+  border-color: var(--color-primario);
+  box-shadow: 0 0 0 3px var(--color-primario-suave);
+}
 .campos-dobles {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 1rem;
+  gap: var(--espacio-lg);
 }
-
-.obligatorio,
-.error {
-  color: var(--color-error, #b91c1c);
+.obligatorio {
+  color: var(--color-error);
 }
-
-.informacion-peso {
-  padding: 1rem;
-  border-radius: 0.5rem;
-  background: var(--color-fondo, #f1f5f9);
-  font-size: 0.875rem;
-}
-
-.informacion-peso p {
-  margin: 0.35rem 0 0;
-  line-height: 1.5;
-}
-
-.modal-acciones {
-  display: flex;
-  justify-content: flex-end;
-  gap: 0.75rem;
-  border-top: 1px solid var(--color-borde, #dce4ef);
-}
-
-.boton-primario,
-.boton-secundario,
-.boton-cerrar {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-  padding: 0.75rem 1rem;
-  border-radius: 0.375rem;
-  font: inherit;
-  cursor: pointer;
-}
-
-.boton-primario {
-  border: 0;
-  background: var(--color-primario, #2344b4);
-  color: #fff;
-}
-
-.boton-secundario {
-  background: transparent;
-  border: 1px solid var(--color-borde, #dce4ef);
-  color: inherit;
-}
-
-.boton-cerrar {
-  padding: 0.3rem;
-  background: transparent;
-  border: 0;
-  color: inherit;
-}
-
 @media (max-width: 600px) {
   .campos-dobles {
-    grid-template-columns: 1fr;
-  }
-
-  .modal-encabezado,
-  .modal-contenido,
-  .modal-acciones {
-    padding: 1rem;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 </style>

@@ -9,6 +9,7 @@ import EntregablePonderaciones from '../components/entregables/EntregablePondera
 import { entregablesService } from '../services/entregablesService';
 import { useEntregablesStore } from '../stores/entregablesStore';
 import { instalarApiEntregablesPrueba } from './fixtures/entregablesHttp';
+import BaseSelect from '@/shared/components/forms/BaseSelect.vue';
 import RegistroEntregablesView from '../views/RegistroEntregablesView.vue';
 
 beforeAll(() => {
@@ -138,8 +139,12 @@ describe('Registro de entregables: AC09 y AC10', () => {
       estado: 'CERRADO',
     });
     const { wrapper } = await abrir('a');
-    expect((wrapper.get('select').element as HTMLSelectElement).value).toBe('periodo-abierto');
-    await wrapper.get('select').setValue('periodo-cerrado');
+    expect(wrapper.getComponent(BaseSelect).props('modelValue')).toBe('periodo-abierto');
+    await wrapper.get('#periodo-entregables').trigger('click');
+    await wrapper
+      .findAll('[role="option"]')
+      .find((opcion) => opcion.text().includes('Periodo 3'))!
+      .trigger('click');
     await flushPromises();
     expect(api.get).toHaveBeenCalledWith('/entregable', {
       params: {

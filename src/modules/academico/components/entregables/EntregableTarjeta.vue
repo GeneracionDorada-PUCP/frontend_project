@@ -1,10 +1,10 @@
-
 <script setup lang="ts">
 import { computed } from 'vue';
-import { CalendarDays, Scale } from '@lucide/vue';
+import { CalendarDays, Scale, FileText } from '@lucide/vue';
+import BaseBoton from '@/shared/components/forms/BaseBoton.vue';
+import EntregableEstado from './EntregableEstado.vue';
 
 import type { Entregable } from '../../types/Entregable';
-
 
 import { Eye } from '@lucide/vue';
 
@@ -15,7 +15,6 @@ const emit = defineEmits<{
 function handleVerDetalle(): void {
   emit('verDetalle', props.entregable);
 }
-
 
 interface Props {
   entregable: Entregable;
@@ -38,12 +37,11 @@ const fechaVisible = computed(() => {
 <template>
   <article class="entregable-tarjeta">
     <div class="tarjeta-encabezado">
-      <h3>{{ entregable.nombre }}</h3>
-
-      <span class="estado">
-        {{ entregable.estado === 'PUBLICADO' ? 'Publicado' : entregable.estado }}
-      </span>
+      <span class="tipo-entregable"><FileText :size="18" aria-hidden="true" />Entregable raíz</span>
+      <EntregableEstado :estado="entregable.estado" />
     </div>
+
+    <h3>{{ entregable.nombre }}</h3>
 
     <p class="descripcion">
       {{ entregable.descripcion }}
@@ -60,80 +58,80 @@ const fechaVisible = computed(() => {
         {{ fechaVisible }}
       </span>
     </div>
-        
-    <button
-        type="button"
-        class="boton-detalle"
-        @click="handleVerDetalle"
-    >
-    <Eye :size="17" aria-hidden="true" />
-    Ver detalle
-    </button>
 
-
+    <footer class="acciones-tarjeta">
+      <BaseBoton variante="secundario" :icono="Eye" @click="handleVerDetalle"
+        >Ver detalle</BaseBoton
+      >
+    </footer>
   </article>
 </template>
 
 <style scoped>
-.boton-detalle {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-  margin-top: 1rem;
-  padding: 0.65rem 1rem;
-  border: 1px solid var(--color-borde, #dce4ef);
-  border-radius: 0.375rem;
-  background: var(--color-superficie, #fff);
-  color: var(--color-primario, #2344b4);
-  font: inherit;
-  cursor: pointer;
-}
-
 .entregable-tarjeta {
-  padding: 1.25rem;
-  background: var(--color-superficie, #fff);
-  border: 1px solid var(--color-borde, #dce4ef);
-  border-radius: 0.625rem;
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-lg);
+  padding: var(--espacio-xxl);
+  background: var(--color-superficie);
+  border: 1px solid var(--color-borde);
+  border-top: var(--espacio-xs) solid var(--color-primario);
+  border-radius: var(--radio-modal);
+  min-width: 0;
 }
-
 .tarjeta-encabezado {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
-  align-items: flex-start;
-  gap: 1rem;
+  align-items: center;
+  gap: var(--espacio-sm);
 }
-
-.tarjeta-encabezado h3 {
-  margin: 0;
-  font-size: 1.125rem;
+.tipo-entregable {
+  display: flex;
+  align-items: center;
+  gap: var(--espacio-sm);
+  color: var(--color-primario);
+  font-size: var(--texto-pequeno);
+  font-weight: 500;
 }
-
-.estado {
-  padding: 0.3rem 0.65rem;
-  border-radius: 1rem;
-  background: #dcfce7;
-  color: #166534;
-  font-size: 0.75rem;
-  font-weight: 600;
+h3 {
+  font-size: var(--texto-subtitulo);
+  overflow-wrap: anywhere;
 }
-
 .descripcion {
-  margin: 0.75rem 0;
-  color: var(--color-texto-secundario, #64748b);
-  line-height: 1.5;
+  color: var(--color-texto-secundario);
+  font-size: var(--texto-secundario);
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
 }
-
 .tarjeta-detalles {
   display: flex;
   flex-wrap: wrap;
-  gap: 1.25rem;
-  font-size: 0.875rem;
+  gap: var(--espacio-lg);
+  font-size: var(--texto-secundario);
 }
-
 .detalle {
-  display: inline-flex;
+  display: flex;
   align-items: center;
-  gap: 0.4rem;
+  gap: var(--espacio-sm);
+}
+.detalle svg {
+  flex-shrink: 0;
+  color: var(--color-texto-secundario);
+}
+.acciones-tarjeta {
+  display: flex;
+  justify-content: flex-end;
+  padding-top: var(--espacio-lg);
+  margin-top: auto;
+  border-top: 1px solid var(--color-borde);
+}
+@media (max-width: 600px) {
+  .entregable-tarjeta {
+    padding: var(--espacio-lg);
+  }
+  .acciones-tarjeta :deep(button) {
+    width: 100%;
+  }
 }
 </style>

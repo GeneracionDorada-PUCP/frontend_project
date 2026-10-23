@@ -34,10 +34,14 @@ function montar(ruta: Entregable[]) {
   return wrapper;
 }
 beforeEach(() => {
-  HTMLDialogElement.prototype.showModal = vi.fn(function (this: HTMLDialogElement) {
+  HTMLDialogElement.prototype.showModal = vi.fn<(this: HTMLDialogElement) => void>(function (
+    this: HTMLDialogElement,
+  ) {
     this.open = true;
   });
-  HTMLDialogElement.prototype.close = vi.fn(function (this: HTMLDialogElement) {
+  HTMLDialogElement.prototype.close = vi.fn<(this: HTMLDialogElement) => void>(function (
+    this: HTMLDialogElement,
+  ) {
     this.open = false;
   });
 });

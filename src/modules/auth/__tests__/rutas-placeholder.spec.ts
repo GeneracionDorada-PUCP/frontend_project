@@ -115,8 +115,8 @@ describe('Sidebar y rutas placeholder por rol', () => {
       'Libreta de mi representado',
       'Horario de mi representado',
       'Asistencia de mi representado',
-      'Estado de pagos',
-      'Verificar datos',
+      'Matrícula',
+      'Pagos y pensiones',
     ]);
   });
 });

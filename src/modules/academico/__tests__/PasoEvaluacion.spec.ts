@@ -11,7 +11,11 @@ import type {
 } from '@/modules/academico/types/ConfiguracionEvaluacion';
 
 vi.mock('@/modules/academico/services/configuracionEvaluacionService', () => ({
-  configuracionEvaluacionService: { listarNivelesLogro: vi.fn(), obtener: vi.fn(), guardar: vi.fn() },
+  configuracionEvaluacionService: {
+    listarNivelesLogro: vi.fn<() => Promise<unknown>>(),
+    obtener: vi.fn<() => Promise<unknown>>(),
+    guardar: vi.fn<() => Promise<unknown>>(),
+  },
 }));
 
 const niveles: NivelLogro[] = [

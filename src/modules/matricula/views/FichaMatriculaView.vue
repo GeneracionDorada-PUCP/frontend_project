@@ -1,0 +1,347 @@
+<script setup lang="ts">
+import { computed, onMounted, ref, watch } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
+import { ArrowLeft, Lock, Save } from '@lucide/vue';
+
+import BaseAlerta from '@/shared/components/feedback/BaseAlerta.vue';
+import BaseBoton from '@/shared/components/forms/BaseBoton.vue';
+import BaseInput from '@/shared/components/forms/BaseInput.vue';
+import { useErrorApi } from '@/shared/composables/useErrorApi';
+import CampoSeleccion from '@/modules/matricula/components/CampoSeleccion.vue';
+import CargaDocumentos from '@/modules/matricula/components/CargaDocumentos.vue';
+import FormularioFicha from '@/modules/matricula/components/FormularioFicha.vue';
+import TarjetaSeccion from '@/modules/matricula/components/TarjetaSeccion.vue';
+import { portalApoderadoService } from '@/modules/matricula/services/portalApoderadoService';
+import type { FormularioFicha as Formulario } from '@/modules/matricula/types/Matricula';
+import { nombreCompleto } from '@/modules/matricula/utils/formato';
+import {
+  aDatosFicha,
+  aValoresFicha,
+  validarFicha,
+  type ErroresFicha,
+  type ValoresFicha,
+} from '@/modules/matricula/utils/validacionesMatricula';
+
+const route = useRoute();
+const router = useRouter();
+const { mensaje, detalles, tipoAlerta, manejarError, limpiarError } = useErrorApi();
+
+const estudianteId = computed(() => String(route.params.estudianteId));
+
+const formulario = ref<Formulario | null>(null);
+const valores = ref<ValoresFicha>(aValoresFicha(null));
+const certificado = ref<File | null>(null);
+const documentos = ref<File[]>([]);
+const gradoId = ref('');
+const cargando = ref(true);
+const enviando = ref(false);
+const intentoEnvio = ref(false);
+
+const esAdmision = computed(() => formulario.value?.tipo === 'ADMISION');
+const esCorreccion = computed(() => Boolean(formulario.value?.observacion));
+
+const errores = computed<ErroresFicha>(() => {
+  if (!intentoEnvio.value || !formulario.value) {
+    return {};
+  }
+  const exigeCertificado =
+    valores.value.exoneracionEducacionFisica &&
+    !formulario.value.exoneracionEducacionFisicaVigente &&
+    !certificado.value &&
+    !esCorreccion.value;
+  return validarFicha(valores.value, exigeCertificado);
+});
+const errorGrado = computed(() => {
+  const tieneGrado = Boolean(
+    gradoId.value ||
+    formulario.value?.gradoDestino?.id ||
+    formulario.value?.gradoActual?.id ||
+    formulario.value?.gradoId
+  );
+
+  return intentoEnvio.value && esAdmision.value && !tieneGrado
+    ? 'Seleccione el grado al que postula.'
+    : undefined;
+});
+
+const errorDocumentos = computed(() =>
+  intentoEnvio.value && esAdmision.value && !esCorreccion.value && documentos.value.length === 0
+    ? 'Adjunte al menos un documento del estudiante en PDF.'
+    : undefined,
+);
+
+const hayErrores = computed(
+  () => Object.keys(errores.value).length > 0 || Boolean(errorGrado.value || errorDocumentos.value),
+);
+
+async function cargar(): Promise<void> {
+  limpiarError();
+  cargando.value = true;
+  try {
+    formulario.value = await portalApoderadoService.obtenerFormulario(estudianteId.value);
+    valores.value = aValoresFicha(formulario.value.valores);
+    gradoId.value = formulario.value.gradoDestino?.id ?? '';
+  } catch (error: unknown) {
+    manejarError(error);
+  } finally {
+    cargando.value = false;
+  }
+}
+
+// Mientras la familia corrige, los mensajes se actualizan; el error del servidor se limpia
+watch([valores, certificado, documentos, gradoId], () => limpiarError(), { deep: true });
+
+async function handleEnviar(): Promise<void> {
+  intentoEnvio.value = true;
+  if (hayErrores.value) {
+    return;
+  }
+
+  enviando.value = true;
+  limpiarError();
+  try {
+    const idGradoAEnviar =
+      gradoId.value ||
+      formulario.value?.gradoDestino?.id ||
+      formulario.value?.gradoActual?.id ||
+      formulario.value?.gradoId ||
+      (formulario.value?.grados && formulario.value.grados[0]?.id);
+
+    await portalApoderadoService.enviarSolicitud(
+      estudianteId.value,
+      {
+        ficha: aDatosFicha(valores.value),
+        gradoId: idGradoAEnviar,
+      },
+      { certificado: certificado.value, documentos: documentos.value },
+    );
+
+    router.push({ name: 'apoderado-matricula', query: { estudiante: estudianteId.value } });
+  } catch (error: unknown) {
+    manejarError(error);
+  } finally {
+    enviando.value = false;
+  }
+}
+
+function limpiarNombreArchivo(nombre: string): string {
+  return nombre.replace(/^\d+[-_]/, '');
+}
+
+function handleCancelar(): void {
+  router.push({ name: 'apoderado-matricula', query: { estudiante: estudianteId.value } });
+}
+
+onMounted(cargar);
+</script>
+
+<template>
+  <section class="ficha-matricula">
+    <RouterLink
+      :to="{ name: 'apoderado-matricula', query: { estudiante: estudianteId } }"
+      class="ficha-matricula__volver"
+    >
+      <ArrowLeft aria-hidden="true" /> Volver a Matrícula
+    </RouterLink>
+
+    <header>
+      <h1 class="ficha-matricula__titulo">Verificación y Actualización de Datos</h1>
+      <p v-if="formulario" class="ficha-matricula__subtitulo">
+        Revisa los datos oficiales y actualiza la información de contacto y salud de
+        {{ nombreCompleto(formulario) }}
+      </p>
+    </header>
+
+    <p v-if="cargando" class="ficha-matricula__subtitulo">Cargando datos…</p>
+    <BaseAlerta v-if="mensaje" :tipo="tipoAlerta">
+      {{ mensaje }}
+      <ul v-if="detalles.length > 1" class="ficha-matricula__lista">
+        <li v-for="detalle in detalles" :key="detalle">{{ detalle }}</li>
+      </ul>
+    </BaseAlerta>
+
+    <form
+      v-if="formulario"
+      class="ficha-matricula__formulario"
+      novalidate
+      @submit.prevent="handleEnviar"
+    >
+      <BaseAlerta v-if="formulario.observacion" tipo="advertencia" titulo="Observación del colegio">
+        {{ formulario.observacion }}
+      </BaseAlerta>
+
+      <TarjetaSeccion :paso="1" titulo="Datos básicos (Solo lectura)">
+        <template #acciones>
+          <span class="ficha-matricula__insignia"><Lock aria-hidden="true" /> No modificable</span>
+        </template>
+        <div class="ficha-matricula__grilla">
+          <BaseInput
+            :model-value="nombreCompleto(formulario)"
+            etiqueta="Nombres completos"
+            deshabilitado
+          />
+          <BaseInput
+            :model-value="formulario.dni"
+            etiqueta="Documento de identidad (DNI)"
+            deshabilitado
+          />
+          <CampoSeleccion
+            v-if="esAdmision"
+            v-model="gradoId"
+            :etiqueta="`Grado al que postula (${formulario.anio})`"
+            obligatorio
+            deshabilitado
+            placeholder="Seleccione el grado"
+            :opciones="formulario.grados.map((g) => ({ valor: g.id, texto: g.nombre }))"
+            :error="errorGrado"
+          />
+          <BaseInput
+            v-else
+            :model-value="formulario.gradoDestino?.nombre ?? '—'"
+            :etiqueta="`Grado destino (${formulario.anio})`"
+            deshabilitado
+          />
+        </div>
+        <p class="ficha-matricula__nota">
+          Para correcciones en datos civiles, acérquese a Secretaría General con la partida de
+          nacimiento física.
+        </p>
+      </TarjetaSeccion>
+
+      <TarjetaSeccion
+        v-if="esAdmision"
+        :paso="2"
+        titulo="Documentos del estudiante"
+        descripcion="DNI, partida de nacimiento y certificado de estudios del colegio de procedencia, en PDF"
+      >
+        <!-- Lista de documentos subidos anteriormente si existen -->
+        <div v-if="formulario.documentosPrevios?.length" class="ficha-matricula__documentos-previos">
+          <p class="ficha-matricula__nota">
+            <strong>Documentos adjuntados anteriormente:</strong>
+          </p>
+          <ul class="ficha-matricula__lista-archivos">
+            <li v-for="doc in formulario.documentosPrevios" :key="doc">
+              📄 {{ limpiarNombreArchivo(doc) }}
+            </li>
+          </ul>
+          <p class="ficha-matricula__nota" style="margin-top: 8px;">
+            Si no necesita cambiar sus documentos, puede dejar esta sección sin adjuntar archivos nuevos.
+          </p>
+        </div>
+
+        <CargaDocumentos v-model="documentos" />
+
+        <p v-if="errorDocumentos" class="ficha-matricula__error" role="alert">
+          {{ errorDocumentos }}
+        </p>
+      </TarjetaSeccion>
+
+      <FormularioFicha
+        v-model="valores"
+        v-model:certificado="certificado"
+        :paso="esAdmision ? 3 : 2"
+        :errores="errores"
+        :grupo-sanguineo-verificado="formulario.grupoSanguineoVerificado"
+        :exoneracion-fisica-vigente="formulario.exoneracionEducacionFisicaVigente"
+        :certificado-previo="esCorreccion ? 'certificado médico enviado anteriormente' : null"
+      />
+
+      <BaseAlerta v-if="intentoEnvio && hayErrores" tipo="error">
+        Revise los campos marcados en rojo antes de enviar.
+      </BaseAlerta>
+
+      <div class="ficha-matricula__acciones">
+        <BaseBoton variante="eliminar" :deshabilitado="enviando" @click="handleCancelar">
+          Cancelar
+        </BaseBoton>
+        <BaseBoton tipo="submit" :icono="Save" :cargando="enviando">
+          Confirmar Datos y Enviar a Revisión
+        </BaseBoton>
+      </div>
+    </form>
+  </section>
+</template>
+
+<style scoped>
+.ficha-matricula {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-lg);
+  max-width: 1040px;
+}
+
+.ficha-matricula__volver {
+  display: inline-flex;
+  gap: var(--espacio-xs);
+  align-items: center;
+  align-self: flex-start;
+  font-size: var(--texto-secundario);
+  color: var(--color-primario);
+  text-decoration: none;
+}
+
+.ficha-matricula__volver svg {
+  width: 16px;
+  height: 16px;
+}
+
+.ficha-matricula__titulo {
+  font-size: var(--texto-titulo);
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.ficha-matricula__subtitulo,
+.ficha-matricula__nota {
+  color: var(--color-texto-secundario);
+}
+
+.ficha-matricula__nota {
+  font-size: var(--texto-pequeno);
+}
+
+.ficha-matricula__formulario {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-lg);
+}
+
+.ficha-matricula__grilla {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: var(--espacio-lg);
+}
+
+.ficha-matricula__insignia {
+  display: inline-flex;
+  gap: var(--espacio-xs);
+  align-items: center;
+  padding: 2px var(--espacio-sm);
+  font-size: var(--texto-pequeno);
+  color: var(--color-texto-secundario);
+  border: 1px solid var(--color-borde);
+  border-radius: 999px;
+}
+
+.ficha-matricula__insignia svg {
+  width: 12px;
+  height: 12px;
+}
+
+.ficha-matricula__lista {
+  padding-left: var(--espacio-xl);
+  margin-top: var(--espacio-xs);
+}
+
+.ficha-matricula__error {
+  font-size: var(--texto-pequeno);
+  color: var(--color-error);
+}
+
+.ficha-matricula__acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--espacio-md);
+  justify-content: flex-end;
+}
+</style>

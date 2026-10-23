@@ -4,7 +4,6 @@ import {
   Calendar,
   ChartColumn,
   ClipboardCheck,
-  ClipboardList,
   CreditCard,
   FileSignature,
   FileSpreadsheet,
@@ -93,19 +92,7 @@ export const rutasPlaceholder: RouteRecordRaw[] = [
       menu: false,
     } satisfies MetaRuta,
   },
-  {
-    path: '/admin/matricula',
-    name: 'admin-matricula',
-    component: VistaEnConstruccion,
-    meta: {
-      titulo: 'Matrícula',
-      icono: ClipboardList,
-      roles: ['Director', 'Administrador'],
-      menuRoles: ['Administrador'],
-      menu: true,
-      orden: 2,
-    } satisfies MetaRuta,
-  },
+  // Matrícula (admin-matricula) vive en `modules/matricula/rutas.ts`.
   {
     path: '/admin/pagos',
     name: 'admin-pagos',
@@ -320,28 +307,6 @@ export const rutasPlaceholder: RouteRecordRaw[] = [
       orden: 4,
     } satisfies MetaRuta,
   },
-  {
-    path: '/apoderado/pagos',
-    name: 'apoderado-pagos',
-    component: VistaEnConstruccion,
-    meta: {
-      titulo: 'Estado de pagos',
-      icono: CreditCard,
-      roles: ['Apoderado'],
-      menu: true,
-      orden: 5,
-    } satisfies MetaRuta,
-  },
-  {
-    path: '/apoderado/verificar-datos',
-    name: 'apoderado-verificar-datos',
-    component: VistaEnConstruccion,
-    meta: {
-      titulo: 'Verificar datos',
-      icono: UserCheck,
-      roles: ['Apoderado'],
-      menu: true,
-      orden: 6,
-    } satisfies MetaRuta,
-  },
+  // Matrícula (apoderado-matricula) y Pagos y pensiones (apoderado-pagos) viven en
+  // `modules/matricula/rutas.ts` y `modules/financiero/rutas.ts`.
 ];

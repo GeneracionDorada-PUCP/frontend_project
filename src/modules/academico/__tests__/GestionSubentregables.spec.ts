@@ -16,8 +16,8 @@ let api: ReturnType<typeof instalarApiEntregablesPrueba>;
 const montados: VueWrapper[] = [];
 beforeEach(() => {
   vi.restoreAllMocks();
-  HTMLDialogElement.prototype.showModal = vi.fn();
-  HTMLDialogElement.prototype.close = vi.fn();
+  HTMLDialogElement.prototype.showModal = vi.fn<() => void>();
+  HTMLDialogElement.prototype.close = vi.fn<() => void>();
   api = instalarApiEntregablesPrueba();
   for (let i = 0; i < 5; i++)
     api.registros.push({

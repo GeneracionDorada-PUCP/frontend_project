@@ -16,8 +16,8 @@ import BaseSelect from '@/shared/components/forms/BaseSelect.vue';
 import RegistroEntregablesView from '../views/RegistroEntregablesView.vue';
 
 beforeAll(() => {
-  HTMLDialogElement.prototype.showModal = vi.fn();
-  HTMLDialogElement.prototype.close = vi.fn();
+  HTMLDialogElement.prototype.showModal = vi.fn<() => void>();
+  HTMLDialogElement.prototype.close = vi.fn<() => void>();
 });
 const desmontar: Array<() => void> = [];
 let api: ReturnType<typeof instalarApiEntregablesPrueba>;
@@ -287,9 +287,7 @@ describe('Registro de entregables: AC09 y AC10', () => {
         .findAll('button')
         .map((boton) => boton.text()),
     ).toEqual(
-      estado === 'BORRADOR'
-        ? ['Ver detalle', 'Editar', 'Eliminar', 'Publicar']
-        : ['Ver detalle'],
+      estado === 'BORRADOR' ? ['Ver detalle', 'Editar', 'Eliminar', 'Publicar'] : ['Ver detalle'],
     );
     await wrapper.get('.entregable-tarjeta button').trigger('click');
     expect(wrapper.getComponent(EntregableDetalle).text()).toContain(etiqueta);

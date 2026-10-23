@@ -5,8 +5,8 @@ import EntregablePonderaciones from '../components/entregables/EntregablePondera
 import type { Entregable } from '../types/Entregable';
 
 beforeAll(() => {
-  HTMLDialogElement.prototype.showModal = vi.fn();
-  HTMLDialogElement.prototype.close = vi.fn();
+  HTMLDialogElement.prototype.showModal = vi.fn<() => void>();
+  HTMLDialogElement.prototype.close = vi.fn<() => void>();
 });
 const desmontar: Array<() => void> = [];
 afterEach(() => desmontar.splice(0).forEach((fn) => fn()));

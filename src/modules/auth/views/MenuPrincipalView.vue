@@ -73,12 +73,14 @@ const TARJETAS_ADMINISTRADOR: TarjetaAcceso[] = [
     titulo: 'Matrícula',
     descripcion: 'Gestión de expedientes de admisión, continuidad y vacantes.',
     icono: ClipboardList,
+    ruta: { name: 'admin-matricula' },
   },
   {
     id: 'horarios',
     titulo: 'Horarios',
     descripcion: 'Elaboración de matrices horarias y asignación docente por aula.',
     icono: Calendar,
+    ruta: { name: 'admin-horarios' },
   },
   {
     id: 'pagos',
@@ -91,6 +93,7 @@ const TARJETAS_ADMINISTRADOR: TarjetaAcceso[] = [
     titulo: 'Gestión Académica',
     descripcion: 'Parametrización curricular y regímenes de calificación.',
     icono: GraduationCap,
+    ruta: { name: 'admin-gestion-academica' },
   },
   {
     id: 'usuarios',
@@ -177,12 +180,14 @@ const TARJETAS_APODERADO: TarjetaAcceso[] = [
     titulo: 'Matrícula',
     descripcion: 'Ficha del estudiante, verificación de datos y trámite de matrícula.',
     icono: ClipboardList,
+    ruta: { name: 'apoderado-matricula' },
   },
   {
     id: 'pagos',
     titulo: 'Pagos y pensiones',
     descripcion: 'Cronograma de cuotas, estado de cuenta y pagos en línea.',
     icono: CreditCard,
+    ruta: { name: 'apoderado-pagos' },
   },
 ];
 

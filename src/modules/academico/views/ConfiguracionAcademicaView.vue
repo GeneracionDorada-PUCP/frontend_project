@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { CircleCheck, LogIn } from '@lucide/vue';
+import { LogIn } from '@lucide/vue';
 
 import PasoEvaluacion from '@/modules/academico/components/PasoEvaluacion.vue';
 import PasoResumen from '@/modules/academico/components/PasoResumen.vue';

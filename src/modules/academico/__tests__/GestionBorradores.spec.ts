@@ -27,8 +27,8 @@ const original: EntregableApiDto = {
 let api: ReturnType<typeof instalarApiEntregablesPrueba>;
 const desmontar: Array<() => void> = [];
 beforeAll(() => {
-  HTMLDialogElement.prototype.showModal = vi.fn();
-  HTMLDialogElement.prototype.close = vi.fn();
+  HTMLDialogElement.prototype.showModal = vi.fn<() => void>();
+  HTMLDialogElement.prototype.close = vi.fn<() => void>();
 });
 beforeEach(() => {
   vi.restoreAllMocks();
@@ -83,23 +83,29 @@ describe('3C.1: edición pedagógica de borradores', () => {
     'ofrece Editar solamente para BORRADOR (%s)',
     async (estado) => {
       api.registros[0]!.estado = estado;
-      const { wrapper, store } = await abrir();
+      const { wrapper } = await abrir();
       expect(wrapper.findAll('button').some((item) => item.text() === 'Editar')).toBe(
         estado === 'BORRADOR',
       );
-      if (estado !== 'BORRADOR') {
-        wrapper.getComponent(EntregableTarjeta).vm.$emit('editar', store.entregables[0]);
-        await flushPromises();
-        expect(wrapper.findComponent(EntregableFormulario).exists()).toBe(false);
-        expect(
-          await store.editar(original.id, {
-            nombre: 'Cambio',
-            descripcion: 'Cambio',
-            fechaLimite: null,
-          }),
-        ).toBe(false);
-        expect(api.patch).not.toHaveBeenCalled();
-      }
+    },
+  );
+
+  it.each(['HABILITADO', 'CERRADO'] as const)(
+    'no permite editar un entregable %s',
+    async (estado) => {
+      api.registros[0]!.estado = estado;
+      const { wrapper, store } = await abrir();
+      wrapper.getComponent(EntregableTarjeta).vm.$emit('editar', store.entregables[0]);
+      await flushPromises();
+      expect(wrapper.findComponent(EntregableFormulario).exists()).toBe(false);
+      expect(
+        await store.editar(original.id, {
+          nombre: 'Cambio',
+          descripcion: 'Cambio',
+          fechaLimite: null,
+        }),
+      ).toBe(false);
+      expect(api.patch).not.toHaveBeenCalled();
     },
   );
 
@@ -273,17 +279,23 @@ describe('3C.2: eliminación lógica de borradores', () => {
     'ofrece Eliminar solamente para BORRADOR (%s)',
     async (estado) => {
       api.registros[0]!.estado = estado;
-      const { wrapper, store } = await abrir();
+      const { wrapper } = await abrir();
       expect(wrapper.findAll('button').some((item) => item.text() === 'Eliminar')).toBe(
         estado === 'BORRADOR',
       );
-      if (estado !== 'BORRADOR') {
-        wrapper.getComponent(EntregableTarjeta).vm.$emit('eliminar', store.entregables[0]);
-        await flushPromises();
-        expect(wrapper.findComponent(EntregableEliminarConfirmacion).exists()).toBe(false);
-        expect(await store.eliminar(original.id)).toBe(false);
-        expect(api.eliminar).not.toHaveBeenCalled();
-      }
+    },
+  );
+
+  it.each(['HABILITADO', 'CERRADO'] as const)(
+    'no permite eliminar un entregable %s',
+    async (estado) => {
+      api.registros[0]!.estado = estado;
+      const { wrapper, store } = await abrir();
+      wrapper.getComponent(EntregableTarjeta).vm.$emit('eliminar', store.entregables[0]);
+      await flushPromises();
+      expect(wrapper.findComponent(EntregableEliminarConfirmacion).exists()).toBe(false);
+      expect(await store.eliminar(original.id)).toBe(false);
+      expect(api.eliminar).not.toHaveBeenCalled();
     },
   );
 

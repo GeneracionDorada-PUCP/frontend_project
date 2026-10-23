@@ -3,6 +3,8 @@ import { createRouter, createWebHistory, type RouteRecordRaw } from 'vue-router'
 import { rutasAcademicoPrivadas } from '@/modules/academico/rutas';
 import { rutasPlaceholder } from '@/modules/auth/rutas-placeholder';
 import { rutasAuthPrivadas, rutasAuthPublicas } from '@/modules/auth/rutas';
+import { rutasFinanciero } from '@/modules/financiero/rutas';
+import { rutasMatricula } from '@/modules/matricula/rutas';
 import { useAuthStore } from '@/modules/auth/stores/authStore';
 import { rutasHorariosPrivadas } from '@/modules/horarios/rutas';
 import LayoutAutenticado from '@/shared/components/layout/LayoutAutenticado.vue';
@@ -23,6 +25,8 @@ const rutas: RouteRecordRaw[] = [
     component: LayoutAutenticado,
     children: [
       ...rutasAuthPrivadas,
+      ...rutasMatricula,
+      ...rutasFinanciero,
       ...rutasAcademicoPrivadas,
       ...rutasHorariosPrivadas,
       ...rutasPlaceholder,

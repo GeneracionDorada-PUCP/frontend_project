@@ -2,18 +2,19 @@ import { mount } from '@vue/test-utils';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import PersonalAdministrativoView from '../views/PersonalAdministrativoView.vue';
 import { usuariosService } from '../services/usuariosService';
+import type { ApoderadoItem, DocenteItem, EstudianteItem } from '../types/usuarios';
 
 vi.mock('../services/usuariosService', () => ({
   usuariosService: {
-    listarDocentes: vi.fn(),
-    listarEstudiantes: vi.fn(),
-    listarApoderados: vi.fn(),
-    listarCursos: vi.fn(),
-    listarAniosEscolares: vi.fn(),
-    listarSeccionesDisponiblesTutoria: vi.fn(),
-    crearDocente: vi.fn(),
-    actualizarDocente: vi.fn(),
-    asignarTutorSeccion: vi.fn(),
+    listarDocentes: vi.fn<() => Promise<unknown>>(),
+    listarEstudiantes: vi.fn<() => Promise<unknown>>(),
+    listarApoderados: vi.fn<() => Promise<unknown>>(),
+    listarCursos: vi.fn<() => Promise<unknown>>(),
+    listarAniosEscolares: vi.fn<() => Promise<unknown>>(),
+    listarSeccionesDisponiblesTutoria: vi.fn<() => Promise<unknown>>(),
+    crearDocente: vi.fn<() => Promise<unknown>>(),
+    actualizarDocente: vi.fn<() => Promise<unknown>>(),
+    asignarTutorSeccion: vi.fn<() => Promise<unknown>>(),
   },
 }));
 
@@ -85,9 +86,9 @@ describe('PersonalAdministrativoView', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
-    vi.mocked(usuariosService.listarDocentes).mockResolvedValue(docentesMock as any);
-    vi.mocked(usuariosService.listarEstudiantes).mockResolvedValue(estudiantesMock as any);
-    vi.mocked(usuariosService.listarApoderados).mockResolvedValue(apoderadosMock as any);
+    vi.mocked(usuariosService.listarDocentes).mockResolvedValue(docentesMock as unknown as DocenteItem[]);
+    vi.mocked(usuariosService.listarEstudiantes).mockResolvedValue(estudiantesMock as unknown as EstudianteItem[]);
+    vi.mocked(usuariosService.listarApoderados).mockResolvedValue(apoderadosMock as unknown as ApoderadoItem[]);
     vi.mocked(usuariosService.listarCursos).mockResolvedValue([]);
     vi.mocked(usuariosService.listarAniosEscolares).mockResolvedValue([]);
   });

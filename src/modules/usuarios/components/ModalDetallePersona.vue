@@ -11,7 +11,6 @@ import {
   Phone,
   ShieldCheck,
   User,
-  XCircle,
 } from '@lucide/vue';
 
 import BaseBadgeEstado from '@/shared/components/data/BaseBadgeEstado.vue';
@@ -20,9 +19,11 @@ import BaseModal from '@/shared/components/overlays/BaseModal.vue';
 import { usuariosService } from '../services/usuariosService';
 import type {
   ApoderadoItem,
+  AsignacionDocente,
   DocenteItem,
   EstudianteItem,
   TipoPersona,
+  TutoriaDocente,
 } from '../types/usuarios';
 
 const props = defineProps<{
@@ -42,8 +43,8 @@ const modelAbierto = computed({
   set: (val) => emit('update:abierto', val),
 });
 
-const tutorias = ref<any[]>([]);
-const asignaciones = ref<any[]>([]);
+const tutorias = ref<TutoriaDocente[]>([]);
+const asignaciones = ref<AsignacionDocente[]>([]);
 const cargandoExtras = ref(false);
 
 const esDocente = computed(() => props.tipo === 'docente' && props.persona !== null);
@@ -63,7 +64,7 @@ watch(
         ]);
         tutorias.value = resTutorias;
         asignaciones.value = resAsignaciones;
-      } catch (err) {
+      } catch {
         tutorias.value = [];
         asignaciones.value = [];
       } finally {

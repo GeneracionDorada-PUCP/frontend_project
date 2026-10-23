@@ -126,6 +126,45 @@ export interface SeccionDisponibleTutoria {
   };
 }
 
+/**
+ * Sección en la que el docente es tutor, de `GET /docentes/:id/tutorias`. Los campos
+ * `gradoNombre`, `anio` y `anio_escolar_id` son nombres alternativos que las vistas aceptan
+ * como respaldo.
+ */
+export interface TutoriaDocente {
+  id?: string;
+  seccionId?: string;
+  nombre?: string;
+  seccionNombre?: string;
+  aforo?: number;
+  grado?: { id: string; nombre: string };
+  anioEscolar?: { id: string; anio: number; estado?: string };
+  gradoNombre?: string;
+  anio?: number;
+  anio_escolar_id?: string;
+}
+
+/**
+ * Curso que el docente dicta en una sección, de `GET /docentes/:id/asignaciones`. Los campos en
+ * snake_case (`docente_componente`, `horario.seccion_grado_anio`) son la forma alternativa que
+ * las vistas aceptan como respaldo.
+ */
+export interface AsignacionDocente {
+  id?: string;
+  asignacionId?: string;
+  componenteCurricular?: { id: string; nombre: string };
+  seccion?: { id: string; nombre: string; grado?: { nombre: string } };
+  anioEscolar?: { id: string; anio: number };
+  docente_componente?: { componente_curricular?: { nombre: string } };
+  horario?: {
+    seccion_grado_anio?: {
+      nombre: string;
+      grado?: { nombre: string };
+      anio_escolar?: { anio: number };
+    };
+  };
+}
+
 export interface CreateDocentePayload {
   nombres: string;
   apellidoPaterno: string;

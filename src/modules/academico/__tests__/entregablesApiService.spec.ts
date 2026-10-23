@@ -196,6 +196,9 @@ describe('Adaptador del contrato HTTP AC09 / AC10', () => {
     );
   });
 
+  /** Categoría que deben tener los estados con un tratamiento propio en la interfaz */
+  const CATEGORIA_POR_STATUS: Partial<Record<number, string>> = { 401: 'sesion', 403: 'permiso' };
+
   for (const status of [400, 401, 403, 404, 409, 422, 500]) {
     it(`propaga HTTP ${status} al manejo de errores existente`, async () => {
       const error = new AxiosError('Error HTTP', 'ERR_BAD_REQUEST', undefined, undefined, {
@@ -213,8 +216,10 @@ describe('Adaptador del contrato HTTP AC09 / AC10', () => {
           ? 'Ocurrió un problema en el servidor. Intente nuevamente más tarde.'
           : 'Mensaje del backend',
       );
-      if (status === 403) expect(interpretado.categoria).toBe('permiso');
-      if (status === 401) expect(interpretado.categoria).toBe('sesion');
+      const categoriaEsperada = CATEGORIA_POR_STATUS[status];
+      expect(categoriaEsperada === undefined || interpretado.categoria === categoriaEsperada).toBe(
+        true,
+      );
     });
   }
 

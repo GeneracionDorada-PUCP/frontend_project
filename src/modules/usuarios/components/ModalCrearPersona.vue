@@ -1,11 +1,10 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue';
+import { computed, ref, watch } from 'vue';
 import {
   BookOpen,
   Check,
   GraduationCap,
   LoaderCircle,
-  Plus,
   Save,
   User,
   Users,
@@ -86,7 +85,7 @@ async function cargarCatalogos(): Promise<void> {
     cursos.value = resCursos;
     apoderadosDisponibles.value = resApoderados;
     estudiantesDisponibles.value = resEstudiantes;
-  } catch (err) {
+  } catch {
     // Error silencioso en catálogos auxiliares
   } finally {
     cargandoCatalogos.value = false;

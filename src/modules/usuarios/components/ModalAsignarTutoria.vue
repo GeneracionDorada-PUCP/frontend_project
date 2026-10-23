@@ -2,9 +2,7 @@
 import { computed, ref, watch } from 'vue';
 import {
   AlertCircle,
-  Calendar,
   CheckCircle2,
-  GraduationCap,
   LoaderCircle,
   Save,
   Search,
@@ -25,6 +23,7 @@ import type {
   AnioEscolarItem,
   DocenteItem,
   SeccionDisponibleTutoria,
+  TutoriaDocente,
 } from '../types/usuarios';
 
 const props = defineProps<{
@@ -48,7 +47,7 @@ const anios = ref<AnioEscolarItem[]>([]);
 const anioSeleccionadoId = ref<string>('');
 const seccionesDisponibles = ref<SeccionDisponibleTutoria[]>([]);
 const seccionSeleccionadaId = ref<string>('');
-const tutoriaActual = ref<any | null>(null);
+const tutoriaActual = ref<TutoriaDocente | null>(null);
 
 const cargando = ref(false);
 const cargandoSecciones = ref(false);
@@ -112,7 +111,7 @@ async function cargarTutoriaYSecciones(): Promise<void> {
     ]);
 
     // Buscar si ya tiene tutoría en este año lectivo
-    const tut = resTutorias.find((t: any) => {
+    const tut = resTutorias.find((t) => {
       const anioId = t.anioEscolar?.id || t.anio_escolar_id;
       return anioId === anioSeleccionadoId.value;
     });

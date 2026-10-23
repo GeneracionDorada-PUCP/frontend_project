@@ -1,0 +1,285 @@
+/**
+ * Tipos del proceso de matrícula (Iteración 1): portal del apoderado (AD-H05, inicio de AD-H01
+ * y AD-H02) y panel del encargado (revisión, AD-H04). Reflejan las entidades del backend.
+ */
+
+export type EstadoMatricula = 'PENDIENTE' | 'CONFIRMADA' | 'ANULADA';
+
+export type EstadoObligacion = 'PENDIENTE' | 'PAGADO' | 'VENCIDO' | 'NO_PARTICIPANTE';
+
+export type EstadoAnioEscolar = 'POR_ABRIR' | 'ACTIVO' | 'CERRADO';
+
+export type TipoPago = 'MATRICULA' | 'PENSION' | 'COBRO_ADICIONAL';
+
+export type Parentesco =
+  'MADRE' | 'PADRE' | 'TUTOR_LEGAL' | 'ABUELO_A' | 'HERMANO_A' | 'TIO_A' | 'OTRO';
+
+/** Etapa del proceso de matrícula de un estudiante. */
+export type EstadoProceso =
+  | 'SIN_INICIAR'
+  | 'OBSERVADA'
+  | 'PENDIENTE_VALIDACION'
+  | 'PENDIENTE_PAGO'
+  | 'MATRICULADO'
+  | 'ANULADA';
+
+/** Continuidad (AD-H01) o estudiante nuevo (AD-H02). */
+export type TipoSolicitud = 'CONTINUIDAD' | 'ADMISION';
+
+export interface Referencia {
+  id: string;
+  nombre: string;
+}
+
+/** Orden de pago del derecho de matrícula emitida al aprobar la ficha. */
+export interface OrdenPago {
+  obligacionId: string;
+  concepto: string;
+  montoBase: number;
+  descuento: number;
+  montoTotal: number;
+  fechaLimitePago: string;
+  estado: EstadoObligacion;
+  comprobanteId: string | null;
+}
+
+/** Situación de un estudiante en el proceso de matrícula del año. */
+export interface FilaProceso {
+  estudianteId: string;
+  codigoEstudiante: string;
+  nombres: string;
+  apellidoPaterno: string;
+  apellidoMaterno: string | null;
+  dni: string;
+  tipo: TipoSolicitud;
+  estado: EstadoProceso;
+  matriculaId: string | null;
+  fechaEnvio: string | null;
+  gradoDestino: Referencia | null;
+  seccion: Referencia | null;
+  gradoActual: Referencia | null;
+  seccionActual: string | null;
+  porcentajeDescuento: number;
+  ordenPago: OrdenPago | null;
+}
+
+// ---------- Portal del apoderado ----------
+
+export interface RepresentadoMatricula extends FilaProceso {
+  parentesco: Parentesco;
+  puedeIniciar: boolean;
+  motivoNoDisponible: string | null;
+  impedimentos: string[];
+  observacion: string | null;
+}
+
+export interface MatriculaFamilia {
+  anioEscolarId: string;
+  anio: number;
+  admisionHabilitada: boolean;
+  representados: RepresentadoMatricula[];
+}
+
+export interface ContactoEmergencia {
+  nombreCompleto: string;
+  parentesco: Parentesco;
+  dni: string;
+  telefono: string;
+}
+
+/** Datos complementarios que la familia revisa y actualiza al iniciar la matrícula. */
+export interface DatosFicha {
+  domicilioFamiliar: string;
+  telefonoContacto: string;
+  contactoEmergencia: ContactoEmergencia;
+  tallaCm: number | null;
+  pesoKg: number | null;
+  grupoSanguineo: string | null;
+  alergias: string | null;
+  condicionesMedicas: string | null;
+  seguroMedico: string | null;
+  exoneracionReligion: boolean;
+  exoneracionEducacionFisica: boolean;
+}
+
+export interface FormularioFicha {
+  estudianteId: string;
+  codigoEstudiante: string;
+  nombres: string;
+  apellidoPaterno: string;
+  apellidoMaterno: string | null;
+  dni: string;
+  anio: number;
+  tipo: TipoSolicitud;
+  gradoDestino: Referencia | null;
+  grados: Referencia[];
+  valores: DatosFicha | null;
+  grupoSanguineoVerificado: boolean;
+  exoneracionEducacionFisicaVigente: boolean;
+  documentosRequeridos: boolean;
+  observacion: string | null;
+  /** PDF adjuntados en un envío anterior (corrección de una ficha observada) */
+  documentosPrevios?: string[];
+  gradoActual?: Referencia | null;
+  gradoId?: string;
+}
+
+export interface OpcionesAdmision {
+  anioEscolarId: string;
+  anio: number;
+  grados: Referencia[];
+}
+
+export interface DatosEstudianteNuevo {
+  dni: string;
+  nombres: string;
+  apellidoPaterno: string;
+  apellidoMaterno?: string;
+  fechaNacimiento: string;
+  genero?: string;
+}
+
+export interface SolicitudEnviada {
+  matriculaId: string;
+  estudianteId: string;
+  fechaEnvio: string;
+}
+
+/** PDF que acompañan la ficha. */
+export interface ArchivosFicha {
+  certificado: File | null;
+  documentos: File[];
+}
+
+// ---------- Panel del encargado ----------
+
+export interface TarifasAnioEscolar {
+  anioEscolarId: string;
+  anio: number;
+  estado: EstadoAnioEscolar;
+  configurado: boolean;
+  montoMatricula: number | null;
+  montoPension: number | null;
+  numeroPensiones: number | null;
+}
+
+export interface ResumenProceso {
+  anioEscolarId: string;
+  anio: number;
+  totalEstudiantes: number;
+  pendienteValidacion: number;
+  pendienteActualizacion: number;
+  pendientePago: number;
+  matriculados: number;
+}
+
+export interface ListadoProceso {
+  elementos: FilaProceso[];
+  total: number;
+  pagina: number;
+  tamanoPagina: number;
+}
+
+export interface FiltroListado {
+  anioEscolarId?: string;
+  buscar?: string;
+  gradoId?: string;
+  estado?: EstadoProceso | '';
+  pagina?: number;
+  tamanoPagina?: number;
+}
+
+export type GrupoCampo = 'COMPLEMENTARIOS' | 'EMERGENCIA' | 'SALUD' | 'EXONERACIONES';
+
+export interface CampoComparado {
+  clave: string;
+  grupo: GrupoCampo;
+  etiqueta: string;
+  anterior: string | number | boolean | null;
+  propuesto: string | number | boolean | null;
+  modificado: boolean;
+}
+
+export interface DocumentoMatricula {
+  nombre: string;
+  tamanoBytes: number;
+  fechaCarga: string;
+}
+
+export interface SeccionVacantes {
+  id: string;
+  nombre: string;
+  gradoId: string;
+  gradoNombre: string;
+  aforo: number;
+  matriculados: number;
+  vacantes: number;
+}
+
+export interface RevisionSolicitud {
+  matriculaId: string;
+  codigoSolicitud: string;
+  tipo: TipoSolicitud;
+  estado: EstadoProceso;
+  anioEscolarId: string;
+  anio: number;
+  fechaEnvio: string | null;
+  estudiante: {
+    id: string;
+    codigoEstudiante: string;
+    nombres: string;
+    apellidoPaterno: string;
+    apellidoMaterno: string | null;
+    dni: string;
+    fechaNacimiento: string;
+    genero: string | null;
+  };
+  apoderadoPrincipal: string | null;
+  enviadoPor: string | null;
+  gradoDestino: Referencia | null;
+  gradoActual: Referencia | null;
+  seccionActual: string | null;
+  campos: CampoComparado[];
+  certificadoEducacionFisica: DocumentoMatricula | null;
+  documentos: DocumentoMatricula[];
+  observacionAnterior: string | null;
+  porcentajeDescuento: number;
+  tarifas: {
+    montoMatricula: number;
+    montoPension: number;
+    numeroPensiones: number;
+    fechaLimitePago: string;
+  } | null;
+  seccionesDisponibles: SeccionVacantes[];
+  seccionSugeridaId: string | null;
+  seccionAsignada: Referencia | null;
+  impedimentos: string[];
+  advertencias: string[];
+  ordenPago: OrdenPago | null;
+}
+
+/** Cobro de la matrícula con su detalle (respuesta de GET /matriculas/:id). */
+export interface ObligacionPago {
+  id: string;
+  concepto: string;
+  tipoPago: TipoPago;
+  numeroCuota: number | null;
+  montoBase: number;
+  descuentoAplicado: number;
+  moraCalculada: number;
+  montoTotal: number;
+  fechaLimitePago: string;
+  estado: EstadoObligacion;
+}
+
+export interface Matricula {
+  id: string;
+  porcentajeDescuento: number;
+  montoTotal: number;
+  estado: EstadoMatricula;
+  obligaciones?: ObligacionPago[];
+}
+
+export interface ResultadoMatricula extends Matricula {
+  advertencias: string[];
+}

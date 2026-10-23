@@ -50,7 +50,7 @@ describe('MenuPrincipalView', () => {
       'Mis cursos',
       'Evaluaciones/Notas',
       'Asistencia',
-      'Usuarios y permisos',
+      'Personal Administrativo',
       'Administración',
     ]);
   });
@@ -65,7 +65,7 @@ describe('MenuPrincipalView', () => {
       'Horarios',
       'Pagos',
       'Gestión Académica',
-      'Usuarios y permisos',
+      'Personal Administrativo',
     ]);
   });
 

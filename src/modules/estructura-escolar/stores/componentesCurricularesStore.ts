@@ -58,5 +58,5 @@ export const useComponentesCurricularesStore = defineStore('componentesCurricula
     await recargarComponentes();
   }
 
-  return { componentes, areas, cargando, cargar, crear, actualizar, eliminar };
+  return { componentes, areas, cargando, cargar, recargarComponentes, crear, actualizar, eliminar };
 });

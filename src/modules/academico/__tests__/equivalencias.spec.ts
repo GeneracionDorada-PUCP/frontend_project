@@ -3,9 +3,7 @@ import { describe, expect, it } from 'vitest';
 import type { NivelLogro } from '@/modules/academico/types/ConfiguracionEvaluacion';
 import {
   type FilaEquivalencia,
-  filasARangos,
   filasSugeridas,
-  leerNota,
   notaMinimaAprobatoria,
   validarFilas,
 } from '@/modules/academico/utils/equivalencias';

@@ -1,0 +1,654 @@
+<script setup lang="ts">
+import { computed, ref, watch } from 'vue';
+import {
+  AlertCircle,
+  Calendar,
+  CheckCircle2,
+  GraduationCap,
+  LoaderCircle,
+  Save,
+  Search,
+  Shield,
+  Trash2,
+  Users,
+} from '@lucide/vue';
+
+import BaseAlerta from '@/shared/components/feedback/BaseAlerta.vue';
+import BaseBoton from '@/shared/components/forms/BaseBoton.vue';
+import BaseInput from '@/shared/components/forms/BaseInput.vue';
+import BaseModal from '@/shared/components/overlays/BaseModal.vue';
+import BaseSelect from '@/shared/components/forms/BaseSelect.vue';
+import type { OpcionSelect } from '@/shared/components/forms/tipos';
+import { useErrorApi } from '@/shared/composables/useErrorApi';
+import { usuariosService } from '../services/usuariosService';
+import type {
+  AnioEscolarItem,
+  DocenteItem,
+  SeccionDisponibleTutoria,
+} from '../types/usuarios';
+
+const props = defineProps<{
+  abierto: boolean;
+  docente: DocenteItem | null;
+}>();
+
+const emit = defineEmits<{
+  'update:abierto': [valor: boolean];
+  guardado: [];
+}>();
+
+const modelAbierto = computed({
+  get: () => props.abierto,
+  set: (val) => emit('update:abierto', val),
+});
+
+const { mensaje, tipoAlerta, manejarError, limpiarError } = useErrorApi();
+
+const anios = ref<AnioEscolarItem[]>([]);
+const anioSeleccionadoId = ref<string>('');
+const seccionesDisponibles = ref<SeccionDisponibleTutoria[]>([]);
+const seccionSeleccionadaId = ref<string>('');
+const tutoriaActual = ref<any | null>(null);
+
+const cargando = ref(false);
+const cargandoSecciones = ref(false);
+const guardando = ref(false);
+const busqueda = ref('');
+
+const nombreCompleto = computed(() => {
+  if (!props.docente) return '';
+  const { nombres, apellidoPaterno, apellidoMaterno } = props.docente.persona;
+  return `${nombres} ${apellidoPaterno} ${apellidoMaterno || ''}`.trim();
+});
+
+const opcionesAnio = computed<OpcionSelect[]>(() =>
+  anios.value.map((a) => ({
+    valor: a.id,
+    etiqueta: `Año Lectivo ${a.anio} ${a.activo === 'ACTIVO' ? ' (Activo)' : ''}`,
+  })),
+);
+
+const seccionesFiltradas = computed(() => {
+  const q = busqueda.value.toLowerCase().trim();
+  if (!q) return seccionesDisponibles.value;
+  return seccionesDisponibles.value.filter(
+    (s) =>
+      s.nombre.toLowerCase().includes(q) ||
+      s.grado.nombre.toLowerCase().includes(q),
+  );
+});
+
+async function cargarAnios(): Promise<void> {
+  cargando.value = true;
+  try {
+    const data = await usuariosService.listarAniosEscolares();
+    anios.value = data;
+    const anioActivo = data.find((a) => a.activo === 'ACTIVO');
+    if (anioActivo) {
+      anioSeleccionadoId.value = anioActivo.id;
+    } else {
+      const primerAnio = data[0];
+      if (primerAnio) {
+        anioSeleccionadoId.value = primerAnio.id;
+      }
+    }
+  } catch (err) {
+    manejarError(err);
+  } finally {
+    cargando.value = false;
+  }
+}
+
+async function cargarTutoriaYSecciones(): Promise<void> {
+  if (!props.docente || !anioSeleccionadoId.value) return;
+  cargandoSecciones.value = true;
+  limpiarError();
+  seccionSeleccionadaId.value = '';
+
+  try {
+    const [resTutorias, resDisponibles] = await Promise.all([
+      usuariosService.obtenerTutoriasDocente(props.docente.id),
+      usuariosService.listarSeccionesDisponiblesTutoria(anioSeleccionadoId.value),
+    ]);
+
+    // Buscar si ya tiene tutoría en este año lectivo
+    const tut = resTutorias.find((t: any) => {
+      const anioId = t.anioEscolar?.id || t.anio_escolar_id;
+      return anioId === anioSeleccionadoId.value;
+    });
+    tutoriaActual.value = tut || null;
+    seccionesDisponibles.value = resDisponibles;
+  } catch (err) {
+    manejarError(err);
+  } finally {
+    cargandoSecciones.value = false;
+  }
+}
+
+watch(
+  () => props.abierto,
+  async (abierto) => {
+    if (abierto) {
+      limpiarError();
+      busqueda.value = '';
+      if (anios.value.length === 0) {
+        await cargarAnios();
+      }
+      await cargarTutoriaYSecciones();
+    }
+  },
+  { immediate: true },
+);
+
+watch(
+  () => anioSeleccionadoId.value,
+  async (nuevoId) => {
+    if (props.abierto && nuevoId) {
+      await cargarTutoriaYSecciones();
+    }
+  },
+);
+
+async function asignar(): Promise<void> {
+  if (!props.docente || !seccionSeleccionadaId.value) return;
+  guardando.value = true;
+  limpiarError();
+
+  try {
+    // Si ya tiene una tutoría activa en este año y es distinta, primero la liberamos
+    const tutoriaActualId = tutoriaActual.value?.seccionId || tutoriaActual.value?.id;
+    if (
+      tutoriaActualId &&
+      tutoriaActualId !== seccionSeleccionadaId.value
+    ) {
+      await usuariosService.asignarTutorSeccion(tutoriaActualId, null);
+    }
+
+    await usuariosService.asignarTutorSeccion(
+      seccionSeleccionadaId.value,
+      props.docente.id,
+    );
+    emit('guardado');
+    await cargarTutoriaYSecciones();
+  } catch (err) {
+    manejarError(err);
+  } finally {
+    guardando.value = false;
+  }
+}
+
+async function removerTutoria(): Promise<void> {
+  if (!tutoriaActual.value) return;
+  const seccionId = tutoriaActual.value.seccionId || tutoriaActual.value.id;
+  if (!seccionId) return;
+
+  guardando.value = true;
+  limpiarError();
+
+  try {
+    await usuariosService.asignarTutorSeccion(seccionId, null);
+    emit('guardado');
+    await cargarTutoriaYSecciones();
+  } catch (err) {
+    manejarError(err);
+  } finally {
+    guardando.value = false;
+  }
+}
+</script>
+
+<template>
+  <BaseModal
+    v-model="modelAbierto"
+    :titulo="`Asignación de Tutoría: ${nombreCompleto || 'Docente'}`"
+  >
+    <div class="tutoria-modal-cuerpo">
+      <BaseAlerta
+        v-if="mensaje"
+        :tipo="tipoAlerta"
+        :mensaje="mensaje"
+        descartable
+        @descartar="limpiarError"
+      />
+
+      <!-- Banner del Docente -->
+      <div v-if="docente" class="docente-banner">
+        <div class="docente-avatar">
+          <Shield :size="24" />
+        </div>
+        <div class="docente-info">
+          <h4 class="docente-nombre">{{ nombreCompleto }}</h4>
+          <div class="docente-meta">
+            <span>Código: <strong>{{ docente.codigoDocente }}</strong></span>
+            <span>DNI: <strong>{{ docente.persona.dni }}</strong></span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Selector de Año Lectivo -->
+      <div class="anio-selector-card">
+        <BaseSelect
+          v-model="anioSeleccionadoId"
+          etiqueta="Año Lectivo para Tutoría"
+          :opciones="opcionesAnio"
+          :deshabilitado="cargando || cargandoSecciones || guardando"
+        />
+      </div>
+
+      <!-- Sección de Tutoría Actual si existe -->
+      <div v-if="tutoriaActual" class="tutoria-actual-card">
+        <div class="tutoria-actual-cabecera">
+          <div class="tutoria-icon">
+            <CheckCircle2 :size="20" class="text-success" />
+          </div>
+          <div class="tutoria-actual-datos">
+            <span class="etiqueta-sub">Tutoría Asignada en este Año:</span>
+            <span class="seccion-destacada">
+              {{ tutoriaActual.grado?.nombre || 'Grado' }} - Sección {{ tutoriaActual.seccionNombre || tutoriaActual.nombre }}
+            </span>
+            <span v-if="tutoriaActual.aforo" class="aforo-text">
+              Aforo: {{ tutoriaActual.aforo }} estudiantes
+            </span>
+          </div>
+        </div>
+        <BaseBoton
+          variante="eliminar"
+          :cargando="guardando"
+          @click="removerTutoria"
+        >
+          <template #icono-izquierda>
+            <Trash2 :size="14" />
+          </template>
+          Liberar Tutoría
+        </BaseBoton>
+      </div>
+
+      <!-- Nota Informativa -->
+      <div class="info-tutoria">
+        <AlertCircle :size="16" class="icon-info" />
+        <p>
+          Solo se listan las secciones que <strong>aún no tienen un tutor asignado</strong> en el año lectivo seleccionado. Un docente solo puede ser tutor de una sección por año lectivo.
+        </p>
+      </div>
+
+      <!-- Lista de Secciones Disponibles -->
+      <div class="secciones-disponibles-header">
+        <h5 class="subtitulo">Secciones Disponibles Sin Tutor</h5>
+        <div class="search-mini">
+          <BaseInput
+            v-model="busqueda"
+            etiqueta=""
+            placeholder="Filtrar por grado o sección..."
+          >
+            <template #icono-izquierda>
+              <Search :size="16" class="icon-muted" />
+            </template>
+          </BaseInput>
+        </div>
+      </div>
+
+      <!-- Loading state -->
+      <div v-if="cargandoSecciones" class="estado-cargando">
+        <LoaderCircle class="spinner" :size="28" />
+        <p>Buscando secciones sin tutor asignado...</p>
+      </div>
+
+      <!-- Listado de Secciones -->
+      <div
+        v-else-if="seccionesFiltradas.length > 0"
+        class="secciones-lista"
+      >
+        <button
+          v-for="sec in seccionesFiltradas"
+          :key="sec.id"
+          type="button"
+          class="seccion-item-btn"
+          :class="{ seleccionado: seccionSeleccionadaId === sec.id }"
+          @click="seccionSeleccionadaId = sec.id"
+        >
+          <div class="radio-indicador">
+            <span
+              class="radio-punto"
+              :class="{ activo: seccionSeleccionadaId === sec.id }"
+            />
+          </div>
+          <div class="seccion-item-info">
+            <div class="seccion-titulo">
+              <span class="grado-badge">{{ sec.grado.nombre }}</span>
+              <span class="seccion-nombre">Sección "{{ sec.nombre }}"</span>
+            </div>
+            <div class="seccion-sub">
+              <Users :size="14" />
+              <span>Aforo máximo: {{ sec.aforo }} alumnos</span>
+            </div>
+          </div>
+        </button>
+      </div>
+
+      <!-- Vacío si no hay disponibles -->
+      <div v-else class="estado-vacio">
+        <p>
+          No hay secciones disponibles sin tutor para este año lectivo
+          {{ busqueda ? `con el filtro "${busqueda}"` : '' }}.
+        </p>
+      </div>
+    </div>
+
+    <template #pie>
+      <div class="modal-footer-acciones">
+        <BaseBoton
+          variante="cancelar"
+          :deshabilitado="guardando"
+          @click="modelAbierto = false"
+        >
+          Cerrar
+        </BaseBoton>
+        <BaseBoton
+          variante="primario"
+          :cargando="guardando"
+          :deshabilitado="!seccionSeleccionadaId || cargandoSecciones"
+          @click="asignar"
+        >
+          <template #icono-izquierda>
+            <Save :size="18" />
+          </template>
+          Asignar como Tutor
+        </BaseBoton>
+      </div>
+    </template>
+  </BaseModal>
+</template>
+
+<style scoped>
+.tutoria-modal-cuerpo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-lg);
+  max-height: 65vh;
+  overflow-y: auto;
+  padding-right: var(--espacio-xs);
+}
+
+.docente-banner {
+  display: flex;
+  align-items: center;
+  gap: var(--espacio-md);
+  padding: var(--espacio-md) var(--espacio-lg);
+  background: rgba(147, 51, 234, 0.05);
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio-modal);
+}
+
+.docente-avatar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  background: #7c3aed;
+  color: #ffffff;
+  border-radius: var(--radio);
+  flex-shrink: 0;
+}
+
+.docente-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.docente-nombre {
+  margin: 0;
+  font-size: var(--texto-normal);
+  font-weight: 600;
+  color: var(--color-texto);
+}
+
+.docente-meta {
+  display: flex;
+  gap: var(--espacio-md);
+  font-size: var(--texto-pequeno);
+  color: var(--color-texto-secundario);
+}
+
+.anio-selector-card {
+  background: var(--color-superficie);
+}
+
+.tutoria-actual-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-3);
+  padding: var(--espacio-3) var(--espacio-4);
+  background: rgba(34, 197, 94, 0.08);
+  border: 1px solid rgba(34, 197, 94, 0.3);
+  border-radius: var(--radio-lg);
+}
+
+@media (min-width: 640px) {
+  .tutoria-actual-card {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+}
+
+.tutoria-actual-cabecera {
+  display: flex;
+  align-items: center;
+  gap: var(--espacio-3);
+}
+
+.tutoria-icon {
+  flex-shrink: 0;
+}
+
+.text-success {
+  color: #16a34a;
+}
+
+.tutoria-actual-datos {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.etiqueta-sub {
+  font-size: 11px;
+  font-weight: 600;
+  color: #16a34a;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.seccion-destacada {
+  font-size: var(--fuente-tamano-base);
+  font-weight: 700;
+  color: var(--color-texto);
+}
+
+.aforo-text {
+  font-size: var(--fuente-tamano-xs);
+  color: var(--color-texto-secundario);
+}
+
+.info-tutoria {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--espacio-2);
+  padding: var(--espacio-3);
+  background: var(--color-fondo);
+  border-left: 3px solid var(--color-primario);
+  border-radius: var(--radio-sm);
+  font-size: var(--fuente-tamano-xs);
+  color: var(--color-texto-secundario);
+  line-height: 1.4;
+}
+
+.icon-info {
+  color: var(--color-primario);
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.secciones-disponibles-header {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-2);
+}
+
+@media (min-width: 640px) {
+  .secciones-disponibles-header {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+}
+
+.subtitulo {
+  margin: 0;
+  font-size: var(--fuente-tamano-sm);
+  font-weight: 600;
+  color: var(--color-texto);
+}
+
+.search-mini {
+  width: 100%;
+}
+
+@media (min-width: 640px) {
+  .search-mini {
+    width: 250px;
+  }
+}
+
+.estado-cargando,
+.estado-vacio {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: var(--espacio-6) var(--espacio-4);
+  color: var(--color-texto-secundario);
+  text-align: center;
+  gap: var(--espacio-2);
+  font-size: var(--fuente-tamano-sm);
+}
+
+.spinner {
+  animation: spin 1s linear infinite;
+  color: var(--color-primario);
+}
+
+@keyframes spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.secciones-lista {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-2);
+  max-height: 250px;
+  overflow-y: auto;
+}
+
+.seccion-item-btn {
+  display: flex;
+  align-items: center;
+  gap: var(--espacio-3);
+  padding: var(--espacio-3);
+  background: var(--color-superficie);
+  border: 1.5px solid var(--color-borde);
+  border-radius: var(--radio-md);
+  cursor: pointer;
+  text-align: left;
+  transition: all 0.2s ease;
+  font-family: inherit;
+}
+
+.seccion-item-btn:hover {
+  border-color: var(--color-primario);
+  background: rgba(37, 99, 235, 0.02);
+}
+
+.seccion-item-btn.seleccionado {
+  border-color: var(--color-primario);
+  background: rgba(37, 99, 235, 0.05);
+}
+
+.radio-indicador {
+  width: 20px;
+  height: 20px;
+  border-radius: var(--radio-full);
+  border: 2px solid var(--color-borde);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: all 0.15s ease;
+}
+
+.seccion-item-btn.seleccionado .radio-indicador {
+  border-color: var(--color-primario);
+}
+
+.radio-punto {
+  width: 10px;
+  height: 10px;
+  border-radius: var(--radio-full);
+  background: transparent;
+  transition: background 0.15s ease;
+}
+
+.radio-punto.activo {
+  background: var(--color-primario);
+}
+
+.seccion-item-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+}
+
+.seccion-titulo {
+  display: flex;
+  align-items: center;
+  gap: var(--espacio-2);
+}
+
+.grado-badge {
+  background: var(--color-fondo);
+  padding: 2px 8px;
+  border-radius: var(--radio-sm);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--color-texto);
+}
+
+.seccion-nombre {
+  font-size: var(--fuente-tamano-sm);
+  font-weight: 600;
+  color: var(--color-texto);
+}
+
+.seccion-sub {
+  display: flex;
+  align-items: center;
+  gap: var(--espacio-1);
+  font-size: var(--fuente-tamano-xs);
+  color: var(--color-texto-secundario);
+}
+
+.modal-footer-acciones {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--espacio-3);
+  width: 100%;
+}
+</style>

@@ -1,4 +1,4 @@
-import { Settings } from '@lucide/vue';
+import { BookOpen, Settings } from '@lucide/vue';
 import type { RouteRecordRaw } from 'vue-router';
 
 import type { MetaRuta } from '@/shared/router/tipos';
@@ -6,7 +6,7 @@ import type { MetaRuta } from '@/shared/router/tipos';
 const ConfiguracionAcademicaView = () => import('./views/ConfiguracionAcademicaView.vue');
 
 /**
- * Rutas privadas de Administración del Director (van bajo el LayoutAutenticado). La opción
+ * Rutas privadas del módulo académico (van bajo el LayoutAutenticado). La opción
  * "Administración" del menú lleva a la configuración académica (AC-H22 y AC-H23).
  */
 export const rutasAcademicoPrivadas: RouteRecordRaw[] = [
@@ -30,6 +30,37 @@ export const rutasAcademicoPrivadas: RouteRecordRaw[] = [
         meta: {
           titulo: 'Configuración académica',
           roles: ['Director', 'Administrador'],
+        } satisfies MetaRuta,
+      },
+    ],
+  },
+  {
+    path: 'docente/registro-entregables',
+    name: 'docente-rendimiento',
+    redirect: { name: 'docente-cursos-entregables' },
+    meta: {
+      titulo: 'Mis cursos',
+      icono: BookOpen,
+      roles: ['Docente'],
+      menu: true,
+      orden: 2,
+    } satisfies MetaRuta,
+    children: [
+      {
+        path: '',
+        alias: '/docente/rendimiento',
+        name: 'docente-cursos-entregables',
+        component: () => import('./views/CursosAsignadosView.vue'),
+        meta: { titulo: 'Mis cursos', roles: ['Docente'] } satisfies MetaRuta,
+      },
+      {
+        path: ':asignacionCursoId',
+        alias: '/docente/rendimiento/:asignacionCursoId',
+        name: 'docente-registro-entregables',
+        component: () => import('./views/RegistroEntregablesView.vue'),
+        meta: {
+          titulo: 'Registro de entregables',
+          roles: ['Docente'],
         } satisfies MetaRuta,
       },
     ],

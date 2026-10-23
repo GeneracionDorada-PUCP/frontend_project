@@ -68,6 +68,7 @@ async function handleFinalizar(): Promise<void> {
         : undefined,
       idStep: 3,
     });
+    await componentesStore.recargarComponentes();
     finalizada.value = true;
     emit('finalizado');
   } catch (error) {
@@ -96,7 +97,7 @@ async function handleFinalizar(): Promise<void> {
       </ul>
     </BaseAlerta>
     <BaseAlerta v-if="finalizada" tipo="exito" titulo="Configuración académica finalizada">
-      La configuración quedó vinculada al año escolar {{ anio }}.
+      La configuración quedó vinculada al año escolar {{ anio }} y todos los cursos fueron vinculados a los grados académicos.
     </BaseAlerta>
 
     <div class="tarjetas">
@@ -108,10 +109,6 @@ async function handleFinalizar(): Promise<void> {
           </button>
         </header>
         <dl class="datos">
-          <div class="datos__fila">
-            <dt>Alcance institucional</dt>
-            <dd>Todos los grados de Secundaria</dd>
-          </div>
           <div class="datos__fila">
             <dt>Régimen de calificación</dt>
             <dd v-if="config?.tipoRegistro">
@@ -268,6 +265,7 @@ async function handleFinalizar(): Promise<void> {
   padding: var(--espacio-sm) 0;
   border-bottom: 1px solid var(--color-borde);
   font-size: var(--texto-secundario);
+  margin-top: 10px;
 }
 
 .datos__fila dt {

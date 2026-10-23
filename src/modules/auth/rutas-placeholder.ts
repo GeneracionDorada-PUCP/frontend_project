@@ -189,7 +189,7 @@ export const rutasPlaceholder: RouteRecordRaw[] = [
     meta: {
       titulo: 'Mi horario',
       icono: Calendar,
-      roles: ['Docente', 'Tutor'],
+      roles: ['Docente'],
       menu: true,
       orden: 5,
     } satisfies MetaRuta,

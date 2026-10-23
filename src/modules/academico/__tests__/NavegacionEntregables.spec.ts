@@ -42,7 +42,7 @@ describe('Accesos existentes a AC09 / AC10', () => {
     await router.push('/inicio');
     const inicio = mount(MenuPrincipalView, { global: { plugins: [pinia, router] } });
     const sidebar = mount(AppSidebar, {
-      props: { nombreInstitucion: 'Colegio', rol: 'Docente' },
+      props: { nombreInstitucion: 'Colegio', roles: ['Docente'] },
       global: { plugins: [pinia, router] },
     });
     try {

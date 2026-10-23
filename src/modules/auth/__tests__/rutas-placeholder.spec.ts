@@ -5,14 +5,14 @@ import { describe, expect, it } from 'vitest';
 import router from '@/router';
 import AppSidebar from '@/shared/components/layout/AppSidebar.vue';
 
-function obtenerTextosSidebar(rol: string | null): string[] {
+function obtenerTextosSidebar(...roles: string[]): string[] {
   const pinia = createPinia();
   setActivePinia(pinia);
 
   const wrapper = mount(AppSidebar, {
     props: {
       nombreInstitucion: 'Colegio San Martín',
-      rol,
+      roles,
     },
     global: {
       plugins: [pinia, router],
@@ -68,9 +68,37 @@ describe('Sidebar y rutas placeholder por rol', () => {
       'Inicio',
       'Registro de asistencia',
       'Reportes de asistencia',
-      'Mi horario',
       'Justificaciones',
     ]);
+  });
+
+  it('muestra solo a Docente el horario; el Tutor no lo ve', () => {
+    expect(obtenerTextosSidebar('Docente')).toContain('Mi horario');
+    expect(obtenerTextosSidebar('Tutor')).not.toContain('Mi horario');
+  });
+
+  it('una cuenta con roles Docente y Tutor ve las opciones de ambos sin repetir ninguna', () => {
+    const titulos = obtenerTextosSidebar('Docente', 'Tutor');
+
+    expect(new Set(titulos).size).toBe(titulos.length);
+    expect(titulos).toEqual(
+      expect.arrayContaining([
+        'Inicio',
+        'Mis cursos',
+        'Evaluaciones/Notas',
+        'Mi horario',
+        'Registro de asistencia',
+        'Reportes de asistencia',
+        'Justificaciones',
+      ]),
+    );
+    expect(titulos).toHaveLength(7);
+  });
+
+  it('el orden de los roles no cambia el menú', () => {
+    expect(obtenerTextosSidebar('Tutor', 'Docente')).toEqual(
+      obtenerTextosSidebar('Docente', 'Tutor'),
+    );
   });
 
   it('muestra las rutas correspondientes al rol Estudiante', () => {

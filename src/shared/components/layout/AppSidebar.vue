@@ -8,14 +8,14 @@ import { obtenerMetaRuta } from '@/shared/router/tipos';
 
 interface Props {
   nombreInstitucion: string;
-  rol: string | null;
+  roles: readonly string[];
 }
 
 const props = defineProps<Props>();
 
 const emit = defineEmits<{ navegar: [] }>();
 
-const opciones = useMenu(() => props.rol);
+const opciones = useMenu(() => props.roles);
 const route = useRoute();
 
 // Opción que se resalta aunque la pantalla visitada no tenga una propia en el menú.

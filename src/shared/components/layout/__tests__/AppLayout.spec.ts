@@ -9,7 +9,7 @@ function montar() {
   return mount(AppLayout, {
     props: {
       nombreInstitucion: 'Colegio de Prueba',
-      rol: 'DOCENTE',
+      roles: ['DOCENTE'],
       usuarioNombre: 'María López',
       usuarioRol: 'Docente',
       anioEscolar: '2026',

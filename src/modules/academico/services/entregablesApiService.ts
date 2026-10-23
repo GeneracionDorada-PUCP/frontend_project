@@ -89,6 +89,14 @@ export const entregablesApiService = {
     return mapearEntregableApi(data);
   },
 
+  async publicar(id: string): Promise<Entregable> {
+    const { data } = await http.patch<EntregableApiDto>(
+      `/entregable/${encodeURIComponent(id)}`,
+      { estado: 'HABILITADO' },
+    );
+    return mapearEntregableApi(data);
+  },
+
   async eliminar(id: string): Promise<void> {
     await http.delete(`/entregable/${encodeURIComponent(id)}`);
   },

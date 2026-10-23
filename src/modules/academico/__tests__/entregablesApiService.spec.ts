@@ -170,6 +170,18 @@ describe('Adaptador del contrato HTTP AC09 / AC10', () => {
     });
   });
 
+  it('publica un entregable enviando PATCH con estado HABILITADO', async () => {
+    const patch = vi.spyOn(http, 'patch').mockResolvedValueOnce({
+      data: { ...dto, estado: 'HABILITADO' },
+    });
+    const resultado = await entregablesApiService.publicar(dto.id);
+    expect(patch).toHaveBeenCalledExactlyOnceWith(`/entregable/${dto.id}`, {
+      estado: 'HABILITADO',
+    });
+    expect(resultado.id).toBe(dto.id);
+    expect(resultado.estado).toBe('HABILITADO');
+  });
+
   for (const status of [400, 401, 403, 404, 409, 422, 500]) {
     it(`propaga HTTP ${status} al manejo de errores existente`, async () => {
       const error = new AxiosError('Error HTTP', 'ERR_BAD_REQUEST', undefined, undefined, {

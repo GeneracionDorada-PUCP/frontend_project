@@ -137,6 +137,7 @@ watch(
       await cargarTutoriaYSecciones();
     }
   },
+  { immediate: true },
 );
 
 watch(
@@ -155,11 +156,12 @@ async function asignar(): Promise<void> {
 
   try {
     // Si ya tiene una tutoría activa en este año y es distinta, primero la liberamos
+    const tutoriaActualId = tutoriaActual.value?.seccionId || tutoriaActual.value?.id;
     if (
-      tutoriaActual.value &&
-      tutoriaActual.value.id !== seccionSeleccionadaId.value
+      tutoriaActualId &&
+      tutoriaActualId !== seccionSeleccionadaId.value
     ) {
-      await usuariosService.asignarTutorSeccion(tutoriaActual.value.id, null);
+      await usuariosService.asignarTutorSeccion(tutoriaActualId, null);
     }
 
     await usuariosService.asignarTutorSeccion(
@@ -177,11 +179,14 @@ async function asignar(): Promise<void> {
 
 async function removerTutoria(): Promise<void> {
   if (!tutoriaActual.value) return;
+  const seccionId = tutoriaActual.value.seccionId || tutoriaActual.value.id;
+  if (!seccionId) return;
+
   guardando.value = true;
   limpiarError();
 
   try {
-    await usuariosService.asignarTutorSeccion(tutoriaActual.value.id, null);
+    await usuariosService.asignarTutorSeccion(seccionId, null);
     emit('guardado');
     await cargarTutoriaYSecciones();
   } catch (err) {
@@ -239,7 +244,7 @@ async function removerTutoria(): Promise<void> {
           <div class="tutoria-actual-datos">
             <span class="etiqueta-sub">Tutoría Asignada en este Año:</span>
             <span class="seccion-destacada">
-              {{ tutoriaActual.grado?.nombre || 'Grado' }} - Sección {{ tutoriaActual.nombre }}
+              {{ tutoriaActual.grado?.nombre || 'Grado' }} - Sección {{ tutoriaActual.seccionNombre || tutoriaActual.nombre }}
             </span>
             <span v-if="tutoriaActual.aforo" class="aforo-text">
               Aforo: {{ tutoriaActual.aforo }} estudiantes

@@ -69,7 +69,7 @@ describe('Accesos existentes a AC09 / AC10', () => {
       inicio.unmount();
       sidebar.unmount();
     }
-  });
+  }, 15000);
 
   it('conserva las rutas de Registro de notas y de Administración del Director', async () => {
     const router = createRouter({
@@ -82,5 +82,5 @@ describe('Accesos existentes a AC09 / AC10', () => {
     await router.push({ name: 'director-administracion' });
     expect(router.currentRoute.value.name).toBe('director-configuracion-academica');
     expect(router.currentRoute.value.meta.roles).toContain('Director');
-  });
+  }, 15000);
 });

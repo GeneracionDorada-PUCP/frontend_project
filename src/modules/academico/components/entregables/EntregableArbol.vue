@@ -24,6 +24,7 @@ const emit = defineEmits<{
   verDetalle: [entregable: Entregable];
   editar: [entregable: Entregable];
   eliminar: [entregable: Entregable];
+  publicar: [entregable: Entregable];
   limpiarBusqueda: [];
 }>();
 const arbolId = useId();
@@ -201,9 +202,11 @@ function manejarTecla(evento: KeyboardEvent, nodo: NodoEntregable, indice: numbe
         <EntregableTarjeta
           :entregable="nodo.entregable"
           :gestionable="editable && nodo.nivel === 1"
+          :es-hoja="nodo.hijos.length === 0"
           @ver-detalle="emit('verDetalle', $event)"
           @editar="emit('editar', $event)"
           @eliminar="emit('eliminar', $event)"
+          @publicar="emit('publicar', $event)"
         />
       </li>
     </ul>

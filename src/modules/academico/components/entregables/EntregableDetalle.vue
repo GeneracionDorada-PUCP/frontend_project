@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue';
-import { Pencil, Plus, Trash2, X } from '@lucide/vue';
+import { Check, Pencil, Plus, Trash2, X } from '@lucide/vue';
 import BaseBoton from '@/shared/components/forms/BaseBoton.vue';
 import EntregableEstado from './EntregableEstado.vue';
 import EntregableRuta from './EntregableRuta.vue';
@@ -18,6 +18,7 @@ const props = withDefaults(
     puedeAgregarHijo?: boolean;
     puedeEditar?: boolean;
     puedeEliminar?: boolean;
+    puedePublicar?: boolean;
     porcentajeEnPadre?: number | null;
   }>(),
   {
@@ -28,6 +29,7 @@ const props = withDefaults(
     puedeAgregarHijo: false,
     puedeEditar: false,
     puedeEliminar: false,
+    puedePublicar: false,
     porcentajeEnPadre: null,
   },
 );
@@ -37,6 +39,7 @@ const emit = defineEmits<{
   agregarSubentregable: [];
   editar: [];
   eliminar: [];
+  publicar: [];
 }>();
 const dialogo = ref<HTMLDialogElement | null>(null);
 const tituloNodo = ref<HTMLHeadingElement | null>(null);
@@ -171,6 +174,9 @@ onBeforeUnmount(() => dialogo.value?.close());
       >
       <BaseBoton v-if="puedeEliminar" variante="eliminar" :icono="Trash2" @click="emit('eliminar')"
         >Eliminar</BaseBoton
+      >
+      <BaseBoton v-if="puedePublicar" variante="primario" :icono="Check" @click="emit('publicar')"
+        >Publicar</BaseBoton
       >
       <BaseBoton v-if="puedeAgregarHijo" :icono="Plus" @click="emit('agregarSubentregable')"
         >Agregar subentregable</BaseBoton

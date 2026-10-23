@@ -27,5 +27,6 @@ export const entregablesService = {
   },
   reponderar: entregablesApiService.reponderar,
   editar: entregablesApiService.editar,
+  publicar: entregablesApiService.publicar,
   eliminar: entregablesApiService.eliminar,
 };

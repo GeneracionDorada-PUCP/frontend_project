@@ -246,6 +246,37 @@ export const useEntregablesStore = defineStore('entregables', () => {
     }
   }
 
+  async function publicar(id: string): Promise<boolean> {
+    if (cargando.value) return false;
+    if (contextoActual?.estadoPeriodo !== 'ABIERTO' || !contextoActual.permiteEdicion) {
+      mensajeError.value = 'Solo se pueden publicar entregables en un periodo activo.';
+      return false;
+    }
+    const actual = obtenerBorrador(id);
+    if (!actual) return false;
+    const tieneHijos = entregables.value.some((item) => item.entregablePadreId === id);
+    if (tieneHijos) {
+      mensajeError.value = 'Solo se pueden publicar entregables que no tengan subentregables (hojas).';
+      return false;
+    }
+    const version = versionCarga;
+    cargando.value = true;
+    mensajeError.value = null;
+    try {
+      const publicado = await entregablesService.publicar(id);
+      if (version === versionCarga && esContextoActual(actual)) {
+        entregables.value = entregables.value.map((item) => (item.id === id ? publicado : item));
+        await actualizarResumen(actual.asignacionCursoId, actual.periodoAcademicoId, version);
+      }
+      return true;
+    } catch (error) {
+      if (version === versionCarga) mensajeError.value = mensajeDeError(error);
+      return false;
+    } finally {
+      if (version === versionCarga) cargando.value = false;
+    }
+  }
+
   async function reponderar(payload: ReponderarEntregablesPayload): Promise<boolean> {
     if (cargando.value || !esContextoActual(payload)) return false;
     if (!contextoActual?.permiteEdicion) {
@@ -290,6 +321,7 @@ export const useEntregablesStore = defineStore('entregables', () => {
     actualizarListado,
     editar,
     eliminar,
+    publicar,
     reponderar,
   };
 });

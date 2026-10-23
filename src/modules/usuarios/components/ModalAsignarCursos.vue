@@ -105,6 +105,7 @@ watch(
       }
     }
   },
+  { immediate: true },
 );
 
 function toggleCurso(id: string): void {

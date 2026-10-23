@@ -1,29 +1,44 @@
 <script setup lang="ts">
 import { computed } from 'vue';
-import { CalendarDays, Scale, FileText, Pencil, Trash2 } from '@lucide/vue';
+import { CalendarDays, Check, Eye, FileText, Pencil, Scale, Trash2 } from '@lucide/vue';
 import BaseBoton from '@/shared/components/forms/BaseBoton.vue';
 import EntregableEstado from './EntregableEstado.vue';
 
 import type { Entregable } from '../../types/Entregable';
 
-import { Eye } from '@lucide/vue';
-
 const emit = defineEmits<{
   verDetalle: [entregable: Entregable];
   editar: [entregable: Entregable];
   eliminar: [entregable: Entregable];
+  publicar: [entregable: Entregable];
 }>();
 
 function handleVerDetalle(): void {
   emit('verDetalle', props.entregable);
 }
 
+function handleEditar(): void {
+  emit('editar', props.entregable);
+}
+
+function handleEliminar(): void {
+  emit('eliminar', props.entregable);
+}
+
+function handlePublicar(): void {
+  emit('publicar', props.entregable);
+}
+
 interface Props {
   entregable: Entregable;
   gestionable?: boolean;
+  esHoja?: boolean;
 }
 
-const props = withDefaults(defineProps<Props>(), { gestionable: true });
+const props = withDefaults(defineProps<Props>(), {
+  gestionable: true,
+  esHoja: true,
+});
 
 const fechaVisible = computed(() => {
   const fecha = props.entregable.fechaLimite;
@@ -74,15 +89,22 @@ const fechaVisible = computed(() => {
         v-if="gestionable && entregable.estado === 'BORRADOR'"
         variante="secundario"
         :icono="Pencil"
-        @click="emit('editar', entregable)"
+        @click="handleEditar"
         >Editar</BaseBoton
       >
       <BaseBoton
         v-if="gestionable && entregable.estado === 'BORRADOR'"
         variante="eliminar"
         :icono="Trash2"
-        @click="emit('eliminar', entregable)"
+        @click="handleEliminar"
         >Eliminar</BaseBoton
+      >
+      <BaseBoton
+        v-if="gestionable && entregable.estado === 'BORRADOR' && esHoja"
+        variante="primario"
+        :icono="Check"
+        @click="handlePublicar"
+        >Publicar</BaseBoton
       >
     </footer>
   </article>

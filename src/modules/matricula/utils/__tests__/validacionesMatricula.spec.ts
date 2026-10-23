@@ -27,6 +27,7 @@ function registroValido(): ValoresRegistroAdmin {
     nombresApoderado: 'Jorge Luis',
     apellidoPaternoApoderado: 'Pérez',
     apellidoMaternoApoderado: '',
+    fechaNacimientoApoderado: '1984-02-15',
     correoApoderado: 'jorge.perez@correo.com',
     telefonoApoderado: '987654321',
     parentesco: 'PADRE',
@@ -75,9 +76,36 @@ describe('validarRegistroAdmin', () => {
     expect(errores.fechaNacimientoEstudiante).toMatch(/entre 10 y 20 años/);
   });
 
+  it('exige la fecha de nacimiento del apoderado nuevo y que sea mayor de edad', () => {
+    expect(
+      validarRegistroAdmin({ ...registroValido(), fechaNacimientoApoderado: '' }, 'CREAR', HOY)
+        .fechaNacimientoApoderado,
+    ).toMatch(/fecha de nacimiento del apoderado/);
+    expect(
+      validarRegistroAdmin(
+        { ...registroValido(), fechaNacimientoApoderado: '2010-01-01' },
+        'CREAR',
+        HOY,
+      ).fechaNacimientoApoderado,
+    ).toMatch(/al menos 18 años/);
+    expect(
+      validarRegistroAdmin(
+        { ...registroValido(), fechaNacimientoApoderado: '2027-01-01' },
+        'CREAR',
+        HOY,
+      ).fechaNacimientoApoderado,
+    ).toBeDefined();
+  });
+
   it('con un apoderado existente no valida los datos del apoderado', () => {
     const errores = validarRegistroAdmin(
-      { ...registroValido(), dniApoderado: '', nombresApoderado: '', correoApoderado: '' },
+      {
+        ...registroValido(),
+        dniApoderado: '',
+        nombresApoderado: '',
+        fechaNacimientoApoderado: '',
+        correoApoderado: '',
+      },
       'EXISTENTE',
       HOY,
     );

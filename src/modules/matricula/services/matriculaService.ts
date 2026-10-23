@@ -126,6 +126,7 @@ export interface DatosRegistroEstudianteAdmin {
   nombresApoderado: string;
   apellidoPaternoApoderado: string;
   apellidoMaternoApoderado?: string;
+  fechaNacimientoApoderado: string;
   correoApoderado: string;
   telefonoApoderado?: string;
   parentesco: string;

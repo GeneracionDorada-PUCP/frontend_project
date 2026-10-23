@@ -1,0 +1,126 @@
+{
+  "entorno": "Chrome headless; componentes reales, servicios sustituidos solo en harness temporal; API bloqueada",
+  "results": [
+    {
+      "mode": "personal",
+      "width": 1440,
+      "documentWidth": 1425,
+      "dialog": null,
+      "rows": 10,
+      "tableOverflowLocal": [
+        {
+          "width": 1125,
+          "content": 1125
+        }
+      ],
+      "summary": "Mostrando 1–10 de 23 registros"
+    },
+    {
+      "mode": "detalle",
+      "width": 1440,
+      "documentWidth": 1440,
+      "dialog": {
+        "left": 220,
+        "right": 1220,
+        "top": 16,
+        "bottom": 984
+      },
+      "rows": 2,
+      "tableOverflowLocal": []
+    },
+    {
+      "mode": "publicacion",
+      "width": 1440,
+      "documentWidth": 1440,
+      "dialog": {
+        "left": 470,
+        "right": 970,
+        "top": 183.703125,
+        "bottom": 816.296875
+      },
+      "rows": 0,
+      "tableOverflowLocal": []
+    },
+    {
+      "mode": "personal",
+      "width": 390,
+      "documentWidth": 375,
+      "dialog": null,
+      "rows": 10,
+      "tableOverflowLocal": [
+        {
+          "width": 325,
+          "content": 1075
+        }
+      ],
+      "summary": "Mostrando 1–10 de 23 registros"
+    },
+    {
+      "mode": "detalle",
+      "width": 390,
+      "documentWidth": 390,
+      "dialog": {
+        "left": 19,
+        "right": 371,
+        "top": 16,
+        "bottom": 984
+      },
+      "rows": 2,
+      "tableOverflowLocal": []
+    },
+    {
+      "mode": "publicacion",
+      "width": 390,
+      "documentWidth": 390,
+      "dialog": {
+        "left": 19.5,
+        "right": 370.5,
+        "top": 51.203125,
+        "bottom": 948.796875
+      },
+      "rows": 0,
+      "tableOverflowLocal": []
+    },
+    {
+      "mode": "personal",
+      "width": 320,
+      "documentWidth": 305,
+      "dialog": null,
+      "rows": 10,
+      "tableOverflowLocal": [
+        {
+          "width": 255,
+          "content": 1075
+        }
+      ],
+      "summary": "Mostrando 1–10 de 23 registros"
+    },
+    {
+      "mode": "detalle",
+      "width": 320,
+      "documentWidth": 320,
+      "dialog": {
+        "left": 19,
+        "right": 301,
+        "top": 16,
+        "bottom": 984
+      },
+      "rows": 2,
+      "tableOverflowLocal": []
+    },
+    {
+      "mode": "publicacion",
+      "width": 320,
+      "documentWidth": 320,
+      "dialog": {
+        "left": 16,
+        "right": 304,
+        "top": 50,
+        "bottom": 950
+      },
+      "rows": 0,
+      "tableOverflowLocal": []
+    }
+  ],
+  "errors": []
+}

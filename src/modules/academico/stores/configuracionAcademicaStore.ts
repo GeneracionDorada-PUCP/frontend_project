@@ -45,6 +45,7 @@ export const useConfiguracionAcademicaStore = defineStore('configuracionAcademic
   /** Carga los años escolares y los niveles de logro, y deja seleccionado un año. */
   async function inicializar(anioPreferidoId?: string): Promise<void> {
     cargando.value = true;
+    configuracion.value = null;
     try {
       const [listaAnios, listaNiveles] = await Promise.all([
         estructuraEscolarService.listarAniosEscolares(),
@@ -54,7 +55,9 @@ export const useConfiguracionAcademicaStore = defineStore('configuracionAcademic
       niveles.value = [...listaNiveles].sort((a, b) => a.orden - b.orden);
 
       const preferido = anios.value.find((anio) => anio.id === anioPreferidoId);
-      anioSeleccionadoId.value = (preferido ?? elegirAnioPorDefecto(anios.value))?.id ?? null;
+      // Una selección explícita no se reemplaza silenciosamente por el año por abrir.
+      anioSeleccionadoId.value =
+        (anioPreferidoId !== undefined ? preferido : elegirAnioPorDefecto(anios.value))?.id ?? null;
 
       configuracion.value =
         anioSeleccionadoId.value !== null

@@ -120,10 +120,11 @@ describe('3E: publicación con contrato compatible simulado', () => {
   it('confirma hoja con título principal, contexto, ruta, peso, fecha y estados; persiste al recargar', async () => {
     const { wrapper, store } = await abrir();
     const modal = await confirmar(wrapper);
-    expect(modal.get('h2').text()).toBe('Actividad raiz');
+    expect(modal.get('h2').text()).toBe('Confirmar publicación');
+    expect(modal.get('[aria-current="page"]').text()).toBe('Actividad raiz');
     expect(modal.text()).toContain('Biología · 3.º Secundaria A');
     expect(modal.text()).toContain('Periodo 1');
-    expect(modal.text()).toContain('HABILITADO');
+    expect(modal.text()).toContain('Publicado');
     expect(modal.text()).toContain('2026-11-10');
     expect(modal.text()).toContain('no podrá deshacerse');
     await boton(modal, 'Confirmar publicación').trigger('click');
@@ -236,10 +237,14 @@ describe('3E: publicación con contrato compatible simulado', () => {
     api.registros.push(registro('hijo', 'raiz', 'HABILITADO'), registro('nieto', 'hijo'));
     const { wrapper } = await abrir();
     const d = await detalle(wrapper);
-    expect(d.text()).toContain('1 de 2 descendientes publicados');
+    expect(d.find('[aria-label="Elegibilidad de publicación"]').exists()).toBe(false);
+    expect(d.findAll('tbody tr')).toHaveLength(1);
     expect(boton(d, 'Publicar').attributes('disabled')).toBeDefined();
-    const pendiente = d.findAll('button').find((b) => b.text() === 'Actividad nieto')!;
-    await pendiente.trigger('click');
+    await d.get('[aria-label="Visualizar Actividad hijo"]').trigger('click');
+    await wrapper
+      .getComponent(EntregableDetalle)
+      .get('[aria-label="Visualizar Actividad nieto"]')
+      .trigger('click');
     expect(
       wrapper
         .getComponent(EntregableDetalle)
@@ -286,7 +291,7 @@ describe('3E: publicación con contrato compatible simulado', () => {
     const { wrapper, store } = await abrir();
     const d = await detalle(wrapper);
     expect(boton(d, 'Publicar').attributes('disabled')).toBeDefined();
-    expect(d.text()).toContain('Servidor pendiente');
+    expect(d.props('motivoPublicacion')).toBe('Servidor pendiente');
     d.vm.$emit('publicar');
     await flushPromises();
     expect(wrapper.findComponent(EntregablePublicarConfirmacion).exists()).toBe(false);

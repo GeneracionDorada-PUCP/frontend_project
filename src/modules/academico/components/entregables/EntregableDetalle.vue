@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue';
-import { Check, Pencil, Plus, Trash2, X } from '@lucide/vue';
+import { ArrowLeft, Check, Eye, Pencil, Plus, Trash2, X } from '@lucide/vue';
 import BaseBoton from '@/shared/components/forms/BaseBoton.vue';
 import EntregableEstado from './EntregableEstado.vue';
 import EntregableRuta from './EntregableRuta.vue';
@@ -19,6 +19,7 @@ const props = withDefaults(
     puedeAgregarHijo?: boolean;
     puedeEditar?: boolean;
     puedeEliminar?: boolean;
+    puedeModificarHijo?: (hijo: Entregable) => boolean;
     porcentajeEnPadre?: number | null;
     publicacion?: ElegibilidadPublicacion | null;
     publicacionCompatible?: boolean;
@@ -32,6 +33,7 @@ const props = withDefaults(
     puedeAgregarHijo: false,
     puedeEditar: false,
     puedeEliminar: false,
+    puedeModificarHijo: () => false,
     porcentajeEnPadre: null,
     publicacion: null,
     publicacionCompatible: false,
@@ -44,6 +46,8 @@ const emit = defineEmits<{
   agregarSubentregable: [];
   editar: [];
   eliminar: [];
+  editarHijo: [entregable: Entregable];
+  eliminarHijo: [entregable: Entregable];
   publicar: [];
 }>();
 const dialogo = ref<HTMLDialogElement | null>(null);
@@ -52,7 +56,10 @@ const contenido = ref<HTMLDivElement | null>(null);
 const tituloId = useId();
 const rutaVisible = computed(() => (props.ruta.length ? props.ruta : [props.entregable]));
 const padre = computed(() => props.ruta[props.ruta.length - 2]);
-const tipo = computed(() => (props.hijos.length ? 'Entregable padre' : 'Entregable hoja'));
+const hijosDirectos = computed(() =>
+  props.hijos.filter((hijo) => hijo.entregablePadreId === props.entregable.id),
+);
+const tipo = computed(() => (hijosDirectos.value.length ? 'Entregable padre' : 'Entregable hoja'));
 const fechaVisible = computed(() => {
   if (!props.entregable.fechaLimite) return 'Sin fecha límite';
   const [anio, mes, dia] = props.entregable.fechaLimite.slice(0, 10).split('-');
@@ -79,7 +86,11 @@ onBeforeUnmount(() => dialogo.value?.close());
   >
     <header class="modal-encabezado">
       <div class="detalle-cabecera">
-        <EntregableRuta :ruta="rutaVisible" @navegar="emit('navegar', $event)" />
+        <EntregableRuta
+          v-if="rutaVisible.length > 1"
+          :ruta="rutaVisible"
+          @navegar="emit('navegar', $event)"
+        />
         <p class="detalle-etiqueta">Detalle del entregable</p>
         <h2 :id="tituloId" ref="tituloNodo" class="detalle-titulo" tabindex="-1">
           {{ entregable.nombre }}
@@ -135,28 +146,62 @@ onBeforeUnmount(() => dialogo.value?.close());
       </section>
       <section class="detalle-seccion relaciones">
         <h3>Jerarquía</h3>
-        <div v-if="padre">
-          <span class="detalle-etiqueta">Padre inmediato</span
-          ><button type="button" class="enlace-nodo" @click="emit('navegar', padre)">
-            Volver a {{ padre.nombre }}
-          </button>
+        <div v-if="padre" class="detalle-padre">
+          <span class="detalle-etiqueta">Padre inmediato</span>
+          <p class="padre-nombre">{{ padre.nombre }}</p>
+          <BaseBoton variante="secundario" :icono="ArrowLeft" @click="emit('navegar', padre)">
+            Volver al padre
+          </BaseBoton>
         </div>
         <p v-else class="detalle-etiqueta">Este entregable es raíz; no tiene padre.</p>
-        <h4>Hijos directos ({{ hijos.length }})</h4>
-        <ul v-if="hijos.length" class="detalle-hijos">
-          <li v-for="hijo in hijos" :key="hijo.id">
-            <button type="button" class="enlace-nodo" @click="emit('navegar', hijo)">
-              {{ hijo.nombre }}
-            </button>
-            <div class="detalle-meta">
-              <EntregableEstado :estado="hijo.estado" /><span>Peso: {{ hijo.peso }}</span>
-            </div>
-          </li>
-        </ul>
+        <h4>Hijos directos ({{ hijosDirectos.length }})</h4>
+        <div v-if="hijosDirectos.length" class="detalle-hijos">
+          <table aria-label="Hijos directos" class="tabla-hijos">
+            <thead>
+              <tr>
+                <th scope="col">Nombre hijo</th>
+                <th scope="col">Estado</th>
+                <th scope="col">Peso</th>
+                <th scope="col">Acciones</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="hijo in hijosDirectos" :key="hijo.id" :data-hijo-id="hijo.id">
+                <td class="hijo-nombre">{{ hijo.nombre }}</td>
+                <td data-etiqueta="Estado"><EntregableEstado :estado="hijo.estado" /></td>
+                <td data-etiqueta="Peso" class="hijo-peso">{{ hijo.peso }}</td>
+                <td class="hijo-acciones">
+                  <div class="acciones-hijo">
+                    <BaseBoton
+                      variante="secundario"
+                      :icono="Eye"
+                      :aria-label="`Visualizar ${hijo.nombre}`"
+                      @click="emit('navegar', hijo)"
+                      >Visualizar</BaseBoton
+                    >
+                    <BaseBoton
+                      variante="secundario"
+                      :icono="Pencil"
+                      :aria-label="`Editar ${hijo.nombre}`"
+                      :deshabilitado="!puedeModificarHijo(hijo)"
+                      @click="puedeModificarHijo(hijo) && emit('editarHijo', hijo)"
+                      >Editar</BaseBoton
+                    >
+                    <BaseBoton
+                      variante="eliminar"
+                      :icono="Trash2"
+                      :aria-label="`Eliminar ${hijo.nombre}`"
+                      :deshabilitado="!puedeModificarHijo(hijo)"
+                      @click="puedeModificarHijo(hijo) && emit('eliminarHijo', hijo)"
+                      >Eliminar</BaseBoton
+                    >
+                  </div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
         <p v-else class="detalle-etiqueta">Es una hoja, sin hijos directos.</p>
-        <p v-if="hijos.length" class="detalle-etiqueta">
-          Abre un hijo para consultar y navegar por sus descendientes.
-        </p>
       </section>
       <section class="detalle-seccion">
         <h3>Ponderación</h3>
@@ -172,29 +217,6 @@ onBeforeUnmount(() => dialogo.value?.close());
         </dl>
         <p class="detalle-etiqueta">El peso se administra en Configurar ponderaciones.</p>
       </section>
-      <section
-        v-if="publicacion && entregable.estado === 'BORRADOR'"
-        class="detalle-seccion"
-        aria-label="Elegibilidad de publicación"
-      >
-        <h3>Publicación</h3>
-        <p v-if="publicacion.esPadre">
-          {{ publicacion.habilitados }} de {{ publicacion.descendientes.length }} descendientes
-          publicados.
-        </p>
-        <p role="status">
-          {{ publicacion.motivo ?? 'Cumple las condiciones del entregable para publicarse.' }}
-        </p>
-        <ul v-if="publicacion.bloqueantes.length">
-          <li v-for="nodo in publicacion.bloqueantes" :key="nodo.id">
-            <button type="button" class="enlace-nodo" @click="emit('navegar', nodo)">
-              {{ nodo.nombre }}
-            </button>
-            <EntregableEstado :estado="nodo.estado" />
-          </li>
-        </ul>
-        <p v-if="!publicacionCompatible" class="detalle-etiqueta">{{ motivoPublicacion }}</p>
-      </section>
     </div>
     <footer class="modal-acciones">
       <BaseBoton
@@ -203,12 +225,6 @@ onBeforeUnmount(() => dialogo.value?.close());
         :icono="Check"
         @click="emit('publicar')"
         >Publicar</BaseBoton
-      >
-      <BaseBoton v-if="puedeEditar" variante="secundario" :icono="Pencil" @click="emit('editar')"
-        >Editar</BaseBoton
-      >
-      <BaseBoton v-if="puedeEliminar" variante="eliminar" :icono="Trash2" @click="emit('eliminar')"
-        >Eliminar</BaseBoton
       >
       <BaseBoton v-if="puedeAgregarHijo" :icono="Plus" @click="emit('agregarSubentregable')"
         >Agregar subentregable</BaseBoton
@@ -221,7 +237,7 @@ onBeforeUnmount(() => dialogo.value?.close());
 <style src="../../styles/academico.css"></style>
 <style scoped>
 .modal-detalle {
-  width: min(780px, calc(100% - 2 * var(--espacio-lg)));
+  width: min(1000px, calc(100% - 2 * var(--espacio-lg)));
 }
 .detalle-cabecera {
   display: grid;
@@ -266,36 +282,112 @@ onBeforeUnmount(() => dialogo.value?.close());
   overflow-wrap: anywhere;
 }
 .detalle-hijos {
-  display: grid;
-  gap: var(--espacio-sm);
-  list-style: none;
-  padding: 0;
-  margin: 0;
-}
-.detalle-hijos li {
-  display: grid;
-  gap: var(--espacio-sm);
-  padding: var(--espacio-md);
-  background: var(--color-fondo);
   border: 1px solid var(--color-borde);
   border-radius: var(--radio);
-  min-width: 0;
+  overflow: hidden;
 }
-.enlace-nodo {
-  font: inherit;
-  color: var(--color-primario);
-  background: transparent;
-  border: 0;
-  padding: var(--espacio-xs);
-  text-align: start;
-  text-decoration: underline;
-  cursor: pointer;
+.tabla-hijos {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--texto-secundario);
+  text-align: left;
+}
+.tabla-hijos th,
+.tabla-hijos td {
+  padding: var(--espacio-md);
+  border-bottom: 1px solid var(--color-borde);
+  vertical-align: middle;
+}
+.tabla-hijos th {
+  background: var(--color-fondo);
+  color: var(--color-texto-secundario);
+  font-weight: 600;
+}
+.tabla-hijos tbody tr:last-child td {
+  border-bottom: 0;
+}
+.hijo-nombre {
   overflow-wrap: anywhere;
-  min-width: 0;
+  font-weight: 500;
 }
-.enlace-nodo:focus-visible {
-  outline: 2px solid var(--color-primario);
-  outline-offset: 2px;
+.hijo-peso {
+  font-variant-numeric: tabular-nums;
+}
+.hijo-acciones {
+  width: 1%;
+}
+.acciones-hijo {
+  display: flex;
+  gap: var(--espacio-sm);
+}
+.acciones-hijo :deep(.base-boton) {
+  padding-inline: var(--espacio-sm);
+  font-size: var(--texto-secundario);
+}
+.detalle-padre {
+  padding: var(--espacio-lg);
+  border-radius: var(--radio);
+  background: var(--color-fondo);
+}
+.padre-nombre {
+  overflow-wrap: anywhere;
+  font-weight: 600;
+}
+.detalle-padre :deep(.base-boton) {
+  justify-self: start;
+  margin-top: var(--espacio-sm);
+}
+@media (max-width: 720px) {
+  .tabla-hijos thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .tabla-hijos,
+  .tabla-hijos tbody {
+    display: block;
+  }
+  .tabla-hijos tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    padding: var(--espacio-md);
+    gap: var(--espacio-md);
+    border-bottom: 1px solid var(--color-borde);
+  }
+  .tabla-hijos tr:last-child {
+    border-bottom: 0;
+  }
+  .tabla-hijos td {
+    padding: 0;
+    border: 0;
+    min-width: 0;
+  }
+  .hijo-nombre,
+  .hijo-acciones {
+    grid-column: 1 / -1;
+    width: auto;
+  }
+  .tabla-hijos td[data-etiqueta]::before {
+    content: attr(data-etiqueta);
+    display: block;
+    margin-bottom: var(--espacio-xs);
+    color: var(--color-texto-secundario);
+    font-size: var(--texto-pequeno);
+  }
+  .acciones-hijo {
+    flex-wrap: wrap;
+  }
+}
+@media (max-width: 480px) {
+  .modal-detalle .modal-acciones {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .modal-detalle .modal-acciones :deep(.base-boton) {
+    width: 100%;
+  }
 }
 .relaciones > div {
   display: grid;

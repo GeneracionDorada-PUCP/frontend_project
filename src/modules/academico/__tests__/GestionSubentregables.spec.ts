@@ -76,7 +76,9 @@ async function detalleDe(wrapper: VueWrapper, indice: number) {
 }
 async function editar(wrapper: VueWrapper, indice: number) {
   const detalle = await detalleDe(wrapper, indice);
-  await boton(detalle, 'Editar').trigger('click');
+  // Se conserva el contrato de eventos; el pie del detalle ya no ofrece editar el nodo actual.
+  detalle.vm.$emit('editar');
+  await flushPromises();
   return wrapper.getComponent(EntregableFormulario);
 }
 const cambio: EditarEntregablePayload = {
@@ -139,7 +141,8 @@ describe('Edición de descendientes usando 3C', () => {
     expect(detalle.props('entregable').id).toBe('n2');
     expect(detalle.get('h2').text()).toBe('Nodo 3');
     expect(api.patch).not.toHaveBeenCalled();
-    await boton(detalle, 'Editar').trigger('click');
+    detalle.vm.$emit('editar');
+    await flushPromises();
     expect(
       (
         wrapper.getComponent(EntregableFormulario).get('#entregable-nombre')
@@ -214,7 +217,8 @@ describe('Edición de descendientes usando 3C', () => {
 
 async function solicitarEliminacion(wrapper: VueWrapper, indice = 4) {
   const detalle = await detalleDe(wrapper, indice);
-  await boton(detalle, 'Eliminar').trigger('click');
+  detalle.vm.$emit('eliminar');
+  await flushPromises();
   return wrapper.getComponent(EntregableEliminarConfirmacion);
 }
 

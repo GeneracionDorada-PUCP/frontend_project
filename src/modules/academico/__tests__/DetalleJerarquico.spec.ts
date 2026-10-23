@@ -60,8 +60,9 @@ describe('Detalle jerárquico: encabezado, ruta y contexto', () => {
       expect(wrapper.get('dialog').attributes('aria-labelledby')).toBe(
         wrapper.get('h2').attributes('id'),
       );
-      expect(wrapper.get('[aria-current="page"]').text()).toBe(ruta[niveles - 1]!.nombre);
-      expect(wrapper.findAll('nav li')).toHaveLength(niveles);
+      if (niveles > 1)
+        expect(wrapper.get('[aria-current="page"]').text()).toBe(ruta[niveles - 1]!.nombre);
+      expect(wrapper.findAll('nav li')).toHaveLength(niveles > 1 ? niveles : 0);
       expect(wrapper.text()).toContain(`Nivel ${niveles}`);
       expect(wrapper.text()).toContain('Borrador');
       expect(wrapper.text()).toContain('Periodo 1 · Abierto');
@@ -114,5 +115,25 @@ describe('Detalle jerárquico: encabezado, ruta y contexto', () => {
     expect(wrapper.text()).not.toContain('Participación dentro del padre');
     await wrapper.setProps({ porcentajeEnPadre: 37.5 });
     expect(wrapper.text()).toContain('37.5 %');
+  });
+
+  it('mantiene el padre como texto y lista solo hijos directos sin acciones del nodo actual en el pie', async () => {
+    const raiz = nodo('raiz');
+    const hijo = nodo('hijo', 'raiz');
+    const nieto = nodo('nieto', 'hijo');
+    const bisnieto = nodo('bisnieto', 'nieto');
+    const wrapper = montar([raiz, hijo]);
+    await wrapper.setProps({ hijos: [nieto, bisnieto], puedeEditar: true, puedeEliminar: true });
+    expect(wrapper.get('.padre-nombre').element.tagName).toBe('P');
+    expect(wrapper.get('.padre-nombre').text()).toBe(raiz.nombre);
+    expect(wrapper.findAll('tbody tr')).toHaveLength(1);
+    expect(wrapper.get('tbody').text()).not.toContain(bisnieto.nombre);
+    expect(wrapper.findAll('footer button').map((b) => b.text())).toEqual(['Cerrar']);
+    expect(wrapper.find('[aria-label="Elegibilidad de publicación"]').exists()).toBe(false);
+    await wrapper
+      .findAll('button')
+      .find((b) => b.text() === 'Volver al padre')!
+      .trigger('click');
+    expect(wrapper.emitted('navegar')).toEqual([[raiz]]);
   });
 });

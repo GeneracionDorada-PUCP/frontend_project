@@ -1,0 +1,14 @@
+import type { RouteRecordRaw } from 'vue-router';
+import type { MetaRuta } from '@/shared/router/tipos';
+
+/** Se monta una sola vez, bajo Administración, con el layout existente. */
+export const rutaConfiguracionSecciones: RouteRecordRaw = {
+  path: 'secciones',
+  name: 'director-configuracion-secciones',
+  component: () => import('./views/ConfiguracionSeccionesView.vue'),
+  meta: {
+    titulo: 'Configuración de secciones',
+    roles: ['Director'],
+    menuActivo: 'director-administracion',
+  } satisfies MetaRuta,
+};

@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue';
+import { computed, onMounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { LogIn } from '@lucide/vue';
+import { Layers, LogIn } from '@lucide/vue';
 
 import PasoEvaluacion from '@/modules/academico/components/PasoEvaluacion.vue';
 import PasoResumen from '@/modules/academico/components/PasoResumen.vue';
@@ -13,6 +13,7 @@ import PasoComponentes from '@/modules/estructura-escolar/components/PasoCompone
 import BaseAlerta from '@/shared/components/feedback/BaseAlerta.vue';
 import { useErrorApi } from '@/shared/composables/useErrorApi';
 import BaseBoton from '@/shared/components/forms/BaseBoton.vue';
+import { usePermisos } from '@/shared/composables/usePermisos';
 
 const PASOS: PasoAsistente[] = [
   { numero: 1, titulo: 'Evaluación y equivalencias' },
@@ -27,14 +28,22 @@ const { mensaje, tipoAlerta, manejarError, limpiarError } = useErrorApi();
 
 const pasoActual = ref(1);
 const cambiosGuardados = ref(false);
+const inicializado = ref(false);
+const puedeGestionarSecciones = usePermisos(['Director']);
 
 const anio = computed(() => store.anioSeleccionado?.anio);
 const estadoAnio = computed(() => store.anioSeleccionado?.activo);
 
 onMounted(async () => {
   try {
-    const preferido = typeof route.query.anio === 'string' ? route.query.anio : undefined;
+    const preferido =
+      typeof route.query.anio === 'string'
+        ? route.query.anio
+        : (store.anioSeleccionadoId ?? undefined);
     await store.inicializar(preferido);
+    if (store.anioSeleccionadoId)
+      await router.replace({ query: { ...route.query, anio: store.anioSeleccionadoId } });
+    inicializado.value = true;
   } catch (error) {
     manejarError(error);
   }
@@ -47,9 +56,37 @@ async function handleCambiarAnio(evento: Event): Promise<void> {
   try {
     await store.seleccionarAnio(id);
     pasoActual.value = 1;
+    await router.replace({ query: { ...route.query, anio: id } });
   } catch (error) {
     manejarError(error);
   }
+}
+
+watch(
+  () => route.query.anio,
+  async (id) => {
+    if (!inicializado.value || typeof id !== 'string' || id === store.anioSeleccionadoId) return;
+    if (!store.anios.some((a) => a.id === id)) {
+      store.anioSeleccionadoId = null;
+      store.configuracion = null;
+      return;
+    }
+    limpiarError();
+    try {
+      await store.seleccionarAnio(id);
+      pasoActual.value = 1;
+    } catch (error) {
+      manejarError(error);
+    }
+  },
+);
+
+function irASecciones(): void {
+  if (!puedeGestionarSecciones.value || !store.anioSeleccionadoId) return;
+  void router.push({
+    name: 'director-configuracion-secciones',
+    query: { anio: store.anioSeleccionadoId },
+  });
 }
 
 function irAPaso(numero: number): void {
@@ -66,8 +103,10 @@ function handleSalir(): void {
     <header class="configuracion__cabecera">
       <div>
         <h1 class="configuracion__titulo">
-          Configuración académica<template v-if="anio"> — Periodo {{ anio }}</template>
-          <span v-if="store.configuracion?.bloqueado" class="insignia insignia--bloqueado">Solo lectura</span>
+          Configuración académica<template v-if="anio"> — Año {{ anio }}</template>
+          <span v-if="store.configuracion?.bloqueado" class="insignia insignia--bloqueado"
+            >Solo lectura</span
+          >
           <span v-else-if="estadoAnio === 'POR_ABRIR'" class="insignia">Edición en curso</span>
         </h1>
         <p class="configuracion__subtitulo">
@@ -77,21 +116,51 @@ function handleSalir(): void {
       </div>
 
       <div class="configuracion__acciones">
-        <label v-if="store.anios.length > 1" class="selector">
+        <label v-if="store.anios.length" class="selector">
           <span class="selector__etiqueta">Año escolar</span>
-          <select class="selector__control" :value="store.anioSeleccionadoId ?? ''" @change="handleCambiarAnio">
-            <option v-for="item in store.anios" :key="item.id" :value="item.id">{{ item.anio }}</option>
+          <select
+            class="selector__control"
+            :value="store.anioSeleccionadoId ?? ''"
+            :disabled="store.cargando || store.guardando"
+            @change="handleCambiarAnio"
+          >
+            <option v-if="!store.anioSeleccionadoId" value="" disabled>Seleccione un año</option>
+            <option v-for="item in store.anios" :key="item.id" :value="item.id">
+              {{ item.anio }}
+            </option>
           </select>
         </label>
+        <BaseBoton
+          v-if="puedeGestionarSecciones"
+          variante="secundario"
+          :icono="Layers"
+          :deshabilitado="store.cargando || store.guardando || !store.anioSeleccionadoId"
+          @click="irASecciones"
+          >Configurar secciones</BaseBoton
+        >
         <span v-if="cambiosGuardados" class="guardado">
-          <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none"
-            stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
-            class="lucide lucide-check preview-icon">
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            width="20"
+            height="20"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            class="lucide lucide-check preview-icon"
+          >
             <path d="M20 6 9 17l-5-5" />
           </svg>
           Cambios guardados
         </span>
-        <BaseBoton variante="secundario" :icono="LogIn" posicion-icono="izquierda" @click="handleSalir">
+        <BaseBoton
+          variante="secundario"
+          :icono="LogIn"
+          posicion-icono="izquierda"
+          @click="handleSalir"
+        >
           Salir
         </BaseBoton>
         <!-- <button type="button" class="salir" @click="handleSalir">Salir</button> -->
@@ -102,6 +171,12 @@ function handleSalir(): void {
 
     <p v-if="store.cargando" class="estado" role="status">Cargando configuración…</p>
 
+    <BaseAlerta
+      v-else-if="store.anios.length && !store.anioSeleccionado && !mensaje"
+      tipo="advertencia"
+    >
+      El año escolar seleccionado no está disponible. Seleccione un año de la lista para continuar.
+    </BaseAlerta>
     <BaseAlerta v-else-if="!store.anioSeleccionado && !mensaje" tipo="advertencia">
       No hay años escolares registrados. Registre un año escolar antes de configurar el régimen de
       calificación.
@@ -110,10 +185,23 @@ function handleSalir(): void {
     <template v-else-if="store.anioSeleccionado">
       <StepperAsistente :pasos="PASOS" :paso-actual="pasoActual" @ir-a-paso="irAPaso" />
 
-      <PasoEvaluacion v-if="pasoActual === 1" @cancelar="handleSalir" @guardado="cambiosGuardados = true"
-        @siguiente="irAPaso(2)" />
-      <PasoComponentes v-else-if="pasoActual === 2" @anterior="irAPaso(1)" @siguiente="irAPaso(3)" />
-      <PasoResumen v-else @anterior="irAPaso(2)" @editar-paso="irAPaso" @finalizado="cambiosGuardados = true" />
+      <PasoEvaluacion
+        v-if="pasoActual === 1"
+        @cancelar="handleSalir"
+        @guardado="cambiosGuardados = true"
+        @siguiente="irAPaso(2)"
+      />
+      <PasoComponentes
+        v-else-if="pasoActual === 2"
+        @anterior="irAPaso(1)"
+        @siguiente="irAPaso(3)"
+      />
+      <PasoResumen
+        v-else
+        @anterior="irAPaso(2)"
+        @editar-paso="irAPaso"
+        @finalizado="cambiosGuardados = true"
+      />
     </template>
   </div>
 </template>
@@ -152,6 +240,7 @@ function handleSalir(): void {
 
 .configuracion__acciones {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--espacio-md);
 }

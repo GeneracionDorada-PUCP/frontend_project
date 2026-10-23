@@ -255,13 +255,31 @@ const entregableEnEdicion = computed(() =>
     : undefined,
 );
 const rutaEdicion = computed(() => obtenerRutaEntregable(jerarquia.value, edicionId.value ?? ''));
-const puedeEditarNodo = computed(
-  () =>
+function puedeModificarNodo(entregable: Entregable | null | undefined): boolean {
+  return (
     puedeEditarPeriodo.value &&
     !cargando.value &&
-    entregableSeleccionado.value?.estado === 'BORRADOR' &&
-    restriccionModificarEstructura(entregables.value, entregableSeleccionado.value.id) === null,
-);
+    entregable?.estado === 'BORRADOR' &&
+    restriccionModificarEstructura(entregables.value, entregable.id) === null
+  );
+}
+const puedeEditarNodo = computed(() => puedeModificarNodo(entregableSeleccionado.value));
+function puedeModificarHijo(hijo: Entregable): boolean {
+  const actual = jerarquia.value.porId.get(hijo.id)?.entregable;
+  return actual?.entregablePadreId === entregableSeleccionadoId.value && puedeModificarNodo(actual);
+}
+function handleEditarHijo(hijo: Entregable): void {
+  if (!puedeModificarHijo(hijo)) return;
+  const padreId = entregableSeleccionadoId.value;
+  handleEditar(hijo);
+  if (edicionId.value === hijo.id) retornoEdicionId.value = padreId;
+}
+function handleEliminarHijo(hijo: Entregable): void {
+  if (!puedeModificarHijo(hijo)) return;
+  const padreId = entregableSeleccionadoId.value;
+  handleEliminar(hijo);
+  if (eliminacionId.value === hijo.id) retornoEliminacionId.value = padreId;
+}
 const valoresEdicion = computed<DatosFormularioEntregable | null>(() => {
   const item = entregableEnEdicion.value;
   return item ? { ...(edicionesPendientes.value[item.id] ?? item), peso: item.peso } : null;
@@ -735,6 +753,7 @@ async function handleConfirmarGuardar(): Promise<void> {
       :puede-agregar-hijo="puedeAgregarHijo"
       :puede-editar="puedeEditarNodo"
       :puede-eliminar="puedeEditarNodo"
+      :puede-modificar-hijo="puedeModificarHijo"
       :porcentaje-en-padre="participacionEnPadre"
       :publicacion="elegibilidadSeleccionada"
       :publicacion-compatible="contratoSeleccionado && !cargando"
@@ -748,6 +767,8 @@ async function handleConfirmarGuardar(): Promise<void> {
       @agregar-subentregable="handleAgregarSubentregable"
       @editar="entregableSeleccionado && handleEditar(entregableSeleccionado)"
       @eliminar="entregableSeleccionado && handleEliminar(entregableSeleccionado)"
+      @editar-hijo="handleEditarHijo"
+      @eliminar-hijo="handleEliminarHijo"
       @publicar="handlePublicar"
     />
     <EntregablePublicarConfirmacion

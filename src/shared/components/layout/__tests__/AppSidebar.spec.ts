@@ -33,42 +33,38 @@ function crearRouter() {
   });
 }
 
-function montar(roles: string[]) {
+function montar(rol: string | null) {
   return mount(AppSidebar, {
-    props: { nombreInstitucion: 'Colegio de Prueba', roles },
+    props: { nombreInstitucion: 'Colegio de Prueba', rol },
     global: { plugins: [crearRouter()] },
   });
 }
 
-function textosDelMenu(roles: string[]): string[] {
-  return montar(roles)
+function textosDelMenu(rol: string | null): string[] {
+  return montar(rol)
     .findAll('.app-sidebar__enlace')
     .map((enlace) => enlace.text());
 }
 
 describe('AppSidebar', () => {
   it('muestra el nombre de la institución', () => {
-    expect(montar(['DOCENTE']).text()).toContain('Colegio de Prueba');
+    expect(montar('DOCENTE').text()).toContain('Colegio de Prueba');
   });
 
   it('muestra las opciones del rol ordenadas por `meta.orden`', () => {
-    expect(textosDelMenu(['DOCENTE'])).toEqual(['Inicio', 'Notas']);
-  });
-
-  it('suma las opciones de todos los roles del usuario sin repetir las compartidas', () => {
-    expect(textosDelMenu(['TUTOR', 'DOCENTE'])).toEqual(['Inicio', 'Notas']);
+    expect(textosDelMenu('DOCENTE')).toEqual(['Inicio', 'Notas']);
   });
 
   it('oculta las opciones que el rol no puede visitar', () => {
-    expect(textosDelMenu(['TUTOR'])).toEqual(['Inicio']);
+    expect(textosDelMenu('TUTOR')).toEqual(['Inicio']);
   });
 
-  it('no muestra opciones restringidas cuando no hay roles', () => {
-    expect(textosDelMenu([])).toEqual([]);
+  it('no muestra opciones restringidas cuando no hay rol', () => {
+    expect(textosDelMenu(null)).toEqual([]);
   });
 
   it('no muestra las rutas sin `meta.menu`', () => {
-    expect(textosDelMenu(['DOCENTE'])).not.toContain('Oculta');
+    expect(textosDelMenu('DOCENTE')).not.toContain('Oculta');
   });
 
   describe('opción activa', () => {
@@ -102,7 +98,7 @@ describe('AppSidebar', () => {
       const router = crearRouterConAjustes();
       await router.push(ruta);
       const wrapper = mount(AppSidebar, {
-        props: { nombreInstitucion: 'Colegio de Prueba', roles: ['DOCENTE'] },
+        props: { nombreInstitucion: 'Colegio de Prueba', rol: 'DOCENTE' },
         global: { plugins: [router] },
       });
       return wrapper

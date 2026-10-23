@@ -8,7 +8,7 @@ import AppSidebar from './AppSidebar.vue';
 
 interface Props {
   nombreInstitucion: string;
-  roles: readonly string[];
+  rol: string | null;
   usuarioNombre: string;
   usuarioRol: string;
   anioEscolar?: string;
@@ -36,11 +36,7 @@ function handleCerrarSesion(): void {
 <template>
   <div class="app-layout">
     <div class="app-layout__sidebar" :class="{ 'app-layout__sidebar--abierto': menuAbierto }">
-      <AppSidebar
-        :nombre-institucion="nombreInstitucion"
-        :roles="roles"
-        @navegar="handleCerrarMenu"
-      />
+      <AppSidebar :nombre-institucion="nombreInstitucion" :rol="rol" @navegar="handleCerrarMenu" />
     </div>
     <div v-if="menuAbierto" class="app-layout__fondo" @click="handleCerrarMenu"></div>
 

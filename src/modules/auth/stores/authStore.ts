@@ -8,19 +8,6 @@ import type { Usuario } from '@/modules/auth/types/Auth';
 const CLAVE_STORAGE_TOKEN = 'auth_token';
 
 /**
- * Jerarquía de roles, del de mayor alcance al de menor. Sirve para elegir el rol principal de una
- * cuenta con varios roles sin depender del orden en que el servidor los devuelve.
- */
-const JERARQUIA_ROLES = [
-  'Director',
-  'Administrador',
-  'Tutor',
-  'Docente',
-  'Apoderado',
-  'Estudiante',
-];
-
-/**
  * Store de Pinia para la gestion del estado global de autenticacion y sesion del usuario.
  */
 export const useAuthStore = defineStore('auth', () => {
@@ -37,17 +24,9 @@ export const useAuthStore = defineStore('auth', () => {
     return usuario.value?.roles ?? [];
   });
 
-  /**
-   * Rol primario para determinar vistas por defecto o jerarquia principal: el de mayor jerarquía
-   * entre los de la cuenta. Un rol que no está en la jerarquía queda después de los conocidos.
-   */
+  /** Rol primario para determinar vistas por defecto o jerarquia principal. */
   const rolPrincipal = computed<string | null>(() => {
-    const posicion = (rol: string): number => {
-      const indice = JERARQUIA_ROLES.indexOf(rol);
-      return indice === -1 ? JERARQUIA_ROLES.length : indice;
-    };
-    const ordenados = [...roles.value].sort((a, b) => posicion(a) - posicion(b));
-    return ordenados[0] ?? null;
+    return usuario.value?.roles[0] ?? null;
   });
 
   /** Nombre completo formal unificando nombres y apellidos disponibles. */

@@ -76,41 +76,6 @@ describe('useAuthStore', () => {
       expect(store.nombreCompleto).toBe('Juan Carlos Pérez Rodríguez');
     });
 
-    it('elige como rol principal el de mayor jerarquía, sin importar el orden recibido', async () => {
-      vi.mocked(authService.login).mockResolvedValueOnce({
-        ...loginResponsePrueba,
-        usuario: { ...usuarioPrueba, roles: ['Tutor', 'Docente'] },
-      });
-      const store = useAuthStore();
-
-      await store.login('tutor@colegio.edu.pe', 'clave');
-
-      expect(store.roles).toEqual(['Tutor', 'Docente']);
-      expect(store.rolPrincipal).toBe('Tutor');
-    });
-
-    it('sigue la jerarquía Tutor, Docente, Apoderado y Estudiante entre los roles de la cuenta', async () => {
-      const casos: [string[], string][] = [
-        [['Docente', 'Tutor'], 'Tutor'],
-        [['Estudiante', 'Apoderado'], 'Apoderado'],
-        [['Estudiante', 'Docente'], 'Docente'],
-        [['Apoderado', 'Docente'], 'Docente'],
-      ];
-
-      for (const [roles, esperado] of casos) {
-        setActivePinia(createPinia());
-        vi.mocked(authService.login).mockResolvedValueOnce({
-          ...loginResponsePrueba,
-          usuario: { ...usuarioPrueba, roles },
-        });
-        const store = useAuthStore();
-
-        await store.login('usuario@colegio.edu.pe', 'clave');
-
-        expect(store.rolPrincipal).toBe(esperado);
-      }
-    });
-
     it('propaga el error y mantiene el state intacto si el login falla', async () => {
       vi.mocked(authService.login).mockRejectedValueOnce(new Error('Credenciales incorrectas'));
       const store = useAuthStore();

@@ -1,0 +1,1186 @@
+<script setup lang="ts">
+import { computed, onMounted, ref, useId, watch } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
+import {
+  ArrowLeft,
+  CheckCircle2,
+  Clock,
+  Download,
+  Eye,
+  FileText,
+  HeartPulse,
+  Info,
+  Pencil,
+  Scale,
+  ShieldCheck,
+  UserRound,
+  Users,
+} from '@lucide/vue';
+
+import BaseAlerta from '@/shared/components/feedback/BaseAlerta.vue';
+import BaseCampo from '@/shared/components/forms/BaseCampo.vue';
+import BaseBoton from '@/shared/components/forms/BaseBoton.vue';
+import BaseInput from '@/shared/components/forms/BaseInput.vue';
+import { useErrorApi } from '@/shared/composables/useErrorApi';
+import CampoSeleccion from '@/modules/matricula/components/CampoSeleccion.vue';
+import EtiquetaEstado from '@/modules/matricula/components/EtiquetaEstado.vue';
+import TablaObligaciones from '@/modules/matricula/components/TablaObligaciones.vue';
+import TarjetaSeccion from '@/modules/matricula/components/TarjetaSeccion.vue';
+import { matriculaService } from '@/modules/matricula/services/matriculaService';
+import type {
+  CampoComparado,
+  DocumentoMatricula,
+  GrupoCampo,
+  ObligacionPago,
+  RevisionSolicitud,
+} from '@/modules/matricula/types/Matricula';
+import {
+  diasHasta,
+  formatearFecha,
+  formatearFechaHora,
+  formatearSoles,
+  formatearTamano,
+  formatearValorCampo,
+  nombreCompleto,
+} from '@/modules/matricula/utils/formato';
+import { calcularLiquidacion } from '@/modules/matricula/utils/liquidacion';
+import { validarPorcentaje } from '@/modules/matricula/utils/validacionesMatricula';
+
+const route = useRoute();
+const router = useRouter();
+const { mensaje, detalles, tipoAlerta, manejarError, limpiarError } = useErrorApi();
+const idObservacion = useId();
+
+const revision = ref<RevisionSolicitud | null>(null);
+const cobros = ref<ObligacionPago[]>([]);
+const cargando = ref(true);
+const procesando = ref(false);
+const exito = ref('');
+const porcentaje = ref('0');
+const seccionId = ref('');
+const editandoDescuento = ref(false);
+const mostrarObservacion = ref(false);
+const observacion = ref('');
+const intentoObservar = ref(false);
+
+// Control de visibilidad del Modal de Éxito
+const mostrarModalExito = ref(false);
+
+const matriculaId = computed(() => String(route.params.id));
+const pendiente = computed(() => revision.value?.estado === 'PENDIENTE_VALIDACION');
+const aprobada = computed(
+  () => revision.value?.estado === 'PENDIENTE_PAGO' || revision.value?.estado === 'MATRICULADO',
+);
+
+const GRUPOS: { grupo: GrupoCampo; titulo: string; icono: typeof Users }[] = [
+  { grupo: 'COMPLEMENTARIOS', titulo: 'Datos de contacto', icono: UserRound },
+  { grupo: 'EMERGENCIA', titulo: 'Contacto de emergencia', icono: Users },
+  { grupo: 'SALUD', titulo: 'Salud', icono: HeartPulse },
+];
+
+const camposPorGrupo = computed(() => {
+  const mapa = new Map<GrupoCampo, CampoComparado[]>();
+  for (const campo of revision.value?.campos ?? []) {
+    mapa.set(campo.grupo, [...(mapa.get(campo.grupo) ?? []), campo]);
+  }
+  return mapa;
+});
+
+const exoneracion = (clave: string) =>
+  revision.value?.campos.find((c) => c.clave === clave) ?? null;
+
+const errorPorcentaje = computed(() => validarPorcentaje(porcentaje.value));
+const porcentajeNumero = computed(() =>
+  errorPorcentaje.value ? (revision.value?.porcentajeDescuento ?? 0) : Number(porcentaje.value),
+);
+const vistaPrevia = computed(() =>
+  revision.value?.tarifas
+    ? calcularLiquidacion(revision.value.tarifas.montoMatricula, porcentajeNumero.value)
+    : null,
+);
+const pensionPrevia = computed(() =>
+  revision.value?.tarifas
+    ? calcularLiquidacion(revision.value.tarifas.montoPension, porcentajeNumero.value)
+    : null,
+);
+
+const opcionesSeccion = computed(() =>
+  (revision.value?.seccionesDisponibles ?? []).map((s) => ({
+    valor: s.id,
+    texto: `Sección ${s.nombre} — ${s.vacantes} vacante${s.vacantes === 1 ? '' : 's'} de ${s.aforo}`,
+    deshabilitada: s.vacantes === 0,
+  })),
+);
+
+const puedeAprobar = computed(
+  () =>
+    pendiente.value &&
+    Boolean(seccionId.value) &&
+    !errorPorcentaje.value &&
+    revision.value?.tarifas !== null &&
+    (revision.value?.impedimentos.length ?? 0) === 0,
+);
+
+const errorObservacion = computed(() => {
+  if (!intentoObservar.value) {
+    return undefined;
+  }
+  const texto = observacion.value.trim();
+  if (texto.length < 10) {
+    return 'Explique a la familia qué debe corregir (al menos 10 caracteres).';
+  }
+  return texto.length > 500 ? 'La observación no debe superar los 500 caracteres.' : undefined;
+});
+
+function aplicarRevision(datos: RevisionSolicitud): void {
+  revision.value = datos;
+  porcentaje.value = String(datos.porcentajeDescuento);
+  seccionId.value = datos.seccionAsignada?.id ?? datos.seccionSugeridaId ?? '';
+}
+
+async function cargarCobros(): Promise<void> {
+  if (aprobada.value) {
+    cobros.value = (await matriculaService.obtener(matriculaId.value)).obligaciones ?? [];
+  }
+}
+
+async function cargar(): Promise<void> {
+  limpiarError();
+  cargando.value = true;
+  try {
+    aplicarRevision(await matriculaService.obtenerRevision(matriculaId.value));
+    await cargarCobros();
+  } catch (error: unknown) {
+    manejarError(error);
+  } finally {
+    cargando.value = false;
+  }
+}
+
+watch([porcentaje, seccionId, observacion], () => {
+  limpiarError();
+  exito.value = '';
+});
+
+async function handleAprobar(): Promise<void> {
+  if (!puedeAprobar.value) {
+    return;
+  }
+  procesando.value = true;
+  limpiarError();
+  try {
+    aplicarRevision(
+      await matriculaService.aprobar(matriculaId.value, {
+        seccionGradoAnioId: seccionId.value,
+        porcentajeDescuento: Number(porcentaje.value),
+      }),
+    );
+    await cargarCobros();
+    exito.value = 'Ficha aprobada. Se emitió la orden de pago y la familia ya la ve en su portal.';
+    mostrarModalExito.value = true; // Abre el Pop-up flotante
+  } catch (error: unknown) {
+    manejarError(error);
+  } finally {
+    procesando.value = false;
+  }
+}
+
+async function handleObservar(): Promise<void> {
+  intentoObservar.value = true;
+  if (errorObservacion.value) {
+    return;
+  }
+  procesando.value = true;
+  limpiarError();
+  try {
+    aplicarRevision(await matriculaService.observar(matriculaId.value, observacion.value.trim()));
+    mostrarObservacion.value = false;
+    exito.value = 'La ficha se devolvió a la familia con su observación.';
+    mostrarModalExito.value = true; // Abre el Pop-up flotante al devolver
+  } catch (error: unknown) {
+    manejarError(error);
+  } finally {
+    procesando.value = false;
+  }
+}
+
+async function handleActualizarDescuento(): Promise<void> {
+  if (errorPorcentaje.value) {
+    return;
+  }
+  procesando.value = true;
+  limpiarError();
+  try {
+    const resultado = await matriculaService.actualizarDescuento(
+      matriculaId.value,
+      Number(porcentaje.value),
+    );
+    aplicarRevision(await matriculaService.obtenerRevision(matriculaId.value));
+    cobros.value =
+      resultado.obligaciones ??
+      (await matriculaService.obtener(matriculaId.value)).obligaciones ??
+      [];
+    editandoDescuento.value = false;
+    exito.value = ['Descuento actualizado.', ...resultado.advertencias].join(' ');
+  } catch (error: unknown) {
+    manejarError(error);
+  } finally {
+    procesando.value = false;
+  }
+}
+
+function irAMatricula(): void {
+  mostrarModalExito.value = false;
+  router.push({ name: 'admin-matricula' });
+}
+
+async function handleVerDocumento(documento: DocumentoMatricula, descargar = false): Promise<void> {
+  try {
+    const contenido = await matriculaService.descargarDocumento(matriculaId.value, documento);
+    const url = URL.createObjectURL(new Blob([contenido], { type: 'application/pdf' }));
+    if (descargar) {
+      const enlace = document.createElement('a');
+      enlace.href = url;
+      enlace.download = documento.nombre;
+      enlace.click();
+    } else {
+      window.open(url, '_blank', 'noopener');
+    }
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+  } catch (error: unknown) {
+    manejarError(error);
+  }
+}
+
+function nombreDocumento(documento: DocumentoMatricula): string {
+  return documento.nombre.replace(/^\d+-/, '');
+}
+
+onMounted(cargar);
+</script>
+
+<template>
+  <section class="revision">
+    <RouterLink :to="{ name: 'admin-matricula' }" class="revision__volver">
+      <ArrowLeft aria-hidden="true" /> Volver a Solicitudes de Matrícula
+    </RouterLink>
+
+    <p v-if="cargando" class="revision__nota">Cargando la ficha…</p>
+    <BaseAlerta v-if="mensaje" :tipo="tipoAlerta">
+      {{ mensaje }}
+      <ul v-if="detalles.length > 1" class="revision__lista">
+        <li v-for="detalle in detalles" :key="detalle">{{ detalle }}</li>
+      </ul>
+    </BaseAlerta>
+
+    <template v-if="revision">
+      <header class="revision__encabezado">
+        <div>
+          <h1 class="revision__titulo">
+            Revisión de Ficha de Matrícula #{{ revision.codigoSolicitud }}
+            <EtiquetaEstado :estado="revision.estado" />
+          </h1>
+          <p class="revision__nota">
+            <template v-if="revision.apoderadoPrincipal">
+              · Apoderado: {{ revision.apoderadoPrincipal }}
+            </template>
+          </p>
+        </div>
+        <p v-if="revision.fechaEnvio" class="revision__recibido">
+          <Clock aria-hidden="true" /> Recibido: {{ formatearFechaHora(revision.fechaEnvio) }}
+        </p>
+      </header>
+
+      <BaseAlerta
+        v-if="revision.estado === 'OBSERVADA'"
+        tipo="advertencia"
+        titulo="Ficha devuelta a la familia"
+      >
+        {{ revision.observacionAnterior }} — Se espera que la familia corrija y vuelva a enviar.
+      </BaseAlerta>
+
+      <div class="revision__cuerpo">
+        <div class="revision__principal">
+          <TarjetaSeccion :paso="1" titulo="Datos básicos (Solo lectura)">
+            <template #acciones><span class="revision__insignia">NO MODIFICABLE</span></template>
+            <div class="revision__grilla">
+              <BaseInput
+                :model-value="nombreCompleto(revision.estudiante)"
+                etiqueta="Nombres y apellidos del estudiante"
+                deshabilitado
+              />
+              <BaseInput
+                :model-value="revision.estudiante.dni"
+                etiqueta="DNI estudiante"
+                deshabilitado
+              />
+              <BaseInput
+                :model-value="formatearFecha(revision.estudiante.fechaNacimiento)"
+                etiqueta="Fecha de nacimiento"
+                deshabilitado
+              />
+              <BaseInput
+                :model-value="revision.gradoDestino?.nombre ?? '—'"
+                :etiqueta="`Grado destino (${revision.anio})`"
+                deshabilitado
+              />
+              <BaseInput
+                v-if="revision.gradoActual"
+                :model-value="`${revision.gradoActual.nombre} — Sección ${revision.seccionActual ?? '—'}`"
+                :etiqueta="`Grado actual (${revision.anio - 1})`"
+                deshabilitado
+              />
+            </div>
+          </TarjetaSeccion>
+
+          <TarjetaSeccion
+            :paso="2"
+            titulo="Datos complementarios"
+            descripcion="Revisión y cotejo de cambios enviados por la familia"
+          >
+            <section
+              v-for="bloque in GRUPOS"
+              :key="bloque.grupo"
+              class="revision__bloque"
+              :aria-label="bloque.titulo"
+            >
+              <h3 class="revision__subtitulo">
+                <component :is="bloque.icono" aria-hidden="true" /> {{ bloque.titulo }}
+              </h3>
+              <dl class="revision__campos">
+                <div
+                  v-for="campo in camposPorGrupo.get(bloque.grupo) ?? []"
+                  :key="campo.clave"
+                  class="revision__campo"
+                  :class="{ 'revision__campo--modificado': campo.modificado }"
+                >
+                  <dt>
+                    {{ campo.etiqueta }}
+                    <span v-if="campo.modificado" class="revision__modificado"
+                      >Modificado por la familia</span
+                    >
+                  </dt>
+                  <dd>{{ formatearValorCampo(campo.clave, campo.propuesto) }}</dd>
+                  <dd v-if="campo.modificado" class="revision__anterior">
+                    Anterior: {{ formatearValorCampo(campo.clave, campo.anterior) }}
+                  </dd>
+                </div>
+              </dl>
+            </section>
+
+            <section class="revision__bloque" aria-label="Exoneraciones">
+              <h3 class="revision__subtitulo"><Scale aria-hidden="true" /> Exoneraciones</h3>
+              <div class="revision__exoneraciones">
+                <article
+                  v-for="clave in ['exoneracionReligion', 'exoneracionEducacionFisica']"
+                  :key="clave"
+                  class="revision__exoneracion"
+                  :class="{ 'revision__exoneracion--activa': exoneracion(clave)?.propuesto }"
+                >
+                  <header>
+                    <strong>{{ exoneracion(clave)?.etiqueta }}</strong>
+                    <span class="revision__insignia">
+                      {{ exoneracion(clave)?.propuesto ? 'Solicitada' : 'No solicitada' }}
+                    </span>
+                  </header>
+                  <p v-if="exoneracion(clave)?.modificado" class="revision__anterior">
+                    Antes: {{ formatearValorCampo(clave, exoneracion(clave)?.anterior) }}
+                  </p>
+                  <template
+                    v-if="clave === 'exoneracionEducacionFisica' && exoneracion(clave)?.propuesto"
+                  >
+                    <div v-if="revision.certificadoEducacionFisica" class="revision__documento">
+                      <FileText aria-hidden="true" />
+                      <span>
+                        Certificado médico
+                        <small
+                          >{{ formatearTamano(revision.certificadoEducacionFisica.tamanoBytes) }} ·
+                          Sustento adjunto</small
+                        >
+                      </span>
+                      <button
+                        type="button"
+                        @click="handleVerDocumento(revision.certificadoEducacionFisica)"
+                      >
+                        <Eye aria-hidden="true" /> Ver
+                      </button>
+                      <button
+                        type="button"
+                        aria-label="Descargar certificado"
+                        @click="handleVerDocumento(revision.certificadoEducacionFisica, true)"
+                      >
+                        <Download aria-hidden="true" />
+                      </button>
+                    </div>
+                    <p v-else class="revision__nota">
+                      Sin certificado nuevo (exoneración vigente).
+                    </p>
+                  </template>
+                </article>
+              </div>
+            </section>
+          </TarjetaSeccion>
+
+          <TarjetaSeccion
+            v-if="revision.documentos.length > 0"
+            :paso="3"
+            titulo="Documentos del estudiante"
+            descripcion="Adjuntados por la familia en PDF"
+          >
+            <ul class="revision__documentos">
+              <li
+                v-for="documento in revision.documentos"
+                :key="documento.nombre"
+                class="revision__documento"
+              >
+                <FileText aria-hidden="true" />
+                <span>
+                  {{ nombreDocumento(documento) }}
+                  <small
+                    >{{ formatearTamano(documento.tamanoBytes) }} ·
+                    {{ formatearFechaHora(documento.fechaCarga) }}</small
+                  >
+                </span>
+                <button type="button" @click="handleVerDocumento(documento)">
+                  <Eye aria-hidden="true" /> Ver
+                </button>
+                <button
+                  type="button"
+                  :aria-label="`Descargar ${nombreDocumento(documento)}`"
+                  @click="handleVerDocumento(documento, true)"
+                >
+                  <Download aria-hidden="true" />
+                </button>
+              </li>
+            </ul>
+          </TarjetaSeccion>
+
+          <TarjetaSeccion
+            v-if="aprobada && cobros.length > 0"
+            titulo="Compromiso de pago"
+            descripcion="Derecho de matrícula y pensiones generados al aprobar la ficha"
+          >
+            <TablaObligaciones :obligaciones="cobros" />
+          </TarjetaSeccion>
+        </div>
+
+        <!-- Vista previa / orden de pago -->
+        <aside class="orden">
+          <header class="orden__encabezado">
+            {{ aprobada ? 'Orden de pago emitida' : 'Vista previa de orden de pago' }}
+          </header>
+          <div class="orden__cuerpo">
+            <BaseAlerta v-if="revision.impedimentos.length" tipo="error" titulo="Impedimentos">
+              <ul class="revision__lista">
+                <li v-for="impedimento in revision.impedimentos" :key="impedimento">
+                  {{ impedimento }}
+                </li>
+              </ul>
+            </BaseAlerta>
+            <BaseAlerta v-for="aviso in revision.advertencias" :key="aviso" tipo="advertencia">
+              {{ aviso }}
+            </BaseAlerta>
+
+            <!-- Antes de aprobar: vista previa con el descuento que escribe el encargado -->
+            <template v-if="!aprobada && vistaPrevia">
+              <dl class="orden__montos">
+                <div>
+                  <dt>Monto original:</dt>
+                  <dd>{{ formatearSoles(vistaPrevia.montoBase) }}</dd>
+                </div>
+                <div class="orden__descuento">
+                  <dt>Descuento aplicado:</dt>
+                  <dd>
+                    <label
+                      class="orden__porcentaje"
+                      :class="{ 'orden__porcentaje--error': errorPorcentaje }"
+                    >
+                      <input
+                        v-model="porcentaje"
+                        inputmode="decimal"
+                        :disabled="!pendiente"
+                        aria-label="Porcentaje de descuento"
+                        :aria-invalid="errorPorcentaje ? 'true' : undefined"
+                      />
+                      %
+                      <Pencil aria-hidden="true" />
+                    </label>
+                  </dd>
+                </div>
+                <p v-if="errorPorcentaje" class="orden__error">{{ errorPorcentaje }}</p>
+                <div>
+                  <dt>Monto descontado:</dt>
+                  <dd>- {{ formatearSoles(vistaPrevia.descuento) }}</dd>
+                </div>
+              </dl>
+              <p class="orden__total">
+                <span>Monto total a pagar</span>
+                <strong>{{ formatearSoles(vistaPrevia.montoNeto) }}</strong>
+              </p>
+              <p v-if="pensionPrevia && revision.tarifas" class="revision__nota">
+                Pensión mensual: {{ formatearSoles(pensionPrevia.montoNeto) }} ({{
+                  revision.tarifas.numeroPensiones
+                }}
+                cuotas)
+              </p>
+              <CampoSeleccion
+                v-model="seccionId"
+                etiqueta="Sección asignada"
+                obligatorio
+                placeholder="Seleccione la sección"
+                :opciones="opcionesSeccion"
+                :deshabilitado="!pendiente"
+              />
+              <div v-if="revision.tarifas" class="orden__fecha">
+                <span>
+                  Fecha límite de pago
+                  <strong>{{ formatearFecha(revision.tarifas.fechaLimitePago) }}</strong>
+                </span>
+                <span class="orden__dias"
+                  >{{ diasHasta(revision.tarifas.fechaLimitePago) }} días</span
+                >
+              </div>
+              <p class="orden__info">
+                <Info aria-hidden="true" />
+                Al confirmar, se generará la orden de pago oficial y la familia la verá en su portal
+                para pagarla.
+              </p>
+            </template>
+
+            <!-- Después de aprobar -->
+            <template v-else-if="aprobada && revision.ordenPago">
+              <dl class="orden__montos">
+                <div>
+                  <dt>Monto original:</dt>
+                  <dd>{{ formatearSoles(revision.ordenPago.montoBase) }}</dd>
+                </div>
+                <div>
+                  <dt>Descuento ({{ revision.porcentajeDescuento }} %):</dt>
+                  <dd>- {{ formatearSoles(revision.ordenPago.descuento) }}</dd>
+                </div>
+                <div>
+                  <dt>Sección asignada:</dt>
+                  <dd>
+                    {{ revision.gradoDestino?.nombre }} — {{ revision.seccionAsignada?.nombre }}
+                  </dd>
+                </div>
+                <div>
+                  <dt>Fecha límite:</dt>
+                  <dd>{{ formatearFecha(revision.ordenPago.fechaLimitePago) }}</dd>
+                </div>
+              </dl>
+              <p class="orden__total">
+                <span>{{
+                  revision.estado === 'MATRICULADO' ? 'Monto pagado' : 'Monto total a pagar'
+                }}</span>
+                <strong>{{ formatearSoles(revision.ordenPago.montoTotal) }}</strong>
+              </p>
+              <template v-if="editandoDescuento">
+                <BaseInput
+                  v-model="porcentaje"
+                  etiqueta="Nuevo porcentaje de descuento"
+                  inputmode="decimal"
+                  ayuda="Se recalculan solo los cobros que aún no se pagaron"
+                  :error="errorPorcentaje"
+                />
+                <div class="orden__botones">
+                  <BaseBoton variante="secundario" @click="editandoDescuento = false"
+                    >Cancelar</BaseBoton
+                  >
+                  <BaseBoton
+                    :cargando="procesando"
+                    :deshabilitado="Boolean(errorPorcentaje)"
+                    @click="handleActualizarDescuento"
+                  >
+                    Guardar descuento
+                  </BaseBoton>
+                </div>
+              </template>
+              <BaseBoton
+                v-else
+                variante="secundario"
+                :icono="Pencil"
+                bloque
+                @click="editandoDescuento = true"
+              >
+                Registrar otro descuento
+              </BaseBoton>
+              <BaseBoton
+                v-if="revision.ordenPago.comprobanteId"
+                variante="secundario"
+                bloque
+                @click="
+                  router.push({
+                    name: 'comprobante-pago',
+                    params: { id: revision.ordenPago.comprobanteId },
+                  })
+                "
+              >
+                Ver constancia de pago
+              </BaseBoton>
+            </template>
+
+            <template v-if="pendiente">
+              <BaseBoton
+                :icono="ShieldCheck"
+                bloque
+                :cargando="procesando && !mostrarObservacion"
+                :deshabilitado="!puedeAprobar || procesando"
+                @click="handleAprobar"
+              >
+                Aprobar Ficha y Emitir Orden de Pago
+              </BaseBoton>
+              <BaseBoton
+                v-if="!mostrarObservacion"
+                variante="secundario"
+                bloque
+                :deshabilitado="procesando"
+                @click="mostrarObservacion = true"
+              >
+                Devolver con observaciones
+              </BaseBoton>
+              <div v-else class="orden__observacion">
+                <BaseCampo
+                  :id-control="idObservacion"
+                  etiqueta="Observación para la familia"
+                  obligatorio
+                  :error="errorObservacion"
+                  ayuda="La familia verá este mensaje en su portal y podrá corregir la ficha"
+                >
+                  <textarea
+                    :id="idObservacion"
+                    v-model="observacion"
+                    rows="4"
+                    maxlength="500"
+                    class="orden__texto"
+                  ></textarea>
+                </BaseCampo>
+                <div class="orden__botones">
+                  <BaseBoton variante="secundario" @click="mostrarObservacion = false"
+                    >Cancelar</BaseBoton
+                  >
+                  <BaseBoton variante="eliminar" :cargando="procesando" @click="handleObservar">
+                    Devolver ficha
+                  </BaseBoton>
+                </div>
+              </div>
+            </template>
+          </div>
+        </aside>
+      </div>
+    </template>
+
+    <!-- Modal Pop-Up de Éxito al Aprobar / Procesar Ficha -->
+    <Teleport to="body">
+      <div v-if="mostrarModalExito" class="modal-overlay" role="dialog" aria-modal="true">
+        <div class="modal-contenido">
+          <div class="modal-icono modal-icono--exito">
+            <CheckCircle2 aria-hidden="true" />
+          </div>
+          <h2 class="modal-titulo">Cambios guardados con éxito</h2>
+          <p class="modal-mensaje">
+            {{ exito }}
+          </p>
+          <div class="modal-acciones">
+            <BaseBoton @click="irAMatricula">
+              Volver a Matrícula
+            </BaseBoton>
+          </div>
+        </div>
+      </div>
+    </Teleport>
+  </section>
+</template>
+
+<style scoped>
+.revision {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-lg);
+}
+
+.revision__volver {
+  display: inline-flex;
+  gap: var(--espacio-xs);
+  align-items: center;
+  align-self: flex-start;
+  font-size: var(--texto-secundario);
+  color: var(--color-primario);
+  text-decoration: none;
+}
+
+.revision__volver svg {
+  width: 16px;
+  height: 16px;
+}
+
+.revision__encabezado {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--espacio-md);
+  align-items: flex-start;
+  justify-content: space-between;
+}
+
+.revision__titulo {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--espacio-md);
+  align-items: center;
+  font-size: var(--texto-seccion);
+  font-weight: 700;
+}
+
+.revision__nota {
+  font-size: var(--texto-secundario);
+  color: var(--color-texto-secundario);
+}
+
+.revision__recibido {
+  display: inline-flex;
+  gap: var(--espacio-xs);
+  align-items: center;
+  padding: var(--espacio-xs) var(--espacio-md);
+  font-size: var(--texto-pequeno);
+  color: var(--color-primario);
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio);
+}
+
+.revision__recibido svg {
+  width: 14px;
+  height: 14px;
+}
+
+.revision__cuerpo {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 340px;
+  gap: var(--espacio-xl);
+  align-items: start;
+}
+
+.revision__principal {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-lg);
+}
+
+.revision__grilla {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: var(--espacio-lg);
+}
+
+.revision__insignia {
+  padding: 2px var(--espacio-sm);
+  font-size: var(--texto-pequeno);
+  color: var(--color-texto-secundario);
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio);
+}
+
+.revision__bloque {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-md);
+  padding-top: var(--espacio-lg);
+  border-top: 1px solid var(--color-borde);
+}
+
+.revision__bloque:first-child {
+  padding-top: 0;
+  border-top: none;
+}
+
+.revision__subtitulo {
+  display: flex;
+  gap: var(--espacio-sm);
+  align-items: center;
+  font-size: var(--texto-normal);
+  font-weight: 500;
+}
+
+.revision__subtitulo svg {
+  width: 18px;
+  height: 18px;
+  color: var(--color-primario);
+}
+
+.revision__campos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: var(--espacio-md);
+  margin: 0;
+}
+
+.revision__campo {
+  padding: var(--espacio-sm) var(--espacio-md);
+  background-color: var(--color-fondo);
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio);
+}
+
+.revision__campo--modificado {
+  background-color: var(--color-primario-suave);
+  border-color: color-mix(in srgb, var(--color-primario) 45%, transparent);
+}
+
+.revision__campo dt {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--espacio-xs);
+  align-items: center;
+  font-size: var(--texto-pequeno);
+  color: var(--color-texto-secundario);
+}
+
+.revision__campo dd {
+  margin: var(--espacio-xs) 0 0;
+  font-weight: 500;
+  word-break: break-word;
+}
+
+.revision__modificado {
+  padding: 0 var(--espacio-xs);
+  font-size: 11px;
+  color: var(--color-texto-inverso);
+  background-color: var(--color-primario);
+  border-radius: var(--radio);
+}
+
+.revision__campo .revision__anterior,
+.revision__anterior {
+  font-size: var(--texto-pequeno);
+  font-weight: 400;
+  color: var(--color-texto-secundario);
+}
+
+.revision__exoneraciones {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: var(--espacio-md);
+}
+
+.revision__exoneracion {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-sm);
+  padding: var(--espacio-md);
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio);
+}
+
+.revision__exoneracion--activa {
+  border-color: var(--color-primario);
+}
+
+.revision__exoneracion header {
+  display: flex;
+  gap: var(--espacio-sm);
+  align-items: center;
+  justify-content: space-between;
+}
+
+.revision__documentos {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-sm);
+  padding: 0;
+  list-style: none;
+}
+
+.revision__documento {
+  display: flex;
+  gap: var(--espacio-sm);
+  align-items: center;
+  padding: var(--espacio-sm) var(--espacio-md);
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio);
+}
+
+.revision__documento > svg {
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+  color: var(--color-error);
+}
+
+.revision__documento > span {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  font-size: var(--texto-secundario);
+  word-break: break-all;
+}
+
+.revision__documento small {
+  font-size: var(--texto-pequeno);
+  color: var(--color-texto-secundario);
+}
+
+.revision__documento button {
+  display: inline-flex;
+  gap: var(--espacio-xs);
+  align-items: center;
+  padding: var(--espacio-xs) var(--espacio-sm);
+  font-size: var(--texto-pequeno);
+  color: var(--color-primario);
+  cursor: pointer;
+  background-color: var(--color-superficie);
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio);
+}
+
+.revision__documento button svg {
+  width: 14px;
+  height: 14px;
+}
+
+.revision__lista {
+  padding-left: var(--espacio-lg);
+}
+
+.orden {
+  position: sticky;
+  top: var(--espacio-lg);
+  overflow: hidden;
+  background-color: var(--color-superficie);
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio-modal);
+  box-shadow: var(--sombra-tarjeta);
+}
+
+.orden__encabezado {
+  padding: var(--espacio-lg);
+  font-weight: 700;
+  color: var(--color-texto-inverso);
+  background-color: var(--color-primario);
+}
+
+.orden__cuerpo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-md);
+  padding: var(--espacio-lg);
+}
+
+.orden__montos {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-sm);
+  margin: 0;
+  font-size: var(--texto-secundario);
+}
+
+.orden__montos div {
+  display: flex;
+  gap: var(--espacio-md);
+  align-items: center;
+  justify-content: space-between;
+}
+
+.orden__montos dt {
+  color: var(--color-texto-secundario);
+}
+
+.orden__montos dd {
+  margin: 0;
+  font-weight: 500;
+  text-align: right;
+}
+
+.orden__porcentaje {
+  display: inline-flex;
+  gap: var(--espacio-xs);
+  align-items: center;
+  padding: 2px var(--espacio-sm);
+  color: var(--color-primario);
+  background-color: var(--color-primario-suave);
+  border: 1px solid color-mix(in srgb, var(--color-primario) 40%, transparent);
+  border-radius: var(--radio);
+}
+
+.orden__porcentaje--error {
+  border-color: var(--color-error);
+}
+
+.orden__porcentaje input {
+  width: 56px;
+  font-size: var(--texto-secundario);
+  font-weight: 700;
+  color: var(--color-primario);
+  text-align: right;
+  background: transparent;
+  border: none;
+  outline: none;
+}
+
+.orden__porcentaje svg {
+  width: 12px;
+  height: 12px;
+}
+
+.orden__error {
+  font-size: var(--texto-pequeno);
+  color: var(--color-error);
+}
+
+.orden__total {
+  display: flex;
+  gap: var(--espacio-md);
+  align-items: baseline;
+  justify-content: space-between;
+  padding-top: var(--espacio-md);
+  border-top: 1px solid var(--color-borde);
+}
+
+.orden__total span {
+  font-size: var(--texto-pequeno);
+  font-weight: 700;
+}
+
+.orden__total strong {
+  font-size: var(--texto-seccion);
+  color: var(--color-primario);
+}
+
+.orden__fecha {
+  display: flex;
+  gap: var(--espacio-md);
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--espacio-sm) var(--espacio-md);
+  font-size: var(--texto-pequeno);
+  color: var(--color-texto-secundario);
+  background-color: var(--color-fondo);
+  border-radius: var(--radio);
+}
+
+.orden__fecha strong {
+  display: block;
+  font-size: var(--texto-secundario);
+  color: var(--color-texto);
+}
+
+.orden__dias {
+  padding: 2px var(--espacio-sm);
+  color: var(--color-primario);
+  background-color: var(--color-primario-suave);
+  border-radius: var(--radio);
+}
+
+.orden__info {
+  display: flex;
+  gap: var(--espacio-sm);
+  font-size: var(--texto-pequeno);
+  color: var(--color-texto-secundario);
+}
+
+.orden__info svg {
+  flex-shrink: 0;
+  width: 16px;
+  height: 16px;
+  color: var(--color-primario);
+}
+
+.orden__observacion {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-md);
+}
+
+.orden__texto {
+  width: 100%;
+  padding: var(--espacio-sm) var(--espacio-md);
+  font-family: inherit;
+  font-size: var(--texto-secundario);
+  resize: vertical;
+  border: 1px solid var(--color-campo-borde);
+  border-radius: var(--radio);
+}
+
+.orden__texto:focus {
+  outline: none;
+  border-color: var(--color-primario);
+  box-shadow: 0 0 0 3px var(--color-primario-suave);
+}
+
+.orden__botones {
+  display: flex;
+  gap: var(--espacio-sm);
+  justify-content: flex-end;
+}
+
+/* Estilos para el Pop-Up Modal */
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: rgba(0, 0, 0, 0.4);
+  backdrop-filter: blur(2px);
+}
+
+.modal-contenido {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 90%;
+  max-width: 440px;
+  padding: var(--espacio-xl);
+  text-align: center;
+  background-color: var(--color-superficie);
+  border-radius: var(--radio-modal, 12px);
+  box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+}
+
+.modal-icono--exito {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+  margin-bottom: var(--espacio-md);
+  color: var(--color-exito, #16a34a);
+  background-color: color-mix(in srgb, var(--color-exito, #16a34a) 15%, transparent);
+  border-radius: 50%;
+}
+
+.modal-icono--exito svg {
+  width: 32px;
+  height: 32px;
+}
+
+.modal-titulo {
+  margin-bottom: var(--espacio-xs);
+  font-size: var(--texto-subtitulo, 18px);
+  font-weight: 700;
+  color: var(--color-texto);
+}
+
+.modal-mensaje {
+  margin-bottom: var(--espacio-lg);
+  font-size: var(--texto-normal, 14px);
+  line-height: 1.5;
+  color: var(--color-texto-secundario);
+}
+
+.modal-acciones {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+}
+
+@media (max-width: 1100px) {
+  .revision__cuerpo {
+    grid-template-columns: 1fr;
+  }
+
+  .orden {
+    position: static;
+  }
+}
+</style>

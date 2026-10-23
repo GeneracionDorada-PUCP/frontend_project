@@ -1,0 +1,271 @@
+/* Patrones de presentación compartidos por las pantallas del módulo académico. */
+.academico-pagina {
+  display: grid;
+  gap: var(--espacio-xxl);
+  width: 100%;
+  max-width: 1200px;
+  min-width: 0;
+  margin: 0 auto;
+  color: var(--color-texto);
+}
+
+.academico-pagina .page-header {
+  margin-bottom: 0;
+}
+.academico-pagina h2 {
+  font-size: var(--texto-seccion);
+  line-height: 1.3;
+}
+.academico-panel {
+  min-width: 0;
+  padding: var(--espacio-xxl);
+  background: var(--color-superficie);
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio-modal);
+}
+.academico-barra {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--espacio-lg);
+}
+.academico-barra__texto {
+  min-width: 0;
+}
+.academico-ayuda {
+  color: var(--color-texto-secundario);
+  font-size: var(--texto-secundario);
+}
+.academico-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--espacio-sm);
+}
+.academico-contador {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--espacio-sm);
+  padding: var(--espacio-sm) var(--espacio-md);
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio);
+  background: var(--color-superficie);
+  color: var(--color-texto-secundario);
+  font-size: var(--texto-secundario);
+}
+.academico-contador strong {
+  color: var(--color-primario);
+}
+.academico-rejilla {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+  gap: var(--espacio-xl);
+}
+.academico-volver {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--espacio-sm);
+  width: fit-content;
+  color: var(--color-primario);
+  text-decoration: none;
+  font-size: var(--texto-secundario);
+}
+.academico-volver:hover {
+  text-decoration: underline;
+}
+.academico-volver:focus-visible {
+  outline: 2px solid var(--color-primario);
+  outline-offset: 4px;
+}
+.academico-cargando {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: var(--espacio-md);
+  min-height: 140px;
+  color: var(--color-texto-secundario);
+}
+.academico-filtros {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--espacio-lg);
+  align-items: end;
+}
+.academico-filtros > * {
+  min-width: 0;
+}
+
+/* Conserva el comportamiento de los diálogos nativos y unifica su presentación. */
+.academico-modal {
+  width: min(680px, calc(100% - 2 * var(--espacio-lg)));
+  max-height: calc(100dvh - 2 * var(--espacio-lg));
+  margin: auto;
+  padding: 0;
+  overflow: hidden;
+  color: var(--color-texto);
+  background: var(--color-superficie);
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio-modal);
+  box-shadow: var(--sombra-modal);
+}
+.academico-modal::backdrop {
+  background: color-mix(in srgb, var(--color-texto) 45%, transparent);
+}
+.academico-modal[open],
+.academico-modal > form {
+  display: flex;
+  flex-direction: column;
+}
+.academico-modal > form {
+  min-height: 0;
+  max-height: calc(100dvh - 2 * var(--espacio-lg));
+}
+.academico-modal .modal-encabezado,
+.academico-modal .modal-acciones {
+  flex-shrink: 0;
+}
+.academico-modal .modal-encabezado,
+.academico-modal .modal-contenido,
+.academico-modal .modal-acciones {
+  padding: var(--espacio-xxl);
+}
+.academico-modal .modal-encabezado {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--espacio-lg);
+  border-bottom: 1px solid var(--color-borde);
+}
+.academico-modal h2 {
+  font-size: var(--texto-seccion);
+  line-height: 1.3;
+}
+.academico-modal h3,
+.academico-modal h4 {
+  font-size: var(--texto-normal);
+}
+.academico-modal .modal-encabezado p {
+  margin-top: var(--espacio-xs);
+  color: var(--color-texto-secundario);
+  font-size: var(--texto-secundario);
+}
+.academico-modal .modal-contenido {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-xl);
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.academico-modal .modal-contenido > * {
+  flex-shrink: 0;
+}
+.academico-modal .modal-contenido > .base-badge-estado {
+  align-self: start;
+}
+.academico-modal .modal-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--espacio-md);
+  border-top: 1px solid var(--color-borde);
+}
+.academico-modal .boton-cerrar {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: var(--alto-control);
+  height: var(--alto-control);
+  margin-top: calc(-1 * var(--espacio-sm));
+  padding: var(--espacio-sm);
+  color: var(--color-texto-secundario);
+  cursor: pointer;
+  background: transparent;
+  border: 0;
+  border-radius: var(--radio);
+}
+.academico-modal .boton-cerrar:hover:not(:disabled) {
+  background: var(--color-fondo);
+}
+.academico-modal .boton-cerrar:focus-visible {
+  outline: 2px solid var(--color-primario);
+}
+.academico-modal .boton-cerrar:disabled {
+  cursor: not-allowed;
+  color: var(--color-texto-deshabilitado);
+}
+.academico-modal .contexto-curso {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--espacio-sm);
+  padding: var(--espacio-lg);
+  background: var(--color-primario-suave);
+  border-radius: var(--radio);
+  font-size: var(--texto-secundario);
+  overflow-wrap: anywhere;
+}
+.academico-modal .resumen,
+.academico-modal .descripcion {
+  display: grid;
+  gap: var(--espacio-lg);
+  padding: var(--espacio-lg);
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio);
+}
+.academico-modal dl {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--espacio-lg);
+  margin: 0;
+}
+.academico-modal dt {
+  color: var(--color-texto-secundario);
+  font-size: var(--texto-secundario);
+}
+.academico-modal dd {
+  margin: var(--espacio-xs) 0 0;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.academico-modal .fila-completa {
+  grid-column: 1 / -1;
+}
+.academico-modal .nota,
+.academico-modal .ayuda,
+.academico-modal .aviso {
+  color: var(--color-texto-secundario);
+  font-size: var(--texto-secundario);
+}
+.academico-modal .descripcion p {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.academico-modal .formula {
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 600px) {
+  .academico-panel {
+    padding: var(--espacio-lg);
+  }
+  .academico-filtros {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .academico-acciones {
+    width: 100%;
+  }
+  .academico-acciones > * {
+    flex: 1;
+  }
+  .academico-modal .modal-encabezado,
+  .academico-modal .modal-contenido,
+  .academico-modal .modal-acciones {
+    padding: var(--espacio-lg);
+  }
+  .academico-modal dl {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .academico-modal .modal-acciones > * {
+    flex: 1 1 auto;
+  }
+}

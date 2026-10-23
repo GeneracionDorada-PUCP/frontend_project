@@ -4,7 +4,6 @@ import {
   Calendar,
   ChartColumn,
   ClipboardCheck,
-  ClipboardList,
   CreditCard,
   FileSignature,
   FileSpreadsheet,
@@ -91,19 +90,7 @@ export const rutasPlaceholder: RouteRecordRaw[] = [
       menu: false,
     } satisfies MetaRuta,
   },
-  {
-    path: '/admin/matricula',
-    name: 'admin-matricula',
-    component: VistaEnConstruccion,
-    meta: {
-      titulo: 'Matrícula',
-      icono: ClipboardList,
-      roles: ['Director', 'Administrador'],
-      menuRoles: ['Administrador'],
-      menu: true,
-      orden: 2,
-    } satisfies MetaRuta,
-  },
+  // Matrícula (admin-matricula) vive en `modules/matricula/rutas.ts`.
   {
     path: '/admin/pagos',
     name: 'admin-pagos',
@@ -155,18 +142,7 @@ export const rutasPlaceholder: RouteRecordRaw[] = [
   },
 
   // --- Módulos Docente ---
-  {
-    path: '/docente/rendimiento',
-    name: 'docente-rendimiento',
-    component: VistaEnConstruccion,
-    meta: {
-      titulo: 'Mis cursos',
-      icono: BookOpen,
-      roles: ['Docente'],
-      menu: true,
-      orden: 2,
-    } satisfies MetaRuta,
-  },
+  // Mis cursos vive en `modules/academico/rutas.ts` (cursos asignados y entregables).
   {
     path: '/docente/entregables',
     name: 'docente-entregables',
@@ -198,7 +174,7 @@ export const rutasPlaceholder: RouteRecordRaw[] = [
     meta: {
       titulo: 'Mi horario',
       icono: Calendar,
-      roles: ['Docente'],
+      roles: ['Docente', 'Tutor'],
       menu: true,
       orden: 5,
     } satisfies MetaRuta,
@@ -329,28 +305,6 @@ export const rutasPlaceholder: RouteRecordRaw[] = [
       orden: 4,
     } satisfies MetaRuta,
   },
-  {
-    path: '/apoderado/pagos',
-    name: 'apoderado-pagos',
-    component: VistaEnConstruccion,
-    meta: {
-      titulo: 'Estado de pagos',
-      icono: CreditCard,
-      roles: ['Apoderado'],
-      menu: true,
-      orden: 5,
-    } satisfies MetaRuta,
-  },
-  {
-    path: '/apoderado/verificar-datos',
-    name: 'apoderado-verificar-datos',
-    component: VistaEnConstruccion,
-    meta: {
-      titulo: 'Verificar datos',
-      icono: UserCheck,
-      roles: ['Apoderado'],
-      menu: true,
-      orden: 6,
-    } satisfies MetaRuta,
-  },
+  // Matrícula (apoderado-matricula) y Pagos y pensiones (apoderado-pagos) viven en
+  // `modules/matricula/rutas.ts` y `modules/financiero/rutas.ts`.
 ];

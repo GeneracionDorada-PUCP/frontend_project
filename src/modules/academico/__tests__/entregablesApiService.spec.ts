@@ -85,6 +85,7 @@ describe('Adaptador del contrato HTTP AC09 / AC10', () => {
         ...creacion,
         id: dto.id,
         estado: 'HABILITADO',
+        jerarquiaVerificable: false,
       },
       { ...creacion, id: 'hijo', entregablePadreId: dto.id, estado: 'HABILITADO' },
     ]);
@@ -180,6 +181,19 @@ describe('Adaptador del contrato HTTP AC09 / AC10', () => {
     });
     expect(resultado.id).toBe(dto.id);
     expect(resultado.estado).toBe('HABILITADO');
+  });
+
+  it.each([
+    { id: 'otro-entregable' },
+    { estado: 'BORRADOR' },
+    { fechaEliminacion: '2026-10-22T00:00:00.000Z' },
+  ])('rechaza una respuesta de publicación no confirmada: %o', async (respuesta) => {
+    vi.spyOn(http, 'patch').mockResolvedValueOnce({
+      data: { ...dto, estado: 'HABILITADO', ...respuesta },
+    });
+    await expect(entregablesApiService.publicar(dto.id)).rejects.toThrow(
+      'El servidor no confirmó la publicación',
+    );
   });
 
   for (const status of [400, 401, 403, 404, 409, 422, 500]) {

@@ -14,8 +14,8 @@ import BaseBadgeEstado from '@/shared/components/data/BaseBadgeEstado.vue';
 import EntregableResumenPonderaciones from '../components/entregables/EntregableResumenPonderaciones.vue';
 import EntregableConfirmacion from '../components/entregables/EntregableConfirmacion.vue';
 import EntregableDetalle from '../components/entregables/EntregableDetalle.vue';
-import EntregableEliminarConfirmacion from '../components/entregables/EntregableEliminarConfirmacion.vue';
 import EntregablePublicarConfirmacion from '../components/entregables/EntregablePublicarConfirmacion.vue';
+import EntregableEliminarConfirmacion from '../components/entregables/EntregableEliminarConfirmacion.vue';
 import EntregableFormulario from '../components/entregables/EntregableFormulario.vue';
 import EntregablePonderaciones from '../components/entregables/EntregablePonderaciones.vue';
 import EntregableArbol from '../components/entregables/EntregableArbol.vue';
@@ -26,6 +26,11 @@ import {
 import { useEntregablesStore } from '../stores/entregablesStore';
 import { restriccionCrearSubentregable } from '../utils/creacionSubentregables';
 import { entregablesService } from '../services/entregablesService';
+import { contratoPublicacion } from '../services/contratoPublicacion';
+import {
+  evaluarPublicacion,
+  restriccionModificarEstructura,
+} from '../utils/publicacionEntregables';
 import {
   periodoAcademicoService,
   type ContextoPeriodoAcademico,
@@ -43,15 +48,25 @@ import type {
 const route = useRoute();
 const entregablesStore = useEntregablesStore();
 
-const { entregables, resumen, cargando, mensajeError, errorResumen, avisoRegistro } =
-  storeToRefs(entregablesStore);
+const {
+  entregables,
+  resumen,
+  cargando,
+  mensajeError,
+  errorResumen,
+  avisoRegistro,
+  listadoCompleto,
+  avisoPublicacion,
+} = storeToRefs(entregablesStore);
 const asignacion = ref<CursoAsignado | null>(null);
 const contextoPeriodo = ref<ContextoPeriodoAcademico | null>(null);
 const periodoId = computed(() => contextoPeriodo.value?.periodo.id ?? '');
 const cargandoContexto = ref(true);
 const { mensaje: errorContexto, manejarError, limpiarError } = useErrorApi();
 const periodoSeleccionado = computed(() => contextoPeriodo.value?.periodo);
-const puedeEditarPeriodo = computed(() => contextoPeriodo.value?.puedeEditar === true);
+const puedeEditarPeriodo = computed(
+  () => contextoPeriodo.value?.puedeEditar === true && !entregablesStore.contextoBloqueado,
+);
 
 type PasoRegistro = 'cerrado' | 'formulario' | 'confirmacion';
 
@@ -91,7 +106,9 @@ const cursoSeleccionado = computed(() => {
   };
 });
 
-const estadoPeriodo = computed(() => periodoSeleccionado.value?.estado ?? null);
+const estadoPeriodo = computed(
+  () => entregablesStore.estadoPeriodoVigente ?? periodoSeleccionado.value?.estado ?? null,
+);
 const entregablesRaiz = computed(() =>
   entregables.value.filter(
     (entregable) =>
@@ -133,10 +150,88 @@ const contextoCreacion = computed(() => ({
   periodoAcademicoId: periodoId.value,
   estadoPeriodo: estadoPeriodo.value,
 }));
+const contextoPublicacion = computed(() => ({
+  ...contextoCreacion.value,
+  permiteEdicion: puedeEditarPeriodo.value,
+  listadoCompleto: listadoCompleto.value,
+}));
+const elegibilidadSeleccionada = computed(() =>
+  entregableSeleccionadoId.value
+    ? evaluarPublicacion(
+        entregables.value,
+        entregableSeleccionadoId.value,
+        contextoPublicacion.value,
+      )
+    : null,
+);
+const entregableAPublicar = computed(
+  () => jerarquia.value.porId.get(publicacionId.value ?? '')?.entregable,
+);
+const elegibilidadConfirmacion = computed(() =>
+  evaluarPublicacion(entregables.value, publicacionId.value ?? '', contextoPublicacion.value),
+);
+const rutaPublicacion = computed(() =>
+  obtenerRutaEntregable(jerarquia.value, publicacionId.value ?? ''),
+);
+const contratoSeleccionado = computed(() =>
+  elegibilidadSeleccionada.value?.esPadre ? contratoPublicacion.padres : contratoPublicacion.hojas,
+);
+const motivoContratoSeleccionado = computed(() =>
+  elegibilidadSeleccionada.value?.esPadre
+    ? contratoPublicacion.motivoPadres
+    : contratoPublicacion.motivoHojas,
+);
+
+function puedePublicarEntregable(id: string): boolean {
+  if (cargando.value) return false;
+  const elegibilidad = evaluarPublicacion(entregables.value, id, contextoPublicacion.value);
+  return (
+    elegibilidad.elegible &&
+    (elegibilidad.esPadre ? contratoPublicacion.padres : contratoPublicacion.hojas)
+  );
+}
+function handlePublicar(entregable?: Entregable): void {
+  const id = entregable?.id ?? entregableSeleccionadoId.value;
+  if (!id || !puedePublicarEntregable(id)) return;
+  retornoPublicacionId.value = entregableSeleccionadoId.value;
+  publicacionId.value = id;
+  entregableSeleccionadoId.value = null;
+  entregablesStore.mensajeError = null;
+}
+function handleCancelarPublicacion(): void {
+  if (cargando.value) return;
+  entregableSeleccionadoId.value = retornoPublicacionId.value;
+  retornoPublicacionId.value = null;
+  publicacionId.value = null;
+}
+function handleNavegarPublicacion(entregable: Entregable): void {
+  if (cargando.value) return;
+  publicacionId.value = null;
+  retornoPublicacionId.value = null;
+  handleVerDetalle(entregable);
+}
+async function handleConfirmarPublicacion(): Promise<void> {
+  const actual = entregableAPublicar.value;
+  if (!actual || cargando.value || !elegibilidadConfirmacion.value.elegible) return;
+  const confirmado = await entregablesStore.publicar(actual.id);
+  if (
+    confirmado &&
+    publicacionId.value === actual.id &&
+    cursoSeleccionado.value?.id === actual.asignacionCursoId &&
+    periodoId.value === actual.periodoAcademicoId
+  ) {
+    publicacionId.value = null;
+    retornoPublicacionId.value = null;
+    entregableSeleccionadoId.value = actual.id;
+    delete edicionesPendientes.value[actual.id];
+  }
+}
 const puedeAgregarHijo = computed(
   () =>
     !cargando.value &&
     puedeEditarPeriodo.value &&
+    (!entregableSeleccionadoId.value ||
+      restriccionModificarEstructura(entregables.value, entregableSeleccionadoId.value) === null) &&
     restriccionCrearSubentregable(nodoSeleccionado.value?.entregable, contextoCreacion.value) ===
       null,
 );
@@ -154,22 +249,18 @@ function handleAgregarSubentregable(): void {
   entregableSeleccionadoId.value = null;
   pasoRegistro.value = 'formulario';
 }
-const entregableEnEdicion = computed(
-  () => jerarquia.value.porId.get(edicionId.value ?? '')?.entregable,
+const entregableEnEdicion = computed(() =>
+  edicionId.value && restriccionModificarEstructura(entregables.value, edicionId.value) === null
+    ? jerarquia.value.porId.get(edicionId.value)?.entregable
+    : undefined,
 );
 const rutaEdicion = computed(() => obtenerRutaEntregable(jerarquia.value, edicionId.value ?? ''));
 const puedeEditarNodo = computed(
   () =>
     puedeEditarPeriodo.value &&
     !cargando.value &&
-    entregableSeleccionado.value?.estado === 'BORRADOR',
-);
-const puedePublicarNodo = computed(
-  () =>
-    puedeEditarPeriodo.value &&
-    !cargando.value &&
     entregableSeleccionado.value?.estado === 'BORRADOR' &&
-    nodoSeleccionado.value?.hijos.length === 0,
+    restriccionModificarEstructura(entregables.value, entregableSeleccionado.value.id) === null,
 );
 const valoresEdicion = computed<DatosFormularioEntregable | null>(() => {
   const item = entregableEnEdicion.value;
@@ -185,6 +276,7 @@ const rutaEliminacion = computed(() =>
 function handleEliminar(entregable: Entregable): void {
   const actual = jerarquia.value.porId.get(entregable.id)?.entregable;
   if (cargando.value || !puedeEditarPeriodo.value || actual?.estado !== 'BORRADOR') return;
+  if (restriccionModificarEstructura(entregables.value, actual.id)) return;
   retornoEliminacionId.value = entregableSeleccionadoId.value === actual.id ? actual.id : null;
   entregablesStore.mensajeError = null;
   entregableSeleccionadoId.value = null;
@@ -220,59 +312,10 @@ async function handleConfirmarEliminacion(): Promise<void> {
   }
 }
 
-const entregableAPublicar = computed(
-  () => jerarquia.value.porId.get(publicacionId.value ?? '')?.entregable,
-);
-const rutaPublicacion = computed(() =>
-  obtenerRutaEntregable(jerarquia.value, publicacionId.value ?? ''),
-);
-
-function handlePublicar(entregable: Entregable): void {
-  const actual = jerarquia.value.porId.get(entregable.id)?.entregable;
-  const nodo = jerarquia.value.porId.get(entregable.id);
-  if (
-    cargando.value ||
-    !puedeEditarPeriodo.value ||
-    actual?.estado !== 'BORRADOR' ||
-    !nodo ||
-    nodo.hijos.length > 0
-  )
-    return;
-  retornoPublicacionId.value = entregableSeleccionadoId.value === actual.id ? actual.id : null;
-  entregablesStore.mensajeError = null;
-  entregableSeleccionadoId.value = null;
-  publicacionId.value = actual.id;
-}
-
-function handleCancelarPublicacion(): void {
-  if (cargando.value) return;
-  if (retornoPublicacionId.value) entregableSeleccionadoId.value = retornoPublicacionId.value;
-  retornoPublicacionId.value = null;
-  publicacionId.value = null;
-  entregablesStore.mensajeError = null;
-}
-
-async function handleConfirmarPublicacion(): Promise<void> {
-  const actual = entregableAPublicar.value;
-  if (!actual || actual.estado !== 'BORRADOR' || cargando.value || !puedeEditarPeriodo.value)
-    return;
-  const publicado = await entregablesStore.publicar(actual.id);
-  if (
-    publicado &&
-    publicacionId.value === actual.id &&
-    cursoSeleccionado.value?.id === actual.asignacionCursoId &&
-    periodoId.value === actual.periodoAcademicoId
-  ) {
-    publicacionId.value = null;
-    if (retornoPublicacionId.value) entregableSeleccionadoId.value = retornoPublicacionId.value;
-    retornoPublicacionId.value = null;
-    delete edicionesPendientes.value[actual.id];
-  }
-}
-
 function handleEditar(entregable: Entregable): void {
   const actual = jerarquia.value.porId.get(entregable.id)?.entregable;
   if (cargando.value || !puedeEditarPeriodo.value || actual?.estado !== 'BORRADOR') return;
+  if (restriccionModificarEstructura(entregables.value, actual.id)) return;
   retornoEdicionId.value = entregableSeleccionadoId.value === actual.id ? actual.id : null;
   entregablesStore.mensajeError = null;
   entregableSeleccionadoId.value = null;
@@ -573,6 +616,15 @@ async function handleConfirmarGuardar(): Promise<void> {
         >Actualizar listado</BaseBoton
       >
     </BaseAlerta>
+    <BaseAlerta v-if="avisoPublicacion" tipo="advertencia">
+      {{ avisoPublicacion }}
+      <BaseBoton
+        variante="secundario"
+        :deshabilitado="cargando"
+        @click="entregablesStore.actualizarListado()"
+        >Actualizar listado</BaseBoton
+      >
+    </BaseAlerta>
     <BaseAlerta v-for="error in jerarquia.errores" :key="error" tipo="error">{{
       error
     }}</BaseAlerta>
@@ -602,6 +654,7 @@ async function handleConfirmarGuardar(): Promise<void> {
       :busqueda="busquedaEntregables"
       :revelar-id="revelarId"
       :editable="puedeEditarPeriodo"
+      :puede-publicar="puedePublicarEntregable"
       @ver-detalle="handleVerDetalle"
       @editar="handleEditar"
       @eliminar="handleEliminar"
@@ -609,7 +662,7 @@ async function handleConfirmarGuardar(): Promise<void> {
       @limpiar-busqueda="busquedaEntregables = ''"
     />
     <EntregableFormulario
-      v-if="pasoRegistro === 'formulario' && cursoSeleccionado"
+      v-if="pasoRegistro === 'formulario' && cursoSeleccionado && puedeEditarPeriodo"
       :valores-iniciales="borrador"
       :padre="padreCreacion"
       :guardando="cargando"
@@ -622,7 +675,7 @@ async function handleConfirmarGuardar(): Promise<void> {
     />
 
     <EntregableConfirmacion
-      v-if="pasoRegistro === 'confirmacion' && cursoSeleccionado && borrador"
+      v-if="pasoRegistro === 'confirmacion' && cursoSeleccionado && borrador && puedeEditarPeriodo"
       :datos="borrador"
       :padre="padreCreacion"
       :curso-nombre="cursoSeleccionado.nombre"
@@ -636,7 +689,7 @@ async function handleConfirmarGuardar(): Promise<void> {
     />
 
     <EntregableFormulario
-      v-if="entregableEnEdicion && cursoSeleccionado"
+      v-if="entregableEnEdicion && cursoSeleccionado && puedeEditarPeriodo"
       :key="entregableEnEdicion.id"
       modo="editar"
       :ruta="rutaEdicion"
@@ -663,7 +716,7 @@ async function handleConfirmarGuardar(): Promise<void> {
     />
 
     <EntregableEliminarConfirmacion
-      v-if="entregableAEliminar && cursoSeleccionado"
+      v-if="entregableAEliminar && cursoSeleccionado && puedeEditarPeriodo"
       :entregable="entregableAEliminar"
       :ruta="rutaEliminacion"
       :curso-nombre="`${cursoSeleccionado.nombre} · ${cursoSeleccionado.seccion}`"
@@ -674,18 +727,6 @@ async function handleConfirmarGuardar(): Promise<void> {
       @cancelar="handleCancelarEliminacion"
     />
 
-    <EntregablePublicarConfirmacion
-      v-if="entregableAPublicar && cursoSeleccionado"
-      :entregable="entregableAPublicar"
-      :ruta="rutaPublicacion"
-      :curso-nombre="`${cursoSeleccionado.nombre} · ${cursoSeleccionado.seccion}`"
-      :periodo-nombre="cursoSeleccionado.periodoNombre"
-      :guardando="cargando"
-      :mensaje-error="mensajeError"
-      @confirmar="handleConfirmarPublicacion"
-      @cancelar="handleCancelarPublicacion"
-    />
-
     <EntregableDetalle
       v-if="entregableSeleccionado"
       :entregable="entregableSeleccionado"
@@ -694,8 +735,10 @@ async function handleConfirmarGuardar(): Promise<void> {
       :puede-agregar-hijo="puedeAgregarHijo"
       :puede-editar="puedeEditarNodo"
       :puede-eliminar="puedeEditarNodo"
-      :puede-publicar="puedePublicarNodo"
       :porcentaje-en-padre="participacionEnPadre"
+      :publicacion="elegibilidadSeleccionada"
+      :publicacion-compatible="contratoSeleccionado && !cargando"
+      :motivo-publicacion="motivoContratoSeleccionado"
       :seccion-nombre="`${cursoSeleccionado.grado} ${cursoSeleccionado.seccion}`"
       :estado-periodo="estadoPeriodo"
       :curso-nombre="cursoSeleccionado.nombre"
@@ -705,7 +748,29 @@ async function handleConfirmarGuardar(): Promise<void> {
       @agregar-subentregable="handleAgregarSubentregable"
       @editar="entregableSeleccionado && handleEditar(entregableSeleccionado)"
       @eliminar="entregableSeleccionado && handleEliminar(entregableSeleccionado)"
-      @publicar="entregableSeleccionado && handlePublicar(entregableSeleccionado)"
+      @publicar="handlePublicar"
+    />
+    <EntregablePublicarConfirmacion
+      v-if="entregableAPublicar"
+      :entregable="entregableAPublicar"
+      :ruta="rutaPublicacion"
+      :curso-nombre="cursoSeleccionado.nombre"
+      :seccion-nombre="`${cursoSeleccionado.grado} ${cursoSeleccionado.seccion}`"
+      :periodo-nombre="cursoSeleccionado.periodoNombre"
+      :elegibilidad="elegibilidadConfirmacion"
+      :compatible="
+        elegibilidadConfirmacion.esPadre ? contratoPublicacion.padres : contratoPublicacion.hojas
+      "
+      :motivo-contrato="
+        elegibilidadConfirmacion.esPadre
+          ? contratoPublicacion.motivoPadres
+          : contratoPublicacion.motivoHojas
+      "
+      :guardando="cargando"
+      :mensaje-error="mensajeError"
+      @cancelar="handleCancelarPublicacion"
+      @confirmar="handleConfirmarPublicacion"
+      @navegar="handleNavegarPublicacion"
     />
   </section>
   <section v-else class="academico-pagina">

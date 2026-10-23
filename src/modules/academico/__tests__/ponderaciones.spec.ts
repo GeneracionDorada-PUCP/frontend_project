@@ -1,4 +1,5 @@
 import { createPinia, setActivePinia } from 'pinia';
+import { flushPromises } from '@vue/test-utils';
 import { AxiosError, AxiosHeaders } from 'axios';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -162,6 +163,7 @@ describe('Ponderaciones: store conectado a HTTP', () => {
         }),
     );
     const pendiente = store.reponderar(payload);
+    await flushPromises(); // Espera a que comience la escritura tras revalidar el periodo.
     await store.cargar('otro-curso-vacio', payload.periodoAcademicoId, 'ABIERTO');
     resolver(api.resumen(payload.asignacionCursoId, payload.periodoAcademicoId));
     await pendiente;

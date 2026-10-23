@@ -353,6 +353,7 @@ describe('Validaciones del store y adaptador, sin depender del botón', () => {
         }),
     );
     const pendiente = store.registrar(payload);
+    await flushPromises(); // Espera hasta que la lectura del padre esté en curso.
     await store.cargar('asignacion-b', 'periodo-abierto', 'ABIERTO');
     resolver(mapearEntregableApi(padreOriginal));
     expect(await pendiente).toBe(false);

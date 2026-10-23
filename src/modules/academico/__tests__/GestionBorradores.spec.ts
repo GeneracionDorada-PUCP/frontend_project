@@ -402,7 +402,9 @@ describe('3C.2: eliminación lógica de borradores', () => {
   it('no ofrece repetir un DELETE exitoso si falla luego el resumen', async () => {
     const { wrapper, store } = await abrir();
     await boton(wrapper, 'Eliminar').trigger('click');
-    api.get.mockRejectedValueOnce(errorHttp(500, 'Resumen temporalmente inaccesible'));
+    vi.spyOn(entregablesService, 'obtenerResumen').mockRejectedValueOnce(
+      errorHttp(500, 'Resumen temporalmente inaccesible'),
+    );
     await boton(
       wrapper.getComponent(EntregableEliminarConfirmacion),
       'Confirmar eliminación',

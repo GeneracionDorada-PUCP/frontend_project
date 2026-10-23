@@ -1,5 +1,7 @@
 # Incremento 3E — Auditoría previa a publicación de hojas
 
+> Antecedente histórico de la versión `cbbc11c`. La revisión del backend actualizado `00c4212` y la implementación frontend de las tres fases se documentan en [la verificación actual](incremento-3e-verificacion-actual.md). Las restricciones de alcance de este informe anterior fueron ampliadas por el encargo posterior.
+
 Fecha: 2026-10-22. Alcance autorizado: auditoría y, solo si el contrato resulta compatible, 3E.1. No se han implementado 3E.2 ni 3E.3.
 
 ## Decisión sobre 3E.1

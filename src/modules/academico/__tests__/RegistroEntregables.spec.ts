@@ -173,6 +173,7 @@ describe('Registro de entregables: AC09 y AC10', () => {
       confirmacion.findAll('button').every((boton) => boton.attributes('disabled') !== undefined),
     ).toBe(true);
     confirmacion.vm.$emit('confirmar');
+    await flushPromises(); // Incluye la revalidación del contexto académico antes del POST.
     expect(api.post).toHaveBeenCalledTimes(1);
     terminar();
     await flushPromises();

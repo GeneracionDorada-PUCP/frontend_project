@@ -24,6 +24,14 @@ export function mapearEntregableApi(dto: EntregableApiDto): Entregable {
     fechaLimite: dto.fechaLimite ?? null,
     peso: dto.pesoComponente,
     estado: dto.estado,
+    ...(dto.entregablePadreId === undefined ? { jerarquiaVerificable: false } : {}),
+    ...(dto.subEntregables
+      ? {
+          hijosActivosIds: dto.subEntregables
+            .filter((e) => e.fechaEliminacion == null)
+            .map((e) => e.id),
+        }
+      : {}),
     ...(dto.competenciaId !== undefined ? { competenciaId: dto.competenciaId } : {}),
   };
 }

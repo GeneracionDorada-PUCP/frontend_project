@@ -112,14 +112,16 @@ export function instalarApiEntregablesPrueba() {
   const patch = vi.spyOn(http, 'patch').mockImplementation(async (url, payload) => {
     const rutaEdicion = url.match(/^\/entregable\/([^/]+)$/);
     if (rutaEdicion && url !== '/entregable/reponderar') {
-      const datos = payload as Partial<EditarEntregableApiDto> & { estado?: string };
+      const datos = payload as Partial<EditarEntregableApiDto> & {
+        estado?: EntregableApiDto['estado'];
+      };
       const registro = registros.find((item) => item.id === decodeURIComponent(rutaEdicion[1]!))!;
       if (datos.titulo !== undefined) registro.titulo = datos.titulo;
       if (datos.descripcion !== undefined) registro.descripcion = datos.descripcion;
       // Reproduce el coalescente del backend, incluido el alias necesario para null.
       const fecha = datos.fechaLimite ?? datos.fecha_limite;
       if (fecha !== undefined) registro.fechaLimite = fecha;
-      if (datos.estado !== undefined) registro.estado = datos.estado as any;
+      if (datos.estado !== undefined) registro.estado = datos.estado;
       return { data: structuredClone(registro) };
     }
     const data = payload as ReponderarEntregablesApiDto;

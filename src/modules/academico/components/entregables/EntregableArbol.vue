@@ -13,6 +13,7 @@ const props = withDefaults(
     busqueda?: string;
     revelarId?: string | null;
     editable?: boolean;
+    puedePublicar?: (id: string) => boolean;
   }>(),
   {
     busqueda: '',
@@ -203,6 +204,7 @@ function manejarTecla(evento: KeyboardEvent, nodo: NodoEntregable, indice: numbe
           :entregable="nodo.entregable"
           :gestionable="editable && nodo.nivel === 1"
           :es-hoja="nodo.hijos.length === 0"
+          :publicable="editable && (puedePublicar?.(nodo.entregable.id) ?? false)"
           @ver-detalle="emit('verDetalle', $event)"
           @editar="emit('editar', $event)"
           @eliminar="emit('eliminar', $event)"

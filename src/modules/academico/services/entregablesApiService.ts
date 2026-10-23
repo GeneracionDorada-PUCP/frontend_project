@@ -26,6 +26,17 @@ import {
  * Las rutas son relativas a la instancia compartida cuya baseURL ya es /api.
  */
 export const entregablesApiService = {
+  /** PATCH de transición exclusivo: no mezcla datos pedagógicos, pesos ni relaciones. */
+  async publicar(id: string): Promise<Entregable> {
+    const { data } = await http.patch<EntregableApiDto>(`/entregable/${encodeURIComponent(id)}`, {
+      estado: 'HABILITADO',
+    });
+    if (data.id !== id || data.estado !== 'HABILITADO' || data.fechaEliminacion != null)
+      throw new Error(
+        'El servidor no confirmó la publicación. Actualiza el listado antes de continuar.',
+      );
+    return mapearEntregableApi(data);
+  },
   async listarAsignaciones(
     filtros: FiltrosAsignacionesDocenteApiDto = {},
   ): Promise<AsignacionDocenteApiDto[]> {
@@ -85,14 +96,6 @@ export const entregablesApiService = {
     const { data } = await http.patch<EntregableApiDto>(
       `/entregable/${encodeURIComponent(id)}`,
       mapearEdicionEntregableApi(payload),
-    );
-    return mapearEntregableApi(data);
-  },
-
-  async publicar(id: string): Promise<Entregable> {
-    const { data } = await http.patch<EntregableApiDto>(
-      `/entregable/${encodeURIComponent(id)}`,
-      { estado: 'HABILITADO' },
     );
     return mapearEntregableApi(data);
   },

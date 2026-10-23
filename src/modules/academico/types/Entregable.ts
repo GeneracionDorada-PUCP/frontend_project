@@ -10,6 +10,10 @@ export interface Entregable {
   estado: 'BORRADOR' | 'HABILITADO' | 'CERRADO';
   /** undefined indica que la API no permitió verificar esta asociación. */
   competenciaId?: string | null;
+  /** False si la respuesta no identifica de forma explícita su padre o raíz. */
+  jerarquiaVerificable?: boolean;
+  /** Referencias de hijos activos declaradas por el servidor, para detectar respuestas incompletas. */
+  hijosActivosIds?: string[];
 }
 
 export type CrearEntregablePayload = Omit<Entregable, 'id' | 'estado' | 'competenciaId'>;

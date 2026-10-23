@@ -5,6 +5,7 @@ import BaseBoton from '@/shared/components/forms/BaseBoton.vue';
 import EntregableEstado from './EntregableEstado.vue';
 import EntregableRuta from './EntregableRuta.vue';
 import type { Entregable } from '../../types/Entregable';
+import type { ElegibilidadPublicacion } from '../../utils/publicacionEntregables';
 
 const props = withDefaults(
   defineProps<{
@@ -18,8 +19,10 @@ const props = withDefaults(
     puedeAgregarHijo?: boolean;
     puedeEditar?: boolean;
     puedeEliminar?: boolean;
-    puedePublicar?: boolean;
     porcentajeEnPadre?: number | null;
+    publicacion?: ElegibilidadPublicacion | null;
+    publicacionCompatible?: boolean;
+    motivoPublicacion?: string;
   }>(),
   {
     seccionNombre: '',
@@ -29,8 +32,10 @@ const props = withDefaults(
     puedeAgregarHijo: false,
     puedeEditar: false,
     puedeEliminar: false,
-    puedePublicar: false,
     porcentajeEnPadre: null,
+    publicacion: null,
+    publicacionCompatible: false,
+    motivoPublicacion: '',
   },
 );
 const emit = defineEmits<{
@@ -167,16 +172,43 @@ onBeforeUnmount(() => dialogo.value?.close());
         </dl>
         <p class="detalle-etiqueta">El peso se administra en Configurar ponderaciones.</p>
       </section>
+      <section
+        v-if="publicacion && entregable.estado === 'BORRADOR'"
+        class="detalle-seccion"
+        aria-label="Elegibilidad de publicación"
+      >
+        <h3>Publicación</h3>
+        <p v-if="publicacion.esPadre">
+          {{ publicacion.habilitados }} de {{ publicacion.descendientes.length }} descendientes
+          publicados.
+        </p>
+        <p role="status">
+          {{ publicacion.motivo ?? 'Cumple las condiciones del entregable para publicarse.' }}
+        </p>
+        <ul v-if="publicacion.bloqueantes.length">
+          <li v-for="nodo in publicacion.bloqueantes" :key="nodo.id">
+            <button type="button" class="enlace-nodo" @click="emit('navegar', nodo)">
+              {{ nodo.nombre }}
+            </button>
+            <EntregableEstado :estado="nodo.estado" />
+          </li>
+        </ul>
+        <p v-if="!publicacionCompatible" class="detalle-etiqueta">{{ motivoPublicacion }}</p>
+      </section>
     </div>
     <footer class="modal-acciones">
+      <BaseBoton
+        v-if="publicacion && entregable.estado === 'BORRADOR' && estadoPeriodo === 'ABIERTO'"
+        :deshabilitado="!publicacion.elegible || !publicacionCompatible"
+        :icono="Check"
+        @click="emit('publicar')"
+        >Publicar</BaseBoton
+      >
       <BaseBoton v-if="puedeEditar" variante="secundario" :icono="Pencil" @click="emit('editar')"
         >Editar</BaseBoton
       >
       <BaseBoton v-if="puedeEliminar" variante="eliminar" :icono="Trash2" @click="emit('eliminar')"
         >Eliminar</BaseBoton
-      >
-      <BaseBoton v-if="puedePublicar" variante="primario" :icono="Check" @click="emit('publicar')"
-        >Publicar</BaseBoton
       >
       <BaseBoton v-if="puedeAgregarHijo" :icono="Plus" @click="emit('agregarSubentregable')"
         >Agregar subentregable</BaseBoton

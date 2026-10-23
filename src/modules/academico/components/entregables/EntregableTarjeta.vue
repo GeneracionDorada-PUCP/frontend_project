@@ -33,11 +33,13 @@ interface Props {
   entregable: Entregable;
   gestionable?: boolean;
   esHoja?: boolean;
+  publicable?: boolean;
 }
 
 const props = withDefaults(defineProps<Props>(), {
   gestionable: true,
   esHoja: true,
+  publicable: false,
 });
 
 const fechaVisible = computed(() => {
@@ -100,7 +102,7 @@ const fechaVisible = computed(() => {
         >Eliminar</BaseBoton
       >
       <BaseBoton
-        v-if="gestionable && entregable.estado === 'BORRADOR' && esHoja"
+        v-if="publicable && entregable.estado === 'BORRADOR'"
         variante="primario"
         :icono="Check"
         @click="handlePublicar"

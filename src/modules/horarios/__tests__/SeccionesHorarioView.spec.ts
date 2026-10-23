@@ -409,6 +409,50 @@ describe('SeccionesHorarioView', () => {
     expect(wrapper.findAll('tbody tr')).toHaveLength(3);
   });
 
+  it('con muchas secciones las muestra de a 10 y se puede pasar de página', async () => {
+    vi.mocked(armadoHorariosService.listarSecciones).mockResolvedValue(
+      Array.from({ length: 25 }, (_, i) => fila(`s${i + 1}`, `S${i + 1}`, null)),
+    );
+    const { wrapper } = await montar();
+    await elegir(wrapper, 0, '2026');
+    await buscar(wrapper);
+
+    expect(wrapper.findAll('tbody tr')).toHaveLength(10);
+    expect(wrapper.find('.base-paginacion__resumen').text()).toBe(
+      'Mostrando 1 – 10 de 25 secciones',
+    );
+
+    await wrapper.find('[aria-label="Página 3"]').trigger('click');
+
+    const filas = wrapper.findAll('tbody tr');
+    expect(filas).toHaveLength(5);
+    expect(filas[0]?.text()).toContain('Sección S21');
+  });
+
+  it('una búsqueda nueva vuelve a la primera página', async () => {
+    vi.mocked(armadoHorariosService.listarSecciones).mockResolvedValue(
+      Array.from({ length: 25 }, (_, i) => fila(`s${i + 1}`, `S${i + 1}`, null)),
+    );
+    const { wrapper } = await montar();
+    await elegir(wrapper, 0, '2026');
+    await buscar(wrapper);
+    await wrapper.find('[aria-label="Página 2"]').trigger('click');
+
+    await buscar(wrapper);
+
+    expect(wrapper.find('tbody tr').text()).toContain('Sección S1');
+    expect(wrapper.find('.base-paginacion [aria-current="page"]').text()).toBe('1');
+  });
+
+  it('con pocas secciones no muestra los botones de página', async () => {
+    const { wrapper } = await montar();
+    await elegir(wrapper, 0, '2026');
+    await buscar(wrapper);
+
+    expect(wrapper.find('.base-paginacion nav').exists()).toBe(false);
+    expect(wrapper.find('.base-paginacion__resumen').text()).toBe('Mostrando 1 – 3 de 3 secciones');
+  });
+
   it('las filas solo cambian al pulsar Buscar de nuevo', async () => {
     const { wrapper } = await montar();
     await elegir(wrapper, 0, '2026');

@@ -26,6 +26,7 @@ const PATRON_NOMBRE = /^[A-Za-zÁÉÍÓÚÜÑáéíóúüñ' -]+$/;
 /** Edad mínima y máxima de un estudiante de secundaria al registrarlo. */
 const EDAD_MINIMA_ESTUDIANTE = 10;
 const EDAD_MAXIMA_ESTUDIANTE = 20;
+const EDAD_MINIMA_APODERADO = 18;
 export const OPCIONES_GRUPO_SANGUINEO = [
   { valor: 'O+', texto: 'O+' },
   { valor: 'O-', texto: 'O-' },
@@ -64,19 +65,32 @@ function nombre(
   return (valor) => (valor.trim() === '' || PATRON_NOMBRE.test(valor.trim()) ? undefined : mensaje);
 }
 
+/** Edad cumplida a la fecha `hoy` de alguien nacido en `fecha` (texto AAAA-MM-DD). */
+function calcularEdad(fecha: string, hoy: Date): number {
+  const nacimiento = new Date(fecha);
+  let edad = hoy.getFullYear() - nacimiento.getFullYear();
+  const cumpleAunNoLlega =
+    hoy.getMonth() < nacimiento.getMonth() ||
+    (hoy.getMonth() === nacimiento.getMonth() && hoy.getDate() < nacimiento.getDate());
+  if (cumpleAunNoLlega) {
+    edad -= 1;
+  }
+  return edad;
+}
+
+function mayorDeEdad(hoy = new Date()): Regla {
+  return (valor) =>
+    valor === '' || calcularEdad(valor, hoy) >= EDAD_MINIMA_APODERADO
+      ? undefined
+      : `El apoderado debe tener al menos ${EDAD_MINIMA_APODERADO} años.`;
+}
+
 function edadEstudiante(hoy = new Date()): Regla {
   return (valor) => {
     if (valor === '') {
       return undefined;
     }
-    const nacimiento = new Date(valor);
-    let edad = hoy.getFullYear() - nacimiento.getFullYear();
-    const cumpleAunNoLlega =
-      hoy.getMonth() < nacimiento.getMonth() ||
-      (hoy.getMonth() === nacimiento.getMonth() && hoy.getDate() < nacimiento.getDate());
-    if (cumpleAunNoLlega) {
-      edad -= 1;
-    }
+    const edad = calcularEdad(valor, hoy);
     return edad < EDAD_MINIMA_ESTUDIANTE || edad > EDAD_MAXIMA_ESTUDIANTE
       ? `La edad del estudiante debe estar entre ${EDAD_MINIMA_ESTUDIANTE} y ${EDAD_MAXIMA_ESTUDIANTE} años.`
       : undefined;
@@ -243,6 +257,7 @@ export interface ValoresRegistroAdmin {
   nombresApoderado: string;
   apellidoPaternoApoderado: string;
   apellidoMaternoApoderado?: string;
+  fechaNacimientoApoderado: string;
   correoApoderado: string;
   telefonoApoderado?: string;
   parentesco: string;
@@ -314,6 +329,12 @@ export function validarRegistroAdmin(
       valores.apellidoMaternoApoderado ?? '',
       nombre(),
       longitudMaxima(100),
+    );
+    errores.fechaNacimientoApoderado = validar(
+      valores.fechaNacimientoApoderado,
+      obligatorio('Ingrese la fecha de nacimiento del apoderado.'),
+      fechaPasada(),
+      mayorDeEdad(hoy),
     );
     errores.correoApoderado = validar(
       valores.correoApoderado.trim(),

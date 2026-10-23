@@ -51,13 +51,14 @@ const formulario = ref<DatosRegistroEstudianteAdmin & { modoApoderado?: string; 
   apellidoPaternoEstudiante: '',
   apellidoMaternoEstudiante: '',
   fechaNacimientoEstudiante: '',
-  generoEstudiante: 'Masculino',
+  generoEstudiante: '',
   gradoId: '',
   anioEscolarId: '',
   dniApoderado: '',
   nombresApoderado: '',
   apellidoPaternoApoderado: '',
   apellidoMaternoApoderado: '',
+  fechaNacimientoApoderado: '',
   correoApoderado: '',
   telefonoApoderado: '',
   parentesco: 'PADRE',
@@ -72,6 +73,11 @@ const avisoValidacion = ref('');
 const errores = computed(() =>
   intentoEnvio.value ? validarRegistroAdmin(formulario.value, modoApoderado.value) : {},
 );
+
+const OPCIONES_GENERO: OpcionSeleccion[] = [
+  { valor: 'Femenino', texto: 'Femenino' },
+  { valor: 'Masculino', texto: 'Masculino' },
+];
 
 const OPCIONES_PARENTESCO: OpcionSeleccion[] = [
   { valor: 'PADRE', texto: 'Padre' },
@@ -194,6 +200,7 @@ function cerrarYVolver(): void {
           <BaseInput v-model="formulario.apellidoPaternoEstudiante" etiqueta="Apellido Paterno" obligatorio maxlength="100" :error="errores.apellidoPaternoEstudiante" />
           <BaseInput v-model="formulario.apellidoMaternoEstudiante" etiqueta="Apellido Materno" maxlength="100" :error="errores.apellidoMaternoEstudiante" />
           <BaseInput v-model="formulario.fechaNacimientoEstudiante" tipo="date" etiqueta="Fecha Nacimiento" obligatorio :error="errores.fechaNacimientoEstudiante" />
+          <CampoSeleccion v-model="formulario.generoEstudiante" etiqueta="Género" :opciones="OPCIONES_GENERO" placeholder="Sin especificar" />
           <CampoSeleccion v-model="formulario.gradoId" etiqueta="Grado Destino" :opciones="grados" obligatorio placeholder="Seleccione Grado" :error="errores.gradoId" />
         </div>
       </fieldset>
@@ -227,6 +234,7 @@ function cerrarYVolver(): void {
           <BaseInput v-model="formulario.nombresApoderado" etiqueta="Nombres" obligatorio maxlength="100" :error="errores.nombresApoderado" />
           <BaseInput v-model="formulario.apellidoPaternoApoderado" etiqueta="Apellido Paterno" obligatorio maxlength="100" :error="errores.apellidoPaternoApoderado" />
           <BaseInput v-model="formulario.apellidoMaternoApoderado" etiqueta="Apellido Materno" maxlength="100" :error="errores.apellidoMaternoApoderado" />
+          <BaseInput v-model="formulario.fechaNacimientoApoderado" tipo="date" etiqueta="Fecha Nacimiento" obligatorio :error="errores.fechaNacimientoApoderado" />
           <BaseInput v-model="formulario.correoApoderado" tipo="email" etiqueta="Correo de Acceso" obligatorio maxlength="150" :error="errores.correoApoderado" />
           <BaseInput v-model="formulario.telefonoApoderado" tipo="tel" etiqueta="Teléfono" maxlength="15" inputmode="tel" :error="errores.telefonoApoderado" />
           <CampoSeleccion v-model="formulario.parentesco" etiqueta="Parentesco" :opciones="OPCIONES_PARENTESCO" obligatorio :error="errores.parentesco" />

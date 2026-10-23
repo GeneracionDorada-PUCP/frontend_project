@@ -9,7 +9,6 @@ import {
   FileSpreadsheet,
   KeyRound,
   UserCheck,
-  UserCog,
   UserMinus,
   Users,
 } from '@lucide/vue';
@@ -18,18 +17,18 @@ import type { RouteRecordRaw } from 'vue-router';
 import type { MetaRuta } from '@/shared/router/tipos';
 
 const VistaEnConstruccion = () => import('@/shared/views/VistaEnConstruccion.vue');
-const CalificacionesView = () => import('@/modules/academico/views/CalificacionesView.vue');
-const PersonalAdministrativoView = () =>
-  import('@/modules/usuarios/views/PersonalAdministrativoView.vue');
 
 /**
- * Rutas temporales de módulos en construcción organizadas por rol.
- * Permiten que la sidebar (`useMenu`) filtre y renderice los accesos correspondientes a cada perfil.
+ * Rutas temporales de módulos en construcción organizadas por rol. Todas muestran
+ * `VistaEnConstruccion` y sirven de guía para que el menú lateral (`useMenu`) tenga la estructura
+ * de cada perfil. Cuando un módulo implementa una pantalla, su ruta se declara en el `rutas.ts`
+ * de ese módulo y la entrada de aquí se quita.
  */
 export const rutasPlaceholder: RouteRecordRaw[] = [
   // --- Módulos Director ---
-  // Menú del Director: Inicio, Mis cursos, Evaluaciones/Notas, Asistencia, Usuarios y permisos y
-  // Administración. Esta última vive en `modules/academico/rutas.ts` (configuración académica).
+  // Menú del Director: Inicio, Mis cursos, Evaluaciones/Notas, Asistencia, Personal Administrativo
+  // y Administración. Personal Administrativo vive en `modules/usuarios/rutas.ts` y Administración
+  // en `modules/academico/rutas.ts` (configuración académica).
   {
     path: '/director/mis-cursos',
     name: 'director-mis-cursos',
@@ -64,18 +63,6 @@ export const rutasPlaceholder: RouteRecordRaw[] = [
       roles: ['Director'],
       menu: true,
       orden: 4,
-    } satisfies MetaRuta,
-  },
-  {
-    path: '/director/personal-administrativo',
-    name: 'director-usuarios-permisos',
-    component: PersonalAdministrativoView,
-    meta: {
-      titulo: 'Personal Administrativo',
-      icono: UserCog,
-      roles: ['Director'],
-      menu: true,
-      orden: 5,
     } satisfies MetaRuta,
   },
 
@@ -130,33 +117,10 @@ export const rutasPlaceholder: RouteRecordRaw[] = [
       menu: false,
     } satisfies MetaRuta,
   },
-  {
-    path: '/admin/personal-administrativo',
-    name: 'admin-usuarios-permisos',
-    component: PersonalAdministrativoView,
-    meta: {
-      titulo: 'Personal Administrativo',
-      icono: UserCog,
-      roles: ['Administrador'],
-      menu: true,
-      orden: 6,
-    } satisfies MetaRuta,
-  },
+  // Personal Administrativo (admin-personal-administrativo) vive en `modules/usuarios/rutas.ts`.
 
   // --- Módulos Docente ---
-  // Mis cursos vive en `modules/academico/rutas.ts` (cursos asignados y entregables).
-  {
-    path: '/docente/entregables',
-    name: 'docente-entregables',
-    component: CalificacionesView,
-    meta: {
-      titulo: 'Evaluaciones/Notas',
-      icono: ChartColumn,
-      roles: ['Docente'],
-      menu: true,
-      orden: 3,
-    } satisfies MetaRuta,
-  },
+  // Mis cursos y Evaluaciones/Notas viven en `modules/academico/rutas.ts`.
   {
     path: '/docente/libreta',
     name: 'docente-libreta',

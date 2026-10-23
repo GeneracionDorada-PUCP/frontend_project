@@ -4,6 +4,9 @@ import { describe, expect, it } from 'vitest';
 
 import router from '@/router';
 import AppSidebar from '@/shared/components/layout/AppSidebar.vue';
+import VistaEnConstruccion from '@/shared/views/VistaEnConstruccion.vue';
+
+import { rutasPlaceholder } from '../rutas-placeholder';
 
 function obtenerTextosSidebar(...roles: string[]): string[] {
   const pinia = createPinia();
@@ -118,5 +121,32 @@ describe('Sidebar y rutas placeholder por rol', () => {
       'Matrícula',
       'Pagos y pensiones',
     ]);
+  });
+});
+
+describe('Rutas placeholder', () => {
+  it('solo contienen vistas en construcción; las pantallas reales viven en su módulo', async () => {
+    const componentes = await Promise.all(
+      rutasPlaceholder.map(async (ruta) => {
+        const cargar = ruta.component as () => Promise<{ default: unknown }>;
+        return (await cargar()).default;
+      }),
+    );
+
+    expect(componentes.every((componente) => componente === VistaEnConstruccion)).toBe(true);
+  });
+
+  it.each([
+    ['director-personal-administrativo', '/director/personal-administrativo'],
+    ['admin-personal-administrativo', '/admin/personal-administrativo'],
+    ['docente-entregables', '/docente/entregables'],
+  ])('la ruta %s sigue en el mismo path (%s)', (nombre, path) => {
+    expect(router.resolve({ name: nombre }).path).toBe(path);
+    expect(rutasPlaceholder.some((ruta) => ruta.name === nombre)).toBe(false);
+  });
+
+  it('ya no existen los nombres antiguos de Personal Administrativo', () => {
+    expect(router.hasRoute('director-usuarios-permisos')).toBe(false);
+    expect(router.hasRoute('admin-usuarios-permisos')).toBe(false);
   });
 });

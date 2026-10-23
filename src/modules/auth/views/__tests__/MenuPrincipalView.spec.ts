@@ -82,13 +82,32 @@ describe('MenuPrincipalView', () => {
     const pushSpy = vi.spyOn(router, 'push').mockResolvedValue(undefined);
     const wrapper = montar();
 
-    const tarjetaEvaluaciones = wrapper.findAll('.tarjeta-dashboard').find(
-      (tarjeta) => tarjeta.find('.tarjeta-dashboard__titulo').text() === 'Evaluaciones/Notas',
-    );
+    const tarjetaEvaluaciones = wrapper
+      .findAll('.tarjeta-dashboard')
+      .find(
+        (tarjeta) => tarjeta.find('.tarjeta-dashboard__titulo').text() === 'Evaluaciones/Notas',
+      );
     expect(tarjetaEvaluaciones).toBeDefined();
     await tarjetaEvaluaciones!.trigger('click');
 
     expect(pushSpy).toHaveBeenCalledWith({ name: 'docente-entregables' });
+  });
+
+  it.each([
+    ['Director', 'director-personal-administrativo'],
+    ['Administrador', 'admin-personal-administrativo'],
+  ])('como %s, la tarjeta Personal Administrativo lleva a su pantalla', async (rol, ruta) => {
+    configurarSesion(rol);
+    const pushSpy = vi.spyOn(router, 'push').mockResolvedValue(undefined);
+    const wrapper = montar();
+
+    const tarjeta = wrapper
+      .findAll('.tarjeta-dashboard')
+      .find((t) => t.find('.tarjeta-dashboard__titulo').text() === 'Personal Administrativo');
+    expect(tarjeta).toBeDefined();
+    await tarjeta!.trigger('click');
+
+    expect(pushSpy).toHaveBeenCalledWith({ name: ruta });
   });
 
   it('muestra las tarjetas correspondientes al rol Tutor', () => {

@@ -1,9 +1,10 @@
-import { BookOpen, Settings } from '@lucide/vue';
+import { BookOpen, ChartColumn, Settings } from '@lucide/vue';
 import type { RouteRecordRaw } from 'vue-router';
 
 import type { MetaRuta } from '@/shared/router/tipos';
 
 const ConfiguracionAcademicaView = () => import('./views/ConfiguracionAcademicaView.vue');
+const CalificacionesView = () => import('./views/CalificacionesView.vue');
 
 /**
  * Rutas privadas del módulo académico (van bajo el LayoutAutenticado). La opción
@@ -64,6 +65,18 @@ export const rutasAcademicoPrivadas: RouteRecordRaw[] = [
         } satisfies MetaRuta,
       },
     ],
+  },
+  {
+    path: 'docente/entregables',
+    name: 'docente-entregables',
+    component: CalificacionesView,
+    meta: {
+      titulo: 'Evaluaciones/Notas',
+      icono: ChartColumn,
+      roles: ['Docente'],
+      menu: true,
+      orden: 3,
+    } satisfies MetaRuta,
   },
 ];
 

@@ -111,6 +111,32 @@ describe('validarRegistroAdmin', () => {
     );
     expect(errores).toEqual({});
   });
+
+  it.each([
+    ['2008-10-23', true],
+    ['2008-10-22', false],
+  ])('calcula la mayoría de edad en Lima para %s', (nacimiento, debeRechazar) => {
+    const zonaAnterior = process.env.TZ;
+    process.env.TZ = 'America/Lima';
+    try {
+      const errores = validarRegistroAdmin(
+        { ...registroValido(), fechaNacimientoApoderado: nacimiento },
+        'CREAR',
+        new Date(2026, 9, 22, 12),
+      );
+      if (debeRechazar) {
+        expect(errores.fechaNacimientoApoderado).toMatch(/al menos 18 años/);
+      } else {
+        expect(errores.fechaNacimientoApoderado).toBeUndefined();
+      }
+    } finally {
+      if (zonaAnterior === undefined) {
+        delete process.env.TZ;
+      } else {
+        process.env.TZ = zonaAnterior;
+      }
+    }
+  });
 });
 
 function fichaValida(): ValoresFicha {

@@ -67,7 +67,8 @@ function nombre(
 
 /** Edad cumplida a la fecha `hoy` de alguien nacido en `fecha` (texto AAAA-MM-DD). */
 function calcularEdad(fecha: string, hoy: Date): number {
-  const nacimiento = new Date(fecha);
+  // Una fecha sin hora se compara como fecha local; Date('AAAA-MM-DD') la interpreta en UTC.
+  const nacimiento = new Date(`${fecha}T00:00:00`);
   let edad = hoy.getFullYear() - nacimiento.getFullYear();
   const cumpleAunNoLlega =
     hoy.getMonth() < nacimiento.getMonth() ||

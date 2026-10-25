@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue';
 import {
+  AlertTriangle,
   BookOpen,
   Check,
   GraduationCap,
@@ -21,6 +22,7 @@ import type {
   ApoderadoItem,
   ComponenteCurricularItem,
   EstudianteItem,
+  PersonaEncontradaDni,
   TipoPersona,
 } from '../types/usuarios';
 
@@ -94,6 +96,54 @@ const parentescoEstudiante = ref('PADRE');
 const estudianteId = ref('');
 const parentescoApoderado = ref('PADRE');
 
+// Detección inteligente por DNI
+const personaExistente = ref<PersonaEncontradaDni | null>(null);
+const buscandoDni = ref(false);
+
+const yaTieneRolSeleccionado = computed(() => {
+  if (!personaExistente.value) return false;
+  return personaExistente.value.roles.includes(tipoSeleccionado.value);
+});
+
+const rolesActualesTexto = computed(() => {
+  if (!personaExistente.value) return '';
+  return personaExistente.value.roles
+    .map((r) => (r === 'docente' ? 'Docente' : r === 'apoderado' ? 'Apoderado' : 'Estudiante'))
+    .join(', ');
+});
+
+watch(dni, async (nuevoDni) => {
+  const dniLimpio = nuevoDni.trim();
+  if (dniLimpio.length === 8) {
+    buscandoDni.value = true;
+    try {
+      const encontrada = await usuariosService.buscarPersonaPorDni(dniLimpio);
+      if (encontrada) {
+        personaExistente.value = encontrada;
+        if (!nombres.value) nombres.value = encontrada.nombres;
+        if (!apellidoPaterno.value) apellidoPaterno.value = encontrada.apellido_paterno;
+        if (!apellidoMaterno.value && encontrada.apellido_materno) {
+          apellidoMaterno.value = encontrada.apellido_materno;
+        }
+        if (!correo.value && encontrada.correo) {
+          correo.value = encontrada.correo;
+        }
+        if (!telefono.value && encontrada.telefono) {
+          telefono.value = encontrada.telefono;
+        }
+      } else {
+        personaExistente.value = null;
+      }
+    } catch {
+      personaExistente.value = null;
+    } finally {
+      buscandoDni.value = false;
+    }
+  } else {
+    personaExistente.value = null;
+  }
+});
+
 // Catálogos
 const cursos = ref<ComponenteCurricularItem[]>([]);
 const apoderadosDisponibles = ref<ApoderadoItem[]>([]);
@@ -130,6 +180,7 @@ watch(
 
 function limpiarFormulario(): void {
   limpiarError();
+  personaExistente.value = null;
   credencialesGeneradas.value = null;
   copiado.value = false;
   nombres.value = '';
@@ -182,6 +233,21 @@ async function handleGuardar(): Promise<void> {
     return;
   }
 
+  if (yaTieneRolSeleccionado.value) {
+    manejarError(
+      new Error(
+        `Esta persona ya se encuentra registrada con el rol de ${
+          tipoSeleccionado.value === 'docente'
+            ? 'Docente'
+            : tipoSeleccionado.value === 'apoderado'
+              ? 'Apoderado'
+              : 'Estudiante'
+        }.`,
+      ),
+    );
+    return;
+  }
+
   guardando.value = true;
   try {
     if (tipoSeleccionado.value === 'docente') {
@@ -209,7 +275,7 @@ async function handleGuardar(): Promise<void> {
       });
 
       const personaIdDoc = doc.persona?.id || doc.personaId;
-      if (correo.value.trim() && personaIdDoc) {
+      if (correo.value.trim() && personaIdDoc && !personaExistente.value?.tiene_cuenta) {
         try {
           const cred = await usuariosService.generarCredencialesPersona({
             personaId: personaIdDoc,
@@ -265,7 +331,7 @@ async function handleGuardar(): Promise<void> {
       });
 
       const personaIdApod = apod.persona?.id || (apod as unknown as { personaId?: string }).personaId;
-      if (correo.value.trim() && personaIdApod) {
+      if (correo.value.trim() && personaIdApod && !personaExistente.value?.tiene_cuenta) {
         try {
           const cred = await usuariosService.generarCredencialesPersona({
             personaId: personaIdApod,
@@ -291,7 +357,15 @@ async function handleGuardar(): Promise<void> {
 
     try {
       const toast = useToast();
-      toast.exito('Registro completado exitosamente.');
+      if (personaExistente.value) {
+        toast.exito(
+          `Se habilitó el rol de ${
+            tipoSeleccionado.value === 'docente' ? 'Docente' : 'Apoderado'
+          } exitosamente.`,
+        );
+      } else {
+        toast.exito('Registro completado exitosamente.');
+      }
     } catch {
       // Si el entorno de prueba no inicializó Pinia, continúa normalmente
     }
@@ -384,6 +458,34 @@ async function handleGuardar(): Promise<void> {
       <!-- SECCIÓN 1: DATOS PERSONALES -->
       <fieldset class="seccion-campos">
         <legend class="seccion-campos__titulo">Datos Personales</legend>
+
+        <!-- BANNER DE DETECCIÓN INTELIGENTE POR DNI -->
+        <div
+          v-if="personaExistente"
+          class="banner-persona"
+          :class="yaTieneRolSeleccionado ? 'banner-persona--advertencia' : 'banner-persona--info'"
+        >
+          <AlertTriangle v-if="yaTieneRolSeleccionado" :size="20" class="banner-persona__icono" />
+          <Check v-else :size="20" class="banner-persona__icono" />
+          <div class="banner-persona__cuerpo">
+            <template v-if="yaTieneRolSeleccionado">
+              <strong>Persona ya registrada con este rol:</strong>
+              <span>
+                {{ personaExistente.nombres }} {{ personaExistente.apellido_paterno }} ya está registrada en el sistema con el rol de <strong>{{ rolesActualesTexto }}</strong>.
+              </span>
+            </template>
+            <template v-else>
+              <strong>Persona registrada detectada:</strong>
+              <span>
+                {{ personaExistente.nombres }} {{ personaExistente.apellido_paterno }} ya existe en el sistema como <strong>{{ rolesActualesTexto }}</strong>.
+              </span>
+              <p class="banner-persona__sub">
+                Al guardar, se le habilitará el perfil de <strong>{{ tipoSeleccionado === 'docente' ? 'Docente' : tipoSeleccionado === 'apoderado' ? 'Apoderado' : 'Estudiante' }}</strong> vinculando sus datos y su cuenta de acceso existente.
+              </p>
+            </template>
+          </div>
+        </div>
+
         <div class="rejilla-campos">
           <BaseInput
             id="persona-nombres"
@@ -916,5 +1018,45 @@ async function handleGuardar(): Promise<void> {
   to {
     transform: rotate(360deg);
   }
+}
+
+.banner-persona {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  padding: 0.85rem 1rem;
+  border-radius: var(--radio-md, 8px);
+  margin-bottom: 1.25rem;
+  font-size: var(--texto-secundario, 0.875rem);
+  line-height: 1.4;
+}
+
+.banner-persona--info {
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+  color: #1e40af;
+}
+
+.banner-persona--advertencia {
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  color: #991b1b;
+}
+
+.banner-persona__icono {
+  flex-shrink: 0;
+  margin-top: 0.15rem;
+}
+
+.banner-persona__cuerpo {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.banner-persona__sub {
+  margin: 0;
+  font-size: var(--texto-pequeno, 0.8125rem);
+  opacity: 0.9;
 }
 </style>

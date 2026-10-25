@@ -8,6 +8,7 @@ import type {
   CreateEstudiantePayload,
   DocenteItem,
   EstudianteItem,
+  PersonaEncontradaDni,
   SeccionDisponibleTutoria,
   UpdateApoderadoPayload,
   UpdateDocentePayload,
@@ -144,5 +145,14 @@ export const usuariosService = {
       cuentaUsuarioId: string;
     }>('/auth/credenciales-persona', payload);
     return data;
+  },
+
+  async buscarPersonaPorDni(dni: string): Promise<PersonaEncontradaDni | null> {
+    try {
+      const { data } = await http.get<PersonaEncontradaDni | null>(`/personas/dni/${dni}`);
+      return data;
+    } catch {
+      return null;
+    }
   },
 };

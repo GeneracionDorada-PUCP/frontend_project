@@ -59,6 +59,9 @@ router.beforeEach(async (to) => {
   const meta = to.meta as MetaRuta;
 
   if (authStore.estaAutenticado && (to.name === 'login' || to.name === 'home' || to.path === '/')) {
+    if (authStore.debeCambiarPassword) {
+      return { name: 'primer-acceso' };
+    }
     return { name: 'inicio' };
   }
 
@@ -68,6 +71,17 @@ router.beforeEach(async (to) => {
 
   if (!authStore.estaAutenticado) {
     return { name: 'login', query: { redirigir: to.fullPath } };
+  }
+
+  if (authStore.debeCambiarPassword) {
+    if (to.name !== 'primer-acceso') {
+      return { name: 'primer-acceso' };
+    }
+    return true;
+  }
+
+  if (!authStore.debeCambiarPassword && to.name === 'primer-acceso') {
+    return { name: 'inicio' };
   }
 
   if (meta.roles && meta.roles.length > 0) {

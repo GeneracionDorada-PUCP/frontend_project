@@ -14,6 +14,8 @@ export interface Usuario {
   correo: string;
   /** Roles asignados al usuario en el sistema educativo (ej. Director, Docente). */
   roles: string[];
+  /** Indica si la cuenta requiere cambio de contraseña obligatorio en primer acceso. */
+  debeCambiarPassword?: boolean;
 }
 
 /**
@@ -34,4 +36,6 @@ export interface LoginResponse {
   access_token: string;
   /** Perfil y datos del usuario asociado al token generado. */
   usuario: Usuario;
+  /** Indica si la cuenta requiere cambio obligatorio de credenciales. */
+  debeCambiarPassword?: boolean;
 }

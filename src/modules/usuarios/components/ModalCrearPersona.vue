@@ -5,7 +5,6 @@ import {
   Check,
   GraduationCap,
   LoaderCircle,
-  Plus,
   Save,
   User,
   Users,
@@ -16,6 +15,7 @@ import BaseBoton from '@/shared/components/forms/BaseBoton.vue';
 import BaseInput from '@/shared/components/forms/BaseInput.vue';
 import BaseModal from '@/shared/components/overlays/BaseModal.vue';
 import { useErrorApi } from '@/shared/composables/useErrorApi';
+import { useToast } from '@/shared/composables/useToast';
 import { usuariosService } from '../services/usuariosService';
 import type {
   ApoderadoItem,
@@ -40,6 +40,31 @@ const modelAbierto = computed({
 
 const { mensaje, tipoAlerta, manejarError, limpiarError } = useErrorApi();
 const guardando = ref(false);
+
+// Credenciales generadas para mostrar en pantalla de forma inmediata
+const credencialesGeneradas = ref<{
+  nombre: string;
+  correo: string;
+  contrasenaTemporal: string;
+} | null>(null);
+const copiado = ref(false);
+
+async function copiarCredenciales(): Promise<void> {
+  if (credencialesGeneradas.value) {
+    const texto = `Usuario: ${credencialesGeneradas.value.correo}\nContraseña: ${credencialesGeneradas.value.contrasenaTemporal}`;
+    await navigator.clipboard.writeText(texto);
+    copiado.value = true;
+    setTimeout(() => {
+      copiado.value = false;
+    }, 2000);
+  }
+}
+
+function cerrarModalExito(): void {
+  credencialesGeneradas.value = null;
+  emit('creado', tipoSeleccionado.value);
+  modelAbierto.value = false;
+}
 
 const tipoSeleccionado = ref<TipoPersona>('docente');
 
@@ -105,6 +130,8 @@ watch(
 
 function limpiarFormulario(): void {
   limpiarError();
+  credencialesGeneradas.value = null;
+  copiado.value = false;
   nombres.value = '';
   apellidoPaterno.value = '';
   apellidoMaterno.value = '';
@@ -165,7 +192,7 @@ async function handleGuardar(): Promise<void> {
         throw new Error('Debe seleccionar al menos un curso que el docente puede enseñar.');
       }
 
-      await usuariosService.crearDocente({
+      const doc = await usuariosService.crearDocente({
         nombres: nombres.value.trim(),
         apellidoPaterno: apellidoPaterno.value.trim(),
         apellidoMaterno: apellidoMaterno.value.trim() || undefined,
@@ -180,6 +207,25 @@ async function handleGuardar(): Promise<void> {
         activo: activo.value,
         componentesCurricularesIds: componentesCurricularesIds.value,
       });
+
+      const personaIdDoc = doc.persona?.id || doc.personaId;
+      if (correo.value.trim() && personaIdDoc) {
+        try {
+          const cred = await usuariosService.generarCredencialesPersona({
+            personaId: personaIdDoc,
+            correoAcceso: correo.value.trim(),
+            rol: 'Docente',
+            nombrePersona: `${nombres.value.trim()} ${apellidoPaterno.value.trim()}`,
+          });
+          credencialesGeneradas.value = {
+            nombre: `${nombres.value.trim()} ${apellidoPaterno.value.trim()}`,
+            correo: correo.value.trim(),
+            contrasenaTemporal: cred.contrasenaTemporal,
+          };
+        } catch {
+          // Si hubo un fallo secundario de credenciales, el docente ya quedó registrado
+        }
+      }
     } else if (tipoSeleccionado.value === 'estudiante') {
       if (!codigoEstudiante.value.trim()) {
         throw new Error('El código de estudiante es obligatorio.');
@@ -201,7 +247,7 @@ async function handleGuardar(): Promise<void> {
         esPrincipal: true,
       });
     } else if (tipoSeleccionado.value === 'apoderado') {
-      await usuariosService.crearApoderado({
+      const apod = await usuariosService.crearApoderado({
         nombres: nombres.value.trim(),
         apellidoPaterno: apellidoPaterno.value.trim(),
         apellidoMaterno: apellidoMaterno.value.trim() || undefined,
@@ -217,6 +263,37 @@ async function handleGuardar(): Promise<void> {
         parentesco: estudianteId.value ? parentescoApoderado.value : undefined,
         esPrincipal: true,
       });
+
+      const personaIdApod = apod.persona?.id || (apod as unknown as { personaId?: string }).personaId;
+      if (correo.value.trim() && personaIdApod) {
+        try {
+          const cred = await usuariosService.generarCredencialesPersona({
+            personaId: personaIdApod,
+            correoAcceso: correo.value.trim(),
+            rol: 'Apoderado',
+            nombrePersona: `${nombres.value.trim()} ${apellidoPaterno.value.trim()}`,
+          });
+          credencialesGeneradas.value = {
+            nombre: `${nombres.value.trim()} ${apellidoPaterno.value.trim()}`,
+            correo: correo.value.trim(),
+            contrasenaTemporal: cred.contrasenaTemporal,
+          };
+        } catch {
+          // Si hubo un fallo secundario de credenciales, el apoderado ya quedó registrado
+        }
+      }
+    }
+
+    if (credencialesGeneradas.value) {
+      // Si se generaron credenciales con clave temporal, mantenemos el modal abierto para mostrarlo
+      return;
+    }
+
+    try {
+      const toast = useToast();
+      toast.exito('Registro completado exitosamente.');
+    } catch {
+      // Si el entorno de prueba no inicializó Pinia, continúa normalmente
     }
 
     emit('creado', tipoSeleccionado.value);
@@ -232,9 +309,43 @@ async function handleGuardar(): Promise<void> {
 <template>
   <BaseModal
     v-model="modelAbierto"
-    :titulo="`Registrar ${tipoSeleccionado === 'docente' ? 'Nuevo Docente' : tipoSeleccionado === 'estudiante' ? 'Nuevo Estudiante' : 'Nuevo Apoderado'}`"
+    :titulo="
+      credencialesGeneradas
+        ? 'Credenciales de Acceso Generadas'
+        : `Registrar ${tipoSeleccionado === 'docente' ? 'Nuevo Docente' : tipoSeleccionado === 'estudiante' ? 'Nuevo Estudiante' : 'Nuevo Apoderado'}`
+    "
   >
-    <div class="formulario-persona">
+    <!-- VISTA DE CONFIRMACIÓN CON CREDENCIALES TEMPORALES (IDÉNTICO A MATRÍCULA) -->
+    <div v-if="credencialesGeneradas" class="credenciales-modal-contenido">
+      <div class="modal-icon-success">✓</div>
+      <h2>¡{{ tipoSeleccionado === 'docente' ? 'Docente' : 'Apoderado' }} registrado exitosamente!</h2>
+      <p class="modal-subtext">
+        Se asoció su cuenta correctamente y se generaron sus credenciales de acceso al sistema.
+      </p>
+
+      <div class="modal-credentials-box">
+        <h3>Credenciales {{ tipoSeleccionado === 'docente' ? 'del Docente' : 'del Apoderado' }}</h3>
+        <div class="credential-row">
+          <span>Persona:</span>
+          <strong>{{ credencialesGeneradas?.nombre }}</strong>
+        </div>
+        <div class="credential-row">
+          <span>Correo / Usuario:</span>
+          <strong>{{ credencialesGeneradas?.correo }}</strong>
+        </div>
+        <div class="credential-row">
+          <span>Contraseña temporal:</span>
+          <strong>{{ credencialesGeneradas?.contrasenaTemporal }}</strong>
+        </div>
+      </div>
+
+      <div class="modal-warning">
+        ⚠️ <strong>Importante:</strong> Copia o anota estas credenciales antes de cerrar esta ventana. No se volverán a mostrar por motivos de seguridad.
+      </div>
+    </div>
+
+    <!-- FORMULARIO DE REGISTRO -->
+    <div v-else class="formulario-persona">
       <!-- Selector de tipo de persona -->
       <div class="selector-tipo" role="tablist" aria-label="Tipo de registro">
         <button
@@ -461,23 +572,148 @@ async function handleGuardar(): Promise<void> {
     </div>
 
     <template #pie>
-      <BaseBoton variante="secundario" :deshabilitado="guardando" @click="modelAbierto = false">
-        Cancelar
-      </BaseBoton>
-      <BaseBoton
-        variante="primario"
-        :icono="Save"
-        :deshabilitado="guardando"
-        @click="handleGuardar"
-      >
-        <span v-if="guardando">Guardando...</span>
-        <span v-else>Guardar Registro</span>
-      </BaseBoton>
+      <template v-if="credencialesGeneradas">
+        <button type="button" class="btn-copy" @click="copiarCredenciales">
+          {{ copiado ? '¡Copiado!' : '📋 Copiar Credenciales' }}
+        </button>
+        <button type="button" class="btn-primary" @click="cerrarModalExito">
+          Entendido y Volver
+        </button>
+      </template>
+      <template v-else>
+        <BaseBoton variante="secundario" :deshabilitado="guardando" @click="modelAbierto = false">
+          Cancelar
+        </BaseBoton>
+        <BaseBoton
+          variante="primario"
+          :icono="Save"
+          :deshabilitado="guardando"
+          @click="handleGuardar"
+        >
+          <span v-if="guardando">Guardando...</span>
+          <span v-else>Guardar Registro</span>
+        </BaseBoton>
+      </template>
     </template>
   </BaseModal>
 </template>
 
 <style scoped>
+.credenciales-modal-contenido {
+  text-align: center;
+  padding: 0.5rem 0;
+}
+
+.modal-icon-success {
+  width: 3.5rem;
+  height: 3.5rem;
+  background-color: #dcfce7;
+  color: #16a34a;
+  font-size: 1.8rem;
+  font-weight: bold;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 auto 1rem auto;
+}
+
+.credenciales-modal-contenido h2 {
+  font-size: 1.35rem;
+  color: #1e293b;
+  margin-bottom: 0.5rem;
+  font-weight: 700;
+}
+
+.modal-subtext {
+  font-size: 0.9rem;
+  color: #64748b;
+  margin-bottom: 1.25rem;
+}
+
+.modal-credentials-box {
+  background-color: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 0.5rem;
+  padding: 1rem;
+  text-align: left;
+  margin-bottom: 1rem;
+}
+
+.modal-credentials-box h3 {
+  font-size: 0.85rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #475569;
+  margin-bottom: 0.75rem;
+  font-weight: 700;
+}
+
+.credential-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 0.5rem;
+  font-size: 0.95rem;
+}
+
+.credential-row:last-child {
+  margin-bottom: 0;
+}
+
+.credential-row span {
+  color: #475569;
+}
+
+.credential-row strong {
+  color: #1e3a8a;
+  font-family: monospace;
+  font-size: 1rem;
+}
+
+.modal-warning {
+  background-color: #fef3c7;
+  border: 1px solid #fde68a;
+  color: #92400e;
+  padding: 0.75rem;
+  border-radius: 0.5rem;
+  font-size: 0.85rem;
+  text-align: left;
+  margin-bottom: 0.5rem;
+  line-height: 1.4;
+}
+
+.btn-copy {
+  background-color: #f1f5f9;
+  color: #334155;
+  border: 1px solid #cbd5e1;
+  padding: 0.6rem 1rem;
+  border-radius: 0.375rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  font-size: 0.9rem;
+}
+
+.btn-copy:hover {
+  background-color: #e2e8f0;
+}
+
+.btn-primary {
+  background-color: #1d4ed8;
+  color: #ffffff;
+  border: none;
+  padding: 0.6rem 1.25rem;
+  border-radius: 0.375rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+  font-size: 0.9rem;
+}
+
+.btn-primary:hover {
+  background-color: #1e40af;
+}
 .formulario-persona {
   display: flex;
   flex-direction: column;

@@ -113,4 +113,18 @@ export const usuariosService = {
     });
     return data;
   },
+
+  async generarCredencialesPersona(payload: {
+    personaId: string;
+    correoAcceso: string;
+    rol: string;
+    nombrePersona?: string;
+  }): Promise<{ correoAcceso: string; contrasenaTemporal: string; cuentaUsuarioId: string }> {
+    const { data } = await http.post<{
+      correoAcceso: string;
+      contrasenaTemporal: string;
+      cuentaUsuarioId: string;
+    }>('/auth/credenciales-persona', payload);
+    return data;
+  },
 };

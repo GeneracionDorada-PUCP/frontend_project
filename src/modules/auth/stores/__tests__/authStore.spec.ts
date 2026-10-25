@@ -11,6 +11,7 @@ vi.mock('@/modules/auth/services/authService', () => ({
     login: vi.fn<() => Promise<unknown>>(),
     me: vi.fn<() => Promise<unknown>>(),
     logout: vi.fn<() => Promise<unknown>>(),
+    cambiarPasswordInicial: vi.fn<() => Promise<unknown>>(),
   },
 }));
 
@@ -227,6 +228,33 @@ describe('useAuthStore', () => {
       };
 
       expect(store.nombreCompleto).toBe('Juan Carlos Pérez');
+    });
+  });
+
+  describe('debeCambiarPassword y cambiarPasswordInicial', () => {
+    it('detecta correctamente si la cuenta requiere cambio de contraseña', () => {
+      const store = useAuthStore();
+      store.usuario = { ...usuarioPrueba, debeCambiarPassword: true };
+      expect(store.debeCambiarPassword).toBe(true);
+
+      store.usuario.debeCambiarPassword = false;
+      expect(store.debeCambiarPassword).toBe(false);
+    });
+
+    it('llama a authService.cambiarPasswordInicial y actualiza debeCambiarPassword a false', async () => {
+      vi.mocked(authService.cambiarPasswordInicial).mockResolvedValueOnce({
+        mensaje: 'Contraseña actualizada',
+      });
+      const store = useAuthStore();
+      store.usuario = { ...usuarioPrueba, debeCambiarPassword: true };
+
+      const mensaje = await store.cambiarPasswordInicial('NuevaClaveSegura2026!');
+
+      expect(authService.cambiarPasswordInicial).toHaveBeenCalledWith(
+        'NuevaClaveSegura2026!',
+      );
+      expect(mensaje).toBe('Contraseña actualizada');
+      expect(store.debeCambiarPassword).toBe(false);
     });
   });
 });

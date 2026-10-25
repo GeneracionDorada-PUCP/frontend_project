@@ -34,10 +34,29 @@ async function logout(): Promise<void> {
 }
 
 /**
+ * Envía la nueva contraseña para activar una cuenta en primer acceso.
+ *
+ * @param nuevaContrasena - Nueva contraseña segura definida por el usuario.
+ * @returns Promesa con el mensaje de confirmación del backend.
+ */
+async function cambiarPasswordInicial(
+  nuevaContrasena: string,
+): Promise<{ mensaje: string }> {
+  const respuesta = await http.post<{ mensaje: string }>(
+    '/auth/cambiar-password-inicial',
+    {
+      nuevaContrasena,
+    },
+  );
+  return respuesta.data;
+}
+
+/**
  * Servicio encargado de la comunicacion HTTP con los endpoints del modulo de autenticacion.
  */
 export const authService = {
   login,
   me,
   logout,
+  cambiarPasswordInicial,
 };

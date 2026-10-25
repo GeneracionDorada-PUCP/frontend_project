@@ -188,3 +188,34 @@ export interface UpdateDocentePayload {
   activo?: boolean;
   componentesCurricularesIds?: string[];
 }
+
+export interface UpdateEstudiantePayload {
+  nombres?: string;
+  apellidoPaterno?: string;
+  apellidoMaterno?: string;
+  dni?: string;
+  fechaNacimiento?: string;
+  genero?: string;
+  direccion?: string;
+  telefono?: string;
+  correo?: string;
+  codigoEstudiante?: string;
+  apoderadoId?: string;
+  parentesco?: string;
+  esPrincipal?: boolean;
+}
+
+export interface UpdateApoderadoPayload {
+  nombres?: string;
+  apellidoPaterno?: string;
+  apellidoMaterno?: string;
+  dni?: string;
+  fechaNacimiento?: string;
+  genero?: string;
+  direccion?: string;
+  telefono?: string;
+  correo?: string;
+  estudianteId?: string;
+  parentesco?: string;
+  esPrincipal?: boolean;
+}

@@ -8,6 +8,7 @@ import {
   GraduationCap,
   Mail,
   MapPin,
+  Pencil,
   Phone,
   ShieldCheck,
   User,
@@ -35,12 +36,20 @@ const emit = defineEmits<{
   'update:abierto': [valor: boolean];
   gestionarCursos: [docente: DocenteItem];
   gestionarTutoria: [docente: DocenteItem];
+  editar: [persona: DocenteItem | EstudianteItem | ApoderadoItem];
 }>();
 
 const modelAbierto = computed({
   get: () => props.abierto,
   set: (val) => emit('update:abierto', val),
 });
+
+function handleEditar(): void {
+  if (props.persona) {
+    emit('editar', props.persona);
+    modelAbierto.value = false;
+  }
+}
 
 const tutorias = ref<any[]>([]);
 const asignaciones = ref<any[]>([]);
@@ -383,7 +392,14 @@ const listaEstudiantesApoderado = computed(() => {
     </div>
 
     <template #pie>
-      <BaseBoton variante="cancelar" @click="modelAbierto = false">
+      <BaseBoton
+        variante="secundario"
+        :icono="Pencil"
+        @click="handleEditar"
+      >
+        Editar
+      </BaseBoton>
+      <BaseBoton variante="primario" @click="modelAbierto = false">
         Cerrar
       </BaseBoton>
     </template>

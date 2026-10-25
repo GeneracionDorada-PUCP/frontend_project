@@ -27,6 +27,7 @@ import ModalAsignarCursos from '../components/ModalAsignarCursos.vue';
 import ModalAsignarTutoria from '../components/ModalAsignarTutoria.vue';
 import ModalCrearPersona from '../components/ModalCrearPersona.vue';
 import ModalDetallePersona from '../components/ModalDetallePersona.vue';
+import ModalEditarPersona from '../components/ModalEditarPersona.vue';
 import { usuariosService } from '../services/usuariosService';
 import type { ApoderadoItem, DocenteItem, EstudianteItem, TipoPersona } from '../types/usuarios';
 
@@ -48,6 +49,7 @@ const { mensaje, tipoAlerta, manejarError, limpiarError } = useErrorApi();
 // Modales
 const modalCrearAbierto = ref(false);
 const modalDetalleAbierto = ref(false);
+const modalEditarAbierto = ref(false);
 const modalCursosAbierto = ref(false);
 const modalTutoriaAbierto = ref(false);
 
@@ -279,6 +281,15 @@ async function onCursosGuardados(docenteActualizado: DocenteItem): Promise<void>
 }
 
 async function onTutoriaGuardada(): Promise<void> {
+  await cargarDatos();
+}
+
+function abrirModalEditar(persona: DocenteItem | EstudianteItem | ApoderadoItem): void {
+  personaSeleccionada.value = persona;
+  modalEditarAbierto.value = true;
+}
+
+async function onPersonaEditada(): Promise<void> {
   await cargarDatos();
 }
 
@@ -674,6 +685,14 @@ function formatearNombre(persona: {
       :persona="personaSeleccionada"
       @gestionarCursos="abrirAsignarCursos"
       @gestionarTutoria="abrirAsignarTutoria"
+      @editar="abrirModalEditar"
+    />
+
+    <ModalEditarPersona
+      v-model:abierto="modalEditarAbierto"
+      :tipo="tabActivo"
+      :persona="personaSeleccionada"
+      @guardado="onPersonaEditada"
     />
 
     <ModalAsignarCursos

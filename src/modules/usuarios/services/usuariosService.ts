@@ -9,7 +9,9 @@ import type {
   DocenteItem,
   EstudianteItem,
   SeccionDisponibleTutoria,
+  UpdateApoderadoPayload,
   UpdateDocentePayload,
+  UpdateEstudiantePayload,
 } from '../types/usuarios';
 
 export const usuariosService = {
@@ -65,6 +67,14 @@ export const usuariosService = {
     return data;
   },
 
+  async actualizarEstudiante(
+    id: string,
+    payload: UpdateEstudiantePayload,
+  ): Promise<EstudianteItem> {
+    const { data } = await http.patch<EstudianteItem>(`/estudiantes/${id}`, payload);
+    return data;
+  },
+
   // --- APODERADOS ---
   async listarApoderados(): Promise<ApoderadoItem[]> {
     const { data } = await http.get<ApoderadoItem[]>('/apoderados');
@@ -78,6 +88,14 @@ export const usuariosService = {
 
   async crearApoderado(payload: CreateApoderadoPayload): Promise<ApoderadoItem> {
     const { data } = await http.post<ApoderadoItem>('/apoderados', payload);
+    return data;
+  },
+
+  async actualizarApoderado(
+    id: string,
+    payload: UpdateApoderadoPayload,
+  ): Promise<ApoderadoItem> {
+    const { data } = await http.patch<ApoderadoItem>(`/apoderados/${id}`, payload);
     return data;
   },
 

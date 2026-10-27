@@ -7,7 +7,6 @@ import {
   LoaderCircle,
   Save,
   Search,
-  X,
 } from '@lucide/vue';
 
 import BaseAlerta from '@/shared/components/feedback/BaseAlerta.vue';

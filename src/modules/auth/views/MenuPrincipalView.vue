@@ -57,6 +57,7 @@ const TARJETAS_DIRECTOR: TarjetaAcceso[] = [
     titulo: 'Personal Administrativo',
     descripcion: 'Administración de cuentas institucionales y personal administrativo.',
     icono: UserCog,
+    ruta: { name: 'director-personal-administrativo' },
   },
   {
     id: 'administracion',
@@ -100,6 +101,7 @@ const TARJETAS_ADMINISTRADOR: TarjetaAcceso[] = [
     titulo: 'Personal Administrativo',
     descripcion: 'Registro de personal administrativo y credenciales.',
     icono: UserCog,
+    ruta: { name: 'admin-personal-administrativo' },
   },
 ];
 
@@ -239,7 +241,8 @@ function handleSeleccionarTarjeta(tarjeta: TarjetaAcceso): void {
       class="menu-principal__alerta"
       @cerrar="moduloEnConstruccion = null"
     >
-      El módulo «{{ moduloEnConstruccion }}» se encuentra en construcción para los siguientes sprints.
+      El módulo «{{ moduloEnConstruccion }}» se encuentra en construcción para los siguientes
+      sprints.
     </BaseAlerta>
 
     <div v-if="tarjetas.length > 0" class="menu-principal__grilla">

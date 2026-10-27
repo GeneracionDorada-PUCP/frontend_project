@@ -83,29 +83,35 @@ function escenario(estado = 'BORRADOR') {
     anio_escolar: { activo: 'ACTIVO' },
   };
   let colaBloqueo = Promise.resolve();
-  const prisma = {
+  // Las consultas se declaran aparte para que la transacción pueda reutilizarlas sin que el
+  // objeto se refiera a sí mismo al tiparlo.
+  const consultas = {
     cuenta_usuario: {
-      findUnique: vi.fn(async () => ({ persona: { docente: { id: 'docente' } } })),
+      findUnique: vi.fn<() => Promise<Registro>>(async () => ({
+        persona: { docente: { id: 'docente' } },
+      })),
     },
     asignacion_curso: {
-      findFirst: vi.fn(async () => ({ id: 'curso' })),
-      findUnique: vi.fn(async () => ({
+      findFirst: vi.fn<() => Promise<Registro>>(async () => ({ id: 'curso' })),
+      findUnique: vi.fn<() => Promise<Registro>>(async () => ({
         id: 'curso',
         horario: { seccion_grado_anio: { anio_escolar_id: 'anio' } },
       })),
     },
-    periodo_academico: { findUnique: vi.fn(async () => periodo) },
-    competencia: { findFirst: vi.fn(async () => ({ id: 'competencia' })) },
-    evidencia: { count: vi.fn(async () => 0) },
+    periodo_academico: { findUnique: vi.fn<() => Promise<Registro>>(async () => periodo) },
+    competencia: { findFirst: vi.fn<() => Promise<Registro>>(async () => ({ id: 'competencia' })) },
+    evidencia: { count: vi.fn<() => Promise<number>>(async () => 0) },
     entregable: {
-      findFirst: vi.fn(async ({ where }: { where: Registro }) => {
-        const r = registros.find((e) => e.id === where.id && e.fecha_eliminacion == null);
-        return r ? { ...r } : null;
-      }),
-      findUnique: vi.fn(
-        async ({ where }: { where: Registro }) => registros.find((e) => e.id === where.id) ?? null,
+      findFirst: vi.fn<(args: { where: Registro }) => Promise<Registro | null>>(
+        async ({ where }) => {
+          const r = registros.find((e) => e.id === where.id && e.fecha_eliminacion == null);
+          return r ? { ...r } : null;
+        },
       ),
-      findMany: vi.fn(async ({ where }: { where: Registro }) =>
+      findUnique: vi.fn<(args: { where: Registro }) => Promise<Registro | null>>(
+        async ({ where }) => registros.find((e) => e.id === where.id) ?? null,
+      ),
+      findMany: vi.fn<(args: { where: Registro }) => Promise<Registro[]>>(async ({ where }) =>
         registros.filter((r) =>
           Object.entries(where).every(([campo, valor]) => {
             if (valor && typeof valor === 'object' && 'in' in valor)
@@ -114,54 +120,61 @@ function escenario(estado = 'BORRADOR') {
           }),
         ),
       ),
-      count: vi.fn(
-        async ({ where }: { where: Registro }) =>
+      count: vi.fn<(args: { where: Registro }) => Promise<number>>(
+        async ({ where }) =>
           registros.filter(
             (e) =>
               e.entregable_padre_id === where.entregable_padre_id && e.fecha_eliminacion == null,
           ).length,
       ),
-      update: vi.fn(async ({ where, data }: { where: Registro; data: Registro }) => {
-        const r = registros.find((e) => e.id === where.id)!;
-        Object.assign(r, data);
-        if (data.entregable)
-          r.entregable_padre_id =
-            (data.entregable as { connect?: { id: string } }).connect?.id ?? null;
-        return { ...r };
-      }),
-      create: vi.fn(async ({ data }: { data: Registro }) => {
+      update: vi.fn<(args: { where: Registro; data: Registro }) => Promise<Registro>>(
+        async ({ where, data }) => {
+          const r = registros.find((e) => e.id === where.id)!;
+          Object.assign(r, data);
+          if (data.entregable)
+            r.entregable_padre_id =
+              (data.entregable as { connect?: { id: string } }).connect?.id ?? null;
+          return { ...r };
+        },
+      ),
+      create: vi.fn<(args: { data: Registro }) => Promise<Registro>>(async ({ data }) => {
         const r = { id: `nuevo-${registros.length}`, fecha_eliminacion: null, ...data };
         registros.push(r);
         return r;
       }),
     },
-    $transaction: vi.fn(async (operacion: (tx: unknown) => Promise<unknown>) => {
-      let liberar: (() => void) | undefined;
-      const tx = {
-        ...prisma,
-        $executeRaw: async (entrada: TemplateStringsArray | { strings: string[] }) => {
-          const sql = Array.isArray(entrada)
-            ? entrada.join('?')
-            : (entrada as { strings: string[] }).strings.join('?');
-          if (sql.includes('pg_advisory_xact_lock')) {
-            const anterior = colaBloqueo;
-            colaBloqueo = new Promise<void>((r) => {
-              liberar = r;
-            });
-            await anterior;
-          }
-          return 1;
-        },
-      };
-      try {
-        return await operacion(tx);
-      } finally {
-        liberar?.();
-      }
-    }),
+  };
+  const prisma = {
+    ...consultas,
+    $transaction: vi.fn<(operacion: (tx: unknown) => Promise<unknown>) => Promise<unknown>>(
+      async (operacion) => {
+        let liberar: (() => void) | undefined;
+        const tx = {
+          ...consultas,
+          $executeRaw: async (entrada: TemplateStringsArray | { strings: string[] }) => {
+            const sql = Array.isArray(entrada)
+              ? entrada.join('?')
+              : (entrada as { strings: string[] }).strings.join('?');
+            if (sql.includes('pg_advisory_xact_lock')) {
+              const anterior = colaBloqueo;
+              colaBloqueo = new Promise<void>((r) => {
+                liberar = r;
+              });
+              await anterior;
+            }
+            return 1;
+          },
+        };
+        try {
+          return await operacion(tx);
+        } finally {
+          liberar?.();
+        }
+      },
+    ),
   };
   const servicio = new ClaseServicio(prisma);
-  servicio.getResumenPonderacion = vi.fn(async () => ({}));
+  servicio.getResumenPonderacion = vi.fn<() => Promise<Registro>>(async () => ({}));
   const publicar = (datos: Registro = {}) =>
     servicio.update('nodo', { estado: 'HABILITADO', ...datos }, 'cuenta', ['Docente']);
   const crearHijo = (padre = 'nodo') =>
@@ -214,8 +227,10 @@ describe('Backend actualizado: garantías verificadas en el servicio real', () =
     const e = escenario(estado);
     await expect(
       e.servicio.update('nodo', { titulo: 'Cambio' }, 'cuenta', ['Docente']),
-    ).rejects.toThrow();
-    await expect(e.servicio.remove('nodo', 'cuenta', ['Docente'])).rejects.toThrow();
+    ).rejects.toThrow(/publicado o cerrado/);
+    await expect(e.servicio.remove('nodo', 'cuenta', ['Docente'])).rejects.toThrow(
+      /publicado o cerrado/,
+    );
   });
   it('AC10 modifica únicamente pesos publicados sin exigir suma 100', async () => {
     const e = escenario('HABILITADO');

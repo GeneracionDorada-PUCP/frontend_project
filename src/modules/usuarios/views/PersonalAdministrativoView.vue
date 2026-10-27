@@ -1,16 +1,14 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import {
   BookOpen,
   Eye,
   GraduationCap,
   LoaderCircle,
-  Plus,
   RefreshCw,
   Search,
   Shield,
   User,
-  UserCheck,
   UserPlus,
   Users,
 } from '@lucide/vue';
@@ -109,7 +107,7 @@ const docentesFiltrados = computed(() => {
 });
 
 const estudiantesFiltrados = computed(() => {
-  let lista = estudiantes.value;
+  const lista = estudiantes.value;
   const query = busqueda.value.toLowerCase().trim();
   if (!query) return lista;
 
@@ -123,7 +121,7 @@ const estudiantesFiltrados = computed(() => {
 });
 
 const apoderadosFiltrados = computed(() => {
-  let lista = apoderados.value;
+  const lista = apoderados.value;
   const query = busqueda.value.toLowerCase().trim();
   if (!query) return lista;
 

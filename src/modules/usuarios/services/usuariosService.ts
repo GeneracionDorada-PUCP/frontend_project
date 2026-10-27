@@ -2,6 +2,7 @@ import { http } from '@/shared/api/http';
 import type {
   AnioEscolarItem,
   ApoderadoItem,
+  AsignacionDocente,
   ComponenteCurricularItem,
   CreateApoderadoPayload,
   CreateDocentePayload,
@@ -9,6 +10,7 @@ import type {
   DocenteItem,
   EstudianteItem,
   SeccionDisponibleTutoria,
+  TutoriaDocente,
   UpdateDocentePayload,
 } from '../types/usuarios';
 
@@ -39,13 +41,13 @@ export const usuariosService = {
     return data;
   },
 
-  async obtenerTutoriasDocente(id: string): Promise<any[]> {
-    const { data } = await http.get<any[]>(`/docentes/${id}/tutorias`);
+  async obtenerTutoriasDocente(id: string): Promise<TutoriaDocente[]> {
+    const { data } = await http.get<TutoriaDocente[]>(`/docentes/${id}/tutorias`);
     return data;
   },
 
-  async obtenerAsignacionesDocente(id: string): Promise<any[]> {
-    const { data } = await http.get<any[]>(`/docentes/${id}/asignaciones`);
+  async obtenerAsignacionesDocente(id: string): Promise<AsignacionDocente[]> {
+    const { data } = await http.get<AsignacionDocente[]>(`/docentes/${id}/asignaciones`);
     return data;
   },
 
@@ -107,8 +109,8 @@ export const usuariosService = {
   async asignarTutorSeccion(
     seccionId: string,
     docenteId: string | null,
-  ): Promise<any> {
-    const { data } = await http.patch(`/seccion-grado-anio/${seccionId}/tutor`, {
+  ): Promise<unknown> {
+    const { data } = await http.patch<unknown>(`/seccion-grado-anio/${seccionId}/tutor`, {
       docenteId,
     });
     return data;

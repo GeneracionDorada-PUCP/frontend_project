@@ -7,6 +7,7 @@ import { useArmadoHorarioStore } from '@/modules/horarios/stores/armadoHorarioSt
 import type { EstadoHorario } from '@/modules/horarios/types/Horario';
 import type { EstadoAnioEscolar } from '@/modules/estructura-escolar/types/EstructuraEscolar';
 import BaseBadgeEstado from '@/shared/components/data/BaseBadgeEstado.vue';
+import BasePaginacion from '@/shared/components/data/BasePaginacion.vue';
 import type { EstadoBadge } from '@/shared/components/data/estados';
 import BaseAlerta from '@/shared/components/feedback/BaseAlerta.vue';
 import BaseEstadoVacio from '@/shared/components/feedback/BaseEstadoVacio.vue';
@@ -15,6 +16,7 @@ import BaseSelect from '@/shared/components/forms/BaseSelect.vue';
 import type { InsigniaOpcion, OpcionSelect, ValorSelect } from '@/shared/components/forms/tipos';
 import PageHeader from '@/shared/components/layout/PageHeader.vue';
 import { useErrorApi } from '@/shared/composables/useErrorApi';
+import { usePaginacion } from '@/shared/composables/usePaginacion';
 import { usePermisos } from '@/shared/composables/usePermisos';
 
 /** Cómo se rotula cada estado de un año escolar junto a su opción en la lista. */
@@ -30,6 +32,14 @@ const SIN_FILTRO = '';
 const route = useRoute();
 const router = useRouter();
 const store = useArmadoHorarioStore();
+// La lista llega completa y filtrada; se pagina aquí para no mostrar todas las secciones de golpe.
+const {
+  pagina,
+  total: totalSecciones,
+  tamanoPagina,
+  elementosPagina: seccionesPagina,
+  reiniciar: reiniciarPaginacion,
+} = usePaginacion(() => store.resultados);
 const { mensaje, tipoAlerta, manejarError, limpiarError } = useErrorApi();
 const puedeArmar = usePermisos(['Administrador']);
 
@@ -142,7 +152,9 @@ async function handleBuscar(): Promise<void> {
   }
   errorAnio.value = '';
   try {
-    await store.buscar();
+    if (await store.buscar()) {
+      reiniciarPaginacion();
+    }
   } catch (error) {
     manejarError(error);
   }
@@ -244,7 +256,7 @@ onMounted(async () => {
           </tr>
         </thead>
         <tbody>
-          <tr v-for="fila in store.resultados" :key="fila.seccion.id">
+          <tr v-for="fila in seccionesPagina" :key="fila.seccion.id">
             <td>{{ fila.seccion.gradoNombre }} · Sección {{ fila.seccion.nombre }}</td>
             <td>{{ fila.seccion.aforo }}</td>
             <td><BaseBadgeEstado v-bind="badgeDe(fila.estadoHorario)" /></td>
@@ -259,6 +271,13 @@ onMounted(async () => {
           </tr>
         </tbody>
       </table>
+      <BasePaginacion
+        v-model:pagina="pagina"
+        :total="totalSecciones"
+        :tamano-pagina="tamanoPagina"
+        etiqueta="secciones"
+        class="secciones__paginacion"
+      />
     </div>
   </div>
 </template>
@@ -336,6 +355,11 @@ onMounted(async () => {
   background-color: var(--color-superficie);
   border: 1px solid var(--color-borde);
   border-radius: var(--radio);
+}
+
+.secciones__paginacion {
+  padding: var(--espacio-md) var(--espacio-lg);
+  border-top: 1px solid var(--color-borde);
 }
 
 .secciones__tabla {

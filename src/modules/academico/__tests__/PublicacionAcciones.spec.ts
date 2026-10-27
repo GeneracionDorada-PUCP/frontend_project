@@ -31,8 +31,8 @@ let api: ReturnType<typeof instalarApiEntregablesPrueba>;
 const desmontar: Array<() => void> = [];
 
 beforeAll(() => {
-  HTMLDialogElement.prototype.showModal = vi.fn();
-  HTMLDialogElement.prototype.close = vi.fn();
+  HTMLDialogElement.prototype.showModal = vi.fn<() => void>();
+  HTMLDialogElement.prototype.close = vi.fn<() => void>();
 });
 
 beforeEach(() => {

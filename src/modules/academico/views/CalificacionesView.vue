@@ -180,9 +180,12 @@ function restaurarResultado(matriculaId: string): void {
   eliminaciones.value = eliminaciones.value.filter((id) => id !== matriculaId);
 }
 
+// La fecha límite llega como medianoche UTC: se lee el día del texto (AAAA-MM-DD) sin pasar por
+// la zona horaria local, que en Lima la mostraría un día antes. Igual que en EntregableDetalle.
 function fecha(fechaIso: string | null): string {
   if (!fechaIso) return 'Sin fecha límite';
-  return new Intl.DateTimeFormat('es-PE').format(new Date(fechaIso));
+  const [anio, mes, dia] = fechaIso.slice(0, 10).split('-');
+  return `${dia}/${mes}/${anio}`;
 }
 
 function progreso(item: EntregableAsignacion): { total: number; registrados: number; pendientes: number; porcentaje: number } | null {

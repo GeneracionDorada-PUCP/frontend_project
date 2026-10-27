@@ -7,12 +7,12 @@ import type { DocenteItem } from '../types/usuarios';
 
 vi.mock('../services/usuariosService', () => ({
   usuariosService: {
-    obtenerTutoriasDocente: vi.fn(),
-    listarSeccionesDisponiblesTutoria: vi.fn(),
-    asignarTutorSeccion: vi.fn(),
-    listarAniosEscolares: vi.fn(),
-    listarCursos: vi.fn(),
-    actualizarDocente: vi.fn(),
+    obtenerTutoriasDocente: vi.fn<() => Promise<unknown>>(),
+    listarSeccionesDisponiblesTutoria: vi.fn<() => Promise<unknown>>(),
+    asignarTutorSeccion: vi.fn<() => Promise<unknown>>(),
+    listarAniosEscolares: vi.fn<() => Promise<unknown>>(),
+    listarCursos: vi.fn<() => Promise<unknown>>(),
+    actualizarDocente: vi.fn<() => Promise<unknown>>(),
   },
 }));
 

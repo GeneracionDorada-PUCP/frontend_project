@@ -7,6 +7,7 @@ import { rutasFinanciero } from '@/modules/financiero/rutas';
 import { rutasMatricula } from '@/modules/matricula/rutas';
 import { useAuthStore } from '@/modules/auth/stores/authStore';
 import { rutasHorariosPrivadas } from '@/modules/horarios/rutas';
+import { rutasUsuariosPrivadas } from '@/modules/usuarios/rutas';
 import LayoutAutenticado from '@/shared/components/layout/LayoutAutenticado.vue';
 import type { MetaRuta } from '@/shared/router/tipos';
 
@@ -29,6 +30,7 @@ const rutas: RouteRecordRaw[] = [
       ...rutasFinanciero,
       ...rutasAcademicoPrivadas,
       ...rutasHorariosPrivadas,
+      ...rutasUsuariosPrivadas,
       ...rutasPlaceholder,
       ...(import.meta.env.DEV ? rutasDev : []),
     ],

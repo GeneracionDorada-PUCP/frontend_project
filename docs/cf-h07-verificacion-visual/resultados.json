@@ -1,0 +1,88 @@
+{
+  "entorno": "Prueba de navegador aislada: transporte Axios local, sin llamadas a la API compartida",
+  "casos": [
+    {
+      "width": 1440,
+      "documentWidth": 1425,
+      "estado": "vista",
+      "dialog": null,
+      "indicadores": [
+        "5",
+        "4",
+        "125"
+      ]
+    },
+    {
+      "width": 1440,
+      "documentWidth": 1440,
+      "estado": "formulario",
+      "dialog": {
+        "left": 470,
+        "right": 970,
+        "top": 173.203125,
+        "bottom": 826.796875
+      },
+      "indicadores": [
+        "5",
+        "4",
+        "125"
+      ]
+    },
+    {
+      "width": 390,
+      "documentWidth": 375,
+      "estado": "vista",
+      "dialog": null,
+      "indicadores": [
+        "5",
+        "4",
+        "125"
+      ]
+    },
+    {
+      "width": 390,
+      "documentWidth": 390,
+      "estado": "formulario",
+      "dialog": {
+        "left": 19.5,
+        "right": 370.5,
+        "top": 136.703125,
+        "bottom": 863.296875
+      },
+      "indicadores": [
+        "5",
+        "4",
+        "125"
+      ]
+    },
+    {
+      "width": 320,
+      "documentWidth": 305,
+      "estado": "vista",
+      "dialog": null,
+      "indicadores": [
+        "5",
+        "4",
+        "125"
+      ]
+    },
+    {
+      "width": 320,
+      "documentWidth": 320,
+      "estado": "formulario",
+      "dialog": {
+        "left": 16,
+        "right": 304,
+        "top": 127.703125,
+        "bottom": 872.296875
+      },
+      "indicadores": [
+        "5",
+        "4",
+        "125"
+      ]
+    }
+  ],
+  "errores": [],
+  "flujo": "Crear sección en memoria con el botón real, recargar, ir al asistente y volver conservando el año"
+}

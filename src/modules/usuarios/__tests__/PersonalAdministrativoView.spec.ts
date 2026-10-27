@@ -1,4 +1,4 @@
-import { mount } from '@vue/test-utils';
+import { flushPromises, mount } from '@vue/test-utils';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import PersonalAdministrativoView from '../views/PersonalAdministrativoView.vue';
 import { usuariosService } from '../services/usuariosService';
@@ -169,5 +169,115 @@ describe('PersonalAdministrativoView', () => {
 
     expect(wrapper.text()).toContain('Roberto Ramos');
     expect(wrapper.text()).toContain('999888777');
+  });
+
+  function listasLargas() {
+    const persona = (indice: number) => ({
+      nombres: `Persona ${String(indice + 1).padStart(2, '0')}`,
+      apellidoPaterno: 'Prueba',
+      dni: String(70000000 + indice),
+    });
+    const docs = Array.from({ length: 23 }, (_, i) => ({
+      ...docentesMock[0]!,
+      id: `doc-${i}`,
+      codigoDocente: `DOC-${i}`,
+      activo: i % 2 === 0,
+      persona: { ...docentesMock[0]!.persona, ...persona(i) },
+    }));
+    const ests = Array.from({ length: 23 }, (_, i) => ({
+      ...estudiantesMock[0]!,
+      id: `est-${i}`,
+      persona: { ...estudiantesMock[0]!.persona, ...persona(i) },
+    }));
+    const apods = Array.from({ length: 23 }, (_, i) => ({
+      ...apoderadosMock[0]!,
+      id: `apo-${i}`,
+      persona: { ...apoderadosMock[0]!.persona, ...persona(i) },
+    }));
+    vi.mocked(usuariosService.listarDocentes).mockResolvedValue(docs);
+    vi.mocked(usuariosService.listarEstudiantes).mockResolvedValue(ests);
+    vi.mocked(usuariosService.listarApoderados).mockResolvedValue(apods);
+  }
+
+  it.each([0, 1, 2])(
+    'pagina diez resultados filtrados en la pestaña %s y presenta el contador debajo',
+    async (tab) => {
+      listasLargas();
+      const wrapper = mount(PersonalAdministrativoView, { global: { stubs: { BaseModal: true } } });
+      try {
+        await flushPromises();
+        await wrapper.findAll('[role="tab"]')[tab]!.trigger('click');
+        expect(wrapper.findAll('tbody tr')).toHaveLength(10);
+        expect(wrapper.get('.base-paginacion').text()).toContain('Mostrando 1–10 de 23 registros');
+        expect(wrapper.get('.filtros-panel').text()).not.toContain('Mostrando');
+        const siguiente = () => wrapper.findAll('button').find((b) => b.text() === 'Siguiente')!;
+        await siguiente().trigger('click');
+        expect(wrapper.get('tbody tr').text()).toContain('Persona 11');
+        await siguiente().trigger('click');
+        expect(wrapper.findAll('tbody tr')).toHaveLength(3);
+        expect(wrapper.get('.base-paginacion').text()).toContain('Mostrando 21–23 de 23 registros');
+        expect(siguiente().attributes('disabled')).toBeDefined();
+        await wrapper.get('input[type="search"]').setValue('Persona 2');
+        expect(wrapper.findAll('tbody tr')).toHaveLength(4);
+        expect(wrapper.get('.base-paginacion').text()).toContain('Mostrando 1–4 de 4 registros');
+        expect(wrapper.get('[aria-current="page"]').text()).toBe('1');
+        await wrapper.get('input[type="search"]').setValue('Sin coincidencias');
+        expect(wrapper.findAll('tbody tr')).toHaveLength(0);
+        expect(wrapper.get('.base-paginacion').text()).toContain('Mostrando 0–0 de 0 registros');
+        expect(wrapper.find('[aria-current="page"]').exists()).toBe(false);
+        expect(siguiente().attributes('disabled')).toBeDefined();
+      } finally {
+        wrapper.unmount();
+      }
+    },
+  );
+
+  it('reinicia la página al cambiar estado o pestaña y la ajusta si Actualizar reduce los resultados', async () => {
+    listasLargas();
+    const wrapper = mount(PersonalAdministrativoView, { global: { stubs: { BaseModal: true } } });
+    try {
+      await flushPromises();
+      await wrapper.get('[aria-label="Página 3"]').trigger('click');
+      await wrapper.get('[role="combobox"]').trigger('click');
+      await wrapper
+        .findAll('[role="option"]')
+        .find((opcion) => opcion.text() === 'Solo activos')!
+        .trigger('click');
+      expect(wrapper.get('.base-paginacion').text()).toContain('Mostrando 1–10 de 12 registros');
+      await wrapper.get('[aria-label="Página 2"]').trigger('click');
+      expect(wrapper.findAll('tbody tr')).toHaveLength(2);
+      await wrapper.findAll('[role="tab"]')[1]!.trigger('click');
+      expect(wrapper.get('.base-paginacion').text()).toContain('Mostrando 1–10 de 23 registros');
+      await wrapper.get('[aria-label="Página 3"]').trigger('click');
+      vi.mocked(usuariosService.listarEstudiantes).mockResolvedValue(estudiantesMock);
+      await wrapper
+        .findAll('button')
+        .find((b) => b.text() === 'Actualizar')!
+        .trigger('click');
+      await flushPromises();
+      expect(wrapper.findAll('tbody tr')).toHaveLength(1);
+      expect(wrapper.get('.base-paginacion').text()).toContain('Mostrando 1–1 de 1 registros');
+      expect(usuariosService.listarEstudiantes).toHaveBeenCalledTimes(2);
+    } finally {
+      wrapper.unmount();
+    }
+  });
+
+  it('presenta el error de actualización con la alerta compartida y permite cerrarlo', async () => {
+    const wrapper = mount(PersonalAdministrativoView, { global: { stubs: { BaseModal: true } } });
+    try {
+      await flushPromises();
+      vi.mocked(usuariosService.listarDocentes).mockRejectedValueOnce(new Error('Error de carga'));
+      await wrapper
+        .findAll('button')
+        .find((b) => b.text() === 'Actualizar')!
+        .trigger('click');
+      await flushPromises();
+      expect(wrapper.get('[role="alert"]').text()).not.toBe('');
+      await wrapper.get('[aria-label="Cerrar mensaje"]').trigger('click');
+      expect(wrapper.find('[role="alert"]').exists()).toBe(false);
+    } finally {
+      wrapper.unmount();
+    }
   });
 });

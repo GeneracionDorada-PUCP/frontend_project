@@ -1,101 +1,86 @@
 <script setup lang="ts">
 import { computed } from 'vue';
+import { ChevronLeft, ChevronRight } from '@lucide/vue';
+import BaseBoton from '../forms/BaseBoton.vue';
 
-interface Props {
-  /** Cantidad total de elementos del listado, no solo los de la página actual. */
-  total: number;
-  /** Elementos por página. */
-  tamanoPagina: number;
-  /** Nombre en plural de lo que se lista, para el resumen ("de 25 secciones"). */
-  etiqueta?: string;
-}
+const props = withDefaults(
+  defineProps<{
+    pagina: number;
+    total: number;
+    tamanoPagina?: number;
+    etiqueta?: string;
+  }>(),
+  { tamanoPagina: 10, etiqueta: 'Paginación del listado' },
+);
+const emit = defineEmits<{ 'update:pagina': [pagina: number] }>();
 
-const props = withDefaults(defineProps<Props>(), {
-  etiqueta: 'registros',
-});
-
-/** Página actual, empezando en 1. */
-const pagina = defineModel<number>('pagina', { default: 1 });
-
-/** Con hasta esta cantidad de páginas se muestran todas; con más, se resume con "…". */
-const MAXIMO_SIN_RESUMIR = 5;
-
-const totalPaginas = computed(() => Math.max(Math.ceil(props.total / props.tamanoPagina), 1));
-
-/**
- * Números de página a mostrar: siempre la primera y la última, y las vecinas de la actual. Los
- * saltos se marcan con "…".
- */
-const paginasVisibles = computed<(number | '…')[]>(() => {
+const totalPaginas = computed(() => Math.ceil(props.total / props.tamanoPagina));
+const actual = computed(() => Math.max(1, Math.min(props.pagina, totalPaginas.value || 1)));
+const inicio = computed(() => (props.total ? (actual.value - 1) * props.tamanoPagina + 1 : 0));
+const fin = computed(() => Math.min(actual.value * props.tamanoPagina, props.total));
+const paginas = computed(() => {
   const total = totalPaginas.value;
-  if (total <= MAXIMO_SIN_RESUMIR) {
-    return Array.from({ length: total }, (_, i) => i + 1);
-  }
-  const actual = pagina.value;
-  const elegidas = [...new Set([1, actual - 1, actual, actual + 1, total])]
-    .filter((p) => p >= 1 && p <= total)
-    .sort((a, b) => a - b);
-  const resultado: (number | '…')[] = [];
-  elegidas.forEach((p, i) => {
-    const anterior = elegidas[i - 1];
-    if (anterior !== undefined && p - anterior > 1) {
-      resultado.push('…');
-    }
-    resultado.push(p);
+  const numeros =
+    total <= 5
+      ? Array.from({ length: total }, (_, i) => i + 1)
+      : [...new Set([1, actual.value - 1, actual.value, actual.value + 1, total])]
+          .filter((n) => n >= 1 && n <= total)
+          .sort((a, b) => a - b);
+  const resultado: Array<number | '…'> = [];
+  numeros.forEach((n, i) => {
+    if (i > 0 && n > numeros[i - 1]! + 1) resultado.push('…');
+    resultado.push(n);
   });
   return resultado;
 });
 
-const resumen = computed(() => {
-  if (props.total === 0) {
-    return `Sin ${props.etiqueta}`;
-  }
-  const inicio = (pagina.value - 1) * props.tamanoPagina + 1;
-  const fin = Math.min(pagina.value * props.tamanoPagina, props.total);
-  return `Mostrando ${inicio} – ${fin} de ${props.total} ${props.etiqueta}`;
-});
-
-function irA(destino: number): void {
-  if (destino >= 1 && destino <= totalPaginas.value && destino !== pagina.value) {
-    pagina.value = destino;
+function ir(pagina: number): void {
+  if (pagina >= 1 && pagina <= totalPaginas.value && pagina !== actual.value) {
+    emit('update:pagina', pagina);
   }
 }
 </script>
 
 <template>
   <div class="base-paginacion">
-    <span class="base-paginacion__resumen" aria-live="polite">{{ resumen }}</span>
-    <nav v-if="totalPaginas > 1" class="base-paginacion__navegacion" aria-label="Paginación">
-      <button
-        type="button"
-        class="base-paginacion__boton"
-        :disabled="pagina === 1"
-        @click="irA(pagina - 1)"
+    <span class="base-paginacion__resumen" aria-hidden="true">
+      {{ total === 0 ? `Sin ${etiqueta}` : `Mostrando ${inicio} – ${fin} de ${total} ${etiqueta}` }}
+    </span>
+    <p class="base-paginacion__contador" aria-live="polite" aria-atomic="true">
+      Mostrando {{ inicio }}–{{ fin }} de {{ total }} registros
+    </p>
+    <nav
+      v-if="totalPaginas > 1 || etiqueta.startsWith('Paginación')"
+      class="base-paginacion__controles"
+      :aria-label="etiqueta"
+    >
+      <BaseBoton variante="secundario" :icono="ChevronLeft" :deshabilitado="actual <= 1" @click="ir(actual - 1)">
+        Anterior
+      </BaseBoton>
+      <div v-if="totalPaginas" class="base-paginacion__paginas">
+        <template v-for="(numero, indice) in paginas" :key="`${numero}-${indice}`">
+          <span v-if="numero === '…'" aria-hidden="true" class="base-paginacion__salto">…</span>
+          <BaseBoton
+            v-else
+            variante="secundario"
+            class="base-paginacion__numero"
+            :aria-label="`Página ${numero}`"
+            :aria-current="numero === actual ? 'page' : undefined"
+            @click="ir(numero)"
+          >
+            {{ numero }}
+          </BaseBoton>
+        </template>
+      </div>
+      <BaseBoton
+        variante="secundario"
+        :icono="ChevronRight"
+        posicion-icono="derecha"
+        :deshabilitado="actual >= totalPaginas"
+        @click="ir(actual + 1)"
       >
-        ‹ Anterior
-      </button>
-      <template v-for="(p, indice) in paginasVisibles" :key="`${p}-${indice}`">
-        <span v-if="p === '…'" class="base-paginacion__salto" aria-hidden="true">…</span>
-        <button
-          v-else
-          type="button"
-          class="base-paginacion__boton"
-          :class="{ 'base-paginacion__boton--actual': p === pagina }"
-          :aria-current="p === pagina ? 'page' : undefined"
-          :aria-label="`Página ${p}`"
-          @click="irA(p)"
-        >
-          {{ p }}
-        </button>
-      </template>
-      <button
-        type="button"
-        class="base-paginacion__boton"
-        :disabled="pagina === totalPaginas"
-        @click="irA(pagina + 1)"
-      >
-        Siguiente ›
-      </button>
+        Siguiente
+      </BaseBoton>
     </nav>
   </div>
 </template>
@@ -104,49 +89,49 @@ function irA(destino: number): void {
 .base-paginacion {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--espacio-md);
   align-items: center;
   justify-content: space-between;
-  font-size: var(--texto-pequeno);
-  color: var(--color-texto-secundario);
+  gap: var(--espacio-lg);
+  padding: var(--espacio-lg) var(--espacio-xl);
+  border-top: 1px solid var(--color-borde);
 }
-
-.base-paginacion__navegacion {
+.base-paginacion__contador {
+  color: var(--color-texto-secundario);
+  font-size: var(--texto-secundario);
+}
+.base-paginacion__controles,
+.base-paginacion__paginas {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--espacio-xs);
   align-items: center;
+  gap: var(--espacio-xs);
 }
-
-.base-paginacion__boton {
-  min-width: 32px;
-  height: 32px;
-  padding: 0 var(--espacio-sm);
-  font-size: var(--texto-pequeno);
-  color: var(--color-texto);
-  cursor: pointer;
-  background-color: var(--color-superficie);
-  border: 1px solid var(--color-borde);
-  border-radius: var(--radio);
+.base-paginacion__numero {
+  min-width: var(--alto-control);
+  padding-inline: var(--espacio-sm);
 }
-
-.base-paginacion__boton:disabled {
-  color: var(--color-texto-deshabilitado);
-  cursor: not-allowed;
-}
-
-.base-paginacion__boton:focus-visible {
-  outline: 2px solid var(--color-primario);
-  outline-offset: 2px;
-}
-
-.base-paginacion__boton--actual {
+.base-paginacion__numero[aria-current='page'] {
   color: var(--color-texto-inverso);
-  background-color: var(--color-primario);
+  background: var(--color-primario);
   border-color: var(--color-primario);
 }
-
 .base-paginacion__salto {
-  padding: 0 var(--espacio-xs);
+  padding-inline: var(--espacio-xs);
+  color: var(--color-texto-secundario);
+}
+@media (max-width: 600px) {
+  .base-paginacion {
+    padding: var(--espacio-lg);
+  }
+  .base-paginacion__controles {
+    width: 100%;
+    justify-content: space-between;
+    gap: var(--espacio-sm);
+  }
+  .base-paginacion__paginas {
+    order: 1;
+    flex-basis: 100%;
+    justify-content: center;
+  }
 }
 </style>

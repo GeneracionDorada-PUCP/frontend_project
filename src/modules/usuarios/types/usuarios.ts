@@ -19,6 +19,21 @@ export interface PersonaDatos {
   } | null;
 }
 
+export interface PersonaEncontradaDni {
+  id: string;
+  nombres: string;
+  apellido_paterno: string;
+  apellido_materno?: string | null;
+  dni: string;
+  correo?: string | null;
+  telefono?: string | null;
+  roles: string[];
+  docente?: { id: string; codigo_docente: string; activo: boolean } | null;
+  estudiante?: { id: string; codigo_estudiante: string } | null;
+  apoderado?: { id: string } | null;
+  tiene_cuenta?: boolean;
+}
+
 export interface DocenteComponenteItem {
   componente_curricular_id: string;
   componente_curricular: {
@@ -226,4 +241,35 @@ export interface UpdateDocentePayload {
   fechaIngreso?: string;
   activo?: boolean;
   componentesCurricularesIds?: string[];
+}
+
+export interface UpdateEstudiantePayload {
+  nombres?: string;
+  apellidoPaterno?: string;
+  apellidoMaterno?: string;
+  dni?: string;
+  fechaNacimiento?: string;
+  genero?: string;
+  direccion?: string;
+  telefono?: string;
+  correo?: string;
+  codigoEstudiante?: string;
+  apoderadoId?: string;
+  parentesco?: string;
+  esPrincipal?: boolean;
+}
+
+export interface UpdateApoderadoPayload {
+  nombres?: string;
+  apellidoPaterno?: string;
+  apellidoMaterno?: string;
+  dni?: string;
+  fechaNacimiento?: string;
+  genero?: string;
+  direccion?: string;
+  telefono?: string;
+  correo?: string;
+  estudianteId?: string;
+  parentesco?: string;
+  esPrincipal?: boolean;
 }

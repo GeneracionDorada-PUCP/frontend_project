@@ -1,12 +1,11 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue';
+import { computed, onMounted, ref, watch } from 'vue';
 import {
   BookOpen,
   Eye,
   GraduationCap,
   LoaderCircle,
   RefreshCw,
-  Search,
   Shield,
   User,
   UserPlus,
@@ -15,6 +14,7 @@ import {
 
 import BaseAlerta from '@/shared/components/feedback/BaseAlerta.vue';
 import BaseBadgeEstado from '@/shared/components/data/BaseBadgeEstado.vue';
+import BasePaginacion from '@/shared/components/data/BasePaginacion.vue';
 import BaseBoton from '@/shared/components/forms/BaseBoton.vue';
 import BaseEstadoVacio from '@/shared/components/feedback/BaseEstadoVacio.vue';
 import BaseInput from '@/shared/components/forms/BaseInput.vue';
@@ -27,13 +27,9 @@ import ModalAsignarCursos from '../components/ModalAsignarCursos.vue';
 import ModalAsignarTutoria from '../components/ModalAsignarTutoria.vue';
 import ModalCrearPersona from '../components/ModalCrearPersona.vue';
 import ModalDetallePersona from '../components/ModalDetallePersona.vue';
+import ModalEditarPersona from '../components/ModalEditarPersona.vue';
 import { usuariosService } from '../services/usuariosService';
-import type {
-  ApoderadoItem,
-  DocenteItem,
-  EstudianteItem,
-  TipoPersona,
-} from '../types/usuarios';
+import type { ApoderadoItem, DocenteItem, EstudianteItem, TipoPersona } from '../types/usuarios';
 
 const tabActivo = ref<TipoPersona>('docente');
 
@@ -45,12 +41,15 @@ const apoderados = ref<ApoderadoItem[]>([]);
 // Filtros y estados
 const busqueda = ref('');
 const filtroEstadoDocente = ref<'todos' | 'activos' | 'inactivos'>('todos');
+const pagina = ref(1);
+const tamanoPagina = 10;
 const cargando = ref(false);
 const { mensaje, tipoAlerta, manejarError, limpiarError } = useErrorApi();
 
 // Modales
 const modalCrearAbierto = ref(false);
 const modalDetalleAbierto = ref(false);
+const modalEditarAbierto = ref(false);
 const modalCursosAbierto = ref(false);
 const modalTutoriaAbierto = ref(false);
 
@@ -98,11 +97,17 @@ const docentesFiltrados = computed(() => {
   if (!query) return lista;
 
   return lista.filter((d) => {
-    const nombres = `${d.persona.nombres} ${d.persona.apellidoPaterno} ${d.persona.apellidoMaterno || ''}`.toLowerCase();
+    const nombres =
+      `${d.persona.nombres} ${d.persona.apellidoPaterno} ${d.persona.apellidoMaterno || ''}`.toLowerCase();
     const dni = d.persona.dni.toLowerCase();
     const codigo = d.codigoDocente.toLowerCase();
     const correo = (d.persona.correo || '').toLowerCase();
-    return nombres.includes(query) || dni.includes(query) || codigo.includes(query) || correo.includes(query);
+    return (
+      nombres.includes(query) ||
+      dni.includes(query) ||
+      codigo.includes(query) ||
+      correo.includes(query)
+    );
   });
 });
 
@@ -112,11 +117,17 @@ const estudiantesFiltrados = computed(() => {
   if (!query) return lista;
 
   return lista.filter((e) => {
-    const nombres = `${e.persona.nombres} ${e.persona.apellidoPaterno} ${e.persona.apellidoMaterno || ''}`.toLowerCase();
+    const nombres =
+      `${e.persona.nombres} ${e.persona.apellidoPaterno} ${e.persona.apellidoMaterno || ''}`.toLowerCase();
     const dni = e.persona.dni.toLowerCase();
     const codigo = e.codigoEstudiante.toLowerCase();
     const correo = (e.persona.correo || '').toLowerCase();
-    return nombres.includes(query) || dni.includes(query) || codigo.includes(query) || correo.includes(query);
+    return (
+      nombres.includes(query) ||
+      dni.includes(query) ||
+      codigo.includes(query) ||
+      correo.includes(query)
+    );
   });
 });
 
@@ -126,24 +137,40 @@ const apoderadosFiltrados = computed(() => {
   if (!query) return lista;
 
   return lista.filter((a) => {
-    const nombres = `${a.persona.nombres} ${a.persona.apellidoPaterno} ${a.persona.apellidoMaterno || ''}`.toLowerCase();
+    const nombres =
+      `${a.persona.nombres} ${a.persona.apellidoPaterno} ${a.persona.apellidoMaterno || ''}`.toLowerCase();
     const dni = a.persona.dni.toLowerCase();
     const correo = (a.persona.correo || '').toLowerCase();
     const tel = (a.persona.telefono || '').toLowerCase();
-    return nombres.includes(query) || dni.includes(query) || correo.includes(query) || tel.includes(query);
+    return (
+      nombres.includes(query) ||
+      dni.includes(query) ||
+      correo.includes(query) ||
+      tel.includes(query)
+    );
   });
-});
-
-const conteoTotal = computed(() => {
-  if (tabActivo.value === 'docente') return docentes.value.length;
-  if (tabActivo.value === 'estudiante') return estudiantes.value.length;
-  return apoderados.value.length;
 });
 
 const conteoFiltrado = computed(() => {
   if (tabActivo.value === 'docente') return docentesFiltrados.value.length;
   if (tabActivo.value === 'estudiante') return estudiantesFiltrados.value.length;
   return apoderadosFiltrados.value.length;
+});
+
+const docentesPaginados = computed(() =>
+  docentesFiltrados.value.slice((pagina.value - 1) * tamanoPagina, pagina.value * tamanoPagina),
+);
+const estudiantesPaginados = computed(() =>
+  estudiantesFiltrados.value.slice((pagina.value - 1) * tamanoPagina, pagina.value * tamanoPagina),
+);
+const apoderadosPaginados = computed(() =>
+  apoderadosFiltrados.value.slice((pagina.value - 1) * tamanoPagina, pagina.value * tamanoPagina),
+);
+watch([busqueda, filtroEstadoDocente, tabActivo], () => {
+  pagina.value = 1;
+});
+watch(conteoFiltrado, (total) => {
+  pagina.value = Math.min(pagina.value, Math.max(1, Math.ceil(total / tamanoPagina)));
 });
 
 // --- ACCIONES MODALES ---
@@ -257,7 +284,20 @@ async function onTutoriaGuardada(): Promise<void> {
   await cargarDatos();
 }
 
-function formatearNombre(persona: { nombres: string; apellidoPaterno: string; apellidoMaterno?: string | null }): string {
+function abrirModalEditar(persona: DocenteItem | EstudianteItem | ApoderadoItem): void {
+  personaSeleccionada.value = persona;
+  modalEditarAbierto.value = true;
+}
+
+async function onPersonaEditada(): Promise<void> {
+  await cargarDatos();
+}
+
+function formatearNombre(persona: {
+  nombres: string;
+  apellidoPaterno: string;
+  apellidoMaterno?: string | null;
+}): string {
   return `${persona.nombres} ${persona.apellidoPaterno} ${persona.apellidoMaterno || ''}`.trim();
 }
 </script>
@@ -270,13 +310,7 @@ function formatearNombre(persona: { nombres: string; apellidoPaterno: string; ap
       subtitulo="Gestión centralizada de docentes, estudiantes y apoderados de la institución educativa."
     >
       <template #acciones>
-        <BaseBoton
-          variante="primario"
-          @click="abrirModalCrear"
-        >
-          <template #icono-izquierda>
-            <UserPlus :size="18" />
-          </template>
+        <BaseBoton variante="primario" @click="abrirModalCrear" :icono="UserPlus">
           Registrar Persona
         </BaseBoton>
       </template>
@@ -332,18 +366,15 @@ function formatearNombre(persona: { nombres: string; apellidoPaterno: string; ap
         <BaseInput
           v-model="busqueda"
           tipo="search"
+          etiqueta="Buscar personas"
           placeholder="Buscar por nombre, apellidos, DNI, código..."
-        >
-          <template #icono-izquierda>
-            <Search :size="18" class="icon-muted" />
-          </template>
-        </BaseInput>
+        />
       </div>
 
       <div v-if="tabActivo === 'docente'" class="filtro-select">
         <BaseSelect
           v-model="filtroEstadoDocente"
-          etiqueta=""
+          etiqueta="Estado"
           :opciones="opcionesFiltroDocente"
         />
       </div>
@@ -351,17 +382,12 @@ function formatearNombre(persona: { nombres: string; apellidoPaterno: string; ap
       <div class="filtros-acciones">
         <BaseBoton
           variante="secundario"
-          :deshabilitado="cargando"
+          :cargando="cargando"
+          :icono="RefreshCw"
           @click="cargarDatos"
         >
-          <template #icono-izquierda>
-            <RefreshCw :size="16" :class="{ 'icon-spin': cargando }" />
-          </template>
           Actualizar
         </BaseBoton>
-        <span class="contador-texto">
-          Mostrando {{ conteoFiltrado }} de {{ conteoTotal }}
-        </span>
       </div>
     </div>
 
@@ -369,305 +395,289 @@ function formatearNombre(persona: { nombres: string; apellidoPaterno: string; ap
     <BaseAlerta
       v-if="mensaje"
       :tipo="tipoAlerta"
-      :mensaje="mensaje"
-      descartable
+      cerrable
       class="alerta-error"
-      @descartar="limpiarError"
-    />
+      @cerrar="limpiarError"
+      >{{ mensaje }}</BaseAlerta
+    >
 
-    <!-- Estado de Carga -->
-    <div v-if="cargando" class="estado-loading-panel">
-      <LoaderCircle class="spinner" :size="32" />
-      <p>Cargando información del personal...</p>
-    </div>
-
-    <!-- CONTENIDO: TAB DOCENTES -->
-    <div v-else-if="tabActivo === 'docente'">
-      <div v-if="docentesFiltrados.length === 0" class="panel-vacio">
-        <BaseEstadoVacio
-          mensaje="No se encontraron docentes"
-          :descripcion="
-            busqueda || filtroEstadoDocente !== 'todos'
-              ? 'Prueba modificando tus términos de búsqueda o filtros.'
-              : 'Aún no hay docentes registrados en la institución.'
-          "
-          texto-accion="Registrar Primer Docente"
-          @accion="abrirModalCrear"
-        />
+    <div class="registros-panel" :aria-busy="cargando">
+      <!-- Estado de Carga -->
+      <div v-if="cargando" class="estado-loading-panel">
+        <LoaderCircle class="spinner" :size="32" />
+        <p>Cargando información del personal...</p>
       </div>
 
-      <div v-else class="tabla-contenedor">
-        <table class="tabla-moderna">
-          <thead>
-            <tr>
-              <th>Docente</th>
-              <th>DNI / Identificación</th>
-              <th>Código</th>
-              <th>Cursos Asignados</th>
-              <th>Estado</th>
-              <th class="th-acciones">Acciones</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr
-              v-for="doc in docentesFiltrados"
-              :key="doc.id"
-              class="fila-interactiva"
-            >
-              <td>
-                <div class="celda-persona">
-                  <div class="avatar-circulo doc-bg">
-                    {{ doc.persona.nombres.charAt(0) }}{{ doc.persona.apellidoPaterno.charAt(0) }}
+      <!-- CONTENIDO: TAB DOCENTES -->
+      <div v-else-if="tabActivo === 'docente'">
+        <div v-if="docentesFiltrados.length === 0" class="panel-vacio">
+          <BaseEstadoVacio
+            mensaje="No se encontraron docentes"
+            :descripcion="
+              busqueda || filtroEstadoDocente !== 'todos'
+                ? 'Prueba modificando tus términos de búsqueda o filtros.'
+                : 'Aún no hay docentes registrados en la institución.'
+            "
+            texto-accion="Registrar Primer Docente"
+            @accion="abrirModalCrear"
+          />
+        </div>
+
+        <div v-else class="tabla-contenedor">
+          <table class="tabla-moderna" aria-label="Docentes">
+            <thead>
+              <tr>
+                <th scope="col">Docente</th>
+                <th scope="col">DNI</th>
+                <th scope="col">Código</th>
+                <th scope="col">Cursos Asignados</th>
+                <th scope="col">Estado</th>
+                <th scope="col" class="th-acciones">Acciones</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="doc in docentesPaginados" :key="doc.id" class="fila-interactiva">
+                <td>
+                  <div class="celda-persona">
+                    <div class="avatar-circulo doc-bg">
+                      {{ doc.persona.nombres.charAt(0) }}{{ doc.persona.apellidoPaterno.charAt(0) }}
+                    </div>
+                    <div class="datos-persona">
+                      <span class="nombre-persona">{{ formatearNombre(doc.persona) }}</span>
+                      <span v-if="doc.persona.correo" class="correo-persona">{{
+                        doc.persona.correo
+                      }}</span>
+                    </div>
                   </div>
-                  <div class="datos-persona">
-                    <span class="nombre-persona">{{ formatearNombre(doc.persona) }}</span>
-                    <span v-if="doc.persona.correo" class="correo-persona">{{ doc.persona.correo }}</span>
-                  </div>
-                </div>
-              </td>
-              <td>
-                <span class="badge-dni">{{ doc.persona.dni }}</span>
-              </td>
-              <td>
-                <span class="codigo-tag">{{ doc.codigoDocente }}</span>
-              </td>
-              <td>
-                <div class="chips-cursos">
-                  <template v-if="obtenerCursosDocente(doc).length > 0">
-                    <span
-                      v-for="curso in obtenerCursosDocente(doc).slice(0, 3)"
-                      :key="curso.id"
-                      class="curso-chip"
-                      :title="curso.nombre"
-                    >
-                      {{ curso.nombre }}
-                    </span>
-                    <span
-                      v-if="obtenerCursosDocente(doc).length > 3"
-                      class="curso-chip-mas"
-                    >
-                      +{{ obtenerCursosDocente(doc).length - 3 }}
-                    </span>
-                  </template>
-                  <span v-else class="sin-cursos">Sin cursos asignados</span>
-                </div>
-              </td>
-              <td>
-                <BaseBadgeEstado
-                  :estado="doc.activo ? 'activo' : 'inactivo'"
-                  :texto="doc.activo ? 'Activo' : 'Inactivo'"
-                />
-              </td>
-              <td class="td-acciones">
-                <div class="acciones-fila">
-                  <BaseBoton
-                    variante="secundario"
-                    title="Ver Ficha y Resumen"
-                    @click="abrirDetalle(doc)"
-                  >
-                    <template #icono-izquierda>
-                      <Eye :size="16" />
+                </td>
+                <td>
+                  <span class="badge-dni">{{ doc.persona.dni }}</span>
+                </td>
+                <td>
+                  <span class="codigo-tag">{{ doc.codigoDocente }}</span>
+                </td>
+                <td>
+                  <div class="chips-cursos">
+                    <template v-if="obtenerCursosDocente(doc).length > 0">
+                      <span
+                        v-for="curso in obtenerCursosDocente(doc).slice(0, 3)"
+                        :key="curso.id"
+                        class="curso-chip"
+                        :title="curso.nombre"
+                      >
+                        {{ curso.nombre }}
+                      </span>
+                      <span v-if="obtenerCursosDocente(doc).length > 3" class="curso-chip-mas">
+                        +{{ obtenerCursosDocente(doc).length - 3 }}
+                      </span>
                     </template>
+                    <span v-else class="sin-cursos">Sin cursos asignados</span>
+                  </div>
+                </td>
+                <td>
+                  <BaseBadgeEstado
+                    :estado="doc.activo ? 'activo' : 'inactivo'"
+                    :etiqueta="doc.activo ? 'Activo' : 'Inactivo'"
+                  />
+                </td>
+                <td class="td-acciones">
+                  <div class="acciones-fila">
+                    <BaseBoton
+                      variante="secundario"
+                      title="Ver Ficha y Resumen"
+                      @click="abrirDetalle(doc)"
+                      :icono="Eye"
+                    >
+                      Ver Ficha
+                    </BaseBoton>
+                    <BaseBoton
+                      variante="secundario"
+                      title="Asignar cursos que puede enseñar"
+                      @click="abrirAsignarCursos(doc)"
+                      :icono="BookOpen"
+                    >
+                      Cursos
+                    </BaseBoton>
+                    <BaseBoton
+                      variante="secundario"
+                      title="Asignar tutoría a sección sin tutor"
+                      @click="abrirAsignarTutoria(doc)"
+                      :icono="Shield"
+                    >
+                      Tutoría
+                    </BaseBoton>
+                  </div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- CONTENIDO: TAB ESTUDIANTES -->
+      <div v-else-if="tabActivo === 'estudiante'">
+        <div v-if="estudiantesFiltrados.length === 0" class="panel-vacio">
+          <BaseEstadoVacio
+            mensaje="No se encontraron estudiantes"
+            :descripcion="
+              busqueda
+                ? 'Prueba modificando tus términos de búsqueda.'
+                : 'Aún no hay estudiantes registrados.'
+            "
+            texto-accion="Registrar Primer Estudiante"
+            @accion="abrirModalCrear"
+          />
+        </div>
+
+        <div v-else class="tabla-contenedor">
+          <table class="tabla-moderna" aria-label="Estudiantes">
+            <thead>
+              <tr>
+                <th scope="col">Estudiante</th>
+                <th scope="col">DNI</th>
+                <th scope="col">Código Estudiante</th>
+                <th scope="col">Apoderado(s) Vinculado(s)</th>
+                <th scope="col" class="th-acciones">Acciones</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="est in estudiantesPaginados" :key="est.id" class="fila-interactiva">
+                <td>
+                  <div class="celda-persona">
+                    <div class="avatar-circulo est-bg">
+                      {{ est.persona.nombres.charAt(0) }}{{ est.persona.apellidoPaterno.charAt(0) }}
+                    </div>
+                    <div class="datos-persona">
+                      <span class="nombre-persona">{{ formatearNombre(est.persona) }}</span>
+                      <span v-if="est.persona.correo" class="correo-persona">{{
+                        est.persona.correo
+                      }}</span>
+                    </div>
+                  </div>
+                </td>
+                <td>
+                  <span class="badge-dni">{{ est.persona.dni }}</span>
+                </td>
+                <td>
+                  <span class="codigo-tag">{{ est.codigoEstudiante }}</span>
+                </td>
+                <td>
+                  <div v-if="obtenerApoderadosEstudiante(est).length > 0" class="apoderados-lista">
+                    <div
+                      v-for="(ea, idx) in obtenerApoderadosEstudiante(est)"
+                      :key="idx"
+                      class="apoderado-chip"
+                    >
+                      <span class="chip-relacion">{{ ea.parentesco }}:</span>
+                      <span class="chip-nombre">{{ ea.nombreCompleto }}</span>
+                    </div>
+                  </div>
+                  <span v-else class="sin-cursos">Sin apoderado asignado</span>
+                </td>
+                <td class="td-acciones">
+                  <BaseBoton variante="secundario" @click="abrirDetalle(est)" :icono="Eye">
                     Ver Ficha
                   </BaseBoton>
-                  <BaseBoton
-                    variante="secundario"
-                    title="Asignar cursos que puede enseñar"
-                    @click="abrirAsignarCursos(doc)"
-                  >
-                    <template #icono-izquierda>
-                      <BookOpen :size="16" />
-                    </template>
-                    Cursos
-                  </BaseBoton>
-                  <BaseBoton
-                    variante="secundario"
-                    title="Asignar tutoría a sección sin tutor"
-                    @click="abrirAsignarTutoria(doc)"
-                  >
-                    <template #icono-izquierda>
-                      <Shield :size="16" />
-                    </template>
-                    Tutoría
-                  </BaseBoton>
-                </div>
-              </td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-    </div>
-
-    <!-- CONTENIDO: TAB ESTUDIANTES -->
-    <div v-else-if="tabActivo === 'estudiante'">
-      <div v-if="estudiantesFiltrados.length === 0" class="panel-vacio">
-        <BaseEstadoVacio
-          mensaje="No se encontraron estudiantes"
-          :descripcion="
-            busqueda
-              ? 'Prueba modificando tus términos de búsqueda.'
-              : 'Aún no hay estudiantes registrados.'
-          "
-          texto-accion="Registrar Primer Estudiante"
-          @accion="abrirModalCrear"
-        />
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
       </div>
 
-      <div v-else class="tabla-contenedor">
-        <table class="tabla-moderna">
-          <thead>
-            <tr>
-              <th>Estudiante</th>
-              <th>DNI</th>
-              <th>Código Estudiante</th>
-              <th>Apoderado(s) Vinculado(s)</th>
-              <th class="th-acciones">Acciones</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr
-              v-for="est in estudiantesFiltrados"
-              :key="est.id"
-              class="fila-interactiva"
-            >
-              <td>
-                <div class="celda-persona">
-                  <div class="avatar-circulo est-bg">
-                    {{ est.persona.nombres.charAt(0) }}{{ est.persona.apellidoPaterno.charAt(0) }}
+      <!-- CONTENIDO: TAB APODERADOS -->
+      <div v-else-if="tabActivo === 'apoderado'">
+        <div v-if="apoderadosFiltrados.length === 0" class="panel-vacio">
+          <BaseEstadoVacio
+            mensaje="No se encontraron apoderados"
+            :descripcion="
+              busqueda
+                ? 'Prueba modificando tus términos de búsqueda.'
+                : 'Aún no hay apoderados registrados.'
+            "
+            texto-accion="Registrar Primer Apoderado"
+            @accion="abrirModalCrear"
+          />
+        </div>
+
+        <div v-else class="tabla-contenedor">
+          <table class="tabla-moderna" aria-label="Apoderados">
+            <thead>
+              <tr>
+                <th scope="col">Apoderado</th>
+                <th scope="col">DNI</th>
+                <th scope="col">Contacto</th>
+                <th scope="col">Estudiantes a Cargo</th>
+                <th scope="col" class="th-acciones">Acciones</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="apod in apoderadosPaginados" :key="apod.id" class="fila-interactiva">
+                <td>
+                  <div class="celda-persona">
+                    <div class="avatar-circulo apod-bg">
+                      {{ apod.persona.nombres.charAt(0)
+                      }}{{ apod.persona.apellidoPaterno.charAt(0) }}
+                    </div>
+                    <div class="datos-persona">
+                      <span class="nombre-persona">{{ formatearNombre(apod.persona) }}</span>
+                      <span v-if="apod.persona.direccion" class="direccion-persona">{{
+                        apod.persona.direccion
+                      }}</span>
+                    </div>
                   </div>
-                  <div class="datos-persona">
-                    <span class="nombre-persona">{{ formatearNombre(est.persona) }}</span>
-                    <span v-if="est.persona.correo" class="correo-persona">{{ est.persona.correo }}</span>
+                </td>
+                <td>
+                  <span class="badge-dni">{{ apod.persona.dni }}</span>
+                </td>
+                <td>
+                  <div class="contacto-col">
+                    <span v-if="apod.persona.telefono" class="contacto-tel">
+                      📞 {{ apod.persona.telefono }}
+                    </span>
+                    <span v-if="apod.persona.correo" class="contacto-mail">
+                      ✉️ {{ apod.persona.correo }}
+                    </span>
                   </div>
-                </div>
-              </td>
-              <td>
-                <span class="badge-dni">{{ est.persona.dni }}</span>
-              </td>
-              <td>
-                <span class="codigo-tag">{{ est.codigoEstudiante }}</span>
-              </td>
-              <td>
-                <div v-if="obtenerApoderadosEstudiante(est).length > 0" class="apoderados-lista">
+                </td>
+                <td>
                   <div
-                    v-for="(ea, idx) in obtenerApoderadosEstudiante(est)"
-                    :key="idx"
-                    class="apoderado-chip"
+                    v-if="obtenerEstudiantesApoderado(apod).length > 0"
+                    class="estudiantes-lista"
                   >
-                    <span class="chip-relacion">{{ ea.parentesco }}:</span>
-                    <span class="chip-nombre">{{ ea.nombreCompleto }}</span>
+                    <div
+                      v-for="(ea, idx) in obtenerEstudiantesApoderado(apod)"
+                      :key="idx"
+                      class="estudiante-chip"
+                    >
+                      <span class="chip-relacion">{{ ea.parentesco }}:</span>
+                      <span class="chip-nombre">{{ ea.nombreCompleto }}</span>
+                    </div>
                   </div>
-                </div>
-                <span v-else class="sin-cursos">Sin apoderado asignado</span>
-              </td>
-              <td class="td-acciones">
-                <BaseBoton
-                  variante="secundario"
-                  @click="abrirDetalle(est)"
-                >
-                  <template #icono-izquierda>
-                    <Eye :size="16" />
-                  </template>
-                  Ver Ficha
-                </BaseBoton>
-              </td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-    </div>
-
-    <!-- CONTENIDO: TAB APODERADOS -->
-    <div v-else-if="tabActivo === 'apoderado'">
-      <div v-if="apoderadosFiltrados.length === 0" class="panel-vacio">
-        <BaseEstadoVacio
-          mensaje="No se encontraron apoderados"
-          :descripcion="
-            busqueda
-              ? 'Prueba modificando tus términos de búsqueda.'
-              : 'Aún no hay apoderados registrados.'
-          "
-          texto-accion="Registrar Primer Apoderado"
-          @accion="abrirModalCrear"
-        />
+                  <span v-else class="sin-cursos">Sin estudiantes asociados</span>
+                </td>
+                <td class="td-acciones">
+                  <BaseBoton variante="secundario" @click="abrirDetalle(apod)" :icono="Eye">
+                    Ver Ficha
+                  </BaseBoton>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
       </div>
 
-      <div v-else class="tabla-contenedor">
-        <table class="tabla-moderna">
-          <thead>
-            <tr>
-              <th>Apoderado</th>
-              <th>DNI</th>
-              <th>Contacto</th>
-              <th>Estudiantes a Cargo</th>
-              <th class="th-acciones">Acciones</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr
-              v-for="apod in apoderadosFiltrados"
-              :key="apod.id"
-              class="fila-interactiva"
-            >
-              <td>
-                <div class="celda-persona">
-                  <div class="avatar-circulo apod-bg">
-                    {{ apod.persona.nombres.charAt(0) }}{{ apod.persona.apellidoPaterno.charAt(0) }}
-                  </div>
-                  <div class="datos-persona">
-                    <span class="nombre-persona">{{ formatearNombre(apod.persona) }}</span>
-                    <span v-if="apod.persona.direccion" class="direccion-persona">{{ apod.persona.direccion }}</span>
-                  </div>
-                </div>
-              </td>
-              <td>
-                <span class="badge-dni">{{ apod.persona.dni }}</span>
-              </td>
-              <td>
-                <div class="contacto-col">
-                  <span v-if="apod.persona.telefono" class="contacto-tel">
-                    📞 {{ apod.persona.telefono }}
-                  </span>
-                  <span v-if="apod.persona.correo" class="contacto-mail">
-                    ✉️ {{ apod.persona.correo }}
-                  </span>
-                </div>
-              </td>
-              <td>
-                <div v-if="obtenerEstudiantesApoderado(apod).length > 0" class="estudiantes-lista">
-                  <div
-                    v-for="(ea, idx) in obtenerEstudiantesApoderado(apod)"
-                    :key="idx"
-                    class="estudiante-chip"
-                  >
-                    <span class="chip-relacion">{{ ea.parentesco }}:</span>
-                    <span class="chip-nombre">{{ ea.nombreCompleto }}</span>
-                  </div>
-                </div>
-                <span v-else class="sin-cursos">Sin estudiantes asociados</span>
-              </td>
-              <td class="td-acciones">
-                <BaseBoton
-                  variante="secundario"
-                  @click="abrirDetalle(apod)"
-                >
-                  <template #icono-izquierda>
-                    <Eye :size="16" />
-                  </template>
-                  Ver Ficha
-                </BaseBoton>
-              </td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
+      <BasePaginacion
+        v-if="!cargando"
+        v-model:pagina="pagina"
+        :total="conteoFiltrado"
+        :tamano-pagina="tamanoPagina"
+        :etiqueta="`Paginación de ${tabActivo === 'docente' ? 'docentes' : tabActivo === 'estudiante' ? 'estudiantes' : 'apoderados'}`"
+      />
     </div>
 
     <!-- Modales del Módulo -->
-    <ModalCrearPersona
-      v-model:abierto="modalCrearAbierto"
-      @creado="onPersonaCreada"
-    />
+    <ModalCrearPersona v-model:abierto="modalCrearAbierto" @creado="onPersonaCreada" />
 
     <ModalDetallePersona
       v-model:abierto="modalDetalleAbierto"
@@ -675,6 +685,14 @@ function formatearNombre(persona: { nombres: string; apellidoPaterno: string; ap
       :persona="personaSeleccionada"
       @gestionarCursos="abrirAsignarCursos"
       @gestionarTutoria="abrirAsignarTutoria"
+      @editar="abrirModalEditar"
+    />
+
+    <ModalEditarPersona
+      v-model:abierto="modalEditarAbierto"
+      :tipo="tabActivo"
+      :persona="personaSeleccionada"
+      @guardado="onPersonaEditada"
     />
 
     <ModalAsignarCursos
@@ -695,324 +713,273 @@ function formatearNombre(persona: { nombres: string; apellidoPaterno: string; ap
 .personal-admin-view {
   display: flex;
   flex-direction: column;
-  gap: var(--espacio-4);
+  gap: var(--espacio-xxl);
   width: 100%;
+  min-width: 0;
 }
-
+.personal-admin-view :deep(.page-header) {
+  margin-bottom: 0;
+}
 .tabs-container {
   border-bottom: 1px solid var(--color-borde);
-  padding-bottom: var(--espacio-1);
 }
-
 .tabs-list {
   display: flex;
-  gap: var(--espacio-2);
-  overflow-x: auto;
+  flex-wrap: wrap;
+  gap: var(--espacio-sm);
 }
-
 .tab-btn {
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  gap: var(--espacio-2);
-  padding: var(--espacio-3) var(--espacio-4);
-  background: transparent;
-  border: none;
-  border-bottom: 2px solid transparent;
+  gap: var(--espacio-sm);
+  padding: var(--espacio-md) var(--espacio-lg);
   color: var(--color-texto-secundario);
-  font-size: var(--fuente-tamano-sm);
-  font-weight: 500;
-  cursor: pointer;
-  transition: all 0.2s ease;
+  background: transparent;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  font: inherit;
+  font-size: var(--texto-secundario);
   white-space: nowrap;
+  cursor: pointer;
 }
-
 .tab-btn:hover {
-  color: var(--color-texto);
+  color: var(--color-primario);
+  background: var(--color-primario-suave);
 }
-
+.tab-btn:focus-visible {
+  outline: 2px solid var(--color-primario);
+  outline-offset: -2px;
+}
 .tab-btn.activo {
   color: var(--color-primario);
   border-bottom-color: var(--color-primario);
   font-weight: 600;
 }
-
 .tab-badge {
+  padding: var(--espacio-xs) var(--espacio-sm);
+  border-radius: var(--radio-pildora);
   background: var(--color-fondo);
-  padding: 2px 8px;
-  border-radius: var(--radio-full);
-  font-size: 11px;
-  font-weight: 600;
-  color: inherit;
+  font-size: var(--texto-pequeno);
 }
-
 .tab-btn.activo .tab-badge {
-  background: rgba(37, 99, 235, 0.1);
-  color: var(--color-primario);
+  background: var(--color-primario-suave);
 }
-
 .filtros-panel {
   display: flex;
-  flex-direction: column;
-  gap: var(--espacio-3);
-  padding: var(--espacio-3) var(--espacio-4);
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--espacio-xl);
+  padding: var(--espacio-xl);
   background: var(--color-superficie);
   border: 1px solid var(--color-borde);
-  border-radius: var(--radio-lg);
+  border-radius: var(--radio-modal);
 }
-
-@media (min-width: 768px) {
-  .filtros-panel {
-    flex-direction: row;
-    align-items: center;
-    justify-content: space-between;
-  }
-}
-
 .filtro-busqueda {
-  flex: 1;
+  flex: 1 1 280px;
+  min-width: 0;
 }
-
 .filtro-select {
-  width: 100%;
+  flex: 0 1 220px;
+  min-width: 0;
 }
-
-@media (min-width: 768px) {
-  .filtro-select {
-    width: 220px;
-  }
-}
-
 .filtros-acciones {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--espacio-3);
-}
-
-.contador-texto {
-  font-size: var(--fuente-tamano-xs);
-  color: var(--color-texto-secundario);
-  white-space: nowrap;
-}
-
-.alerta-error {
-  margin-top: var(--espacio-2);
-}
-
-.estado-loading-panel {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  padding: var(--espacio-12) var(--espacio-4);
-  gap: var(--espacio-3);
-  color: var(--color-texto-secundario);
-}
-
-.spinner {
-  animation: spin 1s linear infinite;
-  color: var(--color-primario);
-}
-
-.icon-spin {
-  animation: spin 1s linear infinite;
-}
-
-@keyframes spin {
-  from {
-    transform: rotate(0deg);
-  }
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-.panel-vacio {
-  background: var(--color-superficie);
-  border: 1px solid var(--color-borde);
-  border-radius: var(--radio-modal);
-  padding: var(--espacio-xxl);
-}
-
-.tabla-contenedor {
-  overflow-x: auto;
-  background: var(--color-superficie);
-  border: 1px solid var(--color-borde);
-  border-radius: var(--radio-modal);
-  box-shadow: var(--sombra-tarjeta);
-}
-
-.tabla-moderna {
-  width: 100%;
-  border-collapse: separate;
-  border-spacing: 0;
-  text-align: left;
-  font-size: var(--texto-secundario);
-}
-
-.tabla-moderna th {
-  padding: 14px 18px;
-  background: var(--color-fondo);
-  color: var(--color-texto-secundario);
-  font-weight: 600;
-  font-size: var(--texto-pequeno);
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
-  border-bottom: 1px solid var(--color-borde);
-  white-space: nowrap;
-}
-
-.tabla-moderna td {
-  padding: 14px 18px;
-  border-bottom: 1px solid var(--color-borde);
-  color: var(--color-texto);
-  vertical-align: middle;
-}
-
-.fila-interactiva:hover td {
-  background: rgba(30, 64, 175, 0.03);
-}
-
-.celda-persona {
   display: flex;
   align-items: center;
   gap: var(--espacio-md);
 }
-
-.avatar-circulo {
-  width: 38px;
-  height: 38px;
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-weight: 700;
-  font-size: 13px;
-  color: #ffffff;
-  flex-shrink: 0;
+.registros-panel {
+  min-width: 0;
+  background: var(--color-superficie);
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio-modal);
+  overflow: hidden;
 }
-
-.doc-bg {
-  background: #2563eb;
-}
-
-.est-bg {
-  background: #0891b2;
-}
-
-.apod-bg {
-  background: #7c3aed;
-}
-
-.datos-persona {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.nombre-persona {
-  font-weight: 600;
-  color: var(--color-texto);
-}
-
-.correo-persona,
-.direccion-persona {
-  font-size: var(--fuente-tamano-xs);
+.estado-loading-panel {
+  display: grid;
+  place-items: center;
+  gap: var(--espacio-lg);
+  padding: calc(2 * var(--espacio-xxl)) var(--espacio-xl);
   color: var(--color-texto-secundario);
 }
-
-.badge-dni {
-  font-family: monospace;
-  font-weight: 600;
+.spinner {
+  color: var(--color-primario);
+  animation: spin 1s linear infinite;
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.panel-vacio {
+  padding: var(--espacio-xxl);
+}
+.tabla-contenedor {
+  overflow-x: auto;
+}
+.tabla-moderna {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: var(--texto-secundario);
+}
+.tabla-moderna th,
+.tabla-moderna td {
+  padding: var(--espacio-lg) var(--espacio-xl);
+  border-bottom: 1px solid var(--color-borde);
+  vertical-align: middle;
+}
+.tabla-moderna th {
   background: var(--color-fondo);
-  padding: 3px 8px;
-  border-radius: var(--radio-sm);
+  color: var(--color-texto-secundario);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.tabla-moderna td {
   color: var(--color-texto);
 }
-
-.codigo-tag {
-  font-family: monospace;
-  font-size: 12px;
-  font-weight: 600;
+.tabla-moderna tbody tr:last-child td {
+  border-bottom: 0;
+}
+.fila-interactiva:hover td {
+  background: var(--color-fondo);
+}
+.celda-persona {
+  display: flex;
+  align-items: center;
+  gap: var(--espacio-md);
+  min-width: 220px;
+}
+.avatar-circulo {
+  display: grid;
+  place-items: center;
+  width: var(--alto-control);
+  height: var(--alto-control);
+  flex-shrink: 0;
+  border-radius: var(--radio-pildora);
+  font-weight: 700;
+  font-size: var(--texto-secundario);
+}
+.doc-bg {
+  background: var(--color-primario-suave);
   color: var(--color-primario);
 }
-
+.est-bg {
+  background: color-mix(in srgb, var(--color-info) 12%, transparent);
+  color: var(--color-info);
+}
+.apod-bg {
+  background: color-mix(in srgb, var(--color-exito) 12%, transparent);
+  color: var(--color-exito-texto);
+}
+.datos-persona,
+.contacto-col {
+  display: grid;
+  gap: var(--espacio-xs);
+}
+.nombre-persona,
+.chip-nombre {
+  font-weight: 600;
+}
+.correo-persona,
+.direccion-persona,
+.contacto-col {
+  color: var(--color-texto-secundario);
+  overflow-wrap: anywhere;
+}
+.badge-dni,
+.codigo-tag {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.codigo-tag {
+  font-size: var(--texto-pequeno);
+  padding: var(--espacio-xs) var(--espacio-sm);
+  border-radius: var(--radio);
+  background: var(--color-fondo);
+}
 .chips-cursos {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--espacio-1);
-  max-width: 280px;
+  gap: var(--espacio-sm);
+  min-width: 180px;
+  max-width: 320px;
 }
-
-.curso-chip {
-  background: rgba(37, 99, 235, 0.08);
+.curso-chip,
+.curso-chip-mas {
+  display: inline-block;
+  max-width: 100%;
+  padding: var(--espacio-xs) var(--espacio-sm);
+  border-radius: var(--radio);
+  font-size: var(--texto-pequeno);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  background: var(--color-primario-suave);
   color: var(--color-primario);
-  font-size: 11px;
-  padding: 2px 6px;
-  border-radius: var(--radio-sm);
-  font-weight: 500;
 }
-
 .curso-chip-mas {
   background: var(--color-fondo);
   color: var(--color-texto-secundario);
-  font-size: 11px;
-  padding: 2px 6px;
-  border-radius: var(--radio-sm);
-  font-weight: 600;
 }
-
 .sin-cursos {
-  font-size: var(--fuente-tamano-xs);
   color: var(--color-texto-secundario);
-  font-style: italic;
+  font-size: var(--texto-pequeno);
 }
-
 .apoderados-lista,
 .estudiantes-lista {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
+  display: grid;
+  gap: var(--espacio-sm);
+  min-width: 180px;
 }
-
 .apoderado-chip,
 .estudiante-chip {
   display: flex;
-  align-items: center;
-  gap: 4px;
-  font-size: 12px;
+  flex-wrap: wrap;
+  gap: var(--espacio-xs);
 }
-
 .chip-relacion {
   color: var(--color-texto-secundario);
-  font-weight: 500;
 }
-
-.chip-nombre {
-  font-weight: 600;
-  color: var(--color-texto);
-}
-
-.contacto-col {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  font-size: var(--fuente-tamano-xs);
-  color: var(--color-texto-secundario);
-}
-
-.th-acciones {
-  text-align: right;
-}
-
+.th-acciones,
 .td-acciones {
   text-align: right;
 }
-
 .acciones-fila {
   display: flex;
-  align-items: center;
+  flex-wrap: wrap;
   justify-content: flex-end;
-  gap: var(--espacio-1);
+  gap: var(--espacio-sm);
+  min-width: 260px;
+}
+.acciones-fila :deep(.base-boton),
+.td-acciones :deep(.base-boton) {
+  font-size: var(--texto-secundario);
+  padding-inline: var(--espacio-md);
+}
+@media (max-width: 640px) {
+  .filtros-panel {
+    gap: var(--espacio-lg);
+    padding: var(--espacio-lg);
+  }
+  .filtro-busqueda,
+  .filtro-select,
+  .filtros-acciones {
+    flex-basis: 100%;
+  }
+  .filtros-acciones :deep(.base-boton) {
+    width: 100%;
+  }
+  .tab-btn {
+    padding-inline: var(--espacio-sm);
+    gap: var(--espacio-xs);
+  }
+  .tabla-moderna th,
+  .tabla-moderna td {
+    padding: var(--espacio-md) var(--espacio-lg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .spinner {
+    animation: none;
+  }
 }
 </style>

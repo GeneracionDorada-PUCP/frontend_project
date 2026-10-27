@@ -117,7 +117,8 @@ describe('Integración de los accesos Publicar de tarjetas y detalle', () => {
       });
       desmontar.push(() => wrapper.unmount());
 
-      expect(wrapper.text()).toContain('Confirmar publicación del');
+      expect(wrapper.get('h2').text()).toBe('Confirmar publicación');
+      expect(wrapper.text().match(/Ensayo Crítico/g)).toHaveLength(1);
       expect(wrapper.text()).toContain('Ensayo Crítico');
       expect(wrapper.text()).toContain('Biología');
       expect(wrapper.text()).toContain('Periodo 1');
@@ -330,7 +331,7 @@ describe('Integración de los accesos Publicar de tarjetas y detalle', () => {
 
       const modal = wrapper.findComponent(EntregablePublicarConfirmacion);
       expect(modal.exists()).toBe(true);
-      expect(modal.text()).toContain('Confirmar publicación del');
+      expect(modal.get('h2').text()).toBe('Confirmar publicación');
 
       // Confirmar publicación
       await boton(modal, 'Confirmar publicación').trigger('click');

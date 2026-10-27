@@ -9,9 +9,12 @@ import type {
   CreateEstudiantePayload,
   DocenteItem,
   EstudianteItem,
+  PersonaEncontradaDni,
   SeccionDisponibleTutoria,
   TutoriaDocente,
+  UpdateApoderadoPayload,
   UpdateDocentePayload,
+  UpdateEstudiantePayload,
 } from '../types/usuarios';
 
 export const usuariosService = {
@@ -67,6 +70,14 @@ export const usuariosService = {
     return data;
   },
 
+  async actualizarEstudiante(
+    id: string,
+    payload: UpdateEstudiantePayload,
+  ): Promise<EstudianteItem> {
+    const { data } = await http.patch<EstudianteItem>(`/estudiantes/${id}`, payload);
+    return data;
+  },
+
   // --- APODERADOS ---
   async listarApoderados(): Promise<ApoderadoItem[]> {
     const { data } = await http.get<ApoderadoItem[]>('/apoderados');
@@ -80,6 +91,14 @@ export const usuariosService = {
 
   async crearApoderado(payload: CreateApoderadoPayload): Promise<ApoderadoItem> {
     const { data } = await http.post<ApoderadoItem>('/apoderados', payload);
+    return data;
+  },
+
+  async actualizarApoderado(
+    id: string,
+    payload: UpdateApoderadoPayload,
+  ): Promise<ApoderadoItem> {
+    const { data } = await http.patch<ApoderadoItem>(`/apoderados/${id}`, payload);
     return data;
   },
 
@@ -114,5 +133,28 @@ export const usuariosService = {
       docenteId,
     });
     return data;
+  },
+
+  async generarCredencialesPersona(payload: {
+    personaId: string;
+    correoAcceso: string;
+    rol: string;
+    nombrePersona?: string;
+  }): Promise<{ correoAcceso: string; contrasenaTemporal: string; cuentaUsuarioId: string }> {
+    const { data } = await http.post<{
+      correoAcceso: string;
+      contrasenaTemporal: string;
+      cuentaUsuarioId: string;
+    }>('/auth/credenciales-persona', payload);
+    return data;
+  },
+
+  async buscarPersonaPorDni(dni: string): Promise<PersonaEncontradaDni | null> {
+    try {
+      const { data } = await http.get<PersonaEncontradaDni | null>(`/personas/dni/${dni}`);
+      return data;
+    } catch {
+      return null;
+    }
   },
 };

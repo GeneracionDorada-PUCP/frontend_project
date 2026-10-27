@@ -7,6 +7,7 @@ export interface AnioEscolar {
   anio: number;
   activo: EstadoAnioEscolar;
   fechaInicio?: string;
+  numPeriodos?: 'BIMESTRE' | 'TRIMESTRE' | 'SEMESTRE';
 }
 
 /** Grado tal como lo devuelve `GET /grado`. */
@@ -14,6 +15,7 @@ export interface Grado {
   id: string;
   nombre: string;
   vigente: boolean;
+  edadInferior?: number;
 }
 
 /** Área curricular del MINEDU (dato maestro, solo lectura) de `GET /area-curricular`. */
@@ -23,3 +25,33 @@ export interface AreaCurricular {
   descripcion?: string | null;
   vigencia: boolean;
 }
+
+/** Sección anual devuelta por /seccion-grado-anio; no pertenece a un periodo académico. */
+export interface SeccionGradoAnio {
+  id: string;
+  nombre: string;
+  aforo: number;
+  gradoId: string;
+  anioEscolarId: string;
+  tutorDocenteId?: string | null;
+  grado?: Grado;
+  docente?: {
+    id: string;
+    activo: boolean;
+    codigoDocente: string;
+    persona?: { nombres: string; apellidoPaterno: string; apellidoMaterno?: string | null };
+  } | null;
+}
+
+export interface CrearSeccionDto {
+  nombre: string;
+  aforo: number;
+  gradoId: string;
+  anioEscolarId: string;
+  tutorDocenteId?: string | null;
+}
+
+/** El servicio backend actual solo aplica nombre, aforo y tutor al editar. */
+export type EditarSeccionDto = Partial<
+  Pick<CrearSeccionDto, 'nombre' | 'aforo' | 'tutorDocenteId'>
+>;

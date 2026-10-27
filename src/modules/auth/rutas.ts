@@ -5,9 +5,10 @@ import type { MetaRuta } from '@/shared/router/tipos';
 
 const HomeView = () => import('./views/HomeView.vue');
 const LoginView = () => import('./views/LoginView.vue');
+const PrimerAccesoView = () => import('./views/PrimerAccesoView.vue');
 const MenuPrincipalView = () => import('./views/MenuPrincipalView.vue');
 
-/** Rutas públicas del módulo auth (sin layout). */
+/** Rutas públicas o de acceso especial del módulo auth (sin layout). */
 export const rutasAuthPublicas: RouteRecordRaw[] = [
   {
     path: '/',
@@ -20,6 +21,12 @@ export const rutasAuthPublicas: RouteRecordRaw[] = [
     name: 'login',
     component: LoginView,
     meta: { titulo: 'Iniciar sesión', publica: true } satisfies MetaRuta,
+  },
+  {
+    path: '/primer-acceso',
+    name: 'primer-acceso',
+    component: PrimerAccesoView,
+    meta: { titulo: 'Establecer contraseña' } satisfies MetaRuta,
   },
 ];
 

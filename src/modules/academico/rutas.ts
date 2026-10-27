@@ -2,6 +2,7 @@ import { BookOpen, ChartColumn, Settings } from '@lucide/vue';
 import type { RouteRecordRaw } from 'vue-router';
 
 import type { MetaRuta } from '@/shared/router/tipos';
+import { rutaConfiguracionSecciones } from '@/modules/estructura-escolar/rutas';
 
 const ConfiguracionAcademicaView = () => import('./views/ConfiguracionAcademicaView.vue');
 const CalificacionesView = () => import('./views/CalificacionesView.vue');
@@ -24,6 +25,7 @@ export const rutasAcademicoPrivadas: RouteRecordRaw[] = [
       orden: 6,
     } satisfies MetaRuta,
     children: [
+      rutaConfiguracionSecciones,
       {
         path: 'configuracion-academica',
         name: 'director-configuracion-academica',

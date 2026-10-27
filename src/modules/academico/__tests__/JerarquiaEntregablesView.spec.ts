@@ -5,6 +5,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import RegistroEntregablesView from '../views/RegistroEntregablesView.vue';
 import EntregableDetalle from '../components/entregables/EntregableDetalle.vue';
 import EntregablePonderaciones from '../components/entregables/EntregablePonderaciones.vue';
+import EntregableFormulario from '../components/entregables/EntregableFormulario.vue';
+import EntregableEliminarConfirmacion from '../components/entregables/EntregableEliminarConfirmacion.vue';
 import { instalarApiEntregablesPrueba } from './fixtures/entregablesHttp';
 
 let api: ReturnType<typeof instalarApiEntregablesPrueba>;
@@ -54,6 +56,106 @@ async function abrir() {
 }
 
 describe('Visualización jerárquica de AC09', () => {
+  it('edita el hijo de la fila y conserva el padre como contexto al cancelar y guardar', async () => {
+    const vista = await abrir();
+    await vista
+      .get('[data-nodo-id="n0"]')
+      .findAll('button')
+      .find((b) => b.text() === 'Ver detalle')!
+      .trigger('click');
+    const fila = () => vista.getComponent(EntregableDetalle).get('[data-hijo-id="n1"]');
+    await fila().get('[aria-label="Editar Nivel 2"]').trigger('click');
+    let formulario = vista.getComponent(EntregableFormulario);
+    expect(formulario.props('ruta')?.map((n) => n.id)).toEqual(['n0', 'n1']);
+    await formulario
+      .findAll('button')
+      .find((b) => b.text() === 'Cancelar')!
+      .trigger('click');
+    expect(vista.getComponent(EntregableDetalle).props('entregable').id).toBe('n0');
+    expect(api.patch).not.toHaveBeenCalled();
+    await fila().get('[aria-label="Editar Nivel 2"]').trigger('click');
+    formulario = vista.getComponent(EntregableFormulario);
+    await formulario.get('#entregable-nombre').setValue('Hijo revisado');
+    await formulario.get('form').trigger('submit');
+    await flushPromises();
+    expect(api.patch).toHaveBeenCalledExactlyOnceWith('/entregable/n1', {
+      titulo: 'Hijo revisado',
+      descripcion: 'Descripción 2',
+      fechaLimite: '2026-11-10',
+    });
+    expect(api.registros[0]!.titulo).toBe('Nivel 1');
+    expect(vista.getComponent(EntregableDetalle).props('entregable').id).toBe('n0');
+    expect(fila().text()).toContain('Hijo revisado');
+  });
+
+  it('confirma la eliminación de la fila correcta y vuelve al padre sin borrar sus otras ramas', async () => {
+    const vista = await abrir();
+    for (let i = 0; i < 3; i++)
+      await vista.get(`[aria-label="Expandir Nivel ${i + 1}"]`).trigger('click');
+    await vista
+      .get('[data-nodo-id="n3"]')
+      .findAll('button')
+      .find((b) => b.text() === 'Ver detalle')!
+      .trigger('click');
+    const eliminar = () =>
+      vista.getComponent(EntregableDetalle).get('[aria-label="Eliminar Nivel 5"]');
+    await eliminar().trigger('click');
+    let confirmacion = vista.getComponent(EntregableEliminarConfirmacion);
+    expect(confirmacion.props('entregable').id).toBe('n4');
+    await confirmacion
+      .findAll('button')
+      .find((b) => b.text() === 'Cancelar')!
+      .trigger('click');
+    expect(vista.getComponent(EntregableDetalle).props('entregable').id).toBe('n3');
+    expect(api.eliminar).not.toHaveBeenCalled();
+    await eliminar().trigger('click');
+    confirmacion = vista.getComponent(EntregableEliminarConfirmacion);
+    await confirmacion
+      .findAll('button')
+      .find((b) => b.text() === 'Confirmar eliminación')!
+      .trigger('click');
+    await flushPromises();
+    expect(api.eliminar).toHaveBeenCalledExactlyOnceWith('/entregable/n4');
+    const detalle = vista.getComponent(EntregableDetalle);
+    expect(detalle.props('entregable').id).toBe('n3');
+    expect(detalle.text()).toContain('Es una hoja, sin hijos directos.');
+    expect(api.registros.filter((n) => n.fechaEliminacion == null).map((n) => n.id)).toEqual([
+      'n0',
+      'n1',
+      'n2',
+      'n3',
+      'otra',
+    ]);
+  });
+
+  it.each(['HABILITADO', 'CERRADO', 'ANCESTRO_PUBLICADO', 'PERIODO_CERRADO'] as const)(
+    'bloquea las acciones del hijo %s sin impedir su visualización',
+    async (caso) => {
+      if (caso === 'ANCESTRO_PUBLICADO') api.registros[0]!.estado = 'HABILITADO';
+      else if (caso === 'PERIODO_CERRADO') api.periodos[0]!.estado = 'CERRADO';
+      else api.registros[1]!.estado = caso;
+      const vista = await abrir();
+      await vista
+        .get('[data-nodo-id="n0"]')
+        .findAll('button')
+        .find((b) => b.text() === 'Ver detalle')!
+        .trigger('click');
+      const detalle = vista.getComponent(EntregableDetalle);
+      const fila = detalle.get('[data-hijo-id="n1"]');
+      expect(fila.get('[aria-label="Editar Nivel 2"]').attributes('disabled')).toBeDefined();
+      expect(fila.get('[aria-label="Eliminar Nivel 2"]').attributes('disabled')).toBeDefined();
+      detalle.vm.$emit('editarHijo', detalle.props('hijos')![0]);
+      detalle.vm.$emit('eliminarHijo', detalle.props('hijos')![0]);
+      await flushPromises();
+      expect(vista.findComponent(EntregableFormulario).exists()).toBe(false);
+      expect(vista.findComponent(EntregableEliminarConfirmacion).exists()).toBe(false);
+      await fila.get('[aria-label="Visualizar Nivel 2"]').trigger('click');
+      expect(vista.getComponent(EntregableDetalle).props('entregable').id).toBe('n1');
+      expect(api.patch).not.toHaveBeenCalled();
+      expect(api.eliminar).not.toHaveBeenCalled();
+    },
+  );
+
   it('abre el detalle del quinto nivel y navega al padre, a la raíz y a sus hijos sin cambiar rutas', async () => {
     const vista = await abrir();
     for (let i = 0; i < 4; i++)
@@ -66,7 +168,7 @@ describe('Visualización jerárquica de AC09', () => {
     expect(detalle.get('[aria-current="page"]').text()).toBe('Nivel 5');
     await detalle
       .findAll('button')
-      .find((b) => b.text() === 'Volver a Nivel 4')!
+      .find((b) => b.text() === 'Volver al padre')!
       .trigger('click');
     detalle = vista.getComponent(EntregableDetalle);
     expect(detalle.props('entregable').id).toBe('n3');
@@ -76,7 +178,7 @@ describe('Visualización jerárquica de AC09', () => {
     expect(detalle.props('entregable').id).toBe('n0');
     await detalle
       .findAll('button')
-      .find((b) => b.text() === 'Nivel 2')!
+      .find((b) => b.attributes('aria-label') === 'Visualizar Nivel 2')!
       .trigger('click');
     expect(vista.getComponent(EntregableDetalle).props('entregable').id).toBe('n1');
     await vista

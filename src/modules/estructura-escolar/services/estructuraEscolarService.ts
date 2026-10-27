@@ -3,6 +3,9 @@ import type {
   AnioEscolar,
   AreaCurricular,
   Grado,
+  SeccionGradoAnio,
+  CrearSeccionDto,
+  EditarSeccionDto,
 } from '@/modules/estructura-escolar/types/EstructuraEscolar';
 
 /** Lista los años escolares registrados. */
@@ -33,4 +36,21 @@ export const estructuraEscolarService = {
   listarAniosEscolares,
   listarGradosVigentes,
   listarAreasCurriculares,
+  async listarSecciones(anioEscolarId: string): Promise<SeccionGradoAnio[]> {
+    const { data } = await http.get<SeccionGradoAnio[]>('/seccion-grado-anio', {
+      params: { anioEscolarId },
+    });
+    return data;
+  },
+  async crearSeccion(datos: CrearSeccionDto): Promise<SeccionGradoAnio> {
+    const { data } = await http.post<SeccionGradoAnio>('/seccion-grado-anio', datos);
+    return data;
+  },
+  async editarSeccion(id: string, datos: EditarSeccionDto): Promise<SeccionGradoAnio> {
+    const { data } = await http.patch<SeccionGradoAnio>(
+      `/seccion-grado-anio/${encodeURIComponent(id)}`,
+      datos,
+    );
+    return data;
+  },
 };

@@ -1,3 +1,4 @@
+import axios from 'axios';
 import { computed, ref, type ComputedRef, type Ref } from 'vue';
 
 import { interpretarErrorApi, type CategoriaError } from '@/shared/api/errores';
@@ -26,6 +27,12 @@ export function useErrorApi(): UsoErrorApi {
   const tipoAlerta = computed(() => (categoria.value === 'reglaNegocio' ? 'advertencia' : 'error'));
 
   function manejarError(error: unknown): void {
+    if (error instanceof Error && !axios.isAxiosError(error) && error.message) {
+      categoria.value = 'validacion';
+      mensaje.value = error.message;
+      detalles.value = [];
+      return;
+    }
     const interpretado = interpretarErrorApi(error);
     categoria.value = interpretado.categoria;
     mensaje.value = interpretado.mensaje;

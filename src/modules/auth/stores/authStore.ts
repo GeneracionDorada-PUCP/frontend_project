@@ -32,6 +32,11 @@ export const useAuthStore = defineStore('auth', () => {
     return token.value !== null && usuario.value !== null;
   });
 
+  /** Indica si la cuenta requiere cambio de contraseña antes de navegar por el sistema. */
+  const debeCambiarPassword = computed<boolean>(() => {
+    return usuario.value?.debeCambiarPassword === true;
+  });
+
   /** Lista de roles con los que cuenta el usuario actual en el sistema. */
   const roles = computed<string[]>(() => {
     return usuario.value?.roles ?? [];
@@ -119,10 +124,22 @@ export const useAuthStore = defineStore('auth', () => {
     }
   }
 
+  /**
+   * Cambia la contraseña inicial del usuario autenticado y marca la cuenta como activa.
+   */
+  async function cambiarPasswordInicial(nuevaContrasena: string): Promise<string> {
+    const respuesta = await authService.cambiarPasswordInicial(nuevaContrasena);
+    if (usuario.value) {
+      usuario.value.debeCambiarPassword = false;
+    }
+    return respuesta.mensaje;
+  }
+
   return {
     usuario,
     token,
     estaAutenticado,
+    debeCambiarPassword,
     roles,
     rolPrincipal,
     nombreCompleto,
@@ -130,5 +147,6 @@ export const useAuthStore = defineStore('auth', () => {
     logout,
     limpiarSesion,
     inicializar,
+    cambiarPasswordInicial,
   };
 });

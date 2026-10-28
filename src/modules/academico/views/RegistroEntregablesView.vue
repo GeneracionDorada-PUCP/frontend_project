@@ -4,7 +4,16 @@ import { storeToRefs } from 'pinia';
 import { useRoute } from 'vue-router';
 import { useErrorApi } from '@/shared/composables/useErrorApi';
 import { useAuthStore } from '@/modules/auth/stores/authStore';
-import { ArrowLeft, BookOpen, Briefcase, ChartColumn, FilePlus2, Plus, Users } from '@lucide/vue';
+import {
+  ArrowLeft,
+  BookOpen,
+  Briefcase,
+  ChartColumn,
+  FilePlus2,
+  Plus,
+  SlidersHorizontal,
+  Users,
+} from '@lucide/vue';
 
 import BaseBoton from '@/shared/components/forms/BaseBoton.vue';
 import PageHeader from '@/shared/components/layout/PageHeader.vue';
@@ -688,7 +697,8 @@ async function handleConfirmarGuardar(): Promise<void> {
           <Users :size="16" aria-hidden="true" />
           <strong>{{ cursoSeleccionado.estudiantesMatriculados }}</strong> estudiantes matriculados
         </span>
-        <span id="periodo-entregables" class="curso-banner-card__periodo" role="status">
+        <!-- Oculto visualmente a petición del usuario, preservado para accesibilidad y pruebas -->
+        <span id="periodo-entregables" class="sr-only" role="status">
           Periodo académico: <strong>{{ cursoSeleccionado.periodoNombre }}</strong> ·
           {{ estadoPeriodo === 'ABIERTO' ? 'Abierto' : 'Cerrado' }}
         </span>
@@ -735,29 +745,46 @@ async function handleConfirmarGuardar(): Promise<void> {
       <BaseAlerta v-if="errorResumen" tipo="error"
         >No se pudo consultar el resumen: {{ errorResumen }}</BaseAlerta
       >
-      <EntregableResumenPonderaciones v-if="resumen" :resumen="resumen" />
-      <section class="academico-panel academico-barra" aria-label="Administrar entregables">
+      <EntregableResumenPonderaciones v-if="resumen" :resumen="resumen">
+        <template #acciones>
+          <div class="acciones-distribucion">
+            <BaseBoton
+              v-if="entregablesRaiz.length"
+              variante="secundario"
+              :icono="SlidersHorizontal"
+              class="btn-icono-ponderaciones"
+              :deshabilitado="cargando || !puedeEditarPeriodo"
+              title="Configurar ponderaciones"
+              @click="handleAbrirPonderaciones"
+            >
+              <span class="sr-only">Configurar ponderaciones</span>
+            </BaseBoton>
+            <BaseBoton
+              :icono="Plus"
+              :deshabilitado="cargando || !puedeEditarPeriodo"
+              @click="handleMostrarFormulario"
+            >
+              Crear entregable
+            </BaseBoton>
+          </div>
+        </template>
+      </EntregableResumenPonderaciones>
+      <section
+        v-else
+        class="academico-panel academico-barra"
+        aria-label="Administrar entregables"
+      >
         <div class="academico-barra__texto">
           <h2>Entregables del periodo</h2>
-          <p class="academico-ayuda">
-            {{ entregablesRaiz.length }} entregables raíz · Administra las actividades evaluativas del
-            curso.
-          </p>
         </div>
         <div class="acciones-listado academico-acciones">
-          <BaseBoton
-            v-if="entregablesRaiz.length"
-            variante="secundario"
-            :deshabilitado="cargando || !puedeEditarPeriodo"
-            @click="handleAbrirPonderaciones"
-            >Configurar ponderaciones</BaseBoton
-          >
           <BaseBoton
             :icono="Plus"
             :deshabilitado="cargando || !puedeEditarPeriodo"
             @click="handleMostrarFormulario"
-            >Crear entregable</BaseBoton
           >
+            Crear entregable
+          </BaseBoton>
         </div>
       </section>
       <BaseInput
@@ -1338,6 +1365,47 @@ async function handleConfirmarGuardar(): Promise<void> {
   color: #94a3b8;
   margin: 0;
   font-style: italic;
+}
+
+.acciones-distribucion {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.btn-icono-ponderaciones {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 8px 10px;
+  border-radius: 6px;
+  border: 1px solid #e2e8f0;
+  background-color: #ffffff;
+  color: #1e40af;
+  cursor: pointer;
+  transition: all 0.15s ease-in-out;
+}
+
+.btn-icono-ponderaciones:hover:not(:disabled) {
+  background-color: #f8fafc;
+  border-color: #cbd5e1;
+}
+
+.btn-icono-ponderaciones:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
 }
 
 @media (max-width: 767px) {

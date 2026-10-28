@@ -206,6 +206,7 @@ function manejarTecla(evento: KeyboardEvent, nodo: NodoEntregable, indice: numbe
           :entregable="nodo.entregable"
           :gestionable="editable && nodo.nivel === 1"
           :es-hoja="nodo.hijos.length === 0"
+          :cantidad-hijos="nodo.hijos.length"
           :publicable="editable && (puedePublicar?.(nodo.entregable.id) ?? false)"
           :competencia-nombre="
             nodo.entregable.competenciaId

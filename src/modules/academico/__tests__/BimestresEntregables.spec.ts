@@ -198,4 +198,47 @@ describe('Integración de los cuatro bimestres en Registro de Entregables (A2)',
     const botonCrearBim2 = wrapper.findAll('button').find((b) => b.text().includes('Crear entregable'))!;
     expect(botonCrearBim2.attributes('disabled')).toBeUndefined();
   });
+
+  it('renderiza pestañas Entregables y Competencias y permite alternar vistas según diseño Figma', async () => {
+    api.periodos.splice(0, api.periodos.length, ...cuatroPeriodos2026);
+    vi.spyOn(entregablesService, 'listarCompetencias').mockResolvedValue([
+      {
+        id: 'comp-bio-1',
+        nombre: 'Indaga mediante métodos científicos',
+        descripcion: 'Problematiza y analiza datos',
+      },
+    ]);
+    api.registros.push({
+      id: 'ent-comp-1',
+      titulo: 'Informe de laboratorio',
+      descripcion: 'Reporte del experimento',
+      asignacionCursoId: 'asignacion-a',
+      periodoAcademicoId: 'periodo-bim-1',
+      entregablePadreId: null,
+      competenciaId: 'comp-bio-1',
+      estado: 'HABILITADO',
+      pesoComponente: 3,
+      fechaLimite: null,
+    });
+
+    const { wrapper } = await abrirVistaEntregables();
+
+    const pestanas = wrapper.findAll('.pestanas-modulo__tab');
+    expect(pestanas).toHaveLength(2);
+    expect(pestanas[0]!.text()).toContain('Entregables');
+    expect(pestanas[1]!.text()).toContain('Competencias');
+    expect(pestanas[0]!.classes()).toContain('pestanas-modulo__tab--activa');
+
+    // Cambiar a pestaña de Competencias
+    await pestanas[1]!.trigger('click');
+    expect(pestanas[1]!.classes()).toContain('pestanas-modulo__tab--activa');
+    expect(wrapper.find('.seccion-competencias').exists()).toBe(true);
+    expect(wrapper.text()).toContain('Indaga mediante métodos científicos');
+    expect(wrapper.text()).toContain('Informe de laboratorio');
+
+    // Regresar a Entregables
+    await pestanas[0]!.trigger('click');
+    expect(pestanas[0]!.classes()).toContain('pestanas-modulo__tab--activa');
+    expect(wrapper.find('.seccion-competencias').exists()).toBe(false);
+  });
 });

@@ -36,7 +36,7 @@ import {
   type ContextoPeriodoAcademico,
   ErrorContextoPeriodo,
 } from '../services/periodoAcademicoService';
-import type { CursoAsignado } from '../types/EntregablesApi';
+import type { CursoAsignado, PeriodoAcademicoApiDto } from '../types/EntregablesApi';
 import type {
   CompetenciaCurso,
   DatosFormularioEntregable,
@@ -60,6 +60,11 @@ const {
   avisoPublicacion,
 } = storeToRefs(entregablesStore);
 const asignacion = ref<CursoAsignado | null>(null);
+const periodosAnio = ref<PeriodoAcademicoApiDto[]>([]);
+const periodosOrdenados = computed(() =>
+  [...periodosAnio.value].sort((a, b) => a.orden - b.orden),
+);
+const periodoSeleccionadoId = ref<string>('');
 const competencias = ref<CompetenciaCurso[]>([]);
 const competenciasMap = computed(() => {
   const mapa: Record<string, string> = {};
@@ -410,6 +415,8 @@ watch(
     entregablesStore.limpiar();
     asignacion.value = null;
     competencias.value = [];
+    periodosAnio.value = [];
+    periodoSeleccionadoId.value = '';
     contextoPeriodo.value = null;
     cargandoContexto.value = true;
     limpiarError();
@@ -424,9 +431,28 @@ watch(
       } catch {
         competencias.value = [];
       }
+      try {
+        periodosAnio.value = await periodoAcademicoService.listarPeriodos(curso.anioEscolarId);
+      } catch {
+        periodosAnio.value = [];
+      }
+      if (!vigente) return;
+
+      const queryPeriodoId =
+        typeof route.query.periodoId === 'string' ? route.query.periodoId : null;
+      const periodoValido = periodosAnio.value.some((p) => p.id === queryPeriodoId);
+      const periodoUno = periodosAnio.value.find((p) => p.orden === 1);
+      const periodoIdInicial =
+        periodoValido && queryPeriodoId
+          ? queryPeriodoId
+          : (periodoUno?.id ?? periodosAnio.value[0]?.id ?? '');
+
+      periodoSeleccionadoId.value = periodoIdInicial;
+
       const contexto = await periodoAcademicoService.obtenerContexto(
         curso.anioEscolarId,
         curso.estadoAnioEscolar ?? '',
+        periodoIdInicial || undefined,
       );
       if (!vigente) return;
       contextoPeriodo.value = contexto;
@@ -441,6 +467,31 @@ watch(
   },
   { immediate: true },
 );
+
+async function handleSeleccionarPeriodo(idPeriodo: string): Promise<void> {
+  if (cargando.value || periodoSeleccionadoId.value === idPeriodo) return;
+  const curso = asignacion.value;
+  if (!curso) return;
+
+  cerrarModales();
+  periodoSeleccionadoId.value = idPeriodo;
+  cargandoContexto.value = true;
+  limpiarError();
+
+  try {
+    const contexto = await periodoAcademicoService.obtenerContexto(
+      curso.anioEscolarId,
+      curso.estadoAnioEscolar ?? '',
+      idPeriodo,
+    );
+    contextoPeriodo.value = contexto;
+  } catch (error) {
+    if (error instanceof ErrorContextoPeriodo) errorContexto.value = error.message;
+    else manejarError(error);
+  } finally {
+    cargandoContexto.value = false;
+  }
+}
 
 function handleAbrirPonderaciones(): void {
   if (cargando.value || !puedeEditarPeriodo.value || entregablesRaiz.value.length === 0) return;
@@ -585,7 +636,35 @@ async function handleConfirmarGuardar(): Promise<void> {
           "
         />
       </template>
+
+      <template #acciones>
+        <nav
+          v-if="periodosOrdenados.length > 0"
+          class="selector-bimestres"
+          aria-label="Seleccionar bimestre"
+        >
+          <div class="selector-bimestres__contenedor" role="tablist">
+            <button
+              v-for="periodo in periodosOrdenados"
+              :key="periodo.id"
+              type="button"
+              role="tab"
+              :aria-selected="periodo.id === periodoSeleccionado?.id"
+              :class="[
+                'selector-bimestres__tab',
+                { 'selector-bimestres__tab--activo': periodo.id === periodoSeleccionado?.id },
+              ]"
+              :disabled="cargando"
+              @click="handleSeleccionarPeriodo(periodo.id)"
+            >
+              <span class="selector-bimestres__titulo">Bimestre</span>
+              <span class="selector-bimestres__orden">{{ periodo.orden }}</span>
+            </button>
+          </div>
+        </nav>
+      </template>
     </PageHeader>
+
     <section class="academico-panel curso-contexto" aria-label="Contexto del curso y periodo">
       <div class="curso-contexto__datos">
         <p v-if="cursoSeleccionado.areaCurricular">
@@ -841,6 +920,61 @@ async function handleConfirmarGuardar(): Promise<void> {
 
 <style src="../styles/academico.css"></style>
 <style scoped>
+.selector-bimestres {
+  display: flex;
+  margin: 0;
+}
+.selector-bimestres__contenedor {
+  display: inline-flex;
+  align-items: center;
+  background-color: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  padding: 4px;
+  gap: 4px;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+}
+.selector-bimestres__tab {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 82px;
+  height: 44px;
+  padding: 2px 12px;
+  border-radius: 6px;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  transition: all 0.15s ease-in-out;
+}
+.selector-bimestres__tab:hover:not(:disabled):not(.selector-bimestres__tab--activo) {
+  background-color: #f8fafc;
+}
+.selector-bimestres__tab:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+.selector-bimestres__tab--activo {
+  background-color: #1e40af;
+  box-shadow: 0 1px 2px rgba(30, 64, 175, 0.25);
+}
+.selector-bimestres__titulo {
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.1;
+  color: #475569;
+}
+.selector-bimestres__orden {
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.2;
+  color: #475569;
+}
+.selector-bimestres__tab--activo .selector-bimestres__titulo,
+.selector-bimestres__tab--activo .selector-bimestres__orden {
+  color: #ffffff;
+}
 .curso-contexto {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(240px, 320px);

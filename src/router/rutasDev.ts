@@ -68,4 +68,13 @@ export const rutasDev: RouteRecordRaw[] = [
       orden: 5,
     } satisfies MetaRuta,
   },
+  {
+    path: '/dev/gestion-periodos-escolares',
+    name: 'dev-gestion-periodos-escolares',
+    component: () => import('@/modules/estructura-escolar/views/GestionPeriodosEscolaresView.vue'),
+    meta: {
+      titulo: 'Gestión de períodos escolares',
+      roles: ['Director', 'Administrador'],
+    } satisfies MetaRuta,
+  },
 ];

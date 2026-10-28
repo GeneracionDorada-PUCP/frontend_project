@@ -22,6 +22,7 @@ export const entregablesService = {
   listarPeriodosConEntregables: entregablesApiService.listarPeriodosConEntregables,
   obtener: entregablesApiService.obtener,
   obtenerResumen: entregablesApiService.obtenerResumen,
+  listarCompetencias: entregablesApiService.listarCompetenciasPorAsignacion,
   registrar(payload: CrearEntregablePayload) {
     return entregablesApiService.registrar(payload, 'BORRADOR');
   },

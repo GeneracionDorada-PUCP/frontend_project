@@ -16,14 +16,17 @@ export interface Entregable {
   hijosActivosIds?: string[];
 }
 
-export type CrearEntregablePayload = Omit<Entregable, 'id' | 'estado' | 'competenciaId'>;
+export type CrearEntregablePayload = Omit<Entregable, 'id' | 'estado'>;
 
 export interface ContextoPadreEntregable {
   nombre: string;
   nivelHijo: number;
 }
 
-export type EditarEntregablePayload = Pick<Entregable, 'nombre' | 'descripcion' | 'fechaLimite'>;
+export type EditarEntregablePayload = Pick<
+  Entregable,
+  'nombre' | 'descripcion' | 'fechaLimite' | 'competenciaId'
+>;
 
 export interface PonderacionEntregable {
   entregableId: string;
@@ -38,6 +41,14 @@ export interface ReponderarEntregablesPayload {
 }
 
 export type DatosFormularioEntregable = Pick<
-  CrearEntregablePayload,
-  'nombre' | 'descripcion' | 'fechaLimite' | 'peso'
+  Entregable,
+  'nombre' | 'descripcion' | 'fechaLimite' | 'peso' | 'competenciaId'
 >;
+
+export interface CompetenciaCurso {
+  id: string;
+  nombre: string;
+  descripcion?: string | null;
+  areaCurricularId?: string;
+  ciclo?: string;
+}

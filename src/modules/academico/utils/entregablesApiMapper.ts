@@ -114,6 +114,7 @@ export function mapearCreacionEntregableApi(
     fechaLimite: payload.fechaLimite || null,
     pesoComponente: payload.peso,
     estado,
+    ...(payload.competenciaId ? { competenciaId: payload.competenciaId } : {}),
   };
 }
 
@@ -143,5 +144,8 @@ export function mapearEdicionEntregableApi(
     descripcion,
     // fechaLimite:null se pierde en el ?? del backend; el alias nulo sí borra la fecha.
     ...(payload.fechaLimite ? { fechaLimite: payload.fechaLimite } : { fecha_limite: null }),
+    ...(payload.competenciaId !== undefined
+      ? { competenciaId: payload.competenciaId || null }
+      : {}),
   };
 }

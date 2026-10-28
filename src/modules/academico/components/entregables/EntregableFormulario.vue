@@ -5,6 +5,7 @@ import BaseBoton from '@/shared/components/forms/BaseBoton.vue';
 import BaseAlerta from '@/shared/components/feedback/BaseAlerta.vue';
 
 import type {
+  CompetenciaCurso,
   ContextoPadreEntregable,
   DatosFormularioEntregable,
   EditarEntregablePayload,
@@ -23,6 +24,8 @@ interface Props {
   mensajeError?: string | null;
   padre?: ContextoPadreEntregable | null;
   ruta?: Entregable[];
+  competencias?: CompetenciaCurso[];
+  esHoja?: boolean;
 }
 
 const props = withDefaults(defineProps<Props>(), {
@@ -31,6 +34,8 @@ const props = withDefaults(defineProps<Props>(), {
   mensajeError: null,
   padre: null,
   ruta: () => [],
+  competencias: () => [],
+  esHoja: true,
 });
 
 const emit = defineEmits<{
@@ -45,6 +50,7 @@ const campoNombre = ref<HTMLInputElement | null>(null);
 const nombre = ref(props.valoresIniciales?.nombre ?? '');
 const descripcion = ref(props.valoresIniciales?.descripcion ?? '');
 const fechaLimite = ref(props.valoresIniciales?.fechaLimite?.slice(0, 10) ?? '');
+const competenciaId = ref<string | null>(props.valoresIniciales?.competenciaId ?? null);
 const errorFormulario = ref<string | null>(null);
 const peso = ref<number | string>(props.valoresIniciales?.peso ?? 1);
 
@@ -65,6 +71,7 @@ function handleCancelar(): void {
       descripcion: descripcion.value,
       fechaLimite: fechaLimite.value || null,
       peso: props.valoresIniciales?.peso ?? 1,
+      competenciaId: props.esHoja ? (competenciaId.value || null) : null,
     });
   } else emit('cancelar');
 }
@@ -92,13 +99,26 @@ function handleContinuar(): void {
     return;
   }
 
-  const datos = {
+  const datosBase = {
     nombre: nombre.value.trim(),
     descripcion: descripcion.value.trim(),
     fechaLimite: fechaLimite.value || null,
   };
-  if (props.modo === 'editar') emit('guardar', datos);
-  else emit('continuar', { ...datos, peso: props.padre ? Number(peso.value) : 1 });
+
+  if (props.modo === 'editar') {
+    const datosEdicion: EditarEntregablePayload = { ...datosBase };
+    if (props.esHoja && competenciaId.value !== (props.valoresIniciales?.competenciaId ?? null)) {
+      datosEdicion.competenciaId = competenciaId.value || null;
+    }
+    emit('guardar', datosEdicion);
+  } else {
+    const compFinal = props.esHoja && competenciaId.value ? competenciaId.value : undefined;
+    emit('continuar', {
+      ...datosBase,
+      peso: props.padre ? Number(peso.value) : 1,
+      ...(compFinal ? { competenciaId: compFinal } : {}),
+    });
+  }
 }
 </script>
 
@@ -223,6 +243,28 @@ function handleContinuar(): void {
           </div>
         </div>
 
+        <div v-if="esHoja && competencias.length > 0" class="campo">
+          <label for="entregable-competencia">
+            Competencia curricular (opcional para entregables hoja)
+          </label>
+          <select
+            id="entregable-competencia"
+            v-model="competenciaId"
+            :disabled="guardando"
+            class="campo-select"
+          >
+            <option :value="null">Sin competencia asociada</option>
+            <option v-for="comp in competencias" :key="comp.id" :value="comp.id">
+              {{ comp.nombre }}
+            </option>
+          </select>
+        </div>
+        <div v-else-if="!esHoja" class="campo">
+          <span class="pista-campo aviso-no-hoja">
+            Las competencias curriculares solo pueden asociarse a entregables hoja (sin subentregables).
+          </span>
+        </div>
+
         <BaseAlerta tipo="info" class="informacion-peso">
           <strong>¿Qué significa el peso?</strong>
           <p v-if="modo === 'crear' && padre">
@@ -276,6 +318,7 @@ function handleContinuar(): void {
   font-weight: 500;
 }
 .campo input,
+.campo select,
 .campo textarea {
   width: 100%;
   min-width: 0;
@@ -285,7 +328,8 @@ function handleContinuar(): void {
   background: var(--color-superficie);
   color: var(--color-texto);
 }
-.campo input {
+.campo input,
+.campo select {
   height: var(--alto-control);
 }
 .campo textarea {
@@ -293,10 +337,18 @@ function handleContinuar(): void {
   min-height: 120px;
 }
 .campo input:focus,
+.campo select:focus,
 .campo textarea:focus {
   outline: none;
   border-color: var(--color-primario);
   box-shadow: 0 0 0 3px var(--color-primario-suave);
+}
+.pista-campo {
+  font-size: var(--texto-pequeno);
+  color: var(--color-texto-secundario);
+}
+.aviso-no-hoja {
+  font-style: italic;
 }
 .campos-dobles {
   display: grid;

@@ -38,6 +38,7 @@ import {
 } from '../services/periodoAcademicoService';
 import type { CursoAsignado } from '../types/EntregablesApi';
 import type {
+  CompetenciaCurso,
   DatosFormularioEntregable,
   EditarEntregablePayload,
   Entregable,
@@ -59,6 +60,14 @@ const {
   avisoPublicacion,
 } = storeToRefs(entregablesStore);
 const asignacion = ref<CursoAsignado | null>(null);
+const competencias = ref<CompetenciaCurso[]>([]);
+const competenciasMap = computed(() => {
+  const mapa: Record<string, string> = {};
+  for (const c of competencias.value) {
+    mapa[c.id] = c.nombre;
+  }
+  return mapa;
+});
 const contextoPeriodo = ref<ContextoPeriodoAcademico | null>(null);
 const periodoId = computed(() => contextoPeriodo.value?.periodo.id ?? '');
 const cargandoContexto = ref(true);
@@ -255,6 +264,11 @@ const entregableEnEdicion = computed(() =>
     : undefined,
 );
 const rutaEdicion = computed(() => obtenerRutaEntregable(jerarquia.value, edicionId.value ?? ''));
+const esHojaEdicion = computed(() => {
+  if (!edicionId.value) return true;
+  const nodo = jerarquia.value.porId.get(edicionId.value);
+  return (nodo?.hijos.length ?? 0) === 0;
+});
 function puedeModificarNodo(entregable: Entregable | null | undefined): boolean {
   return (
     puedeEditarPeriodo.value &&
@@ -395,6 +409,7 @@ watch(
     cerrarModales();
     entregablesStore.limpiar();
     asignacion.value = null;
+    competencias.value = [];
     contextoPeriodo.value = null;
     cargandoContexto.value = true;
     limpiarError();
@@ -404,6 +419,11 @@ watch(
       const curso = cursos.find((c) => c.id === String(id ?? ''));
       if (!curso) return;
       asignacion.value = curso;
+      try {
+        competencias.value = await entregablesService.listarCompetencias(curso.id);
+      } catch {
+        competencias.value = [];
+      }
       const contexto = await periodoAcademicoService.obtenerContexto(
         curso.anioEscolarId,
         curso.estadoAnioEscolar ?? '',
@@ -511,6 +531,7 @@ async function handleConfirmarGuardar(): Promise<void> {
     descripcion: datos.descripcion,
     fechaLimite: datos.fechaLimite,
     peso: datos.peso,
+    competenciaId: datos.competenciaId || null,
   });
 
   if (
@@ -673,6 +694,7 @@ async function handleConfirmarGuardar(): Promise<void> {
       :revelar-id="revelarId"
       :editable="puedeEditarPeriodo"
       :puede-publicar="puedePublicarEntregable"
+      :competencias-map="competenciasMap"
       @ver-detalle="handleVerDetalle"
       @editar="handleEditar"
       @eliminar="handleEliminar"
@@ -688,6 +710,8 @@ async function handleConfirmarGuardar(): Promise<void> {
       :curso-nombre="cursoSeleccionado.nombre"
       :seccion-nombre="cursoSeleccionado.seccion"
       :periodo-nombre="cursoSeleccionado.periodoNombre"
+      :competencias="competencias"
+      :es-hoja="true"
       @continuar="handleContinuar"
       @cancelar="handleCancelar"
     />
@@ -701,6 +725,7 @@ async function handleConfirmarGuardar(): Promise<void> {
       :periodo-nombre="cursoSeleccionado.periodoNombre"
       :guardando="cargando"
       :mensaje-error="mensajeError"
+      :competencia-nombre="borrador?.competenciaId ? (competenciasMap[borrador.competenciaId] ?? null) : null"
       @confirmar="handleConfirmarGuardar"
       @volver-editar="handleVolverEditar"
       @cancelar="handleCancelar"
@@ -717,6 +742,8 @@ async function handleConfirmarGuardar(): Promise<void> {
       :periodo-nombre="cursoSeleccionado.periodoNombre"
       :guardando="cargando"
       :mensaje-error="mensajeError"
+      :competencias="competencias"
+      :es-hoja="esHojaEdicion"
       @guardar="handleGuardarEdicion"
       @cancelar="handleCancelarEdicion"
     />
@@ -762,6 +789,11 @@ async function handleConfirmarGuardar(): Promise<void> {
       :estado-periodo="estadoPeriodo"
       :curso-nombre="cursoSeleccionado.nombre"
       :periodo-nombre="cursoSeleccionado.periodoNombre"
+      :competencia-nombre="
+        entregableSeleccionado?.competenciaId
+          ? (competenciasMap[entregableSeleccionado.competenciaId] ?? null)
+          : null
+      "
       @cerrar="handleCerrarDetalle"
       @navegar="handleVerDetalle"
       @agregar-subentregable="handleAgregarSubentregable"

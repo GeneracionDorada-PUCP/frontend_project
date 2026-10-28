@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue';
-import { CalendarDays, Check, Eye, FileText, Pencil, Scale, Trash2 } from '@lucide/vue';
+import { Award, CalendarDays, Check, Eye, FileText, Pencil, Scale, Trash2 } from '@lucide/vue';
 import BaseBoton from '@/shared/components/forms/BaseBoton.vue';
 import EntregableEstado from './EntregableEstado.vue';
 
@@ -34,12 +34,14 @@ interface Props {
   gestionable?: boolean;
   esHoja?: boolean;
   publicable?: boolean;
+  competenciaNombre?: string | null;
 }
 
 const props = withDefaults(defineProps<Props>(), {
   gestionable: true,
   esHoja: true,
   publicable: false,
+  competenciaNombre: null,
 });
 
 const fechaVisible = computed(() => {
@@ -80,6 +82,15 @@ const fechaVisible = computed(() => {
       <span class="detalle">
         <CalendarDays :size="16" aria-hidden="true" />
         {{ fechaVisible }}
+      </span>
+
+      <span
+        v-if="entregable.competenciaId"
+        class="detalle detalle-competencia"
+        :title="competenciaNombre || 'Competencia curricular'"
+      >
+        <Award :size="16" aria-hidden="true" />
+        {{ competenciaNombre || 'Competencia vinculada' }}
       </span>
     </div>
 
@@ -163,6 +174,13 @@ h3 {
 .detalle svg {
   flex-shrink: 0;
   color: var(--color-texto-secundario);
+}
+.detalle-competencia {
+  color: var(--color-primario);
+  font-weight: 500;
+}
+.detalle-competencia svg {
+  color: var(--color-primario);
 }
 .acciones-tarjeta {
   display: flex;

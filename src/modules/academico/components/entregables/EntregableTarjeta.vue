@@ -64,9 +64,6 @@ const fechaVisible = computed(() => {
       <div class="tarjeta-titulos">
         <h3 class="tarjeta-nombre">{{ entregable.nombre }}</h3>
         <EntregableEstado :estado="entregable.estado" />
-        <span class="tarjeta-categoria">
-          Categoria: {{ entregable.entregablePadreId ? 'Subentregable' : 'Unidad' }}
-        </span>
       </div>
 
       <footer class="acciones-tarjeta">
@@ -113,8 +110,8 @@ const fechaVisible = computed(() => {
       </span>
     </div>
 
-    <div class="tarjeta-conteo-hijos">
-      {{ String(cantidadHijos ?? 0).padStart(2, '0') }} Subentregable(s)
+    <div v-if="cantidadHijos && cantidadHijos > 0" class="tarjeta-conteo-hijos">
+      {{ String(cantidadHijos).padStart(2, '0') }} Subentregable(s)
     </div>
 
     <div
@@ -162,15 +159,6 @@ const fechaVisible = computed(() => {
   color: #0f172a;
   margin: 0;
   overflow-wrap: anywhere;
-}
-.tarjeta-categoria {
-  background-color: #f8fafc;
-  border: 1px solid #e2e8f0;
-  border-radius: 6px;
-  padding: 2px 8px;
-  font-size: 12px;
-  font-weight: 500;
-  color: #475569;
 }
 .descripcion {
   color: var(--color-texto-secundario);

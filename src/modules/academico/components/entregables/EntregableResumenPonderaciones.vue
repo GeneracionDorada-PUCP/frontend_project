@@ -12,23 +12,6 @@ const totalPesoVisual = computed(() =>
   props.resumen.entregables.reduce((total, item) => total + item.pesoComponente, 0),
 );
 
-const porcentajeTotalAsignado = computed(() => {
-  if (!props.resumen.entregables.length || totalPesoVisual.value <= 0) return 0;
-  const suma = props.resumen.entregables.reduce(
-    (total, item) => total + (item.porcentajeRelativo || 0),
-    0,
-  );
-  return Math.min(100, Math.round(suma));
-});
-
-const porcentajeRestante = computed(() => Math.max(0, 100 - porcentajeTotalAsignado.value));
-
-const detalleUnidades = computed(() => {
-  if (!props.resumen.entregables.length) return '';
-  return props.resumen.entregables
-    .map((item) => `${item.titulo}: ${Math.round(item.porcentajeRelativo)}%`)
-    .join(', ');
-});
 const colores = [
   'var(--color-primario)',
   'var(--color-exito)',
@@ -50,9 +33,8 @@ function enfocarLeyenda(indice: number): void {
     <header class="academico-barra ponderaciones-resumen__cabecera">
       <div class="ponderaciones-resumen__titulo-grupo">
         <h2 :id="tituloId" class="distribucion-titulo">
-          Distribución del curso:
-          <span class="distribucion-porcentaje-destacado">{{ porcentajeTotalAsignado }}% completado</span>
-          <span v-if="detalleUnidades" class="distribucion-detalle-unidades">({{ detalleUnidades }})</span>
+          <Scale :size="20" class="distribucion-icono" aria-hidden="true" />
+          Distribución de ponderaciones
         </h2>
         <p class="academico-ayuda">Cuánto aporta cada entregable al promedio del periodo.</p>
       </div>
@@ -95,22 +77,6 @@ function enfocarLeyenda(indice: number): void {
         >
           <span aria-hidden="true">{{ indice + 1 }}</span>
         </button>
-      </div>
-
-      <!-- Leyenda de puntos estilo Figma (Image 1) -->
-      <div class="ponderaciones-resumen__puntos-leyenda">
-        <div
-          v-for="(item, indice) in resumen.entregables"
-          :key="item.id"
-          class="punto-item"
-        >
-          <span class="punto-item__dot" :style="{ backgroundColor: colorSegmento(indice) }" />
-          <span class="punto-item__label">{{ item.titulo }} ({{ Math.round(item.porcentajeRelativo) }}%)</span>
-        </div>
-        <div v-if="porcentajeRestante > 0" class="punto-item">
-          <span class="punto-item__dot punto-item__dot--restante" />
-          <span class="punto-item__label">Sin asignar todavía ({{ porcentajeRestante }}%)</span>
-        </div>
       </div>
 
       <div class="ponderaciones-resumen__formula">
@@ -174,23 +140,16 @@ function enfocarLeyenda(indice: number): void {
   padding-bottom: 0;
 }
 .distribucion-titulo {
-  font-size: 17px;
+  font-size: 18px;
   font-weight: 700;
   color: #0f172a;
   margin: 0;
   display: flex;
   align-items: center;
-  flex-wrap: wrap;
-  gap: 4px;
+  gap: 8px;
 }
-.distribucion-porcentaje-destacado {
-  font-weight: 700;
-  color: #c2410c;
-}
-.distribucion-detalle-unidades {
-  font-size: 14px;
-  font-weight: 400;
-  color: #64748b;
+.distribucion-icono {
+  color: #1e40af;
 }
 .ponderaciones-resumen__derecha {
   display: flex;
@@ -224,39 +183,8 @@ dd {
 }
 .ponderaciones-resumen__distribucion {
   display: grid;
-  gap: 12px;
+  gap: var(--espacio-md);
   min-width: 0;
-}
-.ponderaciones-resumen__barra {
-  display: flex;
-  width: 100%;
-  height: 10px;
-  overflow: hidden;
-  background: #e2e8f0;
-  border-radius: 9999px;
-}
-.ponderaciones-resumen__puntos-leyenda {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 20px;
-  font-size: 13px;
-  color: #475569;
-  margin-top: 4px;
-}
-.punto-item {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-}
-.punto-item__dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  flex-shrink: 0;
-}
-.punto-item__dot--restante {
-  background-color: #cbd5e1;
 }
 .ponderaciones-resumen__formula {
   display: grid;

@@ -779,7 +779,7 @@ async function handleConfirmarGuardar(): Promise<void> {
           </BaseBoton>
         </div>
       </section>
-      <div class="barra-busqueda-acciones">
+      <div v-if="entregablesRaiz.length" class="barra-busqueda-acciones">
         <div class="campo-busqueda-wrapper">
           <BaseInput
             id="buscar-entregable"
@@ -839,6 +839,9 @@ async function handleConfirmarGuardar(): Promise<void> {
         :icono="FilePlus2"
         mensaje="No hay entregables creados para este periodo"
         descripcion="Crea un entregable para organizar las evaluaciones. Su peso relativo podrá ajustarse después."
+        texto-accion="Crear entregable"
+        :accion-deshabilitada="cargando || !puedeEditarPeriodo"
+        @accion="handleMostrarFormulario"
       />
       <EntregableArbol
         v-else

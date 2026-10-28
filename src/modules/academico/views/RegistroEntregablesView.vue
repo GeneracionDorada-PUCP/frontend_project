@@ -11,6 +11,7 @@ import {
   ChartColumn,
   FilePlus2,
   Plus,
+  Scale,
   SlidersHorizontal,
   Users,
 } from '@lucide/vue';
@@ -750,21 +751,12 @@ async function handleConfirmarGuardar(): Promise<void> {
           <div class="acciones-distribucion">
             <BaseBoton
               v-if="entregablesRaiz.length"
-              variante="secundario"
-              :icono="SlidersHorizontal"
-              class="btn-icono-ponderaciones"
+              :icono="Scale"
               :deshabilitado="cargando || !puedeEditarPeriodo"
-              title="Configurar ponderaciones"
+              title="Modificar ponderación"
               @click="handleAbrirPonderaciones"
             >
-              <span class="sr-only">Configurar ponderaciones</span>
-            </BaseBoton>
-            <BaseBoton
-              :icono="Plus"
-              :deshabilitado="cargando || !puedeEditarPeriodo"
-              @click="handleMostrarFormulario"
-            >
-              Crear entregable
+              Modificar ponderación
             </BaseBoton>
           </div>
         </template>
@@ -787,14 +779,25 @@ async function handleConfirmarGuardar(): Promise<void> {
           </BaseBoton>
         </div>
       </section>
-      <BaseInput
-        v-if="entregablesRaiz.length"
-        id="buscar-entregable"
-        v-model="busquedaEntregables"
-        tipo="search"
-        etiqueta="Buscar entregable"
-        placeholder="Buscar por nombre o descripción..."
-      />
+      <div class="barra-busqueda-acciones">
+        <div class="campo-busqueda-wrapper">
+          <BaseInput
+            id="buscar-entregable"
+            v-model="busquedaEntregables"
+            tipo="search"
+            etiqueta="Buscar entregable"
+            placeholder="Buscar por nombre o descripción..."
+          />
+        </div>
+        <BaseBoton
+          :icono="Plus"
+          :deshabilitado="cargando || !puedeEditarPeriodo"
+          class="btn-crear-entregable"
+          @click="handleMostrarFormulario"
+        >
+          Crear entregable
+        </BaseBoton>
+      </div>
       <BaseAlerta v-if="mensajeError" tipo="error">{{ mensajeError }}</BaseAlerta>
       <BaseAlerta v-if="avisoRegistro" tipo="advertencia">
         {{ avisoRegistro }}
@@ -1371,6 +1374,23 @@ async function handleConfirmarGuardar(): Promise<void> {
   display: flex;
   align-items: center;
   gap: 10px;
+}
+
+.barra-busqueda-acciones {
+  display: flex;
+  align-items: flex-end;
+  gap: 16px;
+  width: 100%;
+}
+
+.campo-busqueda-wrapper {
+  flex: 1;
+  min-width: 0;
+}
+
+.btn-crear-entregable {
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .btn-icono-ponderaciones {

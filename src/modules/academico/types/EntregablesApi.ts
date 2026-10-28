@@ -98,7 +98,7 @@ export interface PeriodoAcademicoApiDto {
   id: string;
   anioEscolarId: string;
   orden: number;
-  estado: 'ABIERTO' | 'CERRADO';
+  estado: 'POR_ABRIR' | 'ABIERTO' | 'CERRADO';
   fechaInicio: string;
   fechaFin: string;
   fechaCierre?: string | null;

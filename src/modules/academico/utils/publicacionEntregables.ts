@@ -4,7 +4,7 @@ import { construirJerarquiaEntregables, obtenerRutaEntregable } from './jerarqui
 export interface ContextoPublicacion {
   asignacionCursoId: string;
   periodoAcademicoId: string;
-  estadoPeriodo: 'ABIERTO' | 'CERRADO' | null;
+  estadoPeriodo: 'POR_ABRIR' | 'ABIERTO' | 'CERRADO' | null;
   permiteEdicion: boolean;
   listadoCompleto: boolean;
 }

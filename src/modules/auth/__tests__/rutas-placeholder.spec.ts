@@ -40,7 +40,6 @@ describe('Sidebar y rutas placeholder por rol', () => {
       'Mis cursos',
       'Evaluaciones/Notas',
       'Asistencia',
-      'Personal Administrativo',
       'Administración',
     ]);
   });
@@ -53,7 +52,6 @@ describe('Sidebar y rutas placeholder por rol', () => {
       'Matrícula',
       'Horarios',
       'Pagos',
-      'Gestión Académica',
       'Personal Administrativo',
     ]);
   });
@@ -137,7 +135,6 @@ describe('Rutas placeholder', () => {
   });
 
   it.each([
-    ['director-personal-administrativo', '/director/personal-administrativo'],
     ['admin-personal-administrativo', '/admin/personal-administrativo'],
     ['docente-entregables', '/docente/entregables'],
   ])('la ruta %s sigue en el mismo path (%s)', (nombre, path) => {

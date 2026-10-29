@@ -5,17 +5,18 @@ import type { MetaRuta } from '@/shared/router/tipos';
 import { rutaConfiguracionSecciones } from '@/modules/estructura-escolar/rutas';
 
 const ConfiguracionAcademicaView = () => import('./views/ConfiguracionAcademicaView.vue');
+const AdministracionView = () => import('./views/AdministracionView.vue');
 const CalificacionesView = () => import('./views/CalificacionesView.vue');
 
 /**
  * Rutas privadas del módulo académico (van bajo el LayoutAutenticado). La opción
- * "Administración" del menú lleva a la configuración académica (AC-H22 y AC-H23).
+ * "Administración" del menú concentra las configuraciones institucionales del Director.
  */
 export const rutasAcademicoPrivadas: RouteRecordRaw[] = [
   {
     path: 'director/administracion',
     name: 'director-administracion',
-    redirect: { name: 'director-configuracion-academica' },
+    component: AdministracionView,
     meta: {
       titulo: 'Administración',
       icono: Settings,
@@ -23,6 +24,13 @@ export const rutasAcademicoPrivadas: RouteRecordRaw[] = [
       menu: true,
       menuRoles: ['Director'],
       orden: 6,
+      menuHijos: [
+        {
+          titulo: 'Configuración financiera',
+          deshabilitada: true,
+          estado: 'Próximamente',
+        },
+      ],
     } satisfies MetaRuta,
     children: [
       rutaConfiguracionSecciones,
@@ -32,7 +40,10 @@ export const rutasAcademicoPrivadas: RouteRecordRaw[] = [
         component: ConfiguracionAcademicaView,
         meta: {
           titulo: 'Configuración académica',
-          roles: ['Director', 'Administrador'],
+          roles: ['Director'],
+          menu: true,
+          menuPadre: 'director-administracion',
+          menuActivo: 'director-administracion',
         } satisfies MetaRuta,
       },
     ],
@@ -81,17 +92,3 @@ export const rutasAcademicoPrivadas: RouteRecordRaw[] = [
     } satisfies MetaRuta,
   },
 ];
-
-/** Acceso del Administrador al módulo académico compartido con la ruta de Administración. */
-rutasAcademicoPrivadas.push({
-  path: 'admin/gestion-academica',
-  name: 'admin-gestion-academica',
-  redirect: { name: 'director-configuracion-academica' },
-  meta: {
-    titulo: 'Gestión Académica',
-    icono: Settings,
-    roles: ['Administrador'],
-    menu: true,
-    orden: 5,
-  } satisfies MetaRuta,
-});

@@ -40,7 +40,7 @@ const ANIO_2025: AnioEscolar = {
 
 const montados: VueWrapper[] = [];
 
-async function montar() {
+async function montar(nombreRuta: 'admin-configuracion-horario' | 'director-configuracion-horario' = 'admin-configuracion-horario') {
   const pinia = createPinia();
   setActivePinia(pinia);
   const router = createRouter({
@@ -53,9 +53,14 @@ async function montar() {
         name: 'admin-configuracion-horario',
         component: ConfiguracionHorarioView,
       },
+      {
+        path: '/director/administracion/horarios',
+        name: 'director-configuracion-horario',
+        component: ConfiguracionHorarioView,
+      },
     ],
   });
-  await router.push({ name: 'admin-configuracion-horario' });
+  await router.push({ name: nombreRuta });
 
   const wrapper = mount(ConfiguracionHorarioView, {
     global: { plugins: [pinia, router] },
@@ -107,6 +112,14 @@ afterEach(() => {
 });
 
 describe('ConfiguracionHorarioView: carga', () => {
+  it('en la ruta del Director permite editar la jornada', async () => {
+    const { wrapper } = await montar('director-configuracion-horario');
+
+    expect(boton(wrapper, 'Guardar')).toBeDefined();
+    expect(boton(wrapper, 'Agregar receso')).toBeDefined();
+    expect(configuracionHorarioService.guardar).not.toHaveBeenCalled();
+  });
+
   it('muestra el encabezado y la ruta de navegación', async () => {
     const { wrapper } = await montar();
 

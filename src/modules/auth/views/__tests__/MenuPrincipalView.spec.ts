@@ -50,7 +50,6 @@ describe('MenuPrincipalView', () => {
       'Mis cursos',
       'Evaluaciones/Notas',
       'Asistencia',
-      'Personal Administrativo',
       'Administración',
     ]);
   });
@@ -64,7 +63,6 @@ describe('MenuPrincipalView', () => {
       'Matrícula',
       'Horarios',
       'Pagos',
-      'Gestión Académica',
       'Personal Administrativo',
     ]);
   });
@@ -93,10 +91,9 @@ describe('MenuPrincipalView', () => {
     expect(pushSpy).toHaveBeenCalledWith({ name: 'docente-entregables' });
   });
 
-  it.each([
-    ['Director', 'director-personal-administrativo'],
-    ['Administrador', 'admin-personal-administrativo'],
-  ])('como %s, la tarjeta Personal Administrativo lleva a su pantalla', async (rol, ruta) => {
+  it('como Administrador, la tarjeta Personal Administrativo lleva a su pantalla', async () => {
+    const rol = 'Administrador';
+    const ruta = 'admin-personal-administrativo';
     configurarSesion(rol);
     const pushSpy = vi.spyOn(router, 'push').mockResolvedValue(undefined);
     const wrapper = montar();

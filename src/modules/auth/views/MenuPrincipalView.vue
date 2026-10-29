@@ -8,7 +8,6 @@ import {
   ClipboardCheck,
   ClipboardList,
   CreditCard,
-  GraduationCap,
   Shield,
   UserCog,
 } from '@lucide/vue';
@@ -53,13 +52,6 @@ const TARJETAS_DIRECTOR: TarjetaAcceso[] = [
     icono: ClipboardCheck,
   },
   {
-    id: 'usuarios',
-    titulo: 'Personal Administrativo',
-    descripcion: 'Administración de cuentas institucionales y personal administrativo.',
-    icono: UserCog,
-    ruta: { name: 'director-personal-administrativo' },
-  },
-  {
     id: 'administracion',
     titulo: 'Administración',
     descripcion: 'Configuración de aforos, periodos lectivos y estructura anual.',
@@ -88,13 +80,6 @@ const TARJETAS_ADMINISTRADOR: TarjetaAcceso[] = [
     titulo: 'Pagos',
     descripcion: 'Control de recaudación de pensiones, moras y actividades.',
     icono: CreditCard,
-  },
-  {
-    id: 'gestion-academica',
-    titulo: 'Gestión Académica',
-    descripcion: 'Parametrización curricular y regímenes de calificación.',
-    icono: GraduationCap,
-    ruta: { name: 'admin-gestion-academica' },
   },
   {
     id: 'usuarios',

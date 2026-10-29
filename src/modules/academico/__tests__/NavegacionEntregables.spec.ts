@@ -80,7 +80,7 @@ describe('Accesos existentes a AC09 / AC10', () => {
     expect(router.currentRoute.value.meta.roles).toContain('Docente');
     expect(router.currentRoute.value.name).toBe('docente-entregables');
     await router.push({ name: 'director-administracion' });
-    expect(router.currentRoute.value.name).toBe('director-configuracion-academica');
+    expect(router.currentRoute.value.name).toBe('director-administracion');
     expect(router.currentRoute.value.meta.roles).toContain('Director');
   }, 15000);
 });

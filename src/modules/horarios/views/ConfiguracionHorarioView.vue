@@ -37,6 +37,7 @@ const MENSAJE_ANIO_CERRADO = 'El año escolar está cerrado y no se puede modifi
 
 const store = useConfiguracionHorarioStore();
 const router = useRouter();
+const esRutaDirector = computed(() => router.currentRoute.value.name === 'director-configuracion-horario');
 const toast = useToast();
 const { mensaje: mensajeError, tipoAlerta, manejarError, limpiarError } = useErrorApi();
 
@@ -92,7 +93,10 @@ const mensajeBloqueo = computed(() => {
   return '';
 });
 const editable = computed(
-  () => anioSeleccionado.value !== null && !store.cargando && motivoBloqueo.value === null,
+  () =>
+    anioSeleccionado.value !== null &&
+    !store.cargando &&
+    motivoBloqueo.value === null,
 );
 const puedeGuardar = computed(
   () =>
@@ -175,7 +179,7 @@ function handleQuitarReceso(clave: number): void {
 }
 
 function handleCancelar(): void {
-  void router.push({ name: 'admin-horarios' });
+  void router.push({ name: esRutaDirector.value ? 'director-administracion' : 'admin-horarios' });
 }
 
 watch(anioId, (id) => {
@@ -355,8 +359,11 @@ onMounted(async () => {
     </div>
     <div class="acciones">
       <BaseBoton variante="secundario" :deshabilitado="store.guardando" @click="handleCancelar"
-        >Cancelar</BaseBoton
-      ><BaseBoton :deshabilitado="!puedeGuardar" :cargando="store.guardando" @click="handleGuardar"
+        >{{ esRutaDirector ? 'Volver a Administración' : 'Cancelar' }}</BaseBoton
+      ><BaseBoton
+        :deshabilitado="!puedeGuardar"
+        :cargando="store.guardando"
+        @click="handleGuardar"
         >Guardar</BaseBoton
       >
     </div>

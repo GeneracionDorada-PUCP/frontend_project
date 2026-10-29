@@ -9,6 +9,8 @@ export const rutaConfiguracionSecciones: RouteRecordRaw = {
   meta: {
     titulo: 'Configuración de secciones',
     roles: ['Director'],
+    menu: true,
+    menuPadre: 'director-administracion',
     menuActivo: 'director-administracion',
   } satisfies MetaRuta,
 };

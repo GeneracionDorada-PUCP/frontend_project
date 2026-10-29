@@ -10,6 +10,34 @@ beforeEach(() => {
 afterEach(() => localStorage.clear());
 
 describe('Acceso real a CF-H07', () => {
+  it('expone el panel de Administración solo al Director y comparte Horarios con el Administrador', async () => {
+    const auth = useAuthStore();
+    auth.usuario = {
+      id: 'director-prueba',
+      nombres: 'Director',
+      apellidoPaterno: 'Prueba',
+      apellidoMaterno: null,
+      correo: 'director@example.test',
+      roles: ['Director'],
+    };
+    auth.token = 'sesion-director';
+
+    await router.push({ name: 'director-administracion' });
+    expect(router.currentRoute.value.name).toBe('director-administracion');
+    expect(router.hasRoute('director-personal-administrativo')).toBe(false);
+
+    await router.push({ name: 'director-configuracion-horario' });
+    expect(router.currentRoute.value.name).toBe('director-configuracion-horario');
+
+    auth.usuario.roles = ['Administrador'];
+    await router.push({ name: 'admin-configuracion-horario' });
+    expect(router.currentRoute.value.name).toBe('admin-configuracion-horario');
+    await router.push({ name: 'director-configuracion-academica' });
+    expect(router.currentRoute.value.name).toBe('no-autorizado');
+    await router.push({ name: 'director-administracion' });
+    expect(router.currentRoute.value.name).toBe('no-autorizado');
+  });
+
   it.each(['Director', 'Administrador', 'Docente', 'Tutor', 'Estudiante', 'Apoderado'])(
     'aplica el permiso de Director al rol %s sin una nueva entrada de menú',
     async (rol) => {
@@ -39,10 +67,10 @@ describe('Acceso real a CF-H07', () => {
       );
       expect(
         router.getRoutes().find((r) => r.name === 'director-configuracion-secciones')?.meta.menu,
-      ).not.toBe(true);
+      ).toBe(true);
       if (rol === 'Administrador') {
         await router.push({ name: 'director-configuracion-academica' });
-        expect(router.currentRoute.value.name).toBe('director-configuracion-academica');
+        expect(router.currentRoute.value.name).toBe('no-autorizado');
       }
     },
   );

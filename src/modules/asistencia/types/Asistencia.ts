@@ -57,3 +57,27 @@ export interface DiaDeAsistencia {
   registroExiste: boolean;
   alumnos: AlumnoDelDia[];
 }
+
+/**
+ * Situación de la pantalla de un día: define qué se puede hacer. `registrado` y `editando` son
+ * ambos de hoy con registro existente; en `editando` se está corrigiendo.
+ */
+export type ModoAsistencia =
+  'sinClases' | 'futuro' | 'pendiente' | 'registrado' | 'editando' | 'consulta' | 'sinRegistro';
+
+/** Lo que el tutor lleva marcado para un alumno antes de guardar; `observacion` vacía es sin observación. */
+export interface EntradaBorrador {
+  estado: EstadoAsistencia | null;
+  observacion: string;
+}
+
+/** Conteos y porcentajes (un decimal) del día para la franja de resumen. */
+export interface TotalesAsistencia {
+  alumnos: number;
+  presentes: number;
+  tardanzas: number;
+  ausentes: number;
+  porcentajePresentes: number;
+  porcentajeTardanzas: number;
+  porcentajeAusentes: number;
+}

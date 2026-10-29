@@ -16,7 +16,7 @@ export interface AnioEscolar {
 }
 
 export type ModalidadPeriodo = AnioEscolar['numPeriodos'];
-export type EstadoPeriodoAcademico = 'POR_ABRIR' | 'ABIERTO' | 'CERRADO';
+export type EstadoPeriodoAcademico = 'ABIERTO' | 'CERRADO';
 
 export interface PeriodoAcademico {
   id: string;

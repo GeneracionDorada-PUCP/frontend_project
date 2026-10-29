@@ -1,11 +1,5 @@
 import { entregablesApiService } from './entregablesApiService';
 import type { PeriodoAcademicoApiDto } from '../types/EntregablesApi';
-import { http } from '@/shared/api/http';
-import type {
-  ActualizarPeriodoAcademicoDto,
-  CrearPeriodoAcademicoDto,
-  PeriodoAcademico,
-} from '@/modules/estructura-escolar/types/EstructuraEscolar';
 
 // Alcance común de esta iteración. El ID siempre se obtiene del backend para cada año.
 const ORDEN_PERIODO_ITERACION = 1;
@@ -18,20 +12,6 @@ export interface ContextoPeriodoAcademico {
 }
 
 export const periodoAcademicoService = {
-  async listar(anioEscolarId: string): Promise<PeriodoAcademico[]> {
-    const { data } = await http.get<PeriodoAcademico[]>('/periodo-academico', {
-      params: { anioEscolarId },
-    });
-    return data;
-  },
-  async crear(datos: CrearPeriodoAcademicoDto): Promise<PeriodoAcademico> {
-    const { data } = await http.post<PeriodoAcademico>('/periodo-academico', datos);
-    return data;
-  },
-  async actualizar(id: string, datos: ActualizarPeriodoAcademicoDto): Promise<PeriodoAcademico> {
-    const { data } = await http.patch<PeriodoAcademico>(`/periodo-academico/${encodeURIComponent(id)}`, datos);
-    return data;
-  },
   async obtenerContexto(
     anioEscolarId: string,
     estadoAnio: string,

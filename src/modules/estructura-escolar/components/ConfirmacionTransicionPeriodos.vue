@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import BaseBoton from '@/shared/components/forms/BaseBoton.vue';
-defineProps<{ abierta: boolean; entidad: string; contexto: string; actual: string; destino: string; consecuencias: string[]; cargando?: boolean }>();
+defineProps<{ abierta: boolean; entidad: string; contexto: string; actual: string; destino: string; consecuencias: string[] }>();
 const emit = defineEmits<{ cancelar: []; confirmar: [] }>();
 </script>
 <template>
@@ -9,7 +9,7 @@ const emit = defineEmits<{ cancelar: []; confirmar: [] }>();
       <h2 id="transicion-titulo">Confirmar transición</h2>
       <dl><dt>Entidad</dt><dd>{{ entidad }}</dd><dt>Contexto</dt><dd>{{ contexto }}</dd><dt>Estado actual</dt><dd>{{ actual }}</dd><dt>Estado de destino</dt><dd>{{ destino }}</dd></dl>
       <p><strong>Consecuencias conocidas</strong></p><ul><li v-for="consecuencia in consecuencias" :key="consecuencia">{{ consecuencia }}</li></ul>
-      <div class="transicion-modal__acciones"><BaseBoton variante="secundario" :deshabilitado="cargando" @click="emit('cancelar')">Cancelar</BaseBoton><BaseBoton :cargando="cargando" @click="emit('confirmar')">Confirmar</BaseBoton></div>
+      <div class="transicion-modal__acciones"><BaseBoton variante="secundario" @click="emit('cancelar')">Cancelar</BaseBoton><BaseBoton @click="emit('confirmar')">Confirmar</BaseBoton></div>
     </div>
   </div>
 </template>

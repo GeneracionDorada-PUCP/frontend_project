@@ -13,7 +13,7 @@ const props = withDefaults(
     cursoNombre: string;
     seccionNombre?: string;
     periodoNombre: string;
-  estadoPeriodo?: 'POR_ABRIR' | 'ABIERTO' | 'CERRADO' | null;
+    estadoPeriodo?: 'ABIERTO' | 'CERRADO' | null;
     ruta?: Entregable[];
     hijos?: Entregable[];
     puedeAgregarHijo?: boolean;

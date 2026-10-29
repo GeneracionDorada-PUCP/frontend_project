@@ -380,6 +380,16 @@ describe('asistenciaStore: puedeGuardar', () => {
     expect(store.puedeGuardar).toBe(true);
   });
 
+  it('con una sección sin alumnos es false, en pendiente y en editando', async () => {
+    const pendiente = await tiendaCon(dia('HOY', false, []));
+    expect(pendiente.puedeGuardar).toBe(false);
+
+    const editando = await tiendaCon(dia('HOY', true, []));
+    editando.iniciarEdicion();
+    expect(editando.modo).toBe('editando');
+    expect(editando.puedeGuardar).toBe(false);
+  });
+
   it('es false en los modos de solo lectura', async () => {
     expect((await tiendaCon(hoyRegistrado())).puedeGuardar).toBe(false);
     expect((await tiendaCon(dia('PASADO', true))).puedeGuardar).toBe(false);
@@ -497,6 +507,25 @@ describe('asistenciaStore: guardar', () => {
     await primero;
 
     expect(asistenciaService.registrarHoy).toHaveBeenCalledTimes(1);
+    expect(store.guardando).toBe(false);
+  });
+
+  it('descarta la respuesta del guardado si mientras tanto se pidió otra fecha', async () => {
+    const espera = diferida<DiaDeAsistencia>();
+    vi.mocked(asistenciaService.registrarHoy).mockReturnValue(espera.promesa);
+    const store = await tiendaCon(dia('HOY', false));
+    store.marcarTodosPresente();
+
+    const guardado = store.guardar();
+    const otro = { ...dia('PASADO', true), fecha: '2026-10-28' };
+    vi.mocked(asistenciaService.consultar).mockResolvedValue(otro);
+    await store.cargar('2026-10-28');
+    espera.resolver(hoyRegistrado());
+    await guardado;
+
+    expect(asistenciaService.registrarHoy).toHaveBeenCalledTimes(1);
+    expect(store.dia?.fecha).toBe('2026-10-28');
+    expect(store.modo).toBe('consulta');
     expect(store.guardando).toBe(false);
   });
 

@@ -101,7 +101,10 @@ export const useAsistenciaStore = defineStore('asistencia', () => {
   });
 
   const puedeGuardar = computed(() => {
-    const completo = (dia.value?.alumnos ?? []).every((a) => borrador.value[a.matriculaId]?.estado);
+    const alumnos = dia.value?.alumnos ?? [];
+    // Una sección sin alumnos no tiene nada que registrar.
+    const completo =
+      alumnos.length > 0 && alumnos.every((a) => borrador.value[a.matriculaId]?.estado);
     if (modo.value === 'pendiente') return completo;
     if (modo.value === 'editando') return completo && cambios.value.length > 0;
     return false;
@@ -169,6 +172,7 @@ export const useAsistenciaStore = defineStore('asistencia', () => {
    * Registra el día (pendiente) o corrige solo lo cambiado (editando) y deja el día que devolvió
    * el servidor, sin volver a consultarlo. Ignora la llamada si ya hay un guardado en curso, para
    * que un doble clic no envíe dos solicitudes. Si falla, relanza el error y conserva el borrador.
+   * Si mientras guardaba se pidió otra fecha, el guardado se completa pero su respuesta se descarta.
    */
   async function guardar(): Promise<void> {
     if (guardando.value || !puedeGuardar.value || !dia.value) return;
@@ -184,15 +188,18 @@ export const useAsistenciaStore = defineStore('asistencia', () => {
         });
       }
     }
+    const consulta = ultimaConsulta;
     guardando.value = true;
     try {
       const respuesta =
         modo.value === 'pendiente'
           ? await asistenciaService.registrarHoy(registros)
           : await asistenciaService.corregirHoy(cambios.value);
-      dia.value = respuesta;
-      borrador.value = borradorDesde(respuesta);
-      editando.value = false;
+      if (consulta === ultimaConsulta) {
+        dia.value = respuesta;
+        borrador.value = borradorDesde(respuesta);
+        editando.value = false;
+      }
     } finally {
       guardando.value = false;
     }

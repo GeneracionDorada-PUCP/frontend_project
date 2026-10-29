@@ -568,6 +568,63 @@ describe('AsistenciaDiariaView: resumen y tabla', () => {
   });
 });
 
+describe('AsistenciaDiariaView: día de una sesión anterior', () => {
+  /** Tienda que ya guarda el día de otro tutor, como tras cerrar sesión sin recargar la página. */
+  async function montarConDiaAnterior(primeraCarga: Promise<DiaDeAsistencia>) {
+    const pinia = createPinia();
+    setActivePinia(pinia);
+    vi.mocked(asistenciaService.consultar).mockResolvedValueOnce(
+      dia('HOY', true, [alumno('9', { estado: 'PRESENTE', observacion: 'Dato ajeno' })]),
+    );
+    await useAsistenciaStore().cargar();
+    vi.mocked(asistenciaService.consultar).mockReturnValueOnce(primeraCarga);
+    const router = createRouter({
+      history: createMemoryHistory(),
+      routes: [{ path: '/', name: 'inicio', component: { template: '<div />' } }],
+    });
+    const wrapper = mount(AsistenciaDiariaView, {
+      global: { plugins: [pinia, router] },
+      attachTo: document.body,
+    });
+    montados.push(wrapper);
+    return wrapper;
+  }
+
+  it('mientras carga por primera vez no muestra el día anterior y sí el indicador de carga', async () => {
+    const espera = diferida<DiaDeAsistencia>();
+    const wrapper = await montarConDiaAnterior(espera.promesa);
+    await flushPromises();
+
+    expect(wrapper.find('[role="status"]').text()).toContain('Cargando asistencia');
+    expect(wrapper.find('table').exists()).toBe(false);
+    expect(wrapper.find('input[type="date"]').exists()).toBe(false);
+    expect(wrapper.text()).not.toContain('Paterno9');
+    expect(wrapper.text()).not.toContain('Dato ajeno');
+    expect(wrapper.find('h1').text()).toBe('Asistencia diaria');
+
+    espera.resolver(dia('HOY', false, [alumno('1'), alumno('2')]));
+    await flushPromises();
+
+    expect(wrapper.find('[role="status"]').exists()).toBe(false);
+    expect(wrapper.findAll('tbody tr')).toHaveLength(2);
+    expect(wrapper.text()).toContain('Paterno1');
+    expect(wrapper.text()).not.toContain('Paterno9');
+  });
+
+  it('si la primera carga falla muestra la alerta y no deja visible el día anterior', async () => {
+    const wrapper = await montarConDiaAnterior(
+      Promise.reject(errorApi(403, 'No tiene una sección asignada como tutor.')),
+    );
+    await flushPromises();
+
+    expect(wrapper.find('[role="alert"]').text()).toContain('No tiene una sección asignada');
+    expect(wrapper.find('table').exists()).toBe(false);
+    expect(wrapper.find('input[type="date"]').exists()).toBe(false);
+    expect(wrapper.text()).not.toContain('Paterno9');
+    expect(wrapper.find('h1').text()).toBe('Asistencia diaria');
+  });
+});
+
 describe('AsistenciaDiariaView: errores de carga', () => {
   it('muestra el mensaje del servidor y ni tabla ni botones', async () => {
     vi.mocked(asistenciaService.consultar).mockRejectedValue(

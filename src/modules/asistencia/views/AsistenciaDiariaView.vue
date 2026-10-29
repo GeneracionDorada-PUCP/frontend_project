@@ -46,13 +46,17 @@ const { mensaje, tipoAlerta, manejarError, limpiarError } = useErrorApi();
 
 // Una consulta fallida deja en la tienda el día anterior; con este aviso la pantalla no lo presenta como vigente.
 const errorDeCarga = ref(false);
+// La tienda sobrevive al cierre de sesión y a salir de la pantalla: su día solo se muestra cuando
+// esta visita ya lo cargó, para no enseñar la sección de otro tutor ni un día viejo mientras llega el actual.
+const diaCargado = ref(false);
+const diaVisible = computed(() => store.dia !== null && diaCargado.value);
 
 const ocupado = computed(() => store.cargando || store.guardando);
 const seccion = computed(() =>
   store.dia ? `${store.dia.seccion.grado} ${store.dia.seccion.nombre}` : '',
 );
 // Los días que no admiten marcar ni consultar solo muestran su mensaje.
-const mostrarDia = computed(() => store.dia !== null && !errorDeCarga.value);
+const mostrarDia = computed(() => diaVisible.value && !errorDeCarga.value);
 const hayLista = computed(() => (store.dia?.alumnos.length ?? 0) > 0);
 const conLista = computed(() =>
   ['pendiente', 'registrado', 'editando', 'consulta'].includes(store.modo ?? ''),
@@ -65,7 +69,7 @@ function fechaCorta(fecha: string): string {
 }
 
 const titulo = computed(() =>
-  store.dia
+  store.dia && diaVisible.value
     ? `Asistencia diaria — ${seccion.value} — ${fechaCorta(store.dia.fecha)}`
     : 'Asistencia diaria',
 );
@@ -89,6 +93,7 @@ async function cargarDia(fecha?: string): Promise<void> {
   errorDeCarga.value = false;
   try {
     await store.cargar(fecha);
+    diaCargado.value = true;
   } catch (error) {
     errorDeCarga.value = true;
     manejarError(error);
@@ -141,12 +146,12 @@ onMounted(() => cargarDia());
       {{ mensaje }}
     </BaseAlerta>
 
-    <div v-if="store.cargando && store.dia === null" class="asistencia__cargando" role="status">
+    <div v-if="store.cargando && !diaVisible" class="asistencia__cargando" role="status">
       <LoaderCircle class="asistencia__giro" aria-hidden="true" />
       <p>Cargando asistencia…</p>
     </div>
 
-    <template v-if="store.dia">
+    <template v-if="store.dia && diaVisible">
       <section class="asistencia__barra" aria-label="Opciones del registro">
         <BaseInput
           class="asistencia__fecha"

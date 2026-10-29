@@ -24,6 +24,7 @@ const props = withDefaults(
     publicacion?: ElegibilidadPublicacion | null;
     publicacionCompatible?: boolean;
     motivoPublicacion?: string;
+    competenciaNombre?: string | null;
   }>(),
   {
     seccionNombre: '',
@@ -38,6 +39,7 @@ const props = withDefaults(
     publicacion: null,
     publicacionCompatible: false,
     motivoPublicacion: '',
+    competenciaNombre: null,
   },
 );
 const emit = defineEmits<{
@@ -117,6 +119,10 @@ onBeforeUnmount(() => dialogo.value?.close());
           <div>
             <dt>Fecha límite</dt>
             <dd>{{ fechaVisible }}</dd>
+          </div>
+          <div v-if="entregable.competenciaId">
+            <dt>Competencia curricular</dt>
+            <dd>{{ competenciaNombre || 'Competencia asociada' }}</dd>
           </div>
         </dl>
       </section>

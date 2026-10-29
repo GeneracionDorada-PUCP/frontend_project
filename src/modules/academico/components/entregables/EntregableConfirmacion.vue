@@ -14,9 +14,13 @@ interface Props {
   guardando: boolean;
   mensajeError: string | null;
   padre?: ContextoPadreEntregable | null;
+  competenciaNombre?: string | null;
 }
 
-const props = withDefaults(defineProps<Props>(), { padre: null });
+const props = withDefaults(defineProps<Props>(), {
+  padre: null,
+  competenciaNombre: null,
+});
 
 const emit = defineEmits<{
   confirmar: [];
@@ -108,6 +112,11 @@ function handleConfirmar(): void {
           <div>
             <dt>Fecha límite</dt>
             <dd>{{ fechaVisible }}</dd>
+          </div>
+
+          <div v-if="datos.competenciaId">
+            <dt>Competencia curricular</dt>
+            <dd>{{ competenciaNombre || 'Competencia seleccionada' }}</dd>
           </div>
 
           <div class="fila-completa">

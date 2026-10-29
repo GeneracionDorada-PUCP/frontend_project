@@ -1,5 +1,6 @@
 import { http } from '@/shared/api/http';
 import type {
+  CompetenciaCurso,
   CrearEntregablePayload,
   EditarEntregablePayload,
   Entregable,
@@ -7,6 +8,7 @@ import type {
 } from '../types/Entregable';
 import type {
   AsignacionDocenteApiDto,
+  CompetenciaApiDto,
   EntregableApiDto,
   EstadoEntregableApi,
   FiltrosAsignacionesDocenteApiDto,
@@ -120,5 +122,20 @@ export const entregablesApiService = {
       mapearReponderacionApi(payload),
     );
     return data;
+  },
+
+  async listarCompetenciasPorAsignacion(
+    asignacionCursoId: string,
+  ): Promise<CompetenciaCurso[]> {
+    const { data } = await http.get<CompetenciaApiDto[]>(
+      `/entregable/asignacion/${encodeURIComponent(asignacionCursoId)}/competencias`,
+    );
+    return data.map((dto) => ({
+      id: dto.id,
+      nombre: dto.nombre,
+      descripcion: dto.descripcion,
+      areaCurricularId: dto.areaCurricularId,
+      ciclo: dto.ciclo,
+    }));
   },
 };

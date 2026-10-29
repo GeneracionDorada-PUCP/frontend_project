@@ -256,6 +256,7 @@ export const useEntregablesStore = defineStore('entregables', () => {
     const vigente = await periodoAcademicoService.obtenerContexto(
       curso.anioEscolarId,
       curso.estadoAnioEscolar ?? '',
+      contexto.periodoAcademicoId,
     );
     if (version !== versionCarga) return false;
     estadoPeriodoVigente.value = vigente.periodo.estado;

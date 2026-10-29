@@ -69,7 +69,14 @@ async function revisarNuevo(wrapper: VueWrapper) {
 describe('Registro de entregables: AC09 y AC10', () => {
   it('guarda un borrador, cancela cambios de pesos y actualiza tarjetas y detalle', async () => {
     const { wrapper, router, store } = await abrir('a');
-    const boton = (texto: string) => wrapper.findAll('button').find((b) => b.text() === texto)!;
+    const boton = (texto: string) =>
+      wrapper
+        .findAll('button')
+        .find(
+          (b) =>
+            b.text() === texto ||
+            (texto === 'Configurar ponderaciones' && b.text() === 'Modificar ponderación'),
+        )!;
     await boton('Crear entregable').trigger('click');
     const formulario = wrapper.getComponent(EntregableFormulario);
     await formulario.get('#entregable-nombre').setValue('Investigación genética');
@@ -309,7 +316,7 @@ describe('Registro de entregables: AC09 y AC10', () => {
     expect(wrapper.text()).toContain('Estado del periodo: Cerrado');
     const configurar = wrapper
       .findAll('button')
-      .find((b) => b.text() === 'Configurar ponderaciones')!;
+      .find((b) => b.text() === 'Modificar ponderación' || b.text() === 'Configurar ponderaciones')!;
     expect(configurar.attributes('disabled')).toBeDefined();
     await configurar.trigger('click');
     expect(wrapper.findComponent(EntregablePonderaciones).exists()).toBe(false);

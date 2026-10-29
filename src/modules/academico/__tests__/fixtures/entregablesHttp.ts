@@ -81,6 +81,8 @@ export function instalarApiEntregablesPrueba() {
       };
     const ruta = url.match(/^\/entregable\/asignacion\/([^/]+)\/periodo\/([^/]+)\/resumen$/);
     if (ruta) return { data: resumen(ruta[1]!, ruta[2]!) };
+    const porCompetencias = url.match(/^\/entregable\/asignacion\/([^/]+)\/competencias$/);
+    if (porCompetencias) return { data: [] };
     const porAsignacion = url.match(/^\/entregable\/asignacion\/([^/]+)$/);
     if (porAsignacion)
       return {

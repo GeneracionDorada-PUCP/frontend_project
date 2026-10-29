@@ -14,11 +14,13 @@ const props = withDefaults(
     revelarId?: string | null;
     editable?: boolean;
     puedePublicar?: (id: string) => boolean;
+    competenciasMap?: Record<string, string>;
   }>(),
   {
     busqueda: '',
     revelarId: null,
     editable: true,
+    competenciasMap: () => ({}),
   },
 );
 const emit = defineEmits<{
@@ -204,7 +206,13 @@ function manejarTecla(evento: KeyboardEvent, nodo: NodoEntregable, indice: numbe
           :entregable="nodo.entregable"
           :gestionable="editable && nodo.nivel === 1"
           :es-hoja="nodo.hijos.length === 0"
+          :cantidad-hijos="nodo.hijos.length"
           :publicable="editable && (puedePublicar?.(nodo.entregable.id) ?? false)"
+          :competencia-nombre="
+            nodo.entregable.competenciaId
+              ? (competenciasMap[nodo.entregable.competenciaId] ?? null)
+              : null
+          "
           @ver-detalle="emit('verDetalle', $event)"
           @editar="emit('editar', $event)"
           @eliminar="emit('eliminar', $event)"

@@ -4,48 +4,11 @@ export type EstadoAnioEscolar = 'POR_ABRIR' | 'ACTIVO' | 'CERRADO';
 /** Año escolar tal como lo devuelve `GET /anio-escolar`. */
 export interface AnioEscolar {
   id: string;
-  institucionId?: string;
-  politicaPromocionId?: string;
   anio: number;
   activo: EstadoAnioEscolar;
   fechaInicio?: string;
-  fechaFin?: string;
   numPeriodos?: 'BIMESTRE' | 'TRIMESTRE' | 'SEMESTRE';
-  institucion?: { id: string; nombre?: string };
-  politicaPromocion?: { id: string; nombre?: string; version?: string };
 }
-
-export type ModalidadPeriodo = AnioEscolar['numPeriodos'];
-export type EstadoPeriodoAcademico = 'ABIERTO' | 'CERRADO';
-
-export interface PeriodoAcademico {
-  id: string;
-  anioEscolarId: string;
-  fechaInicio: string;
-  fechaFin: string;
-  orden: number;
-  estado: EstadoPeriodoAcademico;
-  fechaCierre?: string | null;
-}
-
-export interface ActualizarAnioEscolarDto {
-  activo?: EstadoAnioEscolar;
-  fechaInicio?: string;
-  fechaFin?: string;
-  numPeriodos?: ModalidadPeriodo;
-}
-
-export interface CrearPeriodoAcademicoDto {
-  anioEscolarId: string;
-  fechaInicio: string;
-  fechaFin: string;
-  orden: number;
-  estado?: EstadoPeriodoAcademico;
-}
-
-export type ActualizarPeriodoAcademicoDto = Partial<CrearPeriodoAcademicoDto> & {
-  fechaCierre?: string | null;
-};
 
 /** Grado tal como lo devuelve `GET /grado`. */
 export interface Grado {

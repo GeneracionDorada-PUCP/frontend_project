@@ -1,0 +1,337 @@
+<script setup lang="ts">
+import { computed, onMounted, ref } from 'vue';
+import {
+  CalendarClock,
+  CalendarOff,
+  CircleCheck,
+  FileX,
+  LoaderCircle,
+  Save,
+  SquarePen,
+  Users,
+} from '@lucide/vue';
+
+import TablaAsistencia from '@/modules/asistencia/components/TablaAsistencia.vue';
+import TarjetasResumenAsistencia from '@/modules/asistencia/components/TarjetasResumenAsistencia.vue';
+import { useAsistenciaStore } from '@/modules/asistencia/stores/asistenciaStore';
+import BaseBadgeEstado from '@/shared/components/data/BaseBadgeEstado.vue';
+import type { EstadoBadge } from '@/shared/components/data/estados';
+import BaseAlerta from '@/shared/components/feedback/BaseAlerta.vue';
+import BaseEstadoVacio from '@/shared/components/feedback/BaseEstadoVacio.vue';
+import BaseBoton from '@/shared/components/forms/BaseBoton.vue';
+import BaseInput from '@/shared/components/forms/BaseInput.vue';
+import PageHeader from '@/shared/components/layout/PageHeader.vue';
+import { obtenerCodigoError } from '@/shared/api/errores';
+import { useErrorApi } from '@/shared/composables/useErrorApi';
+import { useToast } from '@/shared/composables/useToast';
+
+const MESES_CORTOS = [
+  'ene',
+  'feb',
+  'mar',
+  'abr',
+  'may',
+  'jun',
+  'jul',
+  'ago',
+  'sep',
+  'oct',
+  'nov',
+  'dic',
+];
+
+const store = useAsistenciaStore();
+const toast = useToast();
+const { mensaje, tipoAlerta, manejarError, limpiarError } = useErrorApi();
+
+// Una consulta fallida deja en la tienda el día anterior; con este aviso la pantalla no lo presenta como vigente.
+const errorDeCarga = ref(false);
+
+const ocupado = computed(() => store.cargando || store.guardando);
+const seccion = computed(() =>
+  store.dia ? `${store.dia.seccion.grado} ${store.dia.seccion.nombre}` : '',
+);
+// Los días que no admiten marcar ni consultar solo muestran su mensaje.
+const mostrarDia = computed(() => store.dia !== null && !errorDeCarga.value);
+const hayLista = computed(() => (store.dia?.alumnos.length ?? 0) > 0);
+const conLista = computed(() =>
+  ['pendiente', 'registrado', 'editando', 'consulta'].includes(store.modo ?? ''),
+);
+
+/** `2026-10-29` como `29-oct`; se arma del texto para que la zona horaria no mueva el día. */
+function fechaCorta(fecha: string): string {
+  const [, mes, dia] = fecha.split('-');
+  return `${Number(dia)}-${MESES_CORTOS[Number(mes) - 1] ?? ''}`;
+}
+
+const titulo = computed(() =>
+  store.dia
+    ? `Asistencia diaria — ${seccion.value} — ${fechaCorta(store.dia.fecha)}`
+    : 'Asistencia diaria',
+);
+
+const insignia = computed<{ estado: EstadoBadge; etiqueta: string } | null>(() => {
+  switch (store.modo) {
+    case 'pendiente':
+      return { estado: 'pendiente', etiqueta: 'Pendiente de registro' };
+    case 'registrado':
+    case 'consulta':
+      return { estado: 'activo', etiqueta: 'Registrado' };
+    case 'editando':
+      return { estado: 'justificado', etiqueta: 'Editando registro' };
+    default:
+      return null;
+  }
+});
+
+async function cargarDia(fecha?: string): Promise<void> {
+  limpiarError();
+  errorDeCarga.value = false;
+  try {
+    await store.cargar(fecha);
+  } catch (error) {
+    errorDeCarga.value = true;
+    manejarError(error);
+  }
+}
+
+function handleCambiarFecha(fecha: string): void {
+  if (fecha) {
+    void cargarDia(fecha);
+  }
+}
+
+async function handleGuardar(): Promise<void> {
+  limpiarError();
+  const corrigiendo = store.modo === 'editando';
+  try {
+    await store.guardar();
+    toast.exito(corrigiendo ? 'Cambios guardados' : 'Asistencia guardada');
+  } catch (error) {
+    manejarError(error);
+    // La lista de alumnos cambió: se vuelve a pedir el día para que el tutor vea la lista vigente.
+    if (obtenerCodigoError(error) === 'ALUMNOS_INCOMPLETOS') {
+      try {
+        await store.cargar(store.dia?.fecha);
+      } catch (errorRecarga) {
+        errorDeCarga.value = true;
+        manejarError(errorRecarga);
+      }
+    }
+  }
+}
+
+onMounted(() => cargarDia());
+</script>
+
+<template>
+  <div class="asistencia">
+    <PageHeader
+      :titulo="titulo"
+      subtitulo="Registro oficial de asistencia para la sección correspondiente a la fecha seleccionada."
+      :migas="[{ etiqueta: 'Inicio', destino: { name: 'inicio' } }, { etiqueta: 'Asistencia' }]"
+    >
+      <template v-if="mostrarDia && insignia" #acciones>
+        <BaseBadgeEstado v-bind="insignia" />
+        <span v-if="store.modo === 'consulta'" class="asistencia__solo-lectura">Solo lectura</span>
+      </template>
+    </PageHeader>
+
+    <BaseAlerta v-if="mensaje" :tipo="tipoAlerta" class="asistencia__alerta">
+      {{ mensaje }}
+    </BaseAlerta>
+
+    <div v-if="store.cargando && store.dia === null" class="asistencia__cargando" role="status">
+      <LoaderCircle class="asistencia__giro" aria-hidden="true" />
+      <p>Cargando asistencia…</p>
+    </div>
+
+    <template v-if="store.dia">
+      <section class="asistencia__barra" aria-label="Opciones del registro">
+        <BaseInput
+          class="asistencia__fecha"
+          tipo="date"
+          etiqueta="Fecha de registro"
+          :model-value="store.dia.fecha"
+          :deshabilitado="ocupado || store.modo === 'editando'"
+          @update:model-value="handleCambiarFecha"
+        />
+        <span v-if="mostrarDia" class="asistencia__seccion">
+          <Users aria-hidden="true" />
+          Sección: {{ seccion }}
+        </span>
+
+        <div v-if="mostrarDia" class="asistencia__acciones">
+          <template v-if="store.modo === 'pendiente'">
+            <BaseBoton
+              variante="secundario"
+              :icono="CircleCheck"
+              :deshabilitado="ocupado"
+              @click="store.marcarTodosPresente"
+            >
+              Marcar todos como Presente
+            </BaseBoton>
+            <BaseBoton
+              :icono="Save"
+              :deshabilitado="!store.puedeGuardar || store.cargando"
+              :cargando="store.guardando"
+              @click="handleGuardar"
+            >
+              Guardar
+            </BaseBoton>
+          </template>
+          <BaseBoton
+            v-else-if="store.modo === 'registrado'"
+            variante="secundario"
+            :icono="SquarePen"
+            :deshabilitado="ocupado"
+            @click="store.iniciarEdicion"
+          >
+            Editar registro
+          </BaseBoton>
+          <template v-else-if="store.modo === 'editando'">
+            <BaseBoton variante="secundario" :deshabilitado="ocupado" @click="store.cancelar">
+              Cancelar
+            </BaseBoton>
+            <BaseBoton
+              :icono="Save"
+              :deshabilitado="!store.puedeGuardar || store.cargando"
+              :cargando="store.guardando"
+              @click="handleGuardar"
+            >
+              Guardar cambios
+            </BaseBoton>
+          </template>
+        </div>
+      </section>
+
+      <template v-if="mostrarDia">
+        <BaseEstadoVacio
+          v-if="store.modo === 'sinClases'"
+          :icono="CalendarOff"
+          mensaje="No hay clases"
+          descripcion="Los sábados y domingos no hay clases."
+        />
+        <BaseEstadoVacio
+          v-else-if="store.modo === 'futuro'"
+          :icono="CalendarClock"
+          mensaje="Aún no es esa fecha"
+          descripcion="Solo se puede registrar la asistencia del día de hoy."
+        />
+        <BaseEstadoVacio
+          v-else-if="store.modo === 'sinRegistro'"
+          :icono="FileX"
+          mensaje="Sin registro"
+          descripcion="No se registró la asistencia de ese día y ya no se puede completar."
+        />
+        <BaseEstadoVacio
+          v-else-if="conLista && !hayLista"
+          :icono="Users"
+          mensaje="La sección no tiene alumnos con matrícula confirmada."
+        />
+        <template v-else-if="conLista">
+          <TarjetasResumenAsistencia :totales="store.totales" />
+          <TablaAsistencia
+            :alumnos="store.dia.alumnos"
+            :borrador="store.borrador"
+            :editable="store.modo === 'pendiente' || store.modo === 'editando'"
+            :ocupado="ocupado"
+            @marcar="store.marcar"
+            @observar="store.observar"
+          />
+        </template>
+      </template>
+    </template>
+  </div>
+</template>
+
+<style scoped>
+.asistencia__alerta {
+  margin-bottom: var(--espacio-lg);
+}
+
+.asistencia__solo-lectura {
+  font-size: var(--texto-secundario);
+  color: var(--color-texto-secundario);
+}
+
+.asistencia__barra {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--espacio-lg);
+  align-items: flex-end;
+  padding: var(--espacio-lg);
+  margin-bottom: var(--espacio-xl);
+  background-color: var(--color-superficie);
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio);
+}
+
+.asistencia__fecha {
+  width: 200px;
+}
+
+.asistencia__seccion {
+  display: inline-flex;
+  gap: var(--espacio-sm);
+  align-items: center;
+  height: var(--alto-control);
+  padding: 0 var(--espacio-md);
+  font-size: var(--texto-secundario);
+  color: var(--color-primario);
+  background-color: var(--color-primario-suave);
+  border-radius: var(--radio);
+}
+
+.asistencia__seccion svg {
+  width: var(--tamano-icono);
+  height: var(--tamano-icono);
+}
+
+.asistencia__acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--espacio-md);
+  margin-left: auto;
+}
+
+.asistencia__cargando {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-lg);
+  align-items: center;
+  padding: var(--espacio-xxl) var(--espacio-lg);
+  font-size: var(--texto-normal);
+  color: var(--color-texto-secundario);
+}
+
+.asistencia__giro {
+  width: 40px;
+  height: 40px;
+  color: var(--color-primario);
+  animation: asistencia-giro 1s linear infinite;
+}
+
+@keyframes asistencia-giro {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .asistencia__giro {
+    animation-duration: 3s;
+  }
+}
+
+@media (max-width: 599px) {
+  .asistencia__fecha {
+    width: 100%;
+  }
+
+  .asistencia__acciones {
+    width: 100%;
+    margin-left: 0;
+  }
+}
+</style>

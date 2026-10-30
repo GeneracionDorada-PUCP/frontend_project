@@ -60,4 +60,47 @@ describe('asistenciaService', () => {
     expect(http.patch).toHaveBeenCalledWith('/asistencia/mi-seccion/hoy', { cambios });
     expect(dia).toEqual({ editable: true });
   });
+
+  it('obtenerReporte sin periodo pide el reporte sin parámetros y devuelve el cuerpo', async () => {
+    vi.mocked(http.get).mockResolvedValueOnce({ data: { periodo: null } });
+
+    const reporte = await asistenciaService.obtenerReporte();
+
+    expect(http.get).toHaveBeenCalledWith('/asistencia/mi-seccion/reporte', undefined);
+    expect(reporte).toEqual({ periodo: null });
+  });
+
+  it('obtenerReporte con periodo lo envía como parámetro de consulta', async () => {
+    vi.mocked(http.get).mockResolvedValueOnce({ data: { periodo: { id: 'anio' } } });
+
+    await asistenciaService.obtenerReporte('anio');
+
+    expect(http.get).toHaveBeenCalledWith('/asistencia/mi-seccion/reporte', {
+      params: { periodoId: 'anio' },
+    });
+  });
+
+  it('exportarReporte descarga el archivo como blob y toma su nombre de la respuesta', async () => {
+    const blob = new Blob(['contenido']);
+    vi.mocked(http.get).mockResolvedValueOnce({
+      data: blob,
+      headers: { 'content-disposition': 'attachment; filename="reporte-asistencia-3ro-a-bimestre-4.xlsx"' },
+    });
+
+    const archivo = await asistenciaService.exportarReporte('p4');
+
+    expect(http.get).toHaveBeenCalledWith('/asistencia/mi-seccion/reporte/excel', {
+      params: { periodoId: 'p4' },
+      responseType: 'blob',
+    });
+    expect(archivo).toEqual({ blob, nombreArchivo: 'reporte-asistencia-3ro-a-bimestre-4.xlsx' });
+  });
+
+  it('exportarReporte usa un nombre por defecto si la respuesta no trae el nombre', async () => {
+    vi.mocked(http.get).mockResolvedValueOnce({ data: new Blob(['x']), headers: {} });
+
+    const archivo = await asistenciaService.exportarReporte('p4');
+
+    expect(archivo.nombreArchivo).toBe('reporte-asistencia.xlsx');
+  });
 });

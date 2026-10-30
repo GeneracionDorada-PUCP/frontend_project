@@ -95,3 +95,65 @@ export interface TotalesAsistencia {
   porcentajeTardanzas: number;
   porcentajeAusentes: number;
 }
+
+/** Id del periodo «Todo el año» en las peticiones del reporte; el servidor lo devuelve igual en `periodo.id`. */
+export const ID_PERIODO_ANIO = 'anio';
+
+/** Bimestre del año escolar. «Todo el año» llega como un periodo con `id` `anio` y `orden` 0. */
+export interface PeriodoDelReporte {
+  id: string;
+  orden: number;
+  /** Primer día, `AAAA-MM-DD`. */
+  inicio: string;
+  /** Último día, `AAAA-MM-DD`. */
+  fin: string;
+  /** Falso mientras el periodo no ha empezado: no se puede reportar. */
+  seleccionable: boolean;
+}
+
+/**
+ * Totales de un alumno en el periodo. Incidencia es una tardanza o una inasistencia; la tardanza cuenta
+ * como asistencia en `porcentajeAsistencia`, que es `null` si el alumno no tiene registros.
+ */
+export interface ResumenAlumno extends AlumnoConfirmado {
+  presentes: number;
+  tardanzas: number;
+  inasistencias: number;
+  diasConRegistro: number;
+  porcentajeAsistencia: number | null;
+  incidencias: number;
+  justificadas: number;
+  inasistenciasJustificadas: number;
+  tardanzasJustificadas: number;
+}
+
+/** Totales de toda la sección para las tarjetas del reporte. */
+export interface ResumenSeccion {
+  totalInasistencias: number;
+  inasistenciasSinJustificar: number;
+  totalTardanzas: number;
+  tardanzasSinJustificar: number;
+  incidencias: number;
+  justificadas: number;
+  /** Justificadas sobre incidencias; `null` si no hay incidencias. */
+  porcentajeJustificadas: number | null;
+}
+
+/** Reporte de asistencia de la sección del tutor, tal como lo devuelve `GET /asistencia/mi-seccion/reporte`. */
+export interface ReporteDeAsistencia {
+  seccion: SeccionDelTutor;
+  /** Bimestres del año escolar; no incluye «Todo el año». */
+  periodos: PeriodoDelReporte[];
+  /** Periodo reportado; `null` si ningún periodo del año ha empezado. */
+  periodo: PeriodoDelReporte | null;
+  /** Último día contado, `AAAA-MM-DD`; `null` si no hay periodo. */
+  fechaCorte: string | null;
+  resumen: ResumenSeccion;
+  alumnos: ResumenAlumno[];
+}
+
+/** Archivo `.xlsx` del reporte con el nombre que propone el servidor. */
+export interface ArchivoReporte {
+  blob: Blob;
+  nombreArchivo: string;
+}

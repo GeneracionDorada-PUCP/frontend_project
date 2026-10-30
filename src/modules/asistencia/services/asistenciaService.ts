@@ -1,8 +1,10 @@
 import { http } from '@/shared/api/http';
 import type {
+  ArchivoReporte,
   CambioEntrada,
   DiaDeAsistencia,
   RegistroEntrada,
+  ReporteDeAsistencia,
 } from '@/modules/asistencia/types/Asistencia';
 
 /**
@@ -29,5 +31,36 @@ async function corregirHoy(cambios: CambioEntrada[]): Promise<DiaDeAsistencia> {
   return respuesta.data;
 }
 
-/** Acceso a la API de asistencia diaria de la sección del tutor. */
-export const asistenciaService = { consultar, registrarHoy, corregirHoy };
+/**
+ * Consulta el reporte de la sección del tutor. Sin periodo, el servidor usa el periodo en curso; con
+ * `ID_PERIODO_ANIO` acumula todo el año.
+ */
+async function obtenerReporte(periodoId?: string): Promise<ReporteDeAsistencia> {
+  const respuesta = await http.get<ReporteDeAsistencia>(
+    '/asistencia/mi-seccion/reporte',
+    periodoId ? { params: { periodoId } } : undefined,
+  );
+  return respuesta.data;
+}
+
+const NOMBRE_ARCHIVO_POR_DEFECTO = 'reporte-asistencia.xlsx';
+
+/** Descarga el Excel del reporte con el token de la sesión (un enlace directo no llevaría el token). */
+async function exportarReporte(periodoId: string): Promise<ArchivoReporte> {
+  const respuesta = await http.get<Blob>('/asistencia/mi-seccion/reporte/excel', {
+    params: { periodoId },
+    responseType: 'blob',
+  });
+  const disposicion = String(respuesta.headers?.['content-disposition'] ?? '');
+  const nombre = /filename="([^"]+)"/.exec(disposicion)?.[1];
+  return { blob: respuesta.data, nombreArchivo: nombre ?? NOMBRE_ARCHIVO_POR_DEFECTO };
+}
+
+/** Acceso a la API de asistencia diaria y del reporte de la sección del tutor. */
+export const asistenciaService = {
+  consultar,
+  registrarHoy,
+  corregirHoy,
+  obtenerReporte,
+  exportarReporte,
+};

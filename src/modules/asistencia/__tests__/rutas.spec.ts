@@ -24,10 +24,24 @@ describe('rutasAsistenciaPrivadas', () => {
     expect(rutasPlaceholder.some((r) => r.name === 'tutor-asistencia')).toBe(false);
   });
 
-  it('los reportes del Tutor y la asistencia del Director siguen como relleno', () => {
-    const nombres = rutasPlaceholder.map((r) => r.name);
+  it('declara tutor/asistencia/reporte solo para el rol Tutor, en el menú como «Reportes de asistencia»', () => {
+    const reporte = rutasAsistenciaPrivadas.find((r) => r.name === 'tutor-asistencia-reporte');
+    const meta = reporte?.meta as MetaRuta;
 
-    expect(nombres).toContain('tutor-reportes-asistencia');
-    expect(nombres).toContain('director-asistencia');
+    expect(reporte?.path).toBe('tutor/asistencia/reporte');
+    expect(meta.roles).toEqual(['Tutor']);
+    expect(meta.titulo).toBe('Reportes de asistencia');
+    expect(meta.menu).toBe(true);
+    expect(meta.orden).toBe(3);
+    expect(meta.icono).toBeDefined();
+  });
+
+  it('el router registra el reporte una sola vez y el relleno ya no lo declara', () => {
+    expect(router.getRoutes().filter((r) => r.name === 'tutor-asistencia-reporte')).toHaveLength(1);
+    expect(rutasPlaceholder.some((r) => r.name === 'tutor-reportes-asistencia')).toBe(false);
+  });
+
+  it('la asistencia del Director sigue como relleno', () => {
+    expect(rutasPlaceholder.map((r) => r.name)).toContain('director-asistencia');
   });
 });

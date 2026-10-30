@@ -95,6 +95,11 @@ async function montar(respuesta: DiaDeAsistencia) {
     routes: [
       { path: '/', name: 'inicio', component: { template: '<div />' } },
       { path: '/tutor/asistencia', name: 'tutor-asistencia', component: AsistenciaDiariaView },
+      {
+        path: '/tutor/asistencia/reporte',
+        name: 'tutor-asistencia-reporte',
+        component: { template: '<div />' },
+      },
     ],
   });
   await router.push({ name: 'tutor-asistencia' });
@@ -130,6 +135,17 @@ beforeEach(() => {
 afterEach(() => {
   montados.splice(0).forEach((w) => w.unmount());
   document.body.innerHTML = '';
+});
+
+describe('AsistenciaDiariaView: pestañas', () => {
+  it('muestra las dos pestañas con «Registro diario» marcada', async () => {
+    const wrapper = await montar(hoyRegistrado());
+    const pestanas = wrapper.find('nav[aria-label="Secciones de asistencia"]');
+
+    expect(pestanas.text()).toContain('Registro diario');
+    expect(pestanas.text()).toContain('Reporte');
+    expect(pestanas.find('[aria-current="page"]').text()).toBe('Registro diario');
+  });
 });
 
 describe('AsistenciaDiariaView: encabezado', () => {
@@ -238,7 +254,15 @@ describe('AsistenciaDiariaView: aviso de cierre del día', () => {
     setActivePinia(pinia);
     const router = createRouter({
       history: createMemoryHistory(),
-      routes: [{ path: '/', name: 'inicio', component: { template: '<div />' } }],
+      routes: [
+        { path: '/', name: 'inicio', component: { template: '<div />' } },
+        { path: '/tutor/asistencia', name: 'tutor-asistencia', component: { template: '<div />' } },
+        {
+          path: '/tutor/asistencia/reporte',
+          name: 'tutor-asistencia-reporte',
+          component: { template: '<div />' },
+        },
+      ],
     });
     const wrapper = mount(AsistenciaDiariaView, {
       global: { plugins: [pinia, router] },
@@ -1154,7 +1178,15 @@ describe('AsistenciaDiariaView: día de una sesión anterior', () => {
     vi.mocked(asistenciaService.consultar).mockReturnValueOnce(primeraCarga);
     const router = createRouter({
       history: createMemoryHistory(),
-      routes: [{ path: '/', name: 'inicio', component: { template: '<div />' } }],
+      routes: [
+        { path: '/', name: 'inicio', component: { template: '<div />' } },
+        { path: '/tutor/asistencia', name: 'tutor-asistencia', component: { template: '<div />' } },
+        {
+          path: '/tutor/asistencia/reporte',
+          name: 'tutor-asistencia-reporte',
+          component: { template: '<div />' },
+        },
+      ],
     });
     const wrapper = mount(AsistenciaDiariaView, {
       global: { plugins: [pinia, router] },
@@ -1212,7 +1244,15 @@ describe('AsistenciaDiariaView: errores de carga', () => {
     setActivePinia(pinia);
     const router = createRouter({
       history: createMemoryHistory(),
-      routes: [{ path: '/', name: 'inicio', component: { template: '<div />' } }],
+      routes: [
+        { path: '/', name: 'inicio', component: { template: '<div />' } },
+        { path: '/tutor/asistencia', name: 'tutor-asistencia', component: { template: '<div />' } },
+        {
+          path: '/tutor/asistencia/reporte',
+          name: 'tutor-asistencia-reporte',
+          component: { template: '<div />' },
+        },
+      ],
     });
     const wrapper = mount(AsistenciaDiariaView, {
       global: { plugins: [pinia, router] },

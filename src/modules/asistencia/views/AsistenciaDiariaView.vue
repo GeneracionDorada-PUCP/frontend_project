@@ -11,6 +11,7 @@ import {
   Users,
 } from '@lucide/vue';
 
+import PestanasAsistencia from '@/modules/asistencia/components/PestanasAsistencia.vue';
 import TablaAsistencia from '@/modules/asistencia/components/TablaAsistencia.vue';
 import TarjetasResumenAsistencia from '@/modules/asistencia/components/TarjetasResumenAsistencia.vue';
 import { useAsistenciaStore } from '@/modules/asistencia/stores/asistenciaStore';
@@ -218,6 +219,8 @@ onBeforeUnmount(() => clearTimeout(temporizadorFecha));
         <span v-if="store.modo === 'consulta'" class="asistencia__solo-lectura">Solo lectura</span>
       </template>
     </PageHeader>
+
+    <PestanasAsistencia />
 
     <BaseAlerta v-if="mensaje" :tipo="tipoAlerta" class="asistencia__alerta">
       {{ mensaje }}

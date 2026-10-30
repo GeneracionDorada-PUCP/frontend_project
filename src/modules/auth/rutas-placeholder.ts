@@ -6,7 +6,6 @@ import {
   ClipboardCheck,
   CreditCard,
   FileSignature,
-  FileSpreadsheet,
   KeyRound,
   UserCheck,
   UserMinus,
@@ -159,18 +158,6 @@ export const rutasPlaceholder: RouteRecordRaw[] = [
   },
 
   // --- Módulos Tutor ---
-  {
-    path: '/tutor/reportes-asistencia',
-    name: 'tutor-reportes-asistencia',
-    component: VistaEnConstruccion,
-    meta: {
-      titulo: 'Reportes de asistencia',
-      icono: FileSpreadsheet,
-      roles: ['Tutor'],
-      menu: true,
-      orden: 3,
-    } satisfies MetaRuta,
-  },
   {
     path: '/tutor/justificaciones',
     name: 'tutor-justificaciones',

@@ -285,6 +285,33 @@ describe('AsistenciaDiariaView: mensajes de los días sin registro posible', () 
     expect(wrapper.text()).toContain('La sección no tiene alumnos con matrícula confirmada.');
     expect(wrapper.find('table').exists()).toBe(false);
     expect(boton(wrapper, 'Guardar')?.attributes('disabled')).toBeDefined();
+    expect(boton(wrapper, 'Marcar todos como Presente')?.attributes('disabled')).toBeDefined();
+  });
+});
+
+describe('AsistenciaDiariaView: «Marcar todos como Presente» según el modo', () => {
+  it.each([
+    ['registrado', hoyRegistrado()],
+    ['consulta', dia('PASADO', true)],
+    ['sinRegistro', dia('PASADO', false)],
+    ['futuro', dia('FUTURO', false)],
+    ['sinClases', dia('SIN_CLASES', false)],
+  ])('no se muestra en %s', async (_modo, respuesta) => {
+    const wrapper = await montar(respuesta);
+
+    expect(boton(wrapper, 'Marcar todos como Presente')).toBeUndefined();
+  });
+
+  it('se muestra en pendiente y en editando', async () => {
+    const pendiente = await montar(dia('HOY', false));
+    expect(useAsistenciaStore().modo).toBe('pendiente');
+    expect(boton(pendiente, 'Marcar todos como Presente')).toBeDefined();
+
+    const wrapper = await montar(hoyRegistrado());
+    await boton(wrapper, 'Editar registro')?.trigger('click');
+
+    expect(useAsistenciaStore().modo).toBe('editando');
+    expect(boton(wrapper, 'Marcar todos como Presente')).toBeDefined();
   });
 });
 
@@ -553,6 +580,92 @@ describe('AsistenciaDiariaView: registrado y edición', () => {
     await boton(wrapper, 'Editar registro')?.trigger('click');
 
     expect(wrapper.find<HTMLInputElement>('input[type="date"]').element.disabled).toBe(true);
+  });
+
+  it('al editar la barra muestra «Marcar todos como Presente», «Cancelar» y «Guardar cambios», en ese orden', async () => {
+    const wrapper = await montar(hoyRegistrado());
+
+    await boton(wrapper, 'Editar registro')?.trigger('click');
+
+    expect(
+      wrapper
+        .find('.asistencia__acciones')
+        .findAll('button')
+        .map((b) => b.text()),
+    ).toEqual(['Marcar todos como Presente', 'Cancelar', 'Guardar cambios']);
+  });
+
+  it('al editar, «Marcar todos como Presente» marca a todos en el borrador sin llamar al servicio y habilita «Guardar cambios»', async () => {
+    const wrapper = await montar(hoyRegistrado());
+    await boton(wrapper, 'Editar registro')?.trigger('click');
+
+    await boton(wrapper, 'Marcar todos como Presente')?.trigger('click');
+
+    for (const fila of [0, 1, 2]) {
+      expect(casilla(wrapper, fila, 'Presente').element.checked).toBe(true);
+    }
+    expect(boton(wrapper, 'Guardar cambios')?.attributes('disabled')).toBeUndefined();
+    expect(asistenciaService.corregirHoy).not.toHaveBeenCalled();
+    expect(asistenciaService.registrarHoy).not.toHaveBeenCalled();
+  });
+
+  it('al editar, «Marcar todos como Presente» no habilita «Guardar cambios» si todos ya eran Presente', async () => {
+    const wrapper = await montar(
+      dia('HOY', true, [
+        alumno('1', { estado: 'PRESENTE', observacion: null }),
+        alumno('2', { estado: 'PRESENTE', observacion: null }),
+      ]),
+    );
+    await boton(wrapper, 'Editar registro')?.trigger('click');
+
+    await boton(wrapper, 'Marcar todos como Presente')?.trigger('click');
+
+    expect(boton(wrapper, 'Guardar cambios')?.attributes('disabled')).toBeDefined();
+  });
+
+  it('«Cancelar» tras «Marcar todos como Presente» restaura los estados guardados', async () => {
+    const wrapper = await montar(hoyRegistrado());
+    await boton(wrapper, 'Editar registro')?.trigger('click');
+    await boton(wrapper, 'Marcar todos como Presente')?.trigger('click');
+
+    await boton(wrapper, 'Cancelar')?.trigger('click');
+
+    expect(wrapper.findAll('tbody tr').map((f) => f.find('.base-badge-estado').text())).toEqual([
+      'Presente',
+      'Tardanza',
+      'Inasistencia',
+    ]);
+    expect(asistenciaService.corregirHoy).not.toHaveBeenCalled();
+  });
+
+  it('«Guardar cambios» tras «Marcar todos como Presente» corrige solo a quienes dejaron de ser Presente', async () => {
+    vi.mocked(asistenciaService.corregirHoy).mockResolvedValue(hoyRegistrado());
+    const wrapper = await montar(hoyRegistrado());
+    await boton(wrapper, 'Editar registro')?.trigger('click');
+    await boton(wrapper, 'Marcar todos como Presente')?.trigger('click');
+
+    await boton(wrapper, 'Guardar cambios')?.trigger('click');
+    await flushPromises();
+
+    expect(asistenciaService.corregirHoy).toHaveBeenCalledWith([
+      { matriculaId: '2', estado: 'PRESENTE' },
+      { matriculaId: '3', estado: 'PRESENTE' },
+    ]);
+  });
+
+  it('mientras guarda los cambios, «Marcar todos como Presente» queda deshabilitado', async () => {
+    const espera = diferida<DiaDeAsistencia>();
+    vi.mocked(asistenciaService.corregirHoy).mockReturnValue(espera.promesa);
+    const wrapper = await montar(hoyRegistrado());
+    await boton(wrapper, 'Editar registro')?.trigger('click');
+    await casilla(wrapper, 0, 'Inasistencia').setValue(true);
+
+    await boton(wrapper, 'Guardar cambios')?.trigger('click');
+
+    expect(boton(wrapper, 'Marcar todos como Presente')?.attributes('disabled')).toBeDefined();
+
+    espera.resolver(hoyRegistrado());
+    await flushPromises();
   });
 
   it('«Cancelar» descarta lo cambiado y vuelve a «Registrado»', async () => {

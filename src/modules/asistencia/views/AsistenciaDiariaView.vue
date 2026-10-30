@@ -187,15 +187,17 @@ onMounted(() => cargarDia());
         </span>
 
         <div v-if="mostrarDia" class="asistencia__acciones">
+          <!-- Solo llena el borrador en pantalla; nada se guarda hasta pulsar «Guardar». -->
+          <BaseBoton
+            v-if="store.modo === 'pendiente' || store.modo === 'editando'"
+            variante="secundario"
+            :icono="CircleCheck"
+            :deshabilitado="ocupado || !hayLista"
+            @click="store.marcarTodosPresente"
+          >
+            Marcar todos como Presente
+          </BaseBoton>
           <template v-if="store.modo === 'pendiente'">
-            <BaseBoton
-              variante="secundario"
-              :icono="CircleCheck"
-              :deshabilitado="ocupado"
-              @click="store.marcarTodosPresente"
-            >
-              Marcar todos como Presente
-            </BaseBoton>
             <BaseBoton
               :icono="Save"
               :deshabilitado="!store.puedeGuardar || store.cargando"

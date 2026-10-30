@@ -377,6 +377,7 @@ describe('ReporteAsistenciaView: estados', () => {
 
     expect(wrapper.text()).toContain('La sección no tiene alumnos con matrícula confirmada.');
     expect(filas(wrapper)).toHaveLength(0);
+    expect(boton(wrapper, 'Exportar a Excel')?.attributes('disabled')).toBeDefined();
   });
 
   it('sin sección de tutor muestra la alerta del servidor y ninguna tabla', async () => {

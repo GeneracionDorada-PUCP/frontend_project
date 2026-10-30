@@ -178,7 +178,7 @@ onMounted(() => cargar());
           class="reporte__exportar"
           variante="secundario"
           :icono="FileSpreadsheet"
-          :deshabilitado="!store.hayDatos || store.cargando || errorDeCarga"
+          :deshabilitado="!store.hayDatos || !hayAlumnos || store.cargando || errorDeCarga"
           :cargando="store.exportando"
           @click="handleExportar"
         >

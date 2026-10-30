@@ -177,6 +177,63 @@ describe('asistenciaStore: cargar y modo', () => {
     await cargaNueva;
     expect(store.cargando).toBe(false);
   });
+
+  it('el error tardío de una consulta ya reemplazada no se propaga ni toca el día', async () => {
+    const primera = diferida<DiaDeAsistencia>();
+    const segunda = diferida<DiaDeAsistencia>();
+    vi.mocked(asistenciaService.consultar)
+      .mockReturnValueOnce(primera.promesa)
+      .mockReturnValueOnce(segunda.promesa);
+    const store = useAsistenciaStore();
+
+    const cargaVieja = store.cargar('2026-10-02');
+    const cargaNueva = store.cargar('2026-10-28');
+    segunda.resolver({ ...dia('PASADO', true), fecha: '2026-10-28' });
+    await cargaNueva;
+    primera.rechazar(new Error('La fecha debe existir en el calendario.'));
+
+    await expect(cargaVieja).resolves.toBeUndefined();
+    expect(store.dia?.fecha).toBe('2026-10-28');
+    expect(store.cargando).toBe(false);
+  });
+
+  it('el error de una consulta reemplazada que llega antes que la nueva tampoco se propaga ni apaga la carga', async () => {
+    const primera = diferida<DiaDeAsistencia>();
+    const segunda = diferida<DiaDeAsistencia>();
+    vi.mocked(asistenciaService.consultar)
+      .mockReturnValueOnce(primera.promesa)
+      .mockReturnValueOnce(segunda.promesa);
+    const store = useAsistenciaStore();
+
+    const cargaVieja = store.cargar('2026-10-02');
+    const cargaNueva = store.cargar('2026-10-28');
+    primera.rechazar(new Error('La fecha debe existir en el calendario.'));
+
+    await expect(cargaVieja).resolves.toBeUndefined();
+    expect(store.cargando).toBe(true);
+    segunda.resolver({ ...dia('PASADO', true), fecha: '2026-10-28' });
+    await cargaNueva;
+    expect(store.dia?.fecha).toBe('2026-10-28');
+    expect(store.cargando).toBe(false);
+  });
+
+  it('el error de la consulta más reciente sí se propaga aunque una anterior siga pendiente', async () => {
+    const primera = diferida<DiaDeAsistencia>();
+    const segunda = diferida<DiaDeAsistencia>();
+    vi.mocked(asistenciaService.consultar)
+      .mockReturnValueOnce(primera.promesa)
+      .mockReturnValueOnce(segunda.promesa);
+    const store = useAsistenciaStore();
+
+    const cargaVieja = store.cargar('2026-10-02');
+    const cargaNueva = store.cargar('2026-10-28');
+    segunda.rechazar(new Error('falla'));
+
+    await expect(cargaNueva).rejects.toThrow('falla');
+    expect(store.cargando).toBe(false);
+    primera.resolver(dia('PASADO', true));
+    await cargaVieja;
+  });
 });
 
 describe('asistenciaStore: marcar y observar', () => {

@@ -33,10 +33,12 @@ function errorApi(status: number, mensaje: string, codigo?: string) {
 /** Promesa que se resuelve cuando el test lo decide, para observar el estado mientras se guarda. */
 function diferida<T>() {
   let resolver!: (valor: T) => void;
-  const promesa = new Promise<T>((res) => {
+  let rechazar!: (error: unknown) => void;
+  const promesa = new Promise<T>((res, rej) => {
     resolver = res;
+    rechazar = rej;
   });
-  return { promesa, resolver };
+  return { promesa, resolver, rechazar };
 }
 
 function alumno(
@@ -528,6 +530,26 @@ describe('AsistenciaDiariaView: fecha', () => {
     expect(asistenciaService.consultar).toHaveBeenLastCalledWith('2026-10-28');
     expect(wrapper.find('h1').text()).toContain('28-oct');
     expect(wrapper.find<HTMLInputElement>('input[type="date"]').element.value).toBe('2026-10-28');
+  });
+
+  it('el error tardío de una fecha ya reemplazada no muestra alerta ni oculta la tabla', async () => {
+    const wrapper = await montar(dia('HOY', false));
+    const primera = diferida<DiaDeAsistencia>();
+    const segunda = diferida<DiaDeAsistencia>();
+    vi.mocked(asistenciaService.consultar)
+      .mockReturnValueOnce(primera.promesa)
+      .mockReturnValueOnce(segunda.promesa);
+
+    await wrapper.find('input[type="date"]').setValue('0002-10-28');
+    await wrapper.find('input[type="date"]').setValue('2026-10-28');
+    segunda.resolver({ ...dia('PASADO', true), fecha: '2026-10-28' });
+    await flushPromises();
+    primera.rechazar(errorApi(400, 'La fecha debe existir en el calendario.'));
+    await flushPromises();
+
+    expect(wrapper.find('h1').text()).toContain('28-oct');
+    expect(wrapper.find('[role="alert"]').exists()).toBe(false);
+    expect(wrapper.find('table').exists()).toBe(true);
   });
 
   it('una fecha vacía se ignora', async () => {

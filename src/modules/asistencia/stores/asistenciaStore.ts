@@ -112,7 +112,7 @@ export const useAsistenciaStore = defineStore('asistencia', () => {
 
   /**
    * Carga la asistencia de una fecha (hoy si no se indica) y arma el borrador con ella. Una
-   * respuesta que llega después de pedir otra fecha se descarta.
+   * respuesta o error que llega después de pedir otra fecha se descarta.
    */
   async function cargar(fecha?: string): Promise<void> {
     ultimaConsulta += 1;
@@ -124,6 +124,12 @@ export const useAsistenciaStore = defineStore('asistencia', () => {
       if (consulta === ultimaConsulta) {
         dia.value = respuesta;
         borrador.value = borradorDesde(respuesta);
+      }
+    } catch (error) {
+      // Al teclear una fecha salen consultas intermedias (p. ej. año 0002) que el servidor rechaza:
+      // solo el error de la consulta vigente debe llegar a la pantalla.
+      if (consulta === ultimaConsulta) {
+        throw error;
       }
     } finally {
       if (consulta === ultimaConsulta) {

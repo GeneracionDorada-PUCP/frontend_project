@@ -52,11 +52,16 @@ const anio = computed(() => reporte.value?.periodos[0]?.inicio.slice(0, 4) ?? ''
 const hayAlumnos = computed(() => (reporte.value?.alumnos.length ?? 0) > 0);
 
 const opciones = computed<OpcionSelect[]>(() => {
-  if (!reporte.value) {
+  if (!reporte.value || reporte.value.periodos.length === 0) {
     return [];
   }
   return [
-    { valor: ID_PERIODO_ANIO, etiqueta: `Todo el año ${anio.value}` },
+    {
+      valor: ID_PERIODO_ANIO,
+      etiqueta: `Todo el año ${anio.value}`,
+      // Sin ningún bimestre iniciado no hay nada que acumular y el servidor lo rechazaría.
+      deshabilitado: !reporte.value.periodos.some((periodo) => periodo.seleccionable),
+    },
     ...reporte.value.periodos.map((periodo) => ({
       valor: periodo.id,
       etiqueta: `Bimestre ${ROMANOS[periodo.orden - 1] ?? periodo.orden} - ${periodo.inicio.slice(0, 4)}`,
@@ -65,10 +70,17 @@ const opciones = computed<OpcionSelect[]>(() => {
   ];
 });
 
+// Periodo que el tutor pidió y aún no está en pantalla (llegando o fallido). El desplegable lo muestra en
+// seguida y es contra él que se compara una nueva elección: así se puede volver al periodo anterior mientras
+// llega el otro y se puede reintentar el que falló.
+const periodoPedido = ref<string | null>(null);
+let ultimaPeticion = 0;
+
 const periodoElegido = computed<ValorSelect>({
-  get: () => store.periodoElegidoId,
+  get: () => periodoPedido.value ?? store.periodoElegidoId,
   set: (valor) => {
-    if (typeof valor === 'string' && valor !== store.periodoElegidoId) {
+    if (typeof valor === 'string' && valor !== periodoElegido.value) {
+      periodoPedido.value = valor;
       void cargar(valor);
     }
   },
@@ -81,15 +93,24 @@ function fechaLarga(fecha: string): string {
 }
 
 async function cargar(periodoId?: string): Promise<void> {
+  ultimaPeticion += 1;
+  const peticion = ultimaPeticion;
   limpiarError();
   errorDeCarga.value = false;
   try {
     await store.cargar(periodoId);
     reporteCargado.value = true;
+    if (peticion === ultimaPeticion) {
+      periodoPedido.value = null;
+    }
   } catch (error) {
     errorDeCarga.value = true;
     manejarError(error);
   }
+}
+
+function handleReintentar(): void {
+  void cargar(periodoPedido.value ?? undefined);
 }
 
 async function handleExportar(): Promise<void> {
@@ -131,6 +152,14 @@ onMounted(() => cargar());
     <BaseAlerta v-if="mensaje" :tipo="tipoAlerta" class="reporte__alerta">
       {{ mensaje }}
     </BaseAlerta>
+    <BaseBoton
+      v-if="errorDeCarga && !store.cargando"
+      variante="secundario"
+      class="reporte__reintentar"
+      @click="handleReintentar"
+    >
+      Reintentar
+    </BaseBoton>
 
     <div v-if="store.cargando && !reporte" class="reporte__cargando" role="status">
       <LoaderCircle class="reporte__giro" aria-hidden="true" />
@@ -153,7 +182,7 @@ onMounted(() => cargar());
           class="reporte__exportar"
           variante="secundario"
           :icono="FileSpreadsheet"
-          :deshabilitado="!store.hayDatos || store.cargando"
+          :deshabilitado="!store.hayDatos || store.cargando || errorDeCarga"
           :cargando="store.exportando"
           @click="handleExportar"
         >
@@ -209,6 +238,10 @@ onMounted(() => cargar());
 
 <style scoped>
 .reporte__alerta {
+  margin-bottom: var(--espacio-lg);
+}
+
+.reporte__reintentar {
   margin-bottom: var(--espacio-lg);
 }
 

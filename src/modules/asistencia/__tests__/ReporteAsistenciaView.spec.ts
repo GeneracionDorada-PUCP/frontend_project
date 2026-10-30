@@ -167,7 +167,7 @@ describe('ReporteAsistenciaView: encabezado y filtros', () => {
     const wrapper = await montar(reporte());
 
     expect(wrapper.findComponent(BaseSelect).props('opciones')).toEqual([
-      { valor: ID_PERIODO_ANIO, etiqueta: 'Todo el año 2026' },
+      { valor: ID_PERIODO_ANIO, etiqueta: 'Todo el año 2026', deshabilitado: false },
       { valor: 'p1', etiqueta: 'Bimestre I - 2026', deshabilitado: false },
       { valor: 'p2', etiqueta: 'Bimestre II - 2026', deshabilitado: false },
       { valor: 'p4', etiqueta: 'Bimestre IV - 2026', deshabilitado: false },
@@ -198,6 +198,89 @@ describe('ReporteAsistenciaView: encabezado y filtros', () => {
     await flushPromises();
     expect(wrapper.text()).not.toContain('Cargando reporte…');
     expect(wrapper.findComponent(BaseSelect).props('modelValue')).toBe('p2');
+  });
+});
+
+describe('ReporteAsistenciaView: elección de periodo', () => {
+  it('volver a elegir el periodo mostrado mientras llega otro lo pide de nuevo y gana el último elegido', async () => {
+    const wrapper = await montar(reporte());
+    const primera = diferida<ReporteDeAsistencia>();
+    const segunda = diferida<ReporteDeAsistencia>();
+    vi.mocked(asistenciaService.obtenerReporte)
+      .mockReturnValueOnce(primera.promesa)
+      .mockReturnValueOnce(segunda.promesa);
+
+    wrapper.findComponent(BaseSelect).vm.$emit('update:modelValue', 'p1');
+    await flushPromises();
+    expect(wrapper.findComponent(BaseSelect).props('modelValue')).toBe('p1');
+    wrapper.findComponent(BaseSelect).vm.$emit('update:modelValue', 'p4');
+    await flushPromises();
+    expect(wrapper.findComponent(BaseSelect).props('modelValue')).toBe('p4');
+    segunda.resolver(reporte({ periodo: PERIODOS[2]! }));
+    await flushPromises();
+    primera.resolver(reporte({ periodo: PERIODOS[0]! }));
+    await flushPromises();
+
+    expect(asistenciaService.obtenerReporte).toHaveBeenCalledTimes(3);
+    expect(wrapper.findComponent(BaseSelect).props('modelValue')).toBe('p4');
+  });
+
+  it('«Todo el año» queda deshabilitado mientras ningún bimestre haya empezado', async () => {
+    const futuros = [{ ...PERIODOS[3]! }];
+    const wrapper = await montar(
+      reporte({ periodos: futuros, periodo: null, fechaCorte: null, alumnos: [] }),
+    );
+
+    expect(wrapper.findComponent(BaseSelect).props('opciones')).toEqual([
+      { valor: ID_PERIODO_ANIO, etiqueta: 'Todo el año 2026', deshabilitado: true },
+      { valor: 'p5', etiqueta: 'Bimestre V - 2026', deshabilitado: true },
+    ]);
+  });
+
+  it('si el año no tiene periodos, el desplegable no ofrece nada', async () => {
+    const wrapper = await montar(reporte({ periodos: [], periodo: null, fechaCorte: null, alumnos: [] }));
+
+    expect(wrapper.findComponent(BaseSelect).props('opciones')).toEqual([]);
+  });
+});
+
+describe('ReporteAsistenciaView: reintentar', () => {
+  it('si falla la primera carga ofrece «Reintentar» y al pulsarlo vuelve a pedir el reporte', async () => {
+    vi.mocked(asistenciaService.obtenerReporte).mockRejectedValueOnce(errorApi(500, 'Error interno.'));
+    const pinia = createPinia();
+    setActivePinia(pinia);
+    const wrapper = mount(ReporteAsistenciaView, {
+      global: { plugins: [pinia, router] },
+      attachTo: document.body,
+    });
+    montados.push(wrapper);
+    await flushPromises();
+    expect(wrapper.find('[role="alert"]').exists()).toBe(true);
+    vi.mocked(asistenciaService.obtenerReporte).mockResolvedValueOnce(reporte());
+
+    await boton(wrapper, 'Reintentar')?.trigger('click');
+    await flushPromises();
+
+    expect(asistenciaService.obtenerReporte).toHaveBeenCalledTimes(2);
+    expect(wrapper.find('[role="alert"]').exists()).toBe(false);
+    expect(filas(wrapper)).toHaveLength(3);
+    expect(boton(wrapper, 'Reintentar')).toBeUndefined();
+  });
+
+  it('tras fallar un cambio de periodo, «Reintentar» pide ese periodo y «Exportar» queda deshabilitado', async () => {
+    const wrapper = await montar(reporte());
+    vi.mocked(asistenciaService.obtenerReporte).mockRejectedValueOnce(errorApi(500, 'Error interno.'));
+    wrapper.findComponent(BaseSelect).vm.$emit('update:modelValue', 'p2');
+    await flushPromises();
+    expect(boton(wrapper, 'Exportar a Excel')?.attributes('disabled')).toBeDefined();
+    vi.mocked(asistenciaService.obtenerReporte).mockResolvedValueOnce(reporte({ periodo: PERIODOS[1]! }));
+
+    await boton(wrapper, 'Reintentar')?.trigger('click');
+    await flushPromises();
+
+    expect(asistenciaService.obtenerReporte).toHaveBeenLastCalledWith('p2');
+    expect(wrapper.findComponent(BaseSelect).props('modelValue')).toBe('p2');
+    expect(boton(wrapper, 'Exportar a Excel')?.attributes('disabled')).toBeUndefined();
   });
 });
 

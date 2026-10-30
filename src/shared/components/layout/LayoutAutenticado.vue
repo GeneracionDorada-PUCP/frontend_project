@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { useRouter } from 'vue-router';
 
+import ModalSesionPorVencer from '@/modules/auth/components/ModalSesionPorVencer.vue';
 import { useAuthStore } from '@/modules/auth/stores/authStore';
 import { recargarEnLogin } from '@/modules/auth/utils/recargarEnLogin';
 import AppLayout from '@/shared/components/layout/AppLayout.vue';
@@ -25,4 +26,5 @@ async function handleCerrarSesion(): Promise<void> {
   >
     <RouterView />
   </AppLayout>
+  <ModalSesionPorVencer />
 </template>

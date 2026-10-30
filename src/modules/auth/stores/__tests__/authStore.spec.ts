@@ -12,6 +12,7 @@ vi.mock('@/modules/auth/services/authService', () => ({
     me: vi.fn<() => Promise<unknown>>(),
     logout: vi.fn<() => Promise<unknown>>(),
     cambiarPasswordInicial: vi.fn<() => Promise<unknown>>(),
+    extenderSesion: vi.fn<() => Promise<unknown>>(),
   },
 }));
 
@@ -255,6 +256,43 @@ describe('useAuthStore', () => {
       );
       expect(mensaje).toBe('Contraseña actualizada');
       expect(store.debeCambiarPassword).toBe(false);
+    });
+  });
+
+  describe('guardarToken', () => {
+    it('reemplaza el token de la sesión y lo deja en el almacenamiento del navegador', () => {
+      const store = useAuthStore();
+      store.token = 'token-viejo';
+      localStorage.setItem('auth_token', 'token-viejo');
+
+      store.guardarToken('token-nuevo');
+
+      expect(store.token).toBe('token-nuevo');
+      expect(localStorage.getItem('auth_token')).toBe('token-nuevo');
+    });
+  });
+
+  describe('extenderSesion', () => {
+    it('pide el token nuevo al servidor y lo guarda en la sesión y en el navegador', async () => {
+      vi.mocked(authService.extenderSesion).mockResolvedValueOnce({ access_token: 'token-extendido' });
+      const store = useAuthStore();
+      store.token = 'token-viejo';
+
+      await store.extenderSesion();
+
+      expect(store.token).toBe('token-extendido');
+      expect(localStorage.getItem('auth_token')).toBe('token-extendido');
+    });
+
+    it('si el servidor lo rechaza, propaga el error y conserva el token actual', async () => {
+      const error = new Error('límite');
+      vi.mocked(authService.extenderSesion).mockRejectedValueOnce(error);
+      const store = useAuthStore();
+      store.token = 'token-viejo';
+
+      await expect(store.extenderSesion()).rejects.toBe(error);
+
+      expect(store.token).toBe('token-viejo');
     });
   });
 });

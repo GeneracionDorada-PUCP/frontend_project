@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 
 import { useAuthStore } from '@/modules/auth/stores/authStore';
@@ -16,6 +16,8 @@ const { mensaje, manejarError, limpiarError, tipoAlerta } = useErrorApi();
 const correoAcceso = ref('');
 const contrasena = ref('');
 const cargando = ref(false);
+// Se llega con este motivo cuando el servidor rechazó el token en mitad del uso.
+const sesionExpirada = computed(() => route.query.motivo === 'sesion-expirada');
 
 async function handleSubmit(): Promise<void> {
   limpiarError();
@@ -57,6 +59,9 @@ async function handleSubmit(): Promise<void> {
         :deshabilitado="cargando"
       />
 
+      <BaseAlerta v-if="sesionExpirada" tipo="info">
+        Su sesión expiró. Inicie sesión de nuevo.
+      </BaseAlerta>
       <BaseAlerta v-if="mensaje" :tipo="tipoAlerta">
         {{ mensaje }}
       </BaseAlerta>

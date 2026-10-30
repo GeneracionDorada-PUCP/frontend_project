@@ -20,4 +20,19 @@ describe('recargarEnLogin', () => {
 
     expect(asignar).toHaveBeenCalledExactlyOnceWith('/app/login');
   });
+
+  it('puede llevar el motivo y la pantalla a la que volver como parámetros de la dirección', () => {
+    const asignar = vi.fn<(url: string) => void>();
+    vi.stubGlobal('location', { assign: asignar });
+    const router = createRouter({
+      history: createMemoryHistory(),
+      routes: [{ path: '/login', name: 'login', component: { template: '<div />' } }],
+    });
+
+    recargarEnLogin(router, { motivo: 'sesion-expirada', redirigir: '/tutor/asistencia' });
+
+    expect(asignar).toHaveBeenCalledExactlyOnceWith(
+      '/login?motivo=sesion-expirada&redirigir=/tutor/asistencia',
+    );
+  });
 });

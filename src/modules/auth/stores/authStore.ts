@@ -87,6 +87,18 @@ export const useAuthStore = defineStore('auth', () => {
     localStorage.removeItem(CLAVE_STORAGE_TOKEN);
   }
 
+  /** Reemplaza el token de la sesión por el que entregó el servidor al extenderla. */
+  function guardarToken(nuevoToken: string): void {
+    token.value = nuevoToken;
+    localStorage.setItem(CLAVE_STORAGE_TOKEN, nuevoToken);
+  }
+
+  /** Pide al servidor alargar la sesión y guarda el token nuevo; los errores los traduce la vista. */
+  async function extenderSesion(): Promise<void> {
+    const { access_token: nuevoToken } = await authService.extenderSesion();
+    guardarToken(nuevoToken);
+  }
+
   /**
    * Solicita el cierre de sesion al servidor y limpia el estado local independientemente
    * de si la peticion remota tuvo exito o fallo de red.
@@ -146,6 +158,8 @@ export const useAuthStore = defineStore('auth', () => {
     login,
     logout,
     limpiarSesion,
+    guardarToken,
+    extenderSesion,
     inicializar,
     cambiarPasswordInicial,
   };

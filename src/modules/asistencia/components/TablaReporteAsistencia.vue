@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { useId } from 'vue';
+
 import type { ResumenAlumno } from '@/modules/asistencia/types/Asistencia';
 
 interface Props {
@@ -6,6 +8,8 @@ interface Props {
 }
 
 defineProps<Props>();
+
+const idTitulo = useId();
 
 const SIN_DATO = '—';
 
@@ -35,13 +39,14 @@ function justificadas(alumno: ResumenAlumno): string {
 
 <template>
   <div class="tabla-reporte">
-    <table class="tabla-reporte__tabla">
-      <caption class="tabla-reporte__titulo">
-        Resumen de asistencia por alumno
-        <span class="tabla-reporte__cuenta">
-          Mostrando {{ alumnos.length }} {{ alumnos.length === 1 ? 'estudiante' : 'estudiantes' }}
-        </span>
-      </caption>
+    <!-- El título no va en un <caption>: un caption con `display: flex` se encoge a la primera columna. -->
+    <div class="tabla-reporte__encabezado">
+      <h2 :id="idTitulo" class="tabla-reporte__titulo">Resumen de asistencia por alumno</h2>
+      <span class="tabla-reporte__cuenta">
+        Mostrando {{ alumnos.length }} {{ alumnos.length === 1 ? 'estudiante' : 'estudiantes' }}
+      </span>
+    </div>
+    <table class="tabla-reporte__tabla" :aria-labelledby="idTitulo">
       <thead>
         <tr>
           <th scope="col">#</th>
@@ -99,16 +104,20 @@ function justificadas(alumno: ResumenAlumno): string {
   border-collapse: collapse;
 }
 
-.tabla-reporte__titulo {
+.tabla-reporte__encabezado {
   display: flex;
+  flex-wrap: wrap;
   gap: var(--espacio-md);
   align-items: center;
   justify-content: space-between;
   padding: var(--espacio-lg);
+  border-bottom: 1px solid var(--color-borde);
+}
+
+.tabla-reporte__titulo {
+  margin: 0;
   font-size: var(--texto-seccion);
   font-weight: 700;
-  text-align: left;
-  border-bottom: 1px solid var(--color-borde);
 }
 
 .tabla-reporte__cuenta {

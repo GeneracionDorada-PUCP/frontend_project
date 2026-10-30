@@ -2,10 +2,16 @@
 export type EstadoAsistencia = 'PRESENTE' | 'TARDANZA' | 'AUSENTE';
 
 /**
- * Relación de una fecha con hoy: los fines de semana no hay clases, y entre los días lectivos solo
- * el de hoy admite registrar y corregir la asistencia.
+ * Relación de una fecha con hoy: fuera del año escolar no se registra nada, los fines de semana no
+ * hay clases, y entre los días lectivos solo el de hoy admite registrar y corregir la asistencia.
  */
-export type TipoDia = 'SIN_CLASES' | 'FUTURO' | 'HOY' | 'PASADO';
+export type TipoDia = 'FUERA_DEL_ANIO' | 'SIN_CLASES' | 'FUTURO' | 'HOY' | 'PASADO';
+
+/** Primer y último día del año escolar de la sección, `AAAA-MM-DD`, ambos incluidos. */
+export interface RangoAnioEscolar {
+  inicio: string;
+  fin: string;
+}
 
 /** Sección a cargo del tutor, tal como la devuelve `GET /asistencia/mi-seccion`. */
 export interface SeccionDelTutor {
@@ -53,6 +59,7 @@ export interface DiaDeAsistencia {
   seccion: SeccionDelTutor;
   fecha: string;
   tipoDia: TipoDia;
+  anioEscolar: RangoAnioEscolar;
   editable: boolean;
   registroExiste: boolean;
   alumnos: AlumnoDelDia[];
@@ -63,7 +70,14 @@ export interface DiaDeAsistencia {
  * ambos de hoy con registro existente; en `editando` se está corrigiendo.
  */
 export type ModoAsistencia =
-  'sinClases' | 'futuro' | 'pendiente' | 'registrado' | 'editando' | 'consulta' | 'sinRegistro';
+  | 'fueraDelAnio'
+  | 'sinClases'
+  | 'futuro'
+  | 'pendiente'
+  | 'registrado'
+  | 'editando'
+  | 'consulta'
+  | 'sinRegistro';
 
 /** Lo que el tutor lleva marcado para un alumno antes de guardar; `observacion` vacía es sin observación. */
 export interface EntradaBorrador {

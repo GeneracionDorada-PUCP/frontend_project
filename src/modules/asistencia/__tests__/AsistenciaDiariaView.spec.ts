@@ -66,6 +66,7 @@ function dia(
     seccion: { id: 's1', nombre: 'A', grado: '3ro de Secundaria' },
     fecha: '2026-10-29',
     tipoDia,
+    anioEscolar: { inicio: '2026-03-16', fin: '2026-12-18' },
     editable: tipoDia === 'HOY',
     registroExiste,
     alumnos,
@@ -173,6 +174,7 @@ describe('AsistenciaDiariaView: encabezado', () => {
     ['sinClases', dia('SIN_CLASES', false)],
     ['futuro', dia('FUTURO', false)],
     ['sinRegistro', dia('PASADO', false)],
+    ['fueraDelAnio', dia('FUERA_DEL_ANIO', false, [])],
   ])('en modo %s no hay insignia', async (_modo, respuesta) => {
     const wrapper = await montar(respuesta);
 
@@ -208,6 +210,7 @@ describe('AsistenciaDiariaView: aviso de cierre del día', () => {
     ['sinRegistro', dia('PASADO', false)],
     ['futuro', dia('FUTURO', false)],
     ['sinClases', dia('SIN_CLASES', false)],
+    ['fueraDelAnio', dia('FUERA_DEL_ANIO', false, [])],
   ])('en modo %s no muestra el aviso', async (_modo, respuesta) => {
     const wrapper = await montar(respuesta);
 
@@ -262,6 +265,11 @@ describe('AsistenciaDiariaView: mensajes de los días sin registro posible', () 
       'Sin registro',
       'No se registró la asistencia de ese día y ya no se puede completar.',
     ],
+    [
+      dia('FUERA_DEL_ANIO', false, []),
+      'Fuera del año escolar',
+      'El año escolar va del 16/03/2026 al 18/12/2026. No se registra asistencia fuera de esas fechas.',
+    ],
   ])('muestra el mensaje y ni tabla, ni resumen ni botones', async (respuesta, titulo, texto) => {
     const wrapper = await montar(respuesta);
 
@@ -289,6 +297,49 @@ describe('AsistenciaDiariaView: mensajes de los días sin registro posible', () 
   });
 });
 
+describe('AsistenciaDiariaView: fecha fuera del año escolar', () => {
+  it('no muestra insignia, aviso de cierre, tarjetas, tabla ni botones', async () => {
+    const wrapper = await montar({ ...dia('FUERA_DEL_ANIO', false, []), fecha: '2027-01-10' });
+
+    expect(textoDeBadge(wrapper)).toBeUndefined();
+    expect(wrapper.find('.base-alerta--info').exists()).toBe(false);
+    expect(wrapper.find('.tarjetas-resumen__tarjeta').exists()).toBe(false);
+    expect(wrapper.find('table').exists()).toBe(false);
+    expect(wrapper.findAll('button')).toHaveLength(0);
+  });
+
+  it('el selector de fecha queda habilitado y limitado al año escolar con min y max', async () => {
+    const wrapper = await montar(dia('FUERA_DEL_ANIO', false, []));
+    const entrada = wrapper.find<HTMLInputElement>('input[type="date"]');
+
+    expect(entrada.element.disabled).toBe(false);
+    expect(entrada.attributes('min')).toBe('2026-03-16');
+    expect(entrada.attributes('max')).toBe('2026-12-18');
+  });
+
+  it('en cualquier día el selector lleva min y max del año escolar', async () => {
+    const wrapper = await montar(dia('HOY', false));
+    const entrada = wrapper.find('input[type="date"]');
+
+    expect(entrada.attributes('min')).toBe('2026-03-16');
+    expect(entrada.attributes('max')).toBe('2026-12-18');
+  });
+
+  it('teclear una fecha fuera del rango sigue pidiendo ese día', async () => {
+    const wrapper = await montar(dia('HOY', false));
+    vi.mocked(asistenciaService.consultar).mockResolvedValue({
+      ...dia('FUERA_DEL_ANIO', false, []),
+      fecha: '2027-01-10',
+    });
+
+    await wrapper.find('input[type="date"]').setValue('2027-01-10');
+    await flushPromises();
+
+    expect(asistenciaService.consultar).toHaveBeenLastCalledWith('2027-01-10');
+    expect(wrapper.text()).toContain('Fuera del año escolar');
+  });
+});
+
 describe('AsistenciaDiariaView: «Marcar todos como Presente» según el modo', () => {
   it.each([
     ['registrado', hoyRegistrado()],
@@ -296,6 +347,7 @@ describe('AsistenciaDiariaView: «Marcar todos como Presente» según el modo', 
     ['sinRegistro', dia('PASADO', false)],
     ['futuro', dia('FUTURO', false)],
     ['sinClases', dia('SIN_CLASES', false)],
+    ['fueraDelAnio', dia('FUERA_DEL_ANIO', false, [])],
   ])('no se muestra en %s', async (_modo, respuesta) => {
     const wrapper = await montar(respuesta);
 
@@ -475,6 +527,11 @@ describe('AsistenciaDiariaView: pendiente de registro', () => {
     ['REGISTRO_NO_EXISTE', 404, 'Aún no existe el registro de asistencia de hoy.'],
     ['MATRICULA_AJENA', 400, 'La matrícula no pertenece a la sección.'],
     ['SIN_CLASES_HOY', 400, 'Hoy no hay clases.'],
+    [
+      'FUERA_DEL_ANIO',
+      400,
+      'Hoy está fuera del año escolar (del 16/03/2026 al 18/12/2026); no se puede registrar asistencia.',
+    ],
   ])(
     'si guardar falla con %s muestra el mensaje y recarga el día de hoy sin fecha',
     async (codigo, status, mensaje) => {

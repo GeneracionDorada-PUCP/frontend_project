@@ -49,6 +49,7 @@ const CODIGOS_QUE_REQUIEREN_RECARGA = [
   'REGISTRO_NO_EXISTE',
   'MATRICULA_AJENA',
   'SIN_CLASES_HOY',
+  'FUERA_DEL_ANIO',
 ];
 
 const store = useAsistenciaStore();
@@ -81,6 +82,12 @@ const mostrarAvisoCierre = computed(
 function fechaCorta(fecha: string): string {
   const [, mes, dia] = fecha.split('-');
   return `${Number(dia)}-${MESES_CORTOS[Number(mes) - 1] ?? ''}`;
+}
+
+/** `2026-03-16` como `16/03/2026`; también del texto, sin `Date`, para que la zona horaria no mueva el día. */
+function fechaCompleta(fecha: string): string {
+  const [anio, mes, dia] = fecha.split('-');
+  return `${dia}/${mes}/${anio}`;
 }
 
 const titulo = computed(() =>
@@ -178,6 +185,8 @@ onMounted(() => cargarDia());
           tipo="date"
           etiqueta="Fecha de registro"
           :model-value="store.dia.fecha"
+          :min="store.dia.anioEscolar.inicio"
+          :max="store.dia.anioEscolar.fin"
           :deshabilitado="store.guardando || store.modo === 'editando'"
           @update:model-value="handleCambiarFecha"
         />
@@ -250,7 +259,13 @@ onMounted(() => cargarDia());
       >
         <!-- Los días que no admiten marcar ni consultar solo muestran su mensaje. -->
         <BaseEstadoVacio
-          v-if="store.modo === 'sinClases'"
+          v-if="store.modo === 'fueraDelAnio'"
+          :icono="CalendarOff"
+          mensaje="Fuera del año escolar"
+          :descripcion="`El año escolar va del ${fechaCompleta(store.dia.anioEscolar.inicio)} al ${fechaCompleta(store.dia.anioEscolar.fin)}. No se registra asistencia fuera de esas fechas.`"
+        />
+        <BaseEstadoVacio
+          v-else-if="store.modo === 'sinClases'"
           :icono="CalendarOff"
           mensaje="No hay clases"
           descripcion="Los sábados y domingos no hay clases."

@@ -49,6 +49,7 @@ export const useAsistenciaStore = defineStore('asistencia', () => {
       return null;
     }
     const { tipoDia, registroExiste } = dia.value;
+    if (tipoDia === 'FUERA_DEL_ANIO') return 'fueraDelAnio';
     if (tipoDia === 'SIN_CLASES') return 'sinClases';
     if (tipoDia === 'FUTURO') return 'futuro';
     if (tipoDia === 'PASADO') return registroExiste ? 'consulta' : 'sinRegistro';

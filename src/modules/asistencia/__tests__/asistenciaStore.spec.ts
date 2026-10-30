@@ -43,6 +43,7 @@ function dia(
     seccion: { id: 's1', nombre: 'A', grado: '1ro' },
     fecha: '2026-10-29',
     tipoDia,
+    anioEscolar: { inicio: '2026-03-16', fin: '2026-12-18' },
     editable: tipoDia === 'HOY',
     registroExiste,
     alumnos,
@@ -76,6 +77,7 @@ describe('asistenciaStore: cargar y modo', () => {
   });
 
   it.each([
+    ['FUERA_DEL_ANIO', false, 'fueraDelAnio'],
     ['SIN_CLASES', false, 'sinClases'],
     ['FUTURO', false, 'futuro'],
     ['HOY', false, 'pendiente'],
@@ -264,6 +266,7 @@ describe('asistenciaStore: marcar y observar', () => {
   });
 
   it.each([
+    ['fueraDelAnio', dia('FUERA_DEL_ANIO', false, [])],
     ['sinClases', dia('SIN_CLASES', false)],
     ['futuro', dia('FUTURO', false)],
     ['registrado', hoyRegistrado()],
@@ -295,6 +298,11 @@ describe('asistenciaStore: iniciarEdicion y cancelar', () => {
     consulta.iniciarEdicion();
     expect(consulta.editando).toBe(false);
     expect(consulta.modo).toBe('consulta');
+
+    const fuera = await tiendaCon(dia('FUERA_DEL_ANIO', false, []));
+    fuera.iniciarEdicion();
+    expect(fuera.editando).toBe(false);
+    expect(fuera.modo).toBe('fueraDelAnio');
   });
 
   it('iniciarEdicion pasa de registrado a editando', async () => {
@@ -451,6 +459,7 @@ describe('asistenciaStore: puedeGuardar', () => {
     expect((await tiendaCon(hoyRegistrado())).puedeGuardar).toBe(false);
     expect((await tiendaCon(dia('PASADO', true))).puedeGuardar).toBe(false);
     expect((await tiendaCon(dia('SIN_CLASES', false))).puedeGuardar).toBe(false);
+    expect((await tiendaCon(dia('FUERA_DEL_ANIO', false, []))).puedeGuardar).toBe(false);
   });
 });
 

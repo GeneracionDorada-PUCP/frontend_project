@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import BaseBadgeEstado from '@/shared/components/data/BaseBadgeEstado.vue';
+import type { EstadoBadge } from '@/shared/components/data/estados';
 import BaseInput from '@/shared/components/forms/BaseInput.vue';
 import type {
   AlumnoDelDia,
@@ -9,13 +11,13 @@ import type {
 interface Props {
   alumnos: AlumnoDelDia[];
   borrador: Record<string, EntradaBorrador>;
-  /** Solo en los modos que admiten marcar; en el resto las casillas y observaciones se ven bloqueadas. */
+  /** Solo en los modos que admiten marcar; en el resto cada alumno se muestra con su estado y su observación como texto. */
   editable: boolean;
   /** Bloquea los controles mientras se carga o se guarda. */
   ocupado: boolean;
 }
 
-defineProps<Props>();
+const props = defineProps<Props>();
 
 const emit = defineEmits<{
   marcar: [matriculaId: string, estado: EstadoAsistencia];
@@ -27,6 +29,21 @@ const OPCIONES: { estado: EstadoAsistencia; etiqueta: string }[] = [
   { estado: 'TARDANZA', etiqueta: 'Tardanza' },
   { estado: 'AUSENTE', etiqueta: 'Inasistencia' },
 ];
+
+/** Pastilla de cada estado en las filas de solo lectura; la ausencia conserva el texto «Inasistencia» de la pantalla. */
+const PASTILLAS: Record<EstadoAsistencia, { estado: EstadoBadge; etiqueta?: string }> = {
+  PRESENTE: { estado: 'presente' },
+  TARDANZA: { estado: 'tardanza' },
+  AUSENTE: { estado: 'falta', etiqueta: 'Inasistencia' },
+};
+
+/** Solo las filas que no son de presencia llevan fondo de realce en la vista de solo lectura. */
+function claseFila(alumno: AlumnoDelDia): string | undefined {
+  const estado = props.borrador[alumno.matriculaId]?.estado;
+  return !props.editable && estado && estado !== 'PRESENTE'
+    ? `tabla-asistencia__fila--${estado.toLowerCase()}`
+    : undefined;
+}
 
 /** `Apellido paterno Apellido materno, Nombres`; el materno puede faltar. */
 function nombreCompleto(alumno: AlumnoDelDia): string {
@@ -43,7 +60,7 @@ function handleMarcar(matriculaId: string, estado: EstadoAsistencia, evento: Eve
 
 <template>
   <div class="tabla-asistencia">
-    <table class="tabla-asistencia__tabla">
+    <table class="tabla-asistencia__tabla" aria-label="Asistencia de la sección">
       <thead>
         <tr>
           <th scope="col" class="tabla-asistencia__numero">#</th>
@@ -53,14 +70,25 @@ function handleMarcar(matriculaId: string, estado: EstadoAsistencia, evento: Eve
         </tr>
       </thead>
       <tbody>
-        <tr v-for="(alumno, indice) in alumnos" :key="alumno.matriculaId">
+        <tr
+          v-for="(alumno, indice) in alumnos"
+          :key="alumno.matriculaId"
+          :class="claseFila(alumno)"
+        >
           <td class="tabla-asistencia__numero">{{ String(indice + 1).padStart(2, '0') }}</td>
           <td>
             <span class="tabla-asistencia__nombre">{{ nombreCompleto(alumno) }}</span>
             <span class="tabla-asistencia__dni">DNI: {{ alumno.dni }}</span>
           </td>
           <td>
-            <div class="tabla-asistencia__estados">
+            <template v-if="!editable">
+              <BaseBadgeEstado
+                v-if="borrador[alumno.matriculaId]?.estado"
+                v-bind="PASTILLAS[borrador[alumno.matriculaId]!.estado!]"
+              />
+              <span v-else>—</span>
+            </template>
+            <div v-else class="tabla-asistencia__estados">
               <label
                 v-for="opcion in OPCIONES"
                 :key="opcion.estado"
@@ -70,14 +98,14 @@ function handleMarcar(matriculaId: string, estado: EstadoAsistencia, evento: Eve
                   {
                     'tabla-asistencia__opcion--marcada':
                       borrador[alumno.matriculaId]?.estado === opcion.estado,
-                    'tabla-asistencia__opcion--bloqueada': !editable || ocupado,
+                    'tabla-asistencia__opcion--bloqueada': ocupado,
                   },
                 ]"
               >
                 <input
                   type="checkbox"
                   :checked="borrador[alumno.matriculaId]?.estado === opcion.estado"
-                  :disabled="!editable || ocupado"
+                  :disabled="ocupado"
                   :aria-label="`${opcion.etiqueta}: ${nombreCompleto(alumno)}`"
                   @change="handleMarcar(alumno.matriculaId, opcion.estado, $event)"
                 />
@@ -85,13 +113,16 @@ function handleMarcar(matriculaId: string, estado: EstadoAsistencia, evento: Eve
               </label>
             </div>
           </td>
-          <td>
+          <td v-if="!editable">
+            {{ borrador[alumno.matriculaId]?.observacion?.trim() || '—' }}
+          </td>
+          <td v-else>
             <BaseInput
               :model-value="borrador[alumno.matriculaId]?.observacion ?? ''"
               placeholder="Observación opcional..."
               maxlength="500"
               :aria-label="`Observación de ${nombreCompleto(alumno)}`"
-              :deshabilitado="!editable || ocupado"
+              :deshabilitado="ocupado"
               @update:model-value="emit('observar', alumno.matriculaId, $event)"
             />
           </td>
@@ -137,6 +168,14 @@ function handleMarcar(matriculaId: string, estado: EstadoAsistencia, evento: Eve
 
 .tabla-asistencia__tabla tbody tr:last-child td {
   border-bottom: none;
+}
+
+.tabla-asistencia__tabla tbody tr.tabla-asistencia__fila--tardanza {
+  background-color: color-mix(in srgb, var(--color-advertencia) 6%, transparent);
+}
+
+.tabla-asistencia__tabla tbody tr.tabla-asistencia__fila--ausente {
+  background-color: color-mix(in srgb, var(--color-error) 6%, transparent);
 }
 
 .tabla-asistencia__numero {

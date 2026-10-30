@@ -118,6 +118,21 @@ describe('MenuPrincipalView', () => {
     expect(titulos).toEqual(['Mis cursos', 'Evaluaciones/Notas', 'Asistencia', 'Horarios']);
   });
 
+  it('como Tutor, la tarjeta Asistencia lleva a la asistencia diaria', async () => {
+    configurarSesion('Tutor');
+    const pushSpy = vi.spyOn(router, 'push').mockResolvedValue(undefined);
+    const wrapper = montar();
+
+    const tarjeta = wrapper
+      .findAll('.tarjeta-dashboard')
+      .find((t) => t.find('.tarjeta-dashboard__titulo').text() === 'Asistencia');
+    expect(tarjeta).toBeDefined();
+    await tarjeta!.trigger('click');
+
+    expect(pushSpy).toHaveBeenCalledWith({ name: 'tutor-asistencia' });
+    expect(wrapper.text()).not.toContain('se encuentra en construcción');
+  });
+
   it('muestra las tarjetas correspondientes al rol Estudiante', () => {
     configurarSesion('Estudiante');
     const wrapper = montar();

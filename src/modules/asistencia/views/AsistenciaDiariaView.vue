@@ -40,6 +40,17 @@ const MESES_CORTOS = [
   'dic',
 ];
 
+// Errores de guardado que indican que lo que ve el tutor ya no es el estado real de hoy (lista de
+// alumnos distinta, registro creado o ausente, cambio de día): se vuelve a pedir el día para no dejar
+// un «Guardar» que siempre falla.
+const CODIGOS_QUE_REQUIEREN_RECARGA = [
+  'ALUMNOS_INCOMPLETOS',
+  'REGISTRO_YA_EXISTE',
+  'REGISTRO_NO_EXISTE',
+  'MATRICULA_AJENA',
+  'SIN_CLASES_HOY',
+];
+
 const store = useAsistenciaStore();
 const toast = useToast();
 const { mensaje, tipoAlerta, manejarError, limpiarError } = useErrorApi();
@@ -55,7 +66,7 @@ const ocupado = computed(() => store.cargando || store.guardando);
 const seccion = computed(() =>
   store.dia ? `${store.dia.seccion.grado} ${store.dia.seccion.nombre}` : '',
 );
-// Los días que no admiten marcar ni consultar solo muestran su mensaje.
+// Con `errorDeCarga` el día que quedó cargado antes no se muestra: ni sección, ni tabla, ni botones.
 const mostrarDia = computed(() => diaVisible.value && !errorDeCarga.value);
 const hayLista = computed(() => (store.dia?.alumnos.length ?? 0) > 0);
 const conLista = computed(() =>
@@ -114,10 +125,10 @@ async function handleGuardar(): Promise<void> {
     toast.exito(corrigiendo ? 'Cambios guardados' : 'Asistencia guardada');
   } catch (error) {
     manejarError(error);
-    // La lista de alumnos cambió: se vuelve a pedir el día para que el tutor vea la lista vigente.
-    if (obtenerCodigoError(error) === 'ALUMNOS_INCOMPLETOS') {
+    const codigo = obtenerCodigoError(error);
+    if (codigo && CODIGOS_QUE_REQUIEREN_RECARGA.includes(codigo)) {
       try {
-        await store.cargar(store.dia?.fecha);
+        await store.cargar();
       } catch (errorRecarga) {
         errorDeCarga.value = true;
         manejarError(errorRecarga);
@@ -154,11 +165,10 @@ onMounted(() => cargarDia());
     <template v-if="store.dia && diaVisible">
       <section class="asistencia__barra" aria-label="Opciones del registro">
         <BaseInput
-          class="asistencia__fecha"
           tipo="date"
           etiqueta="Fecha de registro"
           :model-value="store.dia.fecha"
-          :deshabilitado="ocupado || store.modo === 'editando'"
+          :deshabilitado="store.guardando || store.modo === 'editando'"
           @update:model-value="handleCambiarFecha"
         />
         <span v-if="mostrarDia" class="asistencia__seccion">
@@ -211,6 +221,7 @@ onMounted(() => cargarDia());
       </section>
 
       <template v-if="mostrarDia">
+        <!-- Los días que no admiten marcar ni consultar solo muestran su mensaje. -->
         <BaseEstadoVacio
           v-if="store.modo === 'sinClases'"
           :icono="CalendarOff"
@@ -272,10 +283,6 @@ onMounted(() => cargarDia());
   border-radius: var(--radio);
 }
 
-.asistencia__fecha {
-  width: 200px;
-}
-
 .asistencia__seccion {
   display: inline-flex;
   gap: var(--espacio-sm);
@@ -330,10 +337,6 @@ onMounted(() => cargarDia());
 }
 
 @media (max-width: 599px) {
-  .asistencia__fecha {
-    width: 100%;
-  }
-
   .asistencia__acciones {
     width: 100%;
     margin-left: 0;

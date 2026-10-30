@@ -327,9 +327,9 @@ describe('AsistenciaDiariaView: pendiente de registro', () => {
     await flushPromises();
   });
 
-  it('si guardar falla muestra el mensaje del servidor y conserva lo marcado', async () => {
+  it('si guardar falla sin código conocido muestra el mensaje, conserva lo marcado y no recarga', async () => {
     vi.mocked(asistenciaService.registrarHoy).mockRejectedValue(
-      errorApi(409, 'Ya existe el registro de asistencia de hoy.', 'ASISTENCIA_YA_REGISTRADA'),
+      errorApi(400, 'No se pudo guardar la asistencia.'),
     );
     const wrapper = await montar(dia('HOY', false));
     await boton(wrapper, 'Marcar todos como Presente')?.trigger('click');
@@ -337,13 +337,55 @@ describe('AsistenciaDiariaView: pendiente de registro', () => {
     await boton(wrapper, 'Guardar')?.trigger('click');
     await flushPromises();
 
-    expect(wrapper.find('[role="alert"]').text()).toContain(
-      'Ya existe el registro de asistencia de hoy.',
-    );
+    expect(wrapper.find('[role="alert"]').text()).toContain('No se pudo guardar la asistencia.');
     expect(casilla(wrapper, 1, 'Presente').element.checked).toBe(true);
     expect(useNotificacionesStore().cola).toHaveLength(0);
     expect(asistenciaService.consultar).toHaveBeenCalledTimes(1);
     expect(boton(wrapper, 'Guardar')?.attributes('disabled')).toBeUndefined();
+  });
+
+  it.each([
+    ['REGISTRO_YA_EXISTE', 409, 'Ya existe el registro de asistencia de hoy.'],
+    ['REGISTRO_NO_EXISTE', 404, 'Aún no existe el registro de asistencia de hoy.'],
+    ['MATRICULA_AJENA', 400, 'La matrícula no pertenece a la sección.'],
+    ['SIN_CLASES_HOY', 400, 'Hoy no hay clases.'],
+  ])(
+    'si guardar falla con %s muestra el mensaje y recarga el día de hoy sin fecha',
+    async (codigo, status, mensaje) => {
+      vi.mocked(asistenciaService.registrarHoy).mockRejectedValue(
+        errorApi(status, mensaje, codigo),
+      );
+      const wrapper = await montar(dia('HOY', false));
+      await boton(wrapper, 'Marcar todos como Presente')?.trigger('click');
+      vi.mocked(asistenciaService.consultar).mockResolvedValue(hoyRegistrado());
+
+      await boton(wrapper, 'Guardar')?.trigger('click');
+      await flushPromises();
+
+      expect(asistenciaService.consultar).toHaveBeenCalledTimes(2);
+      expect(vi.mocked(asistenciaService.consultar).mock.calls[1]?.[0]).toBeUndefined();
+      expect(wrapper.find('[role="alert"]').text()).toContain(mensaje);
+      expect(boton(wrapper, 'Editar registro')).toBeDefined();
+      expect(boton(wrapper, 'Guardar')).toBeUndefined();
+    },
+  );
+
+  it('si la recarga tras un error de guardado también falla, la alerta se muestra y nada se rompe', async () => {
+    vi.mocked(asistenciaService.registrarHoy).mockRejectedValue(
+      errorApi(409, 'Ya existe el registro de asistencia de hoy.', 'REGISTRO_YA_EXISTE'),
+    );
+    const wrapper = await montar(dia('HOY', false));
+    await boton(wrapper, 'Marcar todos como Presente')?.trigger('click');
+    vi.mocked(asistenciaService.consultar).mockRejectedValue(
+      errorApi(400, 'No se pudo consultar la asistencia.'),
+    );
+
+    await boton(wrapper, 'Guardar')?.trigger('click');
+    await flushPromises();
+
+    expect(asistenciaService.consultar).toHaveBeenCalledTimes(2);
+    expect(wrapper.find('[role="alert"]').text()).toContain('No se pudo consultar la asistencia.');
+    expect(wrapper.find('table').exists()).toBe(false);
   });
 
   it('si la lista cambió (ALUMNOS_INCOMPLETOS) muestra el mensaje y recarga el día', async () => {
@@ -360,23 +402,35 @@ describe('AsistenciaDiariaView: pendiente de registro', () => {
     await flushPromises();
 
     expect(asistenciaService.consultar).toHaveBeenCalledTimes(2);
-    expect(asistenciaService.consultar).toHaveBeenLastCalledWith('2026-10-29');
+    expect(vi.mocked(asistenciaService.consultar).mock.calls[1]?.[0]).toBeUndefined();
     expect(wrapper.find('[role="alert"]').text()).toContain('La lista de alumnos cambió.');
     expect(wrapper.findAll('tbody tr')).toHaveLength(4);
   });
 });
 
 describe('AsistenciaDiariaView: registrado y edición', () => {
-  it('muestra «Editar registro» y las casillas de hoy bloqueadas', async () => {
+  it('muestra «Editar registro» y cada alumno con su estado y su observación como texto', async () => {
     const wrapper = await montar(hoyRegistrado());
 
     expect(boton(wrapper, 'Editar registro')).toBeDefined();
     expect(boton(wrapper, 'Guardar')).toBeUndefined();
-    expect(casilla(wrapper, 1, 'Tardanza').element.checked).toBe(true);
-    expect(casilla(wrapper, 1, 'Tardanza').attributes('disabled')).toBeDefined();
-    expect(
-      wrapper.findAll('tbody tr')[1]!.find<HTMLInputElement>('input[type="text"]').element.value,
-    ).toBe('Bus');
+    const filas = wrapper.findAll('tbody tr');
+    expect(filas.map((f) => f.find('.base-badge-estado').text())).toEqual([
+      'Presente',
+      'Tardanza',
+      'Inasistencia',
+    ]);
+    expect(filas.map((f) => f.findAll('td')[3]!.text())).toEqual(['—', 'Bus', '—']);
+    expect(wrapper.find('tbody input').exists()).toBe(false);
+  });
+
+  it('solo las filas de tardanza e inasistencia llevan un fondo de realce', async () => {
+    const wrapper = await montar(hoyRegistrado());
+
+    const realzadas = wrapper
+      .findAll('tbody tr')
+      .map((f) => f.classes().some((c) => c.includes('tabla-asistencia__fila--')));
+    expect(realzadas).toEqual([false, true, true]);
   });
 
   it('«Editar registro» muestra «Cancelar» y «Guardar cambios» deshabilitado hasta que algo cambie', async () => {
@@ -409,8 +463,7 @@ describe('AsistenciaDiariaView: registrado y edición', () => {
     await boton(wrapper, 'Cancelar')?.trigger('click');
 
     expect(textoDeBadge(wrapper)).toBe('Registrado');
-    expect(casilla(wrapper, 0, 'Presente').element.checked).toBe(true);
-    expect(casilla(wrapper, 0, 'Inasistencia').element.checked).toBe(false);
+    expect(wrapper.findAll('tbody tr')[0]!.find('.base-badge-estado').text()).toBe('Presente');
   });
 
   it('«Guardar cambios» corrige solo lo cambiado y avisa con «Cambios guardados»', async () => {
@@ -448,18 +501,15 @@ describe('AsistenciaDiariaView: registrado y edición', () => {
 });
 
 describe('AsistenciaDiariaView: consulta de un día pasado', () => {
-  it('las casillas y observaciones están deshabilitadas y no hay botones de acción', async () => {
+  it('muestra el estado y la observación como texto, sin controles ni botones de acción', async () => {
     const wrapper = await montar(
       dia('PASADO', true, [alumno('1', { estado: 'AUSENTE', observacion: 'Enfermo' })]),
     );
 
-    expect(casilla(wrapper, 0, 'Inasistencia').element.checked).toBe(true);
-    for (const estado of ['Presente', 'Tardanza', 'Inasistencia']) {
-      expect(casilla(wrapper, 0, estado).attributes('disabled')).toBeDefined();
-    }
-    const observacion = wrapper.find<HTMLInputElement>('tbody input[type="text"]');
-    expect(observacion.attributes('disabled')).toBeDefined();
-    expect(observacion.element.value).toBe('Enfermo');
+    const fila = wrapper.find('tbody tr');
+    expect(fila.find('.base-badge-estado').text()).toBe('Inasistencia');
+    expect(fila.findAll('td')[3]!.text()).toBe('Enfermo');
+    expect(wrapper.find('tbody input').exists()).toBe(false);
     expect(wrapper.findAll('button')).toHaveLength(0);
   });
 });
@@ -496,14 +546,15 @@ describe('AsistenciaDiariaView: fecha', () => {
     expect(wrapper.find<HTMLInputElement>('input[type="date"]').element.value).toBe('2026-10-29');
   });
 
-  it('mientras carga, el selector y los botones quedan deshabilitados', async () => {
+  it('mientras carga, el selector sigue habilitado para seguir tecleando y los botones quedan deshabilitados', async () => {
     const wrapper = await montar(dia('HOY', false));
     const espera = diferida<DiaDeAsistencia>();
     vi.mocked(asistenciaService.consultar).mockReturnValue(espera.promesa);
 
     await wrapper.find('input[type="date"]').setValue('2026-10-28');
 
-    expect(wrapper.find<HTMLInputElement>('input[type="date"]').element.disabled).toBe(true);
+    expect(useAsistenciaStore().cargando).toBe(true);
+    expect(wrapper.find<HTMLInputElement>('input[type="date"]').element.disabled).toBe(false);
     expect(boton(wrapper, 'Marcar todos como Presente')?.attributes('disabled')).toBeDefined();
 
     espera.resolver({ ...dia('PASADO', true), fecha: '2026-10-28' });
@@ -631,7 +682,7 @@ describe('AsistenciaDiariaView: errores de carga', () => {
       errorApi(
         403,
         'No tiene una sección asignada como tutor en el año escolar activo.',
-        'TUTOR_SIN_SECCION',
+        'SIN_SECCION_TUTOR',
       ),
     );
     const pinia = createPinia();

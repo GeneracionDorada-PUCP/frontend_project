@@ -66,10 +66,7 @@ describe('PasoEvaluacion (AC-H23)', () => {
     expect(wrapper.find('table').exists()).toBe(false);
   });
 
-  it('con escala cuantitativa muestra la tabla sugerida ya validada y envía las equivalencias', async () => {
-    vi.mocked(configuracionEvaluacionService.guardar).mockResolvedValue(
-      configuracionVacia({ configurada: true, tipoRegistro: 'CUANTITATIVO' }),
-    );
+  it('con escala cuantitativa valida y conserva las equivalencias como borrador local', async () => {
     const wrapper = montar(configuracionVacia());
 
     await wrapper.find('input[value="CUANTITATIVO"]').setValue();
@@ -79,9 +76,9 @@ describe('PasoEvaluacion (AC-H23)', () => {
     await continuar?.trigger('click');
     await flushPromises();
 
-    expect(configuracionEvaluacionService.guardar).toHaveBeenCalledWith('anio-1', {
+    expect(configuracionEvaluacionService.guardar).not.toHaveBeenCalled();
+    expect(useConfiguracionAcademicaStore().borradoresRegimenPorAnio['anio-1']).toEqual({
       tipoRegistro: 'CUANTITATIVO',
-      idStep: 1,
       equivalencias: [
         { nivelLogroId: 'ad', valorMinimo: 18, valorMaximo: 20 },
         { nivelLogroId: 'a', valorMinimo: 14, valorMaximo: 17 },
@@ -103,10 +100,7 @@ describe('PasoEvaluacion (AC-H23)', () => {
     expect(continuar?.attributes('disabled')).toBeDefined();
   });
 
-  it('con escala cualitativa no pide tabla y no envía equivalencias', async () => {
-    vi.mocked(configuracionEvaluacionService.guardar).mockResolvedValue(
-      configuracionVacia({ configurada: true, tipoRegistro: 'CUALITATIVO' }),
-    );
+  it('con escala cualitativa no pide tabla y conserva el régimen como borrador local', async () => {
     const wrapper = montar(configuracionVacia());
 
     await wrapper.find('input[value="CUALITATIVO"]').setValue();
@@ -116,10 +110,10 @@ describe('PasoEvaluacion (AC-H23)', () => {
     await continuar?.trigger('click');
     await flushPromises();
 
-    expect(configuracionEvaluacionService.guardar).toHaveBeenCalledWith('anio-1', {
+    expect(configuracionEvaluacionService.guardar).not.toHaveBeenCalled();
+    expect(useConfiguracionAcademicaStore().borradoresRegimenPorAnio['anio-1']).toEqual({
       tipoRegistro: 'CUALITATIVO',
       equivalencias: undefined,
-      idStep: 1,
     });
   });
 
@@ -138,21 +132,10 @@ describe('PasoEvaluacion (AC-H23)', () => {
     expect(wrapper.find('fieldset').attributes('disabled')).toBeDefined();
   });
 
-  it('muestra el mensaje del servidor si rechaza el cambio (409)', async () => {
-    vi.mocked(configuracionEvaluacionService.guardar).mockRejectedValue(
-      Object.assign(new Error('conflicto'), {
-        isAxiosError: true,
-        response: { status: 409, data: { statusCode: 409, message: 'No se puede modificar el régimen de calificación del año 2027. Ya existen evidencias calificadas.' } },
-      }),
-    );
+  it('no muestra un botón para guardar borradores en el backend', async () => {
     const wrapper = montar(configuracionVacia());
     await wrapper.find('input[value="CUALITATIVO"]').setValue();
-
-    const guardar = wrapper.findAll('button').find((b) => b.text().includes('Guardar borrador'));
-    await guardar?.trigger('click');
-    await flushPromises();
-
-    expect(wrapper.text()).toContain('Ya existen evidencias calificadas');
-    expect(wrapper.emitted('guardado')).toBeUndefined();
+    expect(wrapper.text()).not.toContain('Guardar borrador');
+    expect(configuracionEvaluacionService.guardar).not.toHaveBeenCalled();
   });
 });

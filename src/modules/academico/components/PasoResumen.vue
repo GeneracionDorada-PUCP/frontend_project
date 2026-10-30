@@ -3,24 +3,57 @@ import { computed, ref } from 'vue';
 import { ArrowLeft, Check, Pencil } from '@lucide/vue';
 
 import { useConfiguracionAcademicaStore } from '@/modules/academico/stores/configuracionAcademicaStore';
-import {
-  ETIQUETA_CONDICION,
-  ETIQUETA_NIVEL,
-} from '@/modules/academico/utils/equivalencias';
+import type { ConfiguracionEvaluacion } from '@/modules/academico/types/ConfiguracionEvaluacion';
+import { ETIQUETA_CONDICION, ETIQUETA_NIVEL } from '@/modules/academico/utils/equivalencias';
 import { useComponentesCurricularesStore } from '@/modules/estructura-escolar/stores/componentesCurricularesStore';
 import BaseAlerta from '@/shared/components/feedback/BaseAlerta.vue';
 import BaseBoton from '@/shared/components/forms/BaseBoton.vue';
 import { useErrorApi } from '@/shared/composables/useErrorApi';
 
 const emit = defineEmits<{ anterior: []; editarPaso: [numero: number]; finalizado: [] }>();
+const props = defineProps<{ anioEscolarId: string }>();
 
 const configStore = useConfiguracionAcademicaStore();
 const componentesStore = useComponentesCurricularesStore();
 const { mensaje, detalles, tipoAlerta, manejarError, limpiarError } = useErrorApi();
 
 const finalizada = ref(false);
+const finalizando = ref(false);
+const periodos = computed(() => {
+  const borrador = configStore.borradoresPeriodosPorAnio[props.anioEscolarId];
+  if (borrador) return borrador.map((periodo) => ({ ...periodo, id: `borrador-${periodo.orden}` }));
+  return configStore.periodosPorAnio[props.anioEscolarId] ?? [];
+});
 
-const config = computed(() => configStore.configuracion);
+const config = computed<ConfiguracionEvaluacion | null>(() => {
+  const existente = configStore.configuracion;
+  const borrador = configStore.borradoresRegimenPorAnio[props.anioEscolarId];
+  if (!existente || !borrador) return existente;
+  const equivalencias = (borrador.equivalencias ?? []).map((rango) => {
+    const nivel = configStore.niveles.find((item) => item.id === rango.nivelLogroId);
+    return {
+      nivelLogroId: rango.nivelLogroId,
+      nivel: nivel?.nombre ?? '',
+      valorMinimo: rango.valorMinimo,
+      valorMaximo: rango.valorMaximo,
+      condicion: nivel?.condicion ?? 'DESAPROBADO',
+    };
+  });
+  return {
+    ...existente,
+    configurada: true,
+    tipoRegistro: borrador.tipoRegistro,
+    equivalencias,
+    notaMinimaAprobatoria:
+      borrador.tipoRegistro === 'CUANTITATIVO'
+        ? Math.min(
+            ...equivalencias
+              .filter((item) => item.condicion !== 'DESAPROBADO')
+              .map((item) => item.valorMinimo),
+          )
+        : null,
+  };
+});
 const anio = computed(() => configStore.anioSeleccionado?.anio);
 const esCuantitativo = computed(() => config.value?.tipoRegistro === 'CUANTITATIVO');
 
@@ -44,20 +77,23 @@ const pendientes = computed(() => {
   if (!config.value?.configurada) {
     lista.push('Guarde el régimen de calificación en el Paso 1.');
   }
-  if (componentesStore.componentes.length === 0) {
-    lista.push('Registre al menos un curso en el Paso 2.');
-  }
+  /* if (componentesStore.componentes.length === 0) {
+    lista.push('Registre al menos un curso en el Paso 3.');
+  } */
+  if (periodos.value.length === 0) lista.push('Configure los periodos académicos en el Paso 2.');
   return lista;
 });
 
 async function handleFinalizar(): Promise<void> {
+  if (finalizando.value) return;
   limpiarError();
   if (pendientes.value.length > 0 || !config.value?.tipoRegistro) {
     return;
   }
+  finalizando.value = true;
   try {
-    // Se reenvía el mismo régimen (sin cambios) para dejar registrado que el asistente terminó.
-    await configStore.guardarRegimen({
+    const regimenBorrador = configStore.borradoresRegimenPorAnio[props.anioEscolarId];
+    const regimenFinal = regimenBorrador ?? {
       tipoRegistro: config.value.tipoRegistro,
       equivalencias: esCuantitativo.value
         ? config.value.equivalencias.map((e) => ({
@@ -66,26 +102,46 @@ async function handleFinalizar(): Promise<void> {
             valorMaximo: e.valorMaximo,
           }))
         : undefined,
-      idStep: 3,
+    };
+    const periodosBorrador =
+      configStore.borradoresPeriodosPorAnio[props.anioEscolarId] ??
+      configStore.periodosPorAnio[props.anioEscolarId]?.map(({ orden, fechaInicio, fechaFin }) => ({
+        orden,
+        fechaInicio: fechaInicio.slice(0, 10),
+        fechaFin: fechaFin.slice(0, 10),
+      })) ??
+      [];
+    await configStore.guardarPeriodos(props.anioEscolarId, periodosBorrador);
+    await configStore.guardarRegimen({
+      tipoRegistro: regimenFinal.tipoRegistro,
+      equivalencias:
+        regimenFinal.tipoRegistro === 'CUANTITATIVO' ? regimenFinal.equivalencias : undefined,
+      idStep: 4,
     });
     await componentesStore.recargarComponentes();
     finalizada.value = true;
     emit('finalizado');
   } catch (error) {
     manejarError(error);
+  } finally {
+    finalizando.value = false;
   }
 }
 </script>
 
 <template>
   <section class="paso">
-    <h2 class="paso__titulo">Paso 3: Resumen consolidado de la configuración académica</h2>
+    <h2 class="paso__titulo">Paso 4: Resumen consolidado de la configuración académica</h2>
     <p class="paso__subtitulo">
       Revisa el régimen de calificación y los cursos cargados. Puedes modificar cualquier parámetro
       haciendo clic en "Editar".
     </p>
 
-    <BaseAlerta v-if="pendientes.length > 0" tipo="advertencia" titulo="Aún falta completar la configuración">
+    <BaseAlerta
+      v-if="pendientes.length > 0"
+      tipo="advertencia"
+      titulo="Aún falta completar la configuración"
+    >
       <ul class="paso__detalles">
         <li v-for="pendiente in pendientes" :key="pendiente">{{ pendiente }}</li>
       </ul>
@@ -97,7 +153,8 @@ async function handleFinalizar(): Promise<void> {
       </ul>
     </BaseAlerta>
     <BaseAlerta v-if="finalizada" tipo="exito" titulo="Configuración académica finalizada">
-      La configuración quedó vinculada al año escolar {{ anio }} y todos los cursos fueron vinculados a los grados académicos.
+      La configuración quedó vinculada al año escolar {{ anio }} y todos los cursos fueron
+      vinculados a los grados académicos.
     </BaseAlerta>
 
     <div class="tarjetas">
@@ -112,13 +169,23 @@ async function handleFinalizar(): Promise<void> {
           <div class="datos__fila">
             <dt>Régimen de calificación</dt>
             <dd v-if="config?.tipoRegistro">
-              {{ esCuantitativo ? 'Cuantitativo vigesimal (0 a 20)' : 'Cualitativo oficial (AD, A, B, C)' }}
+              {{
+                esCuantitativo
+                  ? 'Cuantitativo vigesimal (0 a 20)'
+                  : 'Cualitativo oficial (AD, A, B, C)'
+              }}
             </dd>
             <dd v-else>Sin configurar</dd>
           </div>
           <div v-if="config?.tipoRegistro" class="datos__fila">
             <dt>Conversión oficial</dt>
-            <dd>{{ esCuantitativo ? 'Unidireccional a cualitativo (AD, A, B, C)' : 'Registro directo por niveles' }}</dd>
+            <dd>
+              {{
+                esCuantitativo
+                  ? 'Unidireccional a cualitativo (AD, A, B, C)'
+                  : 'Registro directo por niveles'
+              }}
+            </dd>
           </div>
           <div v-if="esCuantitativo && config?.notaMinimaAprobatoria !== null" class="datos__fila">
             <dt>Nota mínima aprobatoria</dt>
@@ -127,7 +194,11 @@ async function handleFinalizar(): Promise<void> {
         </dl>
         <table v-if="esCuantitativo" class="mini">
           <thead>
-            <tr><th scope="col">Nivel</th><th scope="col">Rango oficial</th><th scope="col">Condición</th></tr>
+            <tr>
+              <th scope="col">Nivel</th>
+              <th scope="col">Rango oficial</th>
+              <th scope="col">Condición</th>
+            </tr>
           </thead>
           <tbody>
             <tr v-for="fila in config?.equivalencias" :key="fila.nivelLogroId">
@@ -142,7 +213,7 @@ async function handleFinalizar(): Promise<void> {
       <section class="tarjeta">
         <header class="tarjeta__cabecera">
           <h3 class="tarjeta__titulo">2. Estructura curricular cargada</h3>
-          <button type="button" class="tarjeta__editar" @click="emit('editarPaso', 2)">
+          <button type="button" class="tarjeta__editar" @click="emit('editarPaso', 3)">
             <Pencil class="tarjeta__icono" aria-hidden="true" /> Editar
           </button>
         </header>
@@ -158,7 +229,11 @@ async function handleFinalizar(): Promise<void> {
         </div>
         <table class="mini">
           <thead>
-            <tr><th scope="col">Curso</th><th scope="col">Área curricular</th><th scope="col">Horas semanales</th></tr>
+            <tr>
+              <th scope="col">Curso</th>
+              <th scope="col">Área curricular</th>
+              <th scope="col">Horas semanales</th>
+            </tr>
           </thead>
           <tbody>
             <tr v-for="componente in componentesStore.componentes" :key="componente.id">
@@ -171,14 +246,54 @@ async function handleFinalizar(): Promise<void> {
       </section>
     </div>
 
+    <section class="resumen-periodos">
+      <h3>Periodos académicos</h3>
+      <table>
+        <thead>
+          <tr>
+            <th>Periodo académico</th>
+            <th>Fecha inicio</th>
+            <th>Fecha fin</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="periodo in periodos" :key="periodo.id">
+            <td>
+              {{
+                (configStore.anioSeleccionado?.numPeriodos ?? 'BIMESTRE')
+                  .toLowerCase()
+                  .replace('bimestre', 'Bimestre')
+                  .replace('trimestre', 'Trimestre')
+                  .replace('semestre', 'Semestre')
+              }}
+              {{ periodo.orden }}
+            </td>
+            <td>
+              {{
+                new Date(`${periodo.fechaInicio.slice(0, 10)}T00:00:00`).toLocaleDateString('es-PE')
+              }}
+            </td>
+            <td>
+              {{
+                new Date(`${periodo.fechaFin.slice(0, 10)}T00:00:00`).toLocaleDateString('es-PE')
+              }}
+            </td>
+          </tr>
+          <tr v-if="periodos.length === 0">
+            <td colspan="3">No se configuraron periodos académicos.</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
     <div class="acciones">
       <BaseBoton variante="secundario" :icono="ArrowLeft" @click="emit('anterior')">
         Paso anterior: Cursos
       </BaseBoton>
       <BaseBoton
         :icono="Check"
-        :cargando="configStore.guardando"
-        :deshabilitado="pendientes.length > 0"
+        :cargando="finalizando"
+        :deshabilitado="pendientes.length > 0 || finalizando"
         @click="handleFinalizar"
       >
         Finalizar configuración académica
@@ -208,6 +323,31 @@ async function handleFinalizar(): Promise<void> {
 .paso__detalles {
   margin: 0;
   padding-left: var(--espacio-lg);
+}
+
+.resumen-periodos {
+  padding: var(--espacio-lg);
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio);
+  background: var(--color-superficie);
+}
+.resumen-periodos h3 {
+  margin: 0 0 var(--espacio-md);
+  font-size: var(--texto-subtitulo);
+}
+.resumen-periodos table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: var(--texto-secundario);
+}
+.resumen-periodos th,
+.resumen-periodos td {
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--color-borde);
+}
+.resumen-periodos thead {
+  background: #f7f9fc;
 }
 
 .tarjetas {

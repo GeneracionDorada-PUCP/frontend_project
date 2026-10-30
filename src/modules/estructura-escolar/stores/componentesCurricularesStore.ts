@@ -5,8 +5,7 @@ import { componenteCurricularService } from '@/modules/estructura-escolar/servic
 import { estructuraEscolarService } from '@/modules/estructura-escolar/services/estructuraEscolarService';
 import type {
   ComponenteCurricular,
-  CreateComponenteCurricularDto,
-  UpdateComponenteCurricularDto,
+  ComponenteCurricularFormularioDto,
 } from '@/modules/estructura-escolar/types/ComponenteCurricular';
 import type { AreaCurricular } from '@/modules/estructura-escolar/types/EstructuraEscolar';
 
@@ -18,16 +17,20 @@ export const useComponentesCurricularesStore = defineStore('componentesCurricula
   const componentes = ref<ComponenteCurricular[]>([]);
   const areas = ref<AreaCurricular[]>([]);
   const cargando = ref(false);
+  const codigosReservados = ref<string[]>([]);
+  const anioEscolarIdActual = ref('');
 
   /** Carga los componentes y el catálogo de áreas curriculares. */
-  async function cargar(): Promise<void> {
+  async function cargar(anioEscolarId: string): Promise<void> {
+    anioEscolarIdActual.value = anioEscolarId;
     cargando.value = true;
     try {
       const [listaComponentes, listaAreas] = await Promise.all([
-        componenteCurricularService.listar(),
+        componenteCurricularService.listarCatalogo(anioEscolarId),
         estructuraEscolarService.listarAreasCurriculares(),
       ]);
-      componentes.value = listaComponentes;
+      componentes.value = listaComponentes.componentes;
+      codigosReservados.value = listaComponentes.codigosReservados;
       areas.value = listaAreas;
     } finally {
       cargando.value = false;
@@ -35,28 +38,30 @@ export const useComponentesCurricularesStore = defineStore('componentesCurricula
   }
 
   async function recargarComponentes(): Promise<void> {
-    componentes.value = await componenteCurricularService.listar();
+    const catalogo = await componenteCurricularService.listarCatalogo(anioEscolarIdActual.value);
+    componentes.value = catalogo.componentes;
+    codigosReservados.value = catalogo.codigosReservados;
   }
 
-  async function crear(dto: CreateComponenteCurricularDto): Promise<ComponenteCurricular> {
-    const creado = await componenteCurricularService.crear(dto);
+  async function crear(dto: ComponenteCurricularFormularioDto): Promise<ComponenteCurricular> {
+    const creado = await componenteCurricularService.crear(dto, anioEscolarIdActual.value);
     await recargarComponentes();
     return creado;
   }
 
   async function actualizar(
     id: string,
-    dto: UpdateComponenteCurricularDto,
+    dto: ComponenteCurricularFormularioDto,
   ): Promise<ComponenteCurricular> {
-    const actualizado = await componenteCurricularService.actualizar(id, dto);
+    const actualizado = await componenteCurricularService.actualizar(id, dto, anioEscolarIdActual.value);
     await recargarComponentes();
     return actualizado;
   }
 
   async function eliminar(id: string): Promise<void> {
-    await componenteCurricularService.eliminar(id);
+    await componenteCurricularService.eliminar(id, anioEscolarIdActual.value);
     await recargarComponentes();
   }
 
-  return { componentes, areas, cargando, cargar, recargarComponentes, crear, actualizar, eliminar };
+  return { componentes, areas, codigosReservados, cargando, cargar, recargarComponentes, crear, actualizar, eliminar };
 });

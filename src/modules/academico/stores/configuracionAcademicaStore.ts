@@ -2,6 +2,8 @@ import { defineStore } from 'pinia';
 import { computed, ref } from 'vue';
 
 import { configuracionEvaluacionService } from '@/modules/academico/services/configuracionEvaluacionService';
+import { periodosConfiguracionService } from '@/modules/academico/services/periodosConfiguracionService';
+import type { PeriodoAcademico, PeriodoAcademicoConfiguracion } from '@/modules/academico/types/PeriodosAcademicos';
 import type {
   ConfiguracionEvaluacion,
   GuardarConfiguracionEvaluacionDto,
@@ -35,12 +37,41 @@ export const useConfiguracionAcademicaStore = defineStore('configuracionAcademic
   const anioSeleccionadoId = ref<string | null>(null);
   const niveles = ref<NivelLogro[]>([]);
   const configuracion = ref<ConfiguracionEvaluacion | null>(null);
+  const borradoresRegimenPorAnio = ref<Record<string, GuardarConfiguracionEvaluacionDto>>({});
+  const periodosPorAnio = ref<Record<string, PeriodoAcademico[]>>({});
+  const borradoresPeriodosPorAnio = ref<Record<string, PeriodoAcademicoConfiguracion[]>>({});
   const cargando = ref(false);
   const guardando = ref(false);
 
   const anioSeleccionado = computed(
     () => anios.value.find((anio) => anio.id === anioSeleccionadoId.value) ?? null,
   );
+
+  async function cargarPeriodos(anioId: string): Promise<void> {
+    if (Object.prototype.hasOwnProperty.call(periodosPorAnio.value, anioId)) return;
+    periodosPorAnio.value[anioId] = await periodosConfiguracionService.listar(anioId);
+  }
+
+  function guardarBorradorPeriodos(anioId: string, periodos: PeriodoAcademicoConfiguracion[]): void {
+    borradoresPeriodosPorAnio.value[anioId] = periodos.map((periodo) => ({ ...periodo }));
+  }
+
+  function guardarBorradorRegimen(anioId: string, datos: GuardarConfiguracionEvaluacionDto): void {
+    borradoresRegimenPorAnio.value[anioId] = {
+      ...datos,
+      equivalencias: datos.equivalencias?.map((rango) => ({ ...rango })),
+      idStep: undefined,
+    };
+  }
+
+  async function guardarPeriodos(anioId: string, periodos: PeriodoAcademicoConfiguracion[]): Promise<PeriodoAcademico[]> {
+    const guardados = await periodosConfiguracionService.guardar(anioId, periodos);
+    periodosPorAnio.value[anioId] = guardados;
+    borradoresPeriodosPorAnio.value[anioId] = guardados.map(({ orden, fechaInicio, fechaFin }) => ({
+      orden, fechaInicio: fechaInicio.slice(0, 10), fechaFin: fechaFin.slice(0, 10),
+    }));
+    return guardados;
+  }
 
   /** Carga los años escolares y los niveles de logro, y deja seleccionado un año. */
   async function inicializar(anioPreferidoId?: string): Promise<void> {
@@ -59,10 +90,16 @@ export const useConfiguracionAcademicaStore = defineStore('configuracionAcademic
       anioSeleccionadoId.value =
         (anioPreferidoId !== undefined ? preferido : elegirAnioPorDefecto(anios.value))?.id ?? null;
 
-      configuracion.value =
-        anioSeleccionadoId.value !== null
-          ? await configuracionEvaluacionService.obtener(anioSeleccionadoId.value)
-          : null;
+      if (anioSeleccionadoId.value !== null) {
+        const seleccionado = anioSeleccionadoId.value;
+        const [configuracionCargada] = await Promise.all([
+          configuracionEvaluacionService.obtener(seleccionado),
+          cargarPeriodos(seleccionado),
+        ]);
+        configuracion.value = configuracionCargada;
+      } else {
+        configuracion.value = null;
+      }
     } finally {
       cargando.value = false;
     }
@@ -72,7 +109,11 @@ export const useConfiguracionAcademicaStore = defineStore('configuracionAcademic
   async function seleccionarAnio(anioId: string): Promise<void> {
     cargando.value = true;
     try {
-      configuracion.value = await configuracionEvaluacionService.obtener(anioId);
+      const [configuracionCargada] = await Promise.all([
+        configuracionEvaluacionService.obtener(anioId),
+        cargarPeriodos(anioId),
+      ]);
+      configuracion.value = configuracionCargada;
       anioSeleccionadoId.value = anioId;
     } finally {
       cargando.value = false;
@@ -90,6 +131,7 @@ export const useConfiguracionAcademicaStore = defineStore('configuracionAcademic
         anioSeleccionadoId.value,
         dto,
       );
+      delete borradoresRegimenPorAnio.value[anioSeleccionadoId.value];
     } finally {
       guardando.value = false;
     }
@@ -101,10 +143,17 @@ export const useConfiguracionAcademicaStore = defineStore('configuracionAcademic
     anioSeleccionado,
     niveles,
     configuracion,
+    borradoresRegimenPorAnio,
+    periodosPorAnio,
+    borradoresPeriodosPorAnio,
     cargando,
     guardando,
     inicializar,
     seleccionarAnio,
     guardarRegimen,
+    cargarPeriodos,
+    guardarBorradorPeriodos,
+    guardarBorradorRegimen,
+    guardarPeriodos,
   };
 });

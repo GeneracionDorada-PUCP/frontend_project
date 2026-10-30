@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { LogIn } from '@lucide/vue';
+import { Layers, LogIn } from '@lucide/vue';
 
 import PasoEvaluacion from '@/modules/academico/components/PasoEvaluacion.vue';
 import PasoResumen from '@/modules/academico/components/PasoResumen.vue';
+import PasoPeriodosAcademicos from '@/modules/academico/components/PasoPeriodosAcademicos.vue';
 import StepperAsistente, {
   type PasoAsistente,
 } from '@/modules/academico/components/StepperAsistente.vue';
@@ -13,11 +14,13 @@ import PasoComponentes from '@/modules/estructura-escolar/components/PasoCompone
 import BaseAlerta from '@/shared/components/feedback/BaseAlerta.vue';
 import { useErrorApi } from '@/shared/composables/useErrorApi';
 import BaseBoton from '@/shared/components/forms/BaseBoton.vue';
+import { usePermisos } from '@/shared/composables/usePermisos';
 
 const PASOS: PasoAsistente[] = [
   { numero: 1, titulo: 'Evaluación y equivalencias' },
-  { numero: 2, titulo: 'Cursos "Componente curricular"' },
-  { numero: 3, titulo: 'Resumen y confirmación' },
+  { numero: 2, titulo: 'Periodos académicos' },
+  { numero: 3, titulo: 'Registro de Cursos' },
+  { numero: 4, titulo: 'Resumen y confirmación' },
 ];
 
 const route = useRoute();
@@ -145,7 +148,6 @@ function handleSalir(): void {
         >
           Salir
         </BaseBoton>
-        <!-- <button type="button" class="salir" @click="handleSalir">Salir</button> -->
       </div>
     </header>
 
@@ -167,20 +169,30 @@ function handleSalir(): void {
     <template v-else-if="store.anioSeleccionado">
       <StepperAsistente :pasos="PASOS" :paso-actual="pasoActual" @ir-a-paso="irAPaso" />
 
-      <PasoEvaluacion
-        v-if="pasoActual === 1"
-        @cancelar="handleSalir"
-        @guardado="cambiosGuardados = true"
-        @siguiente="irAPaso(2)"
-      />
-      <PasoComponentes
+      <PasoEvaluacion v-if="pasoActual === 1" @cancelar="handleSalir" @siguiente="irAPaso(2)" />
+      <PasoPeriodosAcademicos
         v-else-if="pasoActual === 2"
+        :anio-escolar-id="store.anioSeleccionado.id"
+        :anio="store.anioSeleccionado.anio"
+        :fecha-inicio="store.anioSeleccionado.fechaInicio ?? `${store.anioSeleccionado.anio}-03-01`"
+        :fecha-fin="store.anioSeleccionado.fechaFin ?? `${store.anioSeleccionado.anio}-12-20`"
+        :modalidad="store.anioSeleccionado.numPeriodos ?? 'BIMESTRE'"
+        :solo-lectura="Boolean(store.configuracion?.bloqueado) || estadoAnio === 'CERRADO'"
         @anterior="irAPaso(1)"
         @siguiente="irAPaso(3)"
       />
+      <PasoComponentes
+        :anio-escolar-id="store.anioSeleccionado.id"
+        :anio="store.anioSeleccionado.anio"
+        :solo-lectura="Boolean(store.configuracion?.bloqueado) || estadoAnio === 'CERRADO'"
+        v-else-if="pasoActual === 3"
+        @anterior="irAPaso(2)"
+        @siguiente="irAPaso(4)"
+      />
       <PasoResumen
         v-else
-        @anterior="irAPaso(2)"
+        :anio-escolar-id="store.anioSeleccionado.id"
+        @anterior="irAPaso(3)"
         @editar-paso="irAPaso"
         @finalizado="cambiosGuardados = true"
       />

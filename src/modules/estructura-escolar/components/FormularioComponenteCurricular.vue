@@ -4,7 +4,7 @@ import { Check, RefreshCw } from '@lucide/vue';
 
 import type {
   ComponenteCurricular,
-  CreateComponenteCurricularDto,
+  ComponenteCurricularFormularioDto,
 } from '@/modules/estructura-escolar/types/ComponenteCurricular';
 import type { AreaCurricular } from '@/modules/estructura-escolar/types/EstructuraEscolar';
 import BaseBoton from '@/shared/components/forms/BaseBoton.vue';
@@ -14,6 +14,7 @@ import BaseInput from '@/shared/components/forms/BaseInput.vue';
 interface Props {
   areas: AreaCurricular[];
   componentes: ComponenteCurricular[];
+  codigosReservados?: string[];
   /** Componente que se edita; si es `null`, el formulario registra uno nuevo. */
   componente?: ComponenteCurricular | null;
   guardando?: boolean;
@@ -22,7 +23,7 @@ interface Props {
 const props = withDefaults(defineProps<Props>(), { componente: null, guardando: false });
 
 const emit = defineEmits<{
-  guardar: [dto: CreateComponenteCurricularDto];
+  guardar: [dto: ComponenteCurricularFormularioDto];
   cancelarEdicion: [];
 }>();
 
@@ -76,7 +77,9 @@ const errorNombre = computed(() => {
   if (texto === '') {
     return 'El nombre es obligatorio';
   }
-  return texto.length > MAXIMO_NOMBRE ? `El nombre no puede exceder los ${MAXIMO_NOMBRE} caracteres` : '';
+  return texto.length > MAXIMO_NOMBRE
+    ? `El nombre no puede exceder los ${MAXIMO_NOMBRE} caracteres`
+    : '';
 });
 
 const errorCodigo = computed(() => {
@@ -91,11 +94,9 @@ const errorCodigo = computed(() => {
     return 'Use solo letras, números, guion (-) y guion bajo (_)';
   }
   const codigoNormalizado = texto.toUpperCase();
-  const duplicado = props.componentes.some(
-    (item) =>
-      item.codigo.trim().toUpperCase() === codigoNormalizado &&
-      item.id !== props.componente?.id,
-  );
+  const codigoActual = props.componente?.codigo.trim().toUpperCase();
+  const duplicado = (props.codigosReservados ?? []).some((item) => item.trim().toUpperCase() === codigoNormalizado)
+    && codigoActual !== codigoNormalizado;
   return duplicado ? 'Este código interno ya está registrado en el catálogo de cursos.' : '';
 });
 
@@ -103,8 +104,10 @@ const mensajeErrorCodigo = computed(() =>
   intentoGuardar.value || codigo.value.trim() !== '' ? errorCodigo.value || undefined : undefined,
 );
 
-const mensajeErrorHoras = computed(() => 
-intentoGuardar.value || horasSemanas.value.trim() !== '' ? errorHoras.value || undefined : undefined,
+const mensajeErrorHoras = computed(() =>
+  intentoGuardar.value || horasSemanas.value.trim() !== ''
+    ? errorHoras.value || undefined
+    : undefined,
 );
 
 const errorHoras = computed(() => {

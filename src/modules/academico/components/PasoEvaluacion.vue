@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
-import { ArrowLeft, ArrowRight, CircleCheck, Save } from '@lucide/vue';
+import { ArrowLeft, ArrowRight, CircleCheck } from '@lucide/vue';
 
 import { useConfiguracionAcademicaStore } from '@/modules/academico/stores/configuracionAcademicaStore';
 import type { TipoRegistro } from '@/modules/academico/types/ConfiguracionEvaluacion';
+import { crearPeriodosSugeridos, formatearFechaPeriodo } from '@/modules/academico/utils/periodosAcademicos';
 import {
   ETIQUETA_CONDICION,
   ETIQUETA_NIVEL,
@@ -19,10 +20,10 @@ import BaseAlerta from '@/shared/components/feedback/BaseAlerta.vue';
 import BaseBoton from '@/shared/components/forms/BaseBoton.vue';
 import { useErrorApi } from '@/shared/composables/useErrorApi';
 
-const emit = defineEmits<{ cancelar: []; guardado: []; siguiente: [] }>();
+const emit = defineEmits<{ cancelar: []; siguiente: [] }>();
 
 const store = useConfiguracionAcademicaStore();
-const { mensaje, detalles, tipoAlerta, manejarError, limpiarError } = useErrorApi();
+const { mensaje, detalles, tipoAlerta, limpiarError } = useErrorApi();
 
 const regimen = ref<TipoRegistro | null>(null);
 const filas = ref<FilaEquivalencia[]>([]);
@@ -31,11 +32,15 @@ const intentoGuardar = ref(false);
 /** Vuelve a armar el borrador con lo que hay guardado (o con los valores sugeridos del MINEDU). */
 function cargarBorrador(): void {
   const config = store.configuracion;
+  const anioId = store.anioSeleccionadoId;
+  const borrador = anioId ? store.borradoresRegimenPorAnio[anioId] : undefined;
   filas.value = filasSugeridas(store.niveles);
 
-  if (config?.configurada && config.tipoRegistro !== null) {
-    regimen.value = config.tipoRegistro;
-    for (const equivalencia of config.equivalencias) {
+  const tipoRegistro = borrador?.tipoRegistro ?? (config?.configurada ? config.tipoRegistro : null);
+  const equivalencias = borrador?.equivalencias ?? config?.equivalencias ?? [];
+  if (tipoRegistro !== null && tipoRegistro !== undefined) {
+    regimen.value = tipoRegistro;
+    for (const equivalencia of equivalencias) {
       const fila = filas.value.find((item) => item.nivelLogroId === equivalencia.nivelLogroId);
       if (fila) {
         fila.minimo = String(Math.ceil(equivalencia.valorMinimo));
@@ -49,7 +54,7 @@ function cargarBorrador(): void {
   limpiarError();
 }
 
-watch(() => [store.configuracion, store.niveles], cargarBorrador, { immediate: true });
+watch(() => [store.configuracion, store.niveles, store.anioSeleccionadoId], cargarBorrador, { immediate: true });
 
 const bloqueado = computed(() => store.configuracion?.bloqueado === true);
 const esCuantitativo = computed(() => regimen.value === 'CUANTITATIVO');
@@ -58,40 +63,58 @@ const minimaAprobatoria = computed(() => notaMinimaAprobatoria(filas.value));
 const puedeGuardar = computed(
   () => regimen.value !== null && erroresTabla.value.length === 0 && store.niveles.length > 0,
 );
+const modalidadPeriodo = computed(() => store.anioSeleccionado?.numPeriodos ?? 'BIMESTRE');
+const nombrePeriodo = computed(() => ({ BIMESTRE: 'Bimestre', TRIMESTRE: 'Trimestre', SEMESTRE: 'Semestre' })[modalidadPeriodo.value]);
+const periodosVista = computed(() => {
+  const anioId = store.anioSeleccionadoId;
+  const borrador = anioId ? store.borradoresPeriodosPorAnio[anioId] : undefined;
+  if (borrador) return borrador;
+  const existentes = anioId ? store.periodosPorAnio[anioId] ?? [] : [];
+  if (existentes.length > 0) {
+    return existentes.map(({ orden, fechaInicio, fechaFin }) => ({
+      orden, fechaInicio: fechaInicio.slice(0, 10), fechaFin: fechaFin.slice(0, 10),
+    }));
+  }
+  const anio = store.anioSeleccionado;
+  if (!anio) return [];
+  return crearPeriodosSugeridos(
+    anio.fechaInicio ?? `${anio.anio}-03-01`,
+    anio.fechaFin ?? `${anio.anio}-12-20`,
+    modalidadPeriodo.value,
+  );
+});
 
 function restablecerSugeridos(): void {
   filas.value = filasSugeridas(store.niveles);
 }
 
-async function guardar(): Promise<boolean> {
+function prepararContinuar(): boolean {
   intentoGuardar.value = true;
   limpiarError();
   if (regimen.value === null || !puedeGuardar.value) {
     return false;
   }
-  try {
-    await store.guardarRegimen({
-      tipoRegistro: regimen.value,
-      equivalencias: esCuantitativo.value ? filasARangos(filas.value) : undefined,
-      idStep: 1,
-    });
-    emit('guardado');
-    return true;
-  } catch (error) {
-    manejarError(error);
-    return false;
-  }
+  const anioId = store.anioSeleccionadoId;
+  if (!anioId) return false;
+  store.guardarBorradorRegimen(anioId, {
+    tipoRegistro: regimen.value,
+    equivalencias: esCuantitativo.value ? filasARangos(filas.value) : undefined,
+  });
+  return true;
 }
 
-async function handleGuardarBorrador(): Promise<void> {
-  await guardar();
+function handleContinuar(): void {
+  if (prepararContinuar()) emit('siguiente');
 }
 
-async function handleContinuar(): Promise<void> {
-  if (await guardar()) {
-    emit('siguiente');
-  }
-}
+watch([regimen, filas], () => {
+  const anioId = store.anioSeleccionadoId;
+  if (!anioId || regimen.value === null || !puedeGuardar.value) return;
+  store.guardarBorradorRegimen(anioId, {
+    tipoRegistro: regimen.value,
+    equivalencias: esCuantitativo.value ? filasARangos(filas.value) : undefined,
+  });
+}, { deep: true });
 
 function handleCancelar(): void {
   emit('cancelar');
@@ -117,7 +140,7 @@ function handleCancelar(): void {
       existe conversión inversa de cualitativo a numérico.
     </BaseAlerta>
 
-    <BaseAlerta v-else tipo="info" titulo="Regla institucional y registro directo">
+      <BaseAlerta v-else tipo="info" titulo="Regla institucional y registro directo">
       Con la escala cualitativa oficial, los docentes registran directamente los niveles AD, A, B
       y C según la norma técnica del MINEDU; no se requiere tabla de equivalencias.
     </BaseAlerta>
@@ -167,7 +190,8 @@ function handleCancelar(): void {
       Seleccione un régimen de calificación para continuar.
     </p>
 
-    <section v-if="regimen !== null" class="tarjeta">
+    <div v-if="regimen !== null" class="configuracion-secundaria" :class="{ 'configuracion-secundaria--cualitativa': !esCuantitativo }">
+    <section class="tarjeta" :class="{ 'tarjeta--cualitativa': !esCuantitativo }">
       <header class="tarjeta__cabecera">
         <div>
           <h3 class="paso__seccion">
@@ -226,6 +250,21 @@ function handleCancelar(): void {
         </button>
       </footer>
     </section>
+    <aside v-if="!esCuantitativo" class="tarjeta-periodos">
+      <header><h3>Periodos académicos</h3><span>{{ store.anioSeleccionado?.numPeriodos ?? 'BIMESTRE' }}</span></header>
+      <table>
+        <thead><tr><th>Periodo académico</th><th>Fecha inicio</th><th>Fecha fin</th></tr></thead>
+        <tbody>
+          <tr v-for="periodo in periodosVista" :key="periodo.orden">
+            <td>{{ nombrePeriodo }} {{ periodo.orden }}</td>
+            <td>{{ formatearFechaPeriodo(periodo.fechaInicio) }}</td>
+            <td>{{ formatearFechaPeriodo(periodo.fechaFin) }}</td>
+          </tr>
+        </tbody>
+      </table>
+      <p>Configura las fechas desde el Paso 2.</p>
+    </aside>
+    </div>
 
     <p v-if="store.niveles.length === 0" class="paso__error" role="alert">
       El catálogo de niveles de logro no está cargado en el sistema. Comuníquese con el
@@ -236,22 +275,12 @@ function handleCancelar(): void {
       <BaseBoton variante="secundario" :icono="ArrowLeft" @click="handleCancelar">Cancelar</BaseBoton>
       <div class="acciones__derecha">
         <BaseBoton
-          variante="secundario"
-          :icono="Save"
-          :cargando="store.guardando"
-          :deshabilitado="!puedeGuardar"
-          @click="handleGuardarBorrador"
-        >
-          Guardar borrador
-        </BaseBoton>
-        <BaseBoton
           :icono="ArrowRight"
           posicion-icono="derecha"
-          :cargando="store.guardando"
           :deshabilitado="!puedeGuardar"
           @click="handleContinuar"
         >
-          Continuar a Paso 2: Cursos
+          Continuar a Paso 2: Periodos académicos
         </BaseBoton>
       </div>
     </div>
@@ -435,6 +464,53 @@ td {
   background: var(--color-superficie);
 }
 
+.configuracion-secundaria {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--espacio-md);
+}
+
+.configuracion-secundaria--cualitativa {
+  grid-template-columns: minmax(0, 1.25fr) minmax(320px, 0.9fr);
+  align-items: start;
+}
+
+.tarjeta--cualitativa {
+  padding-bottom: var(--espacio-sm);
+}
+
+.tarjeta--cualitativa .tarjeta__cabecera {
+  padding: var(--espacio-md);
+}
+
+.tarjeta--cualitativa .niveles th,
+.tarjeta--cualitativa .niveles td {
+  padding: var(--espacio-sm);
+}
+
+.tarjeta-periodos {
+  overflow-x: auto;
+  padding: var(--espacio-md);
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio);
+  background: var(--color-superficie);
+}
+
+.tarjeta-periodos header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--espacio-sm);
+  margin-bottom: var(--espacio-sm);
+}
+
+.tarjeta-periodos h3 { margin: 0; font-size: var(--texto-subtitulo); }
+.tarjeta-periodos header span { color: var(--color-texto-secundario); font-size: var(--texto-pequeno); }
+.tarjeta-periodos table { width: 100%; border-collapse: collapse; font-size: var(--texto-pequeno); }
+.tarjeta-periodos th, .tarjeta-periodos td { padding: var(--espacio-sm) 4px; border-bottom: 1px solid var(--color-borde); text-align: left; white-space: nowrap; }
+.tarjeta-periodos th { color: var(--color-texto-secundario); }
+.tarjeta-periodos p { margin: var(--espacio-sm) 0 0; color: var(--color-texto-secundario); font-size: var(--texto-pequeno); }
+
 .tarjeta__cabecera {
   display: flex;
   align-items: flex-start;
@@ -531,5 +607,7 @@ td {
   .acciones__derecha {
     flex-direction: column;
   }
+
+  .configuracion-secundaria--cualitativa { grid-template-columns: 1fr; }
 }
 </style>

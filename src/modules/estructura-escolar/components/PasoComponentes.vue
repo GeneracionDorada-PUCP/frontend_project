@@ -7,13 +7,14 @@ import TablaComponentesCurriculares from '@/modules/estructura-escolar/component
 import { useComponentesCurricularesStore } from '@/modules/estructura-escolar/stores/componentesCurricularesStore';
 import type {
   ComponenteCurricular,
-  CreateComponenteCurricularDto,
+  ComponenteCurricularFormularioDto,
 } from '@/modules/estructura-escolar/types/ComponenteCurricular';
 import BaseAlerta from '@/shared/components/feedback/BaseAlerta.vue';
 import BaseBoton from '@/shared/components/forms/BaseBoton.vue';
 import { useErrorApi } from '@/shared/composables/useErrorApi';
 
 const emit = defineEmits<{ anterior: []; siguiente: [] }>();
+const props = withDefaults(defineProps<{ anioEscolarId: string; anio: number; soloLectura?: boolean }>(), { soloLectura: false });
 
 const store = useComponentesCurricularesStore();
 const { mensaje, detalles, tipoAlerta, manejarError, limpiarError } = useErrorApi();
@@ -25,13 +26,13 @@ const avisoExito = ref('');
 
 onMounted(async () => {
   try {
-    await store.cargar();
+    await store.cargar(props.anioEscolarId);
   } catch (error) {
     manejarError(error);
   }
 });
 
-async function handleGuardar(dto: CreateComponenteCurricularDto): Promise<void> {
+async function handleGuardar(dto: ComponenteCurricularFormularioDto): Promise<void> {
   limpiarError();
   avisoExito.value = '';
   guardando.value = true;
@@ -82,7 +83,7 @@ async function handleEliminar(componente: ComponenteCurricular): Promise<void> {
 
 <template>
   <section class="paso">
-    <h2 class="paso__titulo">Paso 2: Registro de cursos (componentes curriculares)</h2>
+    <h2 class="paso__titulo">Paso 3: Registro de cursos (componentes curriculares)</h2>
     <p class="paso__subtitulo">
       Registra uno a uno los cursos propios de la institución. Las áreas y competencias del MINEDU
       ya están precargadas y no se modifican.
@@ -97,11 +98,16 @@ async function handleEliminar(componente: ComponenteCurricular): Promise<void> {
     <BaseAlerta v-if="avisoExito" tipo="exito" cerrable @cerrar="avisoExito = ''">
       {{ avisoExito }}
     </BaseAlerta>
+    <BaseAlerta v-if="soloLectura" tipo="info">
+      Vista histórica del año {{ anio }}. Se muestran los cursos que estuvieron vigentes durante ese año.
+    </BaseAlerta>
 
     <FormularioComponenteCurricular
+      v-if="!soloLectura"
       ref="formularioRef"
       :areas="store.areas"
       :componentes="store.componentes"
+      :codigos-reservados="store.codigosReservados"
       :componente="enEdicion"
       :guardando="guardando"
       @guardar="handleGuardar"
@@ -111,7 +117,7 @@ async function handleEliminar(componente: ComponenteCurricular): Promise<void> {
     <section class="listado">
       <header class="listado__cabecera">
         <h3 class="listado__titulo">
-          Cursos registrados en el sistema
+          Cursos vigentes en {{ anio }}
           <span class="listado__cantidad">({{ store.componentes.length }})</span>
         </h3>
         <p class="listado__subtitulo">Estructura que conformará el registro de notas y actas del periodo.</p>
@@ -119,6 +125,7 @@ async function handleEliminar(componente: ComponenteCurricular): Promise<void> {
       <TablaComponentesCurriculares
         :componentes="store.componentes"
         :ocupado="guardando"
+        :solo-lectura="soloLectura"
         @editar="handleEditar"
         @eliminar="handleEliminar"
       />
@@ -126,10 +133,10 @@ async function handleEliminar(componente: ComponenteCurricular): Promise<void> {
 
     <div class="acciones">
       <BaseBoton variante="secundario" :icono="ArrowLeft" @click="emit('anterior')">
-        Paso anterior: Evaluación y equivalencias
+      Paso anterior: Periodos académicos
       </BaseBoton>
       <BaseBoton :icono="ArrowRight" posicion-icono="derecha" @click="emit('siguiente')">
-        Continuar a Paso 3: Resumen y confirmación
+        Continuar a Paso 4: Resumen y confirmación
       </BaseBoton>
     </div>
   </section>

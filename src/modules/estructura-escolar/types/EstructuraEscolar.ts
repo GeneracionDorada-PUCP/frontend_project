@@ -7,6 +7,7 @@ export interface AnioEscolar {
   anio: number;
   activo: EstadoAnioEscolar;
   fechaInicio?: string;
+  fechaFin?: string;
   numPeriodos?: 'BIMESTRE' | 'TRIMESTRE' | 'SEMESTRE';
 }
 

@@ -13,6 +13,8 @@ export interface ComponenteCurricular {
   id: string;
   nombre: string;
   codigo: string;
+  anioInicio?: number;
+  anioFin?: number | null;
   areaCurricularId?: string | null;
   areaCurricular?: { id: string; nombre: string };
   horasSemanas?: number | null;
@@ -29,7 +31,10 @@ export interface CreateComponenteCurricularDto {
   areaCurricularId?: string | null;
   descripcion?: string | null;
   horasSemanas: number;
+  anioEscolarId: string;
 }
+
+export type ComponenteCurricularFormularioDto = Omit<CreateComponenteCurricularDto, 'anioEscolarId'>;
 
 /** Cuerpo de `PATCH /componente-curricular/:id`. Todos los campos son opcionales. */
 export type UpdateComponenteCurricularDto = Partial<CreateComponenteCurricularDto>;

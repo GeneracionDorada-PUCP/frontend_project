@@ -7,9 +7,10 @@ interface Props {
   componentes: ComponenteCurricular[];
   /** Deshabilita las acciones mientras se procesa una operación. */
   ocupado?: boolean;
+  soloLectura?: boolean;
 }
 
-withDefaults(defineProps<Props>(), { ocupado: false });
+withDefaults(defineProps<Props>(), { ocupado: false, soloLectura: false });
 
 const emit = defineEmits<{
   editar: [componente: ComponenteCurricular];
@@ -51,12 +52,12 @@ function handleConfirmarEliminar(componente: ComponenteCurricular): void {
           <th scope="col">Código</th>
           <th scope="col">Horas semanales</th>
           <th scope="col">Competencias evaluables</th>
-          <th scope="col" class="tabla__acciones-cabecera">Acciones</th>
+          <th v-if="!soloLectura" scope="col" class="tabla__acciones-cabecera">Acciones</th>
         </tr>
       </thead>
       <tbody>
         <tr v-if="componentes.length === 0">
-          <td colspan="5" class="tabla__vacio">Aún no hay componentes curriculares registrados.</td>
+          <td :colspan="soloLectura ? 4 : 5" class="tabla__vacio">No hay cursos vigentes en este año escolar.</td>
         </tr>
         <tr v-for="componente in componentes" :key="componente.id">
           <td>
@@ -76,7 +77,7 @@ function handleConfirmarEliminar(componente: ComponenteCurricular): void {
             </template>
             <span v-else class="tabla__detalle">Sin competencias</span>
           </td>
-          <td class="tabla__acciones">
+          <td v-if="!soloLectura" class="tabla__acciones">
             <template v-if="confirmandoId === componente.id">
               <span class="tabla__confirmar">¿Eliminar?</span>
               <button type="button" class="tabla__enlace tabla__enlace--peligro" :disabled="ocupado" @click="handleConfirmarEliminar(componente)">

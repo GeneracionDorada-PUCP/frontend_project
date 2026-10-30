@@ -156,7 +156,16 @@ describe('ReporteAsistenciaView: encabezado y filtros', () => {
     expect(asistenciaService.obtenerReporte).toHaveBeenCalledWith(undefined);
   });
 
-  it('muestra la sección fija y el periodo en curso elegido', async () => {
+  it('muestra la sección fija con su etiqueta, como un campo igual al del periodo', async () => {
+    const wrapper = await montar(reporte());
+    const campo = wrapper.find('.reporte__campo');
+
+    expect(campo.find('.reporte__etiqueta').text()).toBe('Sección');
+    expect(campo.find('.reporte__valor').text()).toBe('3ro de Secundaria A');
+    expect(wrapper.find('[aria-label="Opciones del reporte"]').text()).not.toContain('Sección:');
+  });
+
+  it('muestra el periodo en curso elegido', async () => {
     const wrapper = await montar(reporte());
 
     expect(wrapper.text()).toContain('3ro de Secundaria A');

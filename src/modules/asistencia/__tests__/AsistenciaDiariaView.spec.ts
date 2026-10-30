@@ -1,8 +1,8 @@
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { AxiosError, type InternalAxiosRequestConfig } from 'axios';
 import { createPinia, setActivePinia } from 'pinia';
-import { nextTick } from 'vue';
-import { createMemoryHistory, createRouter } from 'vue-router';
+import { h, nextTick } from 'vue';
+import { createMemoryHistory, createRouter, RouterView, type Router } from 'vue-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { asistenciaService } from '@/modules/asistencia/services/asistenciaService';
@@ -955,6 +955,130 @@ describe('AsistenciaDiariaView: fecha', () => {
     const wrapper = await montar(dia('HOY', false));
 
     expect(wrapper.text()).toContain('Sección: 3ro de Secundaria A');
+  });
+});
+
+describe('AsistenciaDiariaView: salir de la pantalla con cambios sin guardar', () => {
+  const MENSAJE = 'Tiene cambios sin guardar en la asistencia de hoy. Si sale de esta pantalla, se perderán.';
+
+  /**
+   * `onBeforeRouteLeave` solo actúa si la vista se muestra desde un `RouterView`: por eso aquí se monta
+   * dentro de uno, y no directamente como en el resto de las pruebas.
+   */
+  async function montarEnRuta(respuesta: DiaDeAsistencia) {
+    vi.mocked(asistenciaService.consultar).mockResolvedValue(respuesta);
+    const pinia = createPinia();
+    setActivePinia(pinia);
+    const router = createRouter({
+      history: createMemoryHistory(),
+      routes: [
+        { path: '/', name: 'inicio', component: { template: '<div />' } },
+        { path: '/tutor/asistencia', name: 'tutor-asistencia', component: AsistenciaDiariaView },
+        {
+          path: '/tutor/asistencia/reporte',
+          name: 'tutor-asistencia-reporte',
+          component: { template: '<div />' },
+        },
+      ],
+    });
+    await router.push({ name: 'tutor-asistencia' });
+    const wrapper = mount({ render: () => h(RouterView) }, {
+      global: { plugins: [pinia, router] },
+      attachTo: document.body,
+    });
+    montados.push(wrapper);
+    await flushPromises();
+    return wrapper;
+  }
+
+  function irAReporte(wrapper: VueWrapper) {
+    return wrapper
+      .find('nav[aria-label="Secciones de asistencia"]')
+      .findAll('a')[1]!
+      .trigger('click');
+  }
+
+  function ruta(wrapper: VueWrapper): unknown {
+    return (wrapper.vm as unknown as { $router: Router }).$router.currentRoute.value.name;
+  }
+
+  it('con marcas sin guardar pregunta antes de salir y no navega hasta que se acepte', async () => {
+    const wrapper = await montarEnRuta(dia('HOY', false));
+    await casilla(wrapper, 0, 'Presente').setValue(true);
+
+    await irAReporte(wrapper);
+    await flushPromises();
+
+    expect(useConfirmacionStore().solicitud?.opciones).toMatchObject({
+      titulo: 'Salir sin guardar',
+      mensaje: MENSAJE,
+      textoConfirmar: 'Salir',
+      textoCancelar: 'Seguir aquí',
+      peligro: true,
+    });
+    expect(ruta(wrapper)).toBe('tutor-asistencia');
+  });
+
+  it('al aceptar sale hacia el reporte', async () => {
+    const wrapper = await montarEnRuta(dia('HOY', false));
+    await casilla(wrapper, 0, 'Presente').setValue(true);
+    await irAReporte(wrapper);
+    await flushPromises();
+
+    useConfirmacionStore().responder(true);
+    await flushPromises();
+
+    expect(ruta(wrapper)).toBe('tutor-asistencia-reporte');
+  });
+
+  it('al cancelar se queda y conserva lo marcado', async () => {
+    const wrapper = await montarEnRuta(dia('HOY', false));
+    await casilla(wrapper, 0, 'Presente').setValue(true);
+    await irAReporte(wrapper);
+    await flushPromises();
+
+    useConfirmacionStore().responder(false);
+    await flushPromises();
+
+    expect(ruta(wrapper)).toBe('tutor-asistencia');
+    expect(useAsistenciaStore().borrador['1']?.estado).toBe('PRESENTE');
+  });
+
+  it('sin marcas sale sin preguntar', async () => {
+    const wrapper = await montarEnRuta(dia('HOY', false));
+
+    await irAReporte(wrapper);
+    await flushPromises();
+
+    expect(useConfirmacionStore().solicitud).toBeNull();
+    expect(ruta(wrapper)).toBe('tutor-asistencia-reporte');
+  });
+
+  it('con el día ya registrado y sin editar sale sin preguntar', async () => {
+    const wrapper = await montarEnRuta(hoyRegistrado());
+
+    await irAReporte(wrapper);
+    await flushPromises();
+
+    expect(useConfirmacionStore().solicitud).toBeNull();
+    expect(ruta(wrapper)).toBe('tutor-asistencia-reporte');
+  });
+
+  it('editando con un cambio pregunta; editando sin cambios no', async () => {
+    const sinCambios = await montarEnRuta(hoyRegistrado());
+    await boton(sinCambios, 'Editar registro')?.trigger('click');
+    await irAReporte(sinCambios);
+    await flushPromises();
+    expect(useConfirmacionStore().solicitud).toBeNull();
+    expect(ruta(sinCambios)).toBe('tutor-asistencia-reporte');
+
+    const conCambio = await montarEnRuta(hoyRegistrado());
+    await boton(conCambio, 'Editar registro')?.trigger('click');
+    await casilla(conCambio, 0, 'Tardanza').setValue(true);
+    await irAReporte(conCambio);
+    await flushPromises();
+    expect(useConfirmacionStore().solicitud?.opciones.titulo).toBe('Salir sin guardar');
+    expect(ruta(conCambio)).toBe('tutor-asistencia');
   });
 });
 

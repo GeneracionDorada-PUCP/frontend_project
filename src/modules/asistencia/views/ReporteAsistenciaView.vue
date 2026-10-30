@@ -168,10 +168,13 @@ onMounted(() => cargar());
 
     <template v-if="reporte">
       <section class="reporte__barra" aria-label="Opciones del reporte">
-        <span class="reporte__seccion">
-          <Users aria-hidden="true" />
-          Sección: {{ seccion }}
-        </span>
+        <div class="reporte__campo">
+          <span class="reporte__etiqueta">Sección</span>
+          <span class="reporte__valor">
+            <Users aria-hidden="true" />
+            {{ seccion }}
+          </span>
+        </div>
         <BaseSelect
           v-model="periodoElegido"
           etiqueta="Periodo"
@@ -274,21 +277,37 @@ onMounted(() => cargar());
   border-radius: var(--radio);
 }
 
-.reporte__seccion {
+/* Mismo aspecto que un campo con etiqueta (como el selector de periodo), pero de solo lectura. */
+.reporte__campo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-sm);
+}
+
+.reporte__etiqueta {
+  font-size: var(--texto-secundario);
+  font-weight: 500;
+  line-height: 1.5;
+  color: var(--color-texto);
+}
+
+.reporte__valor {
   display: inline-flex;
   gap: var(--espacio-sm);
   align-items: center;
   height: var(--alto-control);
   padding: 0 var(--espacio-md);
-  font-size: var(--texto-secundario);
-  color: var(--color-primario);
-  background-color: var(--color-primario-suave);
+  font-size: var(--texto-normal);
+  color: var(--color-texto);
+  background-color: var(--color-fondo);
+  border: 1px solid var(--color-borde);
   border-radius: var(--radio);
 }
 
-.reporte__seccion svg {
+.reporte__valor svg {
   width: var(--tamano-icono);
   height: var(--tamano-icono);
+  color: var(--color-texto-secundario);
 }
 
 .reporte__exportar {

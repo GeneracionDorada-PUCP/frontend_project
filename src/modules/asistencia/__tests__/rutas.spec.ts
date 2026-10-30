@@ -13,7 +13,7 @@ describe('rutasAsistenciaPrivadas', () => {
 
     expect(ruta?.path).toBe('tutor/asistencia');
     expect(meta.roles).toEqual(['Tutor']);
-    expect(meta.titulo).toBe('Registro de asistencia');
+    expect(meta.titulo).toBe('Asistencia de mi tutoría');
     expect(meta.menu).toBe(true);
     expect(meta.orden).toBe(2);
     expect(meta.icono).toBeDefined();
@@ -24,16 +24,15 @@ describe('rutasAsistenciaPrivadas', () => {
     expect(rutasPlaceholder.some((r) => r.name === 'tutor-asistencia')).toBe(false);
   });
 
-  it('declara tutor/asistencia/reporte solo para el rol Tutor, en el menú como «Reportes de asistencia»', () => {
+  it('declara tutor/asistencia/reporte solo para el rol Tutor, fuera del menú y resaltando la opción de asistencia', () => {
     const reporte = rutasAsistenciaPrivadas.find((r) => r.name === 'tutor-asistencia-reporte');
     const meta = reporte?.meta as MetaRuta;
 
     expect(reporte?.path).toBe('tutor/asistencia/reporte');
     expect(meta.roles).toEqual(['Tutor']);
-    expect(meta.titulo).toBe('Reportes de asistencia');
-    expect(meta.menu).toBe(true);
-    expect(meta.orden).toBe(3);
-    expect(meta.icono).toBeDefined();
+    expect(meta.titulo).toBe('Reporte de asistencia');
+    expect(meta.menu).not.toBe(true);
+    expect(meta.menuActivo).toBe('tutor-asistencia');
   });
 
   it('el router registra el reporte una sola vez y el relleno ya no lo declara', () => {

@@ -1,4 +1,4 @@
-import { ClipboardCheck, FileSpreadsheet } from '@lucide/vue';
+import { ClipboardCheck } from '@lucide/vue';
 import type { RouteRecordRaw } from 'vue-router';
 
 import type { MetaRuta } from '@/shared/router/tipos';
@@ -13,7 +13,7 @@ export const rutasAsistenciaPrivadas: RouteRecordRaw[] = [
     name: 'tutor-asistencia',
     component: AsistenciaDiariaView,
     meta: {
-      titulo: 'Registro de asistencia',
+      titulo: 'Asistencia de mi tutoría',
       icono: ClipboardCheck,
       roles: ['Tutor'],
       menu: true,
@@ -25,11 +25,10 @@ export const rutasAsistenciaPrivadas: RouteRecordRaw[] = [
     name: 'tutor-asistencia-reporte',
     component: ReporteAsistenciaView,
     meta: {
-      titulo: 'Reportes de asistencia',
-      icono: FileSpreadsheet,
+      titulo: 'Reporte de asistencia',
       roles: ['Tutor'],
-      menu: true,
-      orden: 3,
+      // Es una pestaña de la asistencia: en el menú sigue resaltada la opción de la asistencia de la tutoría.
+      menuActivo: 'tutor-asistencia',
     } satisfies MetaRuta,
   },
 ];

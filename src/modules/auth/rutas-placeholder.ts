@@ -160,18 +160,6 @@ export const rutasPlaceholder: RouteRecordRaw[] = [
 
   // --- Módulos Tutor ---
   {
-    path: '/tutor/asistencia',
-    name: 'tutor-asistencia',
-    component: VistaEnConstruccion,
-    meta: {
-      titulo: 'Registro de asistencia',
-      icono: ClipboardCheck,
-      roles: ['Tutor'],
-      menu: true,
-      orden: 2,
-    } satisfies MetaRuta,
-  },
-  {
     path: '/tutor/reportes-asistencia',
     name: 'tutor-reportes-asistencia',
     component: VistaEnConstruccion,

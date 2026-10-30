@@ -72,6 +72,10 @@ const hayLista = computed(() => (store.dia?.alumnos.length ?? 0) > 0);
 const conLista = computed(() =>
   ['pendiente', 'registrado', 'editando', 'consulta'].includes(store.modo ?? ''),
 );
+// El aviso de cierre aplica solo a los modos de hoy; el resto son consulta o días sin registro posible.
+const mostrarAvisoCierre = computed(
+  () => mostrarDia.value && ['pendiente', 'registrado', 'editando'].includes(store.modo ?? ''),
+);
 
 /** `2026-10-29` como `29-oct`; se arma del texto para que la zona horaria no mueva el día. */
 function fechaCorta(fecha: string): string {
@@ -155,6 +159,12 @@ onMounted(() => cargarDia());
 
     <BaseAlerta v-if="mensaje" :tipo="tipoAlerta" class="asistencia__alerta">
       {{ mensaje }}
+    </BaseAlerta>
+
+    <!-- Texto fijo a propósito: qué es «hoy» y cuándo cierra el día lo decide el servidor (hora de Lima). -->
+    <BaseAlerta v-if="mostrarAvisoCierre" tipo="info" class="asistencia__alerta">
+      Puede registrar o corregir la asistencia de hoy hasta las 11:59 p. m. (hora de Lima). Después,
+      el día se cierra y solo podrá consultarse.
     </BaseAlerta>
 
     <div v-if="store.cargando && !diaVisible" class="asistencia__cargando" role="status">

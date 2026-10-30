@@ -25,7 +25,8 @@ export const TIEMPO_ESPERA_MS = 15000;
 
 /** Única instancia de Axios del frontend (Estándar de programación 2.2.10). */
 export const http = axios.create({
-  baseURL: import.meta.env.VITE_API_URL,
+  // Sin `.env` el login daría 404 en `/auth/login`; en desarrollo `/api` lo reenvía el proxy de Vite.
+  baseURL: import.meta.env.VITE_API_URL ?? '/api',
   timeout: TIEMPO_ESPERA_MS,
   headers: { 'Content-Type': 'application/json' },
 });

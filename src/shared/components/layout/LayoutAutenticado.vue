@@ -2,6 +2,7 @@
 import { useRouter } from 'vue-router';
 
 import { useAuthStore } from '@/modules/auth/stores/authStore';
+import { recargarEnLogin } from '@/modules/auth/utils/recargarEnLogin';
 import AppLayout from '@/shared/components/layout/AppLayout.vue';
 import { NOMBRE_INSTITUCION } from '@/shared/config/institucion';
 
@@ -10,7 +11,7 @@ const authStore = useAuthStore();
 
 async function handleCerrarSesion(): Promise<void> {
   await authStore.logout();
-  router.push({ name: 'login' });
+  recargarEnLogin(router);
 }
 </script>
 

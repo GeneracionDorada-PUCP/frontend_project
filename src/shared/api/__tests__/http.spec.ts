@@ -64,4 +64,14 @@ describe('http', () => {
     await expect(http.get('/prueba')).rejects.toBeInstanceOf(AxiosError);
     expect(alSesionInvalida).toHaveBeenCalledOnce();
   });
+
+  it('usa /api como dirección base cuando no hay VITE_API_URL', async () => {
+    vi.stubEnv('VITE_API_URL', undefined);
+    vi.resetModules();
+
+    const { http: httpSinEntorno } = await import('../http');
+
+    expect(httpSinEntorno.defaults.baseURL).toBe('/api');
+    vi.unstubAllEnvs();
+  });
 });

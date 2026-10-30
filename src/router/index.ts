@@ -1,6 +1,7 @@
 import { createRouter, createWebHistory, type RouteRecordRaw } from 'vue-router';
 
 import { rutasAcademicoPrivadas } from '@/modules/academico/rutas';
+import { rutasAsistenciaPrivadas } from '@/modules/asistencia/rutas';
 import { rutasPlaceholder } from '@/modules/auth/rutas-placeholder';
 import { rutasAuthPrivadas, rutasAuthPublicas } from '@/modules/auth/rutas';
 import { rutasFinanciero } from '@/modules/financiero/rutas';
@@ -29,6 +30,7 @@ const rutas: RouteRecordRaw[] = [
       ...rutasMatricula,
       ...rutasFinanciero,
       ...rutasAcademicoPrivadas,
+      ...rutasAsistenciaPrivadas,
       ...rutasHorariosPrivadas,
       ...rutasUsuariosPrivadas,
       ...rutasPlaceholder,

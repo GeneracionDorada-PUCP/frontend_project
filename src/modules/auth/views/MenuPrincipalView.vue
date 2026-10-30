@@ -131,6 +131,7 @@ const TARJETAS_TUTOR: TarjetaAcceso[] = [
     titulo: 'Asistencia',
     descripcion: 'Toma de asistencia diaria y registro de justificaciones de la sección.',
     icono: ClipboardCheck,
+    ruta: { name: 'tutor-asistencia' },
   },
   {
     id: 'horarios',

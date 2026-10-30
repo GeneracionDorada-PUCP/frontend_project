@@ -146,6 +146,7 @@ describe('ReporteAsistenciaView: encabezado y filtros', () => {
 
     expect(wrapper.text()).toContain('Reporte de Inasistencias y Tardanzas');
     expect(wrapper.text()).toContain('Vista de solo lectura');
+    expect(wrapper.find('.base-badge-estado--info').text()).toBe('Vista de solo lectura');
     expect(wrapper.text()).not.toContain('Acciones');
     expect(wrapper.text()).not.toContain('Ver incidencias');
   });
@@ -158,10 +159,10 @@ describe('ReporteAsistenciaView: encabezado y filtros', () => {
 
   it('muestra la sección fija con su etiqueta, como un campo igual al del periodo', async () => {
     const wrapper = await montar(reporte());
-    const campo = wrapper.find('.reporte__campo');
+    const campo = wrapper.find('.campo-seccion');
 
-    expect(campo.find('.reporte__etiqueta').text()).toBe('Sección');
-    expect(campo.find('.reporte__valor').text()).toBe('3ro de Secundaria A');
+    expect(campo.find('.campo-seccion__etiqueta').text()).toBe('Sección');
+    expect(campo.find('.campo-seccion__valor').text()).toBe('3ro de Secundaria A');
     expect(wrapper.find('[aria-label="Opciones del reporte"]').text()).not.toContain('Sección:');
   });
 

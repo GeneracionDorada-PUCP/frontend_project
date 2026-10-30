@@ -188,6 +188,12 @@ describe('AsistenciaDiariaView: encabezado', () => {
     expect((await montar(hoyRegistrado())).text()).not.toContain('Solo lectura');
   });
 
+  it('la nota «Solo lectura» lleva el tono informativo de las etiquetas de estado', async () => {
+    const wrapper = await montar(dia('PASADO', true));
+
+    expect(wrapper.find('.base-badge-estado--info').text()).toBe('Solo lectura');
+  });
+
   it.each([
     ['sinClases', dia('SIN_CLASES', false)],
     ['futuro', dia('FUTURO', false)],
@@ -951,10 +957,11 @@ describe('AsistenciaDiariaView: fecha', () => {
     });
   });
 
-  it('muestra la sección como un dato de solo lectura', async () => {
+  it('muestra la sección como un campo con etiqueta, igual que en el reporte', async () => {
     const wrapper = await montar(dia('HOY', false));
 
-    expect(wrapper.text()).toContain('Sección: 3ro de Secundaria A');
+    expect(wrapper.find('.campo-seccion__etiqueta').text()).toBe('Sección');
+    expect(wrapper.find('.campo-seccion__valor').text()).toBe('3ro de Secundaria A');
   });
 });
 

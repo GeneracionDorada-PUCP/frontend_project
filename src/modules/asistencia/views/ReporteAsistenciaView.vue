@@ -1,13 +1,15 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
-import { CalendarOff, FileSpreadsheet, Info, LoaderCircle, Users } from '@lucide/vue';
+import { CalendarOff, FileSpreadsheet, LoaderCircle, Users } from '@lucide/vue';
 
+import CampoSeccion from '@/modules/asistencia/components/CampoSeccion.vue';
 import PestanasAsistencia from '@/modules/asistencia/components/PestanasAsistencia.vue';
 import TablaReporteAsistencia from '@/modules/asistencia/components/TablaReporteAsistencia.vue';
 import TarjetasResumenReporte from '@/modules/asistencia/components/TarjetasResumenReporte.vue';
 import { useReporteAsistenciaStore } from '@/modules/asistencia/stores/reporteAsistenciaStore';
 import { ID_PERIODO_ANIO } from '@/modules/asistencia/types/Asistencia';
 import { useAuthStore } from '@/modules/auth/stores/authStore';
+import BaseBadgeEstado from '@/shared/components/data/BaseBadgeEstado.vue';
 import BaseAlerta from '@/shared/components/feedback/BaseAlerta.vue';
 import BaseEstadoVacio from '@/shared/components/feedback/BaseEstadoVacio.vue';
 import BaseBoton from '@/shared/components/forms/BaseBoton.vue';
@@ -140,10 +142,7 @@ onMounted(() => cargar());
       :migas="[{ etiqueta: 'Inicio', destino: { name: 'inicio' } }, { etiqueta: 'Asistencia' }]"
     >
       <template #acciones>
-        <span class="reporte__solo-lectura">
-          <Info aria-hidden="true" />
-          Vista de solo lectura
-        </span>
+        <BaseBadgeEstado estado="justificado" etiqueta="Vista de solo lectura" />
       </template>
     </PageHeader>
 
@@ -168,13 +167,7 @@ onMounted(() => cargar());
 
     <template v-if="reporte">
       <section class="reporte__barra" aria-label="Opciones del reporte">
-        <div class="reporte__campo">
-          <span class="reporte__etiqueta">Sección</span>
-          <span class="reporte__valor">
-            <Users aria-hidden="true" />
-            {{ seccion }}
-          </span>
-        </div>
+        <CampoSeccion :seccion="seccion" />
         <BaseSelect
           v-model="periodoElegido"
           etiqueta="Periodo"
@@ -248,23 +241,6 @@ onMounted(() => cargar());
   margin-bottom: var(--espacio-lg);
 }
 
-.reporte__solo-lectura {
-  display: inline-flex;
-  gap: var(--espacio-sm);
-  align-items: center;
-  padding: var(--espacio-xs) var(--espacio-md);
-  font-size: var(--texto-secundario);
-  color: var(--color-texto-secundario);
-  background-color: var(--color-fondo);
-  border: 1px solid var(--color-borde);
-  border-radius: var(--radio);
-}
-
-.reporte__solo-lectura svg {
-  width: var(--tamano-icono);
-  height: var(--tamano-icono);
-}
-
 .reporte__barra {
   display: flex;
   flex-wrap: wrap;
@@ -275,39 +251,6 @@ onMounted(() => cargar());
   background-color: var(--color-superficie);
   border: 1px solid var(--color-borde);
   border-radius: var(--radio);
-}
-
-/* Mismo aspecto que un campo con etiqueta (como el selector de periodo), pero de solo lectura. */
-.reporte__campo {
-  display: flex;
-  flex-direction: column;
-  gap: var(--espacio-sm);
-}
-
-.reporte__etiqueta {
-  font-size: var(--texto-secundario);
-  font-weight: 500;
-  line-height: 1.5;
-  color: var(--color-texto);
-}
-
-.reporte__valor {
-  display: inline-flex;
-  gap: var(--espacio-sm);
-  align-items: center;
-  height: var(--alto-control);
-  padding: 0 var(--espacio-md);
-  font-size: var(--texto-normal);
-  color: var(--color-texto);
-  background-color: var(--color-fondo);
-  border: 1px solid var(--color-borde);
-  border-radius: var(--radio);
-}
-
-.reporte__valor svg {
-  width: var(--tamano-icono);
-  height: var(--tamano-icono);
-  color: var(--color-texto-secundario);
 }
 
 .reporte__exportar {

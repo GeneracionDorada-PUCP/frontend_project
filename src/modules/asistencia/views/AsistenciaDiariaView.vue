@@ -12,6 +12,7 @@ import {
   Users,
 } from '@lucide/vue';
 
+import CampoSeccion from '@/modules/asistencia/components/CampoSeccion.vue';
 import PestanasAsistencia from '@/modules/asistencia/components/PestanasAsistencia.vue';
 import TablaAsistencia from '@/modules/asistencia/components/TablaAsistencia.vue';
 import TarjetasResumenAsistencia from '@/modules/asistencia/components/TarjetasResumenAsistencia.vue';
@@ -236,7 +237,7 @@ onBeforeUnmount(() => clearTimeout(temporizadorFecha));
     >
       <template v-if="mostrarDia && insignia" #acciones>
         <BaseBadgeEstado v-bind="insignia" />
-        <span v-if="store.modo === 'consulta'" class="asistencia__solo-lectura">Solo lectura</span>
+        <BaseBadgeEstado v-if="store.modo === 'consulta'" estado="justificado" etiqueta="Solo lectura" />
       </template>
     </PageHeader>
 
@@ -269,10 +270,7 @@ onBeforeUnmount(() => clearTimeout(temporizadorFecha));
           :deshabilitado="store.guardando || store.modo === 'editando'"
           @update:model-value="handleCambiarFecha"
         />
-        <span v-if="mostrarDia" class="asistencia__seccion">
-          <Users aria-hidden="true" />
-          Sección: {{ seccion }}
-        </span>
+        <CampoSeccion v-if="mostrarDia" :seccion="seccion" />
 
         <div v-if="mostrarDia" class="asistencia__acciones">
           <!-- Solo llena el borrador en pantalla; nada se guarda hasta pulsar «Guardar». -->
@@ -387,11 +385,6 @@ onBeforeUnmount(() => clearTimeout(temporizadorFecha));
   margin-bottom: var(--espacio-lg);
 }
 
-.asistencia__solo-lectura {
-  font-size: var(--texto-secundario);
-  color: var(--color-texto-secundario);
-}
-
 .asistencia__barra {
   display: flex;
   flex-wrap: wrap;
@@ -402,23 +395,6 @@ onBeforeUnmount(() => clearTimeout(temporizadorFecha));
   background-color: var(--color-superficie);
   border: 1px solid var(--color-borde);
   border-radius: var(--radio);
-}
-
-.asistencia__seccion {
-  display: inline-flex;
-  gap: var(--espacio-sm);
-  align-items: center;
-  height: var(--alto-control);
-  padding: 0 var(--espacio-md);
-  font-size: var(--texto-secundario);
-  color: var(--color-primario);
-  background-color: var(--color-primario-suave);
-  border-radius: var(--radio);
-}
-
-.asistencia__seccion svg {
-  width: var(--tamano-icono);
-  height: var(--tamano-icono);
 }
 
 .asistencia__acciones {

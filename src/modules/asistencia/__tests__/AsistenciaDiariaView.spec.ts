@@ -283,14 +283,42 @@ describe('AsistenciaDiariaView: pendiente de registro', () => {
 
   it('la observación escrita pasa al borrador y admite hasta 500 caracteres', async () => {
     const wrapper = await montar(dia('HOY', false));
-    const entrada = wrapper.findAll('tbody tr')[0]!.find('input[type="text"]');
+    const fila = wrapper.findAll('tbody tr')[0]!;
+    const entrada = fila.find('textarea');
 
     await entrada.setValue('Llegó con permiso');
 
+    expect(fila.find('input[type="text"]').exists()).toBe(false);
     expect(useAsistenciaStore().borrador['1']?.observacion).toBe('Llegó con permiso');
     expect(entrada.attributes('maxlength')).toBe('500');
+    expect(entrada.attributes('rows')).toBe('1');
     expect(entrada.attributes('placeholder')).toBe('Observación opcional...');
     expect(entrada.attributes('aria-label')).toBe('Observación de Paterno1 Materno1, Nombre1');
+  });
+
+  it('la observación crece en vertical al escribir y al cambiar el borrador desde la tienda', async () => {
+    const alturaContenido = vi.spyOn(Element.prototype, 'scrollHeight', 'get').mockReturnValue(84);
+    const wrapper = await montar(dia('HOY', false));
+    const entrada = wrapper.findAll('tbody tr')[0]!.find<HTMLTextAreaElement>('textarea');
+
+    await entrada.setValue('x'.repeat(400));
+    expect(entrada.element.style.height).toBe('84px');
+
+    alturaContenido.mockReturnValue(126);
+    useAsistenciaStore().observar('1', 'y'.repeat(500));
+    await flushPromises();
+    expect(entrada.element.style.height).toBe('126px');
+    alturaContenido.mockRestore();
+  });
+
+  it('Enter en la observación no escribe un salto de línea', async () => {
+    const wrapper = await montar(dia('HOY', false));
+    const entrada = wrapper.findAll('tbody tr')[0]!.find('textarea');
+    const evento = new KeyboardEvent('keydown', { key: 'Enter', cancelable: true, bubbles: true });
+
+    entrada.element.dispatchEvent(evento);
+
+    expect(evento.defaultPrevented).toBe(true);
   });
 
   it('«Guardar» registra el día y avisa con «Asistencia guardada»', async () => {
@@ -424,6 +452,7 @@ describe('AsistenciaDiariaView: registrado y edición', () => {
     ]);
     expect(filas.map((f) => f.findAll('td')[3]!.text())).toEqual(['—', 'Bus', '—']);
     expect(wrapper.find('tbody input').exists()).toBe(false);
+    expect(wrapper.find('tbody textarea').exists()).toBe(false);
   });
 
   it('solo las filas de tardanza e inasistencia llevan un fondo de realce', async () => {
@@ -514,6 +543,37 @@ describe('AsistenciaDiariaView: consulta de un día pasado', () => {
     expect(wrapper.find('tbody input').exists()).toBe(false);
     expect(wrapper.findAll('button')).toHaveLength(0);
   });
+
+  it.each([
+    ['registrado', 'HOY' as const],
+    ['consulta', 'PASADO' as const],
+  ])(
+    'en modo %s una observación larga sin espacios se recorta a una línea y el texto completo va en el título',
+    async (_modo, tipoDia) => {
+      const larga = 'v' + 'o'.repeat(499);
+      const wrapper = await montar(
+        dia(tipoDia, true, [alumno('1', { estado: 'TARDANZA', observacion: larga })]),
+      );
+
+      const observacion = wrapper
+        .find('tbody tr')
+        .findAll('td')[3]!
+        .find('.tabla-asistencia__observacion');
+      expect(observacion.exists()).toBe(true);
+      expect(observacion.attributes('title')).toBe(larga);
+      expect(observacion.text()).toBe(larga);
+    },
+  );
+
+  it('sin observación la celda muestra «—» y no lleva título', async () => {
+    const wrapper = await montar(
+      dia('PASADO', true, [alumno('1', { estado: 'PRESENTE', observacion: null })]),
+    );
+
+    const celda = wrapper.find('tbody tr').findAll('td')[3]!;
+    expect(celda.text()).toBe('—');
+    expect(celda.find('[title]').exists()).toBe(false);
+  });
 });
 
 describe('AsistenciaDiariaView: fecha', () => {
@@ -581,6 +641,49 @@ describe('AsistenciaDiariaView: fecha', () => {
 
     espera.resolver({ ...dia('PASADO', true), fecha: '2026-10-28' });
     await flushPromises();
+  });
+
+  describe('indicador de carga al cambiar de fecha', () => {
+    function region(wrapper: VueWrapper) {
+      return wrapper.find('[aria-busy="true"]');
+    }
+
+    it('con un día ya visible muestra el indicador y atenúa el contenido mientras llega el nuevo día', async () => {
+      const wrapper = await montar(dia('HOY', false));
+      expect(wrapper.find('[role="status"]').exists()).toBe(false);
+      expect(region(wrapper).exists()).toBe(false);
+      const espera = diferida<DiaDeAsistencia>();
+      vi.mocked(asistenciaService.consultar).mockReturnValue(espera.promesa);
+
+      await wrapper.find('input[type="date"]').setValue('2026-10-28');
+
+      expect(wrapper.find('[role="status"]').text()).toContain('Cargando asistencia');
+      expect(region(wrapper).exists()).toBe(true);
+      expect(region(wrapper).find('table').exists()).toBe(true);
+      expect(wrapper.find('input[type="date"]').exists()).toBe(true);
+
+      espera.resolver({ ...dia('PASADO', true), fecha: '2026-10-28' });
+      await flushPromises();
+
+      expect(wrapper.find('[role="status"]').exists()).toBe(false);
+      expect(region(wrapper).exists()).toBe(false);
+      expect(wrapper.find('table').exists()).toBe(true);
+    });
+
+    it('si la consulta falla, el indicador también desaparece', async () => {
+      const wrapper = await montar(dia('HOY', false));
+      const espera = diferida<DiaDeAsistencia>();
+      vi.mocked(asistenciaService.consultar).mockReturnValue(espera.promesa);
+
+      await wrapper.find('input[type="date"]').setValue('2026-10-28');
+      expect(wrapper.find('[role="status"]').exists()).toBe(true);
+
+      espera.rechazar(errorApi(400, 'La fecha debe existir en el calendario.'));
+      await flushPromises();
+
+      expect(wrapper.find('[role="status"]').exists()).toBe(false);
+      expect(region(wrapper).exists()).toBe(false);
+    });
   });
 
   it('muestra la sección como un dato de solo lectura', async () => {

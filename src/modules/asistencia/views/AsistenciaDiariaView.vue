@@ -220,7 +220,22 @@ onMounted(() => cargarDia());
         </div>
       </section>
 
-      <template v-if="mostrarDia">
+      <!-- Con un día ya en pantalla, el cambio de fecha deja ese día atenuado y avisa que llega otro. -->
+      <div
+        v-if="store.cargando"
+        class="asistencia__cargando asistencia__cargando--compacto"
+        role="status"
+      >
+        <LoaderCircle class="asistencia__giro" aria-hidden="true" />
+        <p>Cargando asistencia…</p>
+      </div>
+
+      <div
+        v-if="mostrarDia"
+        class="asistencia__dia"
+        :class="{ 'asistencia__dia--cargando': store.cargando }"
+        :aria-busy="store.cargando ? 'true' : undefined"
+      >
         <!-- Los días que no admiten marcar ni consultar solo muestran su mensaje. -->
         <BaseEstadoVacio
           v-if="store.modo === 'sinClases'"
@@ -256,7 +271,7 @@ onMounted(() => cargarDia());
             @observar="store.observar"
           />
         </template>
-      </template>
+      </div>
     </template>
   </div>
 </template>
@@ -322,6 +337,24 @@ onMounted(() => cargarDia());
   height: 40px;
   color: var(--color-primario);
   animation: asistencia-giro 1s linear infinite;
+}
+
+/* Variante en fila y de poca altura: avisa la carga mientras el día anterior sigue a la vista. */
+.asistencia__cargando--compacto {
+  flex-direction: row;
+  justify-content: center;
+  padding: var(--espacio-md) var(--espacio-lg);
+  margin-bottom: var(--espacio-lg);
+}
+
+.asistencia__cargando--compacto .asistencia__giro {
+  width: var(--tamano-icono);
+  height: var(--tamano-icono);
+}
+
+.asistencia__dia--cargando {
+  opacity: 0.5;
+  transition: opacity 0.15s;
 }
 
 @keyframes asistencia-giro {

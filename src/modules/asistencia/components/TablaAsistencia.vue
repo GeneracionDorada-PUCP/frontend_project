@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import BaseBadgeEstado from '@/shared/components/data/BaseBadgeEstado.vue';
 import type { EstadoBadge } from '@/shared/components/data/estados';
-import BaseInput from '@/shared/components/forms/BaseInput.vue';
 import type {
   AlumnoDelDia,
   EntradaBorrador,
@@ -51,6 +50,29 @@ function nombreCompleto(alumno: AlumnoDelDia): string {
   return `${apellidos}, ${alumno.nombres}`;
 }
 
+/**
+ * Ajusta el alto del campo al texto para que una observación larga crezca hacia abajo en vez de
+ * ensanchar la tabla. Se llama al escribir y en cada render, así también cubre los cambios que
+ * llegan desde la tienda (marcar, cancelar, cargar).
+ */
+function ajustarAltura(destino: unknown): void {
+  if (!(destino instanceof HTMLTextAreaElement)) {
+    return;
+  }
+  destino.style.height = 'auto';
+  // Con el campo oculto no hay medida; se deja el alto automático en lugar de colapsarlo a 0.
+  if (destino.scrollHeight > 0) {
+    // scrollHeight no incluye los bordes y el campo usa border-box.
+    destino.style.height = `${destino.scrollHeight + destino.offsetHeight - destino.clientHeight}px`;
+  }
+}
+
+function handleObservar(matriculaId: string, evento: Event): void {
+  const campo = evento.target as HTMLTextAreaElement;
+  emit('observar', matriculaId, campo.value);
+  ajustarAltura(campo);
+}
+
 function handleMarcar(matriculaId: string, estado: EstadoAsistencia, evento: Event): void {
   emit('marcar', matriculaId, estado);
   // Un alumno siempre queda con un estado: volver a pulsar la casilla marcada no la desmarca.
@@ -66,7 +88,7 @@ function handleMarcar(matriculaId: string, estado: EstadoAsistencia, evento: Eve
           <th scope="col" class="tabla-asistencia__numero">#</th>
           <th scope="col">Estudiante / Alumno</th>
           <th scope="col">Estado de asistencia</th>
-          <th scope="col">Observación</th>
+          <th scope="col" class="tabla-asistencia__celda-observacion">Observación</th>
         </tr>
       </thead>
       <tbody>
@@ -113,17 +135,26 @@ function handleMarcar(matriculaId: string, estado: EstadoAsistencia, evento: Eve
               </label>
             </div>
           </td>
-          <td v-if="!editable">
-            {{ borrador[alumno.matriculaId]?.observacion?.trim() || '—' }}
+          <td v-if="!editable" class="tabla-asistencia__celda-observacion">
+            <span
+              class="tabla-asistencia__observacion"
+              :title="borrador[alumno.matriculaId]?.observacion?.trim() || undefined"
+            >
+              {{ borrador[alumno.matriculaId]?.observacion?.trim() || '—' }}
+            </span>
           </td>
-          <td v-else>
-            <BaseInput
-              :model-value="borrador[alumno.matriculaId]?.observacion ?? ''"
+          <td v-else class="tabla-asistencia__celda-observacion">
+            <textarea
+              :ref="ajustarAltura"
+              class="tabla-asistencia__campo"
+              rows="1"
+              :value="borrador[alumno.matriculaId]?.observacion ?? ''"
               placeholder="Observación opcional..."
               maxlength="500"
               :aria-label="`Observación de ${nombreCompleto(alumno)}`"
-              :deshabilitado="ocupado"
-              @update:model-value="emit('observar', alumno.matriculaId, $event)"
+              :disabled="ocupado"
+              @input="handleObservar(alumno.matriculaId, $event)"
+              @keydown.enter.prevent
             />
           </td>
         </tr>
@@ -192,6 +223,57 @@ function handleMarcar(matriculaId: string, estado: EstadoAsistencia, evento: Eve
 .tabla-asistencia__dni {
   font-size: var(--texto-pequeno);
   color: var(--color-texto-secundario);
+}
+
+/*
+ * `max-width: 0` hace que el contenido de la columna no cuente para el ancho mínimo de la tabla:
+ * la columna toma su parte del ancho y la observación larga se recorta o se ajusta dentro de ella.
+ */
+.tabla-asistencia__celda-observacion {
+  width: 35%;
+  max-width: 0;
+}
+
+.tabla-asistencia__observacion {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tabla-asistencia__campo {
+  box-sizing: border-box;
+  display: block;
+  width: 100%;
+  min-width: 0;
+  min-height: var(--alto-control);
+  padding: var(--espacio-sm) var(--espacio-md);
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  font-family: inherit;
+  font-size: var(--texto-normal);
+  line-height: 1.4;
+  color: var(--color-texto);
+  resize: none;
+  background-color: var(--color-superficie);
+  border: 1px solid var(--color-campo-borde);
+  border-radius: var(--radio);
+}
+
+.tabla-asistencia__campo::placeholder {
+  color: var(--color-placeholder);
+}
+
+.tabla-asistencia__campo:focus {
+  outline: none;
+  border-color: var(--color-primario);
+  box-shadow: 0 0 0 3px var(--color-primario-suave);
+}
+
+.tabla-asistencia__campo:disabled {
+  color: var(--color-texto-deshabilitado);
+  cursor: not-allowed;
+  background-color: var(--color-campo-deshabilitado);
 }
 
 .tabla-asistencia__estados {

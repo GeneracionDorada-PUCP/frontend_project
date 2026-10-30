@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import {
   CalendarClock,
   CalendarOff,
@@ -22,6 +22,7 @@ import BaseBoton from '@/shared/components/forms/BaseBoton.vue';
 import BaseInput from '@/shared/components/forms/BaseInput.vue';
 import PageHeader from '@/shared/components/layout/PageHeader.vue';
 import { obtenerCodigoError } from '@/shared/api/errores';
+import { useConfirmar } from '@/shared/composables/useConfirmar';
 import { useErrorApi } from '@/shared/composables/useErrorApi';
 import { useToast } from '@/shared/composables/useToast';
 
@@ -52,7 +53,12 @@ const CODIGOS_QUE_REQUIEREN_RECARGA = [
   'FUERA_DEL_ANIO',
 ];
 
+// Un campo de fecha nativo avisa en cada tecla una vez que lo escrito ya es una fecha válida: esta espera
+// evita abrir la confirmación mientras el tutor todavía está tecleando.
+const ESPERA_CAMBIO_FECHA_MS = 600;
+
 const store = useAsistenciaStore();
+const confirmar = useConfirmar();
 const toast = useToast();
 const { mensaje, tipoAlerta, manejarError, limpiarError } = useErrorApi();
 
@@ -62,6 +68,19 @@ const errorDeCarga = ref(false);
 // esta visita ya lo cargó, para no enseñar la sección de otro tutor ni un día viejo mientras llega el actual.
 const diaCargado = ref(false);
 const diaVisible = computed(() => store.dia !== null && diaCargado.value);
+
+// Cambiar la clave vuelve a montar el campo de fecha: el campo nativo conserva lo tecleado aunque el
+// valor enlazado no cambie, así que al cancelar es la forma de que muestre otra vez el día cargado.
+const claveCampoFecha = ref(0);
+let temporizadorFecha: ReturnType<typeof setTimeout> | undefined;
+let confirmandoFecha = false;
+
+// Solo el borrador de hoy sin registrar se pierde al cambiar de fecha; en los demás modos no hay nada sin guardar.
+const hayMarcasSinGuardar = computed(
+  () =>
+    store.modo === 'pendiente' &&
+    Object.values(store.borrador).some((entrada) => entrada.estado || entrada.observacion.trim()),
+);
 
 const ocupado = computed(() => store.cargando || store.guardando);
 const seccion = computed(() =>
@@ -122,10 +141,45 @@ async function cargarDia(fecha?: string): Promise<void> {
   }
 }
 
-function handleCambiarFecha(fecha: string): void {
-  if (fecha) {
-    void cargarDia(fecha);
+async function confirmarCambioDeFecha(fecha: string): Promise<void> {
+  confirmandoFecha = true;
+  let aceptado = false;
+  try {
+    aceptado = await confirmar({
+      titulo: 'Cambiar de fecha',
+      mensaje: 'Hay marcas sin guardar en la asistencia de hoy. Si cambia de fecha, se perderán.',
+      textoConfirmar: 'Cambiar de fecha',
+      textoCancelar: 'Seguir aquí',
+      peligro: true,
+    });
+  } finally {
+    confirmandoFecha = false;
   }
+  if (aceptado) {
+    await cargarDia(fecha);
+  } else {
+    claveCampoFecha.value += 1;
+  }
+}
+
+function handleCambiarFecha(fecha: string): void {
+  if (!fecha) {
+    return;
+  }
+  if (!hayMarcasSinGuardar.value) {
+    void cargarDia(fecha);
+    return;
+  }
+  // Con una confirmación abierta, lo que llegue del campo se descarta; al cerrarla el campo se repone.
+  if (confirmandoFecha) {
+    return;
+  }
+  clearTimeout(temporizadorFecha);
+  // Si el tutor vuelve a escribir la fecha ya cargada, no hay cambio que confirmar.
+  if (fecha === store.dia?.fecha) {
+    return;
+  }
+  temporizadorFecha = setTimeout(() => void confirmarCambioDeFecha(fecha), ESPERA_CAMBIO_FECHA_MS);
 }
 
 async function handleGuardar(): Promise<void> {
@@ -149,6 +203,7 @@ async function handleGuardar(): Promise<void> {
 }
 
 onMounted(() => cargarDia());
+onBeforeUnmount(() => clearTimeout(temporizadorFecha));
 </script>
 
 <template>
@@ -182,6 +237,7 @@ onMounted(() => cargarDia());
     <template v-if="store.dia && diaVisible">
       <section class="asistencia__barra" aria-label="Opciones del registro">
         <BaseInput
+          :key="claveCampoFecha"
           tipo="date"
           etiqueta="Fecha de registro"
           :model-value="store.dia.fecha"

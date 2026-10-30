@@ -1,6 +1,7 @@
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { AxiosError, type InternalAxiosRequestConfig } from 'axios';
 import { createPinia, setActivePinia } from 'pinia';
+import { nextTick } from 'vue';
 import { createMemoryHistory, createRouter } from 'vue-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -13,6 +14,7 @@ import type {
   TipoDia,
 } from '@/modules/asistencia/types/Asistencia';
 import AsistenciaDiariaView from '@/modules/asistencia/views/AsistenciaDiariaView.vue';
+import { useConfirmacionStore } from '@/shared/stores/useConfirmacionStore';
 import { useNotificacionesStore } from '@/shared/stores/useNotificacionesStore';
 
 vi.mock('@/modules/asistencia/services/asistenciaService');
@@ -929,6 +931,163 @@ describe('AsistenciaDiariaView: fecha', () => {
     const wrapper = await montar(dia('HOY', false));
 
     expect(wrapper.text()).toContain('Sección: 3ro de Secundaria A');
+  });
+});
+
+describe('AsistenciaDiariaView: cambiar de fecha con marcas sin guardar', () => {
+  const OTRA_FECHA = '2026-10-28';
+
+  /** Hoy pendiente con la primera casilla marcada y los temporizadores simulados desde ahí. */
+  async function montarConMarcas() {
+    const wrapper = await montar(dia('HOY', false));
+    await casilla(wrapper, 0, 'Presente').setValue(true);
+    // Solo se simula el temporizador: `flushPromises` necesita el resto de los relojes reales.
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    return wrapper;
+  }
+
+  /** Teclea una fecha y deja correr la espera antes de preguntar. */
+  async function cambiarFecha(wrapper: VueWrapper, fecha: string) {
+    await wrapper.find('input[type="date"]').setValue(fecha);
+    await vi.advanceTimersByTimeAsync(600);
+  }
+
+  function solicitud() {
+    return useConfirmacionStore().solicitud;
+  }
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('pregunta antes de cargar y no pide la fecha hasta que se acepte', async () => {
+    const wrapper = await montarConMarcas();
+
+    await wrapper.find('input[type="date"]').setValue(OTRA_FECHA);
+    expect(solicitud()).toBeNull();
+    await vi.advanceTimersByTimeAsync(600);
+
+    expect(solicitud()?.opciones).toMatchObject({
+      titulo: 'Cambiar de fecha',
+      mensaje: 'Hay marcas sin guardar en la asistencia de hoy. Si cambia de fecha, se perderán.',
+      textoConfirmar: 'Cambiar de fecha',
+      textoCancelar: 'Seguir aquí',
+      peligro: true,
+    });
+    expect(asistenciaService.consultar).toHaveBeenCalledTimes(1);
+  });
+
+  it('al aceptar carga la nueva fecha', async () => {
+    const wrapper = await montarConMarcas();
+    vi.mocked(asistenciaService.consultar).mockResolvedValue({
+      ...dia('PASADO', true),
+      fecha: OTRA_FECHA,
+    });
+    await cambiarFecha(wrapper, OTRA_FECHA);
+
+    useConfirmacionStore().responder(true);
+    await vi.advanceTimersByTimeAsync(0);
+
+    expect(asistenciaService.consultar).toHaveBeenLastCalledWith(OTRA_FECHA);
+    expect(wrapper.find('h1').text()).toContain('28-oct');
+  });
+
+  it('al cancelar no carga, conserva lo marcado y el selector vuelve a la fecha cargada', async () => {
+    const wrapper = await montarConMarcas();
+    await cambiarFecha(wrapper, OTRA_FECHA);
+    expect(wrapper.find<HTMLInputElement>('input[type="date"]').element.value).toBe(OTRA_FECHA);
+
+    useConfirmacionStore().responder(false);
+    await vi.advanceTimersByTimeAsync(0);
+    await nextTick();
+
+    expect(asistenciaService.consultar).toHaveBeenCalledTimes(1);
+    expect(useAsistenciaStore().borrador['1']?.estado).toBe('PRESENTE');
+    expect(casilla(wrapper, 0, 'Presente').element.checked).toBe(true);
+    expect(wrapper.find<HTMLInputElement>('input[type="date"]').element.value).toBe('2026-10-29');
+  });
+
+  it('con solo una observación escrita también pregunta', async () => {
+    const wrapper = await montar(dia('HOY', false));
+    await wrapper.findAll('tbody tr')[0]!.find('textarea').setValue('Llegó con permiso');
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+
+    await cambiarFecha(wrapper, OTRA_FECHA);
+
+    expect(solicitud()).not.toBeNull();
+    expect(asistenciaService.consultar).toHaveBeenCalledTimes(1);
+  });
+
+  it('con una observación en blanco y sin estados carga de inmediato, sin preguntar', async () => {
+    const wrapper = await montar(dia('HOY', false));
+    await wrapper.findAll('tbody tr')[0]!.find('textarea').setValue('   ');
+    vi.mocked(asistenciaService.consultar).mockResolvedValue({
+      ...dia('PASADO', true),
+      fecha: OTRA_FECHA,
+    });
+
+    await wrapper.find('input[type="date"]').setValue(OTRA_FECHA);
+    await flushPromises();
+
+    expect(solicitud()).toBeNull();
+    expect(asistenciaService.consultar).toHaveBeenLastCalledWith(OTRA_FECHA);
+  });
+
+  it.each([
+    ['registrado', hoyRegistrado()],
+    ['consulta', dia('PASADO', true)],
+  ])('en modo %s nunca pregunta y carga de inmediato', async (_modo, respuesta) => {
+    const wrapper = await montar(respuesta);
+    vi.mocked(asistenciaService.consultar).mockResolvedValue({
+      ...dia('PASADO', true),
+      fecha: OTRA_FECHA,
+    });
+
+    await wrapper.find('input[type="date"]').setValue(OTRA_FECHA);
+    await flushPromises();
+
+    expect(solicitud()).toBeNull();
+    expect(asistenciaService.consultar).toHaveBeenLastCalledWith(OTRA_FECHA);
+  });
+
+  it('volver a escribir la fecha ya cargada no pregunta', async () => {
+    const wrapper = await montarConMarcas();
+
+    await wrapper.find('input[type="date"]').setValue(OTRA_FECHA);
+    await vi.advanceTimersByTimeAsync(300);
+    await cambiarFecha(wrapper, '2026-10-29');
+
+    expect(solicitud()).toBeNull();
+    expect(asistenciaService.consultar).toHaveBeenCalledTimes(1);
+  });
+
+  it('varios cambios seguidos abren una sola confirmación y gana el último valor', async () => {
+    const wrapper = await montarConMarcas();
+    vi.mocked(asistenciaService.consultar).mockResolvedValue({
+      ...dia('PASADO', true),
+      fecha: '2026-10-27',
+    });
+
+    await wrapper.find('input[type="date"]').setValue('2026-10-26');
+    await vi.advanceTimersByTimeAsync(300);
+    await wrapper.find('input[type="date"]').setValue('2026-10-28');
+    await vi.advanceTimersByTimeAsync(300);
+    await wrapper.find('input[type="date"]').setValue('2026-10-27');
+    await vi.advanceTimersByTimeAsync(599);
+    expect(solicitud()).toBeNull();
+    await vi.advanceTimersByTimeAsync(1);
+
+    const abierta = solicitud();
+    expect(abierta).not.toBeNull();
+
+    // Con la confirmación abierta, otro cambio ni la reemplaza ni abre una segunda.
+    await cambiarFecha(wrapper, '2026-10-20');
+    expect(solicitud()).toBe(abierta);
+
+    useConfirmacionStore().responder(true);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(asistenciaService.consultar).toHaveBeenCalledTimes(2);
+    expect(asistenciaService.consultar).toHaveBeenLastCalledWith('2026-10-27');
   });
 });
 

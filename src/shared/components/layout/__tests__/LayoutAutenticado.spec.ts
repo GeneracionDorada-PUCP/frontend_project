@@ -2,7 +2,7 @@ import { flushPromises, mount } from '@vue/test-utils';
 import { createPinia, setActivePinia } from 'pinia';
 import { defineComponent, h } from 'vue';
 import { createMemoryHistory, createRouter } from 'vue-router';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { useAuthStore } from '@/modules/auth/stores/authStore';
 import { recargarEnLogin } from '@/modules/auth/utils/recargarEnLogin';
@@ -41,5 +41,38 @@ describe('LayoutAutenticado', () => {
 
     expect(authStore.logout).toHaveBeenCalledOnce();
     expect(recargarEnLogin).toHaveBeenCalledWith(router);
+  });
+
+  describe('aviso de sesión por vencer', () => {
+    afterEach(() => {
+      vi.unstubAllEnvs();
+    });
+
+    function montarLayout() {
+      const router = createRouter({
+        history: createMemoryHistory(),
+        routes: [{ path: '/', component: Vacio }],
+      });
+      return mount(LayoutAutenticado, {
+        global: {
+          plugins: [router],
+          stubs: { AppLayout: AppLayoutFalso, ModalSesionPorVencer: true },
+        },
+      });
+    }
+
+    it('no se muestra mientras la sesión avanzada esté apagada, que es lo habitual', () => {
+      const vista = montarLayout();
+
+      expect(vista.findComponent({ name: 'ModalSesionPorVencer' }).exists()).toBe(false);
+    });
+
+    it('se muestra con VITE_SESION_AVANZADA=true', () => {
+      vi.stubEnv('VITE_SESION_AVANZADA', 'true');
+
+      const vista = montarLayout();
+
+      expect(vista.findComponent({ name: 'ModalSesionPorVencer' }).exists()).toBe(true);
+    });
   });
 });

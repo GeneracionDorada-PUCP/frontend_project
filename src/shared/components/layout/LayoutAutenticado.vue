@@ -7,6 +7,9 @@ import { recargarEnLogin } from '@/modules/auth/utils/recargarEnLogin';
 import AppLayout from '@/shared/components/layout/AppLayout.vue';
 import { NOMBRE_INSTITUCION } from '@/shared/config/institucion';
 
+// El aviso de sesión por vencer está apagado hasta la última iteración (ver VITE_SESION_AVANZADA).
+const sesionAvanzada = import.meta.env.VITE_SESION_AVANZADA === 'true';
+
 const router = useRouter();
 const authStore = useAuthStore();
 
@@ -26,5 +29,5 @@ async function handleCerrarSesion(): Promise<void> {
   >
     <RouterView />
   </AppLayout>
-  <ModalSesionPorVencer />
+  <ModalSesionPorVencer v-if="sesionAvanzada" />
 </template>

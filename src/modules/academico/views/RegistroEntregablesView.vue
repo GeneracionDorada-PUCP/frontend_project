@@ -3,7 +3,18 @@ import { computed, ref, watch } from 'vue';
 import { storeToRefs } from 'pinia';
 import { useRoute } from 'vue-router';
 import { useErrorApi } from '@/shared/composables/useErrorApi';
-import { ArrowLeft, BookOpen, FilePlus2, Plus, Users } from '@lucide/vue';
+import { useAuthStore } from '@/modules/auth/stores/authStore';
+import {
+  ArrowLeft,
+  BookOpen,
+  Briefcase,
+  ChartColumn,
+  FilePlus2,
+  Plus,
+  Scale,
+  SlidersHorizontal,
+  Users,
+} from '@lucide/vue';
 
 import BaseBoton from '@/shared/components/forms/BaseBoton.vue';
 import PageHeader from '@/shared/components/layout/PageHeader.vue';
@@ -36,8 +47,9 @@ import {
   type ContextoPeriodoAcademico,
   ErrorContextoPeriodo,
 } from '../services/periodoAcademicoService';
-import type { CursoAsignado } from '../types/EntregablesApi';
+import type { CursoAsignado, PeriodoAcademicoApiDto } from '../types/EntregablesApi';
 import type {
+  CompetenciaCurso,
   DatosFormularioEntregable,
   EditarEntregablePayload,
   Entregable,
@@ -46,7 +58,20 @@ import type {
 } from '../types/Entregable';
 
 const route = useRoute();
+const authStore = useAuthStore();
 const entregablesStore = useEntregablesStore();
+
+type PestanaModulo = 'entregables' | 'competencias';
+const pestanaActiva = ref<PestanaModulo>('entregables');
+
+const nombreDocente = computed(() => {
+  const u = authStore.usuario;
+  if (!u) return 'Prof. Docente Asignado';
+  const primerNombre = u.nombres ? u.nombres.split(' ')[0] : '';
+  const apellido = u.apellidoPaterno || u.apellidoMaterno || '';
+  const completo = [primerNombre, apellido].filter(Boolean).join(' ');
+  return completo ? `Prof. ${completo}` : 'Prof. Docente Asignado';
+});
 
 const {
   entregables,
@@ -59,6 +84,28 @@ const {
   avisoPublicacion,
 } = storeToRefs(entregablesStore);
 const asignacion = ref<CursoAsignado | null>(null);
+const periodosAnio = ref<PeriodoAcademicoApiDto[]>([]);
+const periodosOrdenados = computed(() =>
+  [...periodosAnio.value].sort((a, b) => a.orden - b.orden),
+);
+const periodoSeleccionadoId = ref<string>('');
+const competencias = ref<CompetenciaCurso[]>([]);
+const competenciasMap = computed(() => {
+  const mapa: Record<string, string> = {};
+  for (const c of competencias.value) {
+    mapa[c.id] = c.nombre;
+  }
+  return mapa;
+});
+
+function entregablesDeCompetencia(competenciaId: string): Entregable[] {
+  return entregables.value.filter(
+    (e) =>
+      e.competenciaId === competenciaId &&
+      e.periodoAcademicoId === periodoId.value &&
+      e.asignacionCursoId === cursoSeleccionado.value?.id,
+  );
+}
 const contextoPeriodo = ref<ContextoPeriodoAcademico | null>(null);
 const periodoId = computed(() => contextoPeriodo.value?.periodo.id ?? '');
 const cargandoContexto = ref(true);
@@ -255,6 +302,11 @@ const entregableEnEdicion = computed(() =>
     : undefined,
 );
 const rutaEdicion = computed(() => obtenerRutaEntregable(jerarquia.value, edicionId.value ?? ''));
+const esHojaEdicion = computed(() => {
+  if (!edicionId.value) return true;
+  const nodo = jerarquia.value.porId.get(edicionId.value);
+  return (nodo?.hijos.length ?? 0) === 0;
+});
 function puedeModificarNodo(entregable: Entregable | null | undefined): boolean {
   return (
     puedeEditarPeriodo.value &&
@@ -395,6 +447,9 @@ watch(
     cerrarModales();
     entregablesStore.limpiar();
     asignacion.value = null;
+    competencias.value = [];
+    periodosAnio.value = [];
+    periodoSeleccionadoId.value = '';
     contextoPeriodo.value = null;
     cargandoContexto.value = true;
     limpiarError();
@@ -404,9 +459,33 @@ watch(
       const curso = cursos.find((c) => c.id === String(id ?? ''));
       if (!curso) return;
       asignacion.value = curso;
+      try {
+        competencias.value = await entregablesService.listarCompetencias(curso.id);
+      } catch {
+        competencias.value = [];
+      }
+      try {
+        periodosAnio.value = await periodoAcademicoService.listarPeriodos(curso.anioEscolarId);
+      } catch {
+        periodosAnio.value = [];
+      }
+      if (!vigente) return;
+
+      const queryPeriodoId =
+        typeof route.query.periodoId === 'string' ? route.query.periodoId : null;
+      const periodoValido = periodosAnio.value.some((p) => p.id === queryPeriodoId);
+      const periodoUno = periodosAnio.value.find((p) => p.orden === 1);
+      const periodoIdInicial =
+        periodoValido && queryPeriodoId
+          ? queryPeriodoId
+          : (periodoUno?.id ?? periodosAnio.value[0]?.id ?? '');
+
+      periodoSeleccionadoId.value = periodoIdInicial;
+
       const contexto = await periodoAcademicoService.obtenerContexto(
         curso.anioEscolarId,
         curso.estadoAnioEscolar ?? '',
+        periodoIdInicial || undefined,
       );
       if (!vigente) return;
       contextoPeriodo.value = contexto;
@@ -421,6 +500,31 @@ watch(
   },
   { immediate: true },
 );
+
+async function handleSeleccionarPeriodo(idPeriodo: string): Promise<void> {
+  if (cargando.value || periodoSeleccionadoId.value === idPeriodo) return;
+  const curso = asignacion.value;
+  if (!curso) return;
+
+  cerrarModales();
+  periodoSeleccionadoId.value = idPeriodo;
+  cargandoContexto.value = true;
+  limpiarError();
+
+  try {
+    const contexto = await periodoAcademicoService.obtenerContexto(
+      curso.anioEscolarId,
+      curso.estadoAnioEscolar ?? '',
+      idPeriodo,
+    );
+    contextoPeriodo.value = contexto;
+  } catch (error) {
+    if (error instanceof ErrorContextoPeriodo) errorContexto.value = error.message;
+    else manejarError(error);
+  } finally {
+    cargandoContexto.value = false;
+  }
+}
 
 function handleAbrirPonderaciones(): void {
   if (cargando.value || !puedeEditarPeriodo.value || entregablesRaiz.value.length === 0) return;
@@ -511,6 +615,7 @@ async function handleConfirmarGuardar(): Promise<void> {
     descripcion: datos.descripcion,
     fechaLimite: datos.fechaLimite,
     peso: datos.peso,
+    competenciaId: datos.competenciaId || null,
   });
 
   if (
@@ -545,140 +650,295 @@ async function handleConfirmarGuardar(): Promise<void> {
     >
   </section>
   <section v-else-if="cursoSeleccionado" class="registro-entregables academico-pagina">
-    <RouterLink class="volver academico-volver" :to="{ name: 'docente-cursos-entregables' }"
-      ><ArrowLeft :size="18" aria-hidden="true" />Volver a mis cursos</RouterLink
-    >
-    <PageHeader
-      titulo="Registro de entregables"
-      :subtitulo="`${cursoSeleccionado.nombre} · ${cursoSeleccionado.grado} · ${cursoSeleccionado.seccion} · ${cursoSeleccionado.periodoNombre}`"
-    >
-      <template #badge>
-        <BaseBadgeEstado
-          :estado="estadoPeriodo === 'ABIERTO' ? 'activo' : 'inactivo'"
-          :etiqueta="
-            estadoPeriodo === 'ABIERTO'
-              ? 'Periodo abierto'
-              : estadoPeriodo === 'CERRADO'
-                ? 'Periodo cerrado'
-                : 'Sin periodo'
-          "
-        />
-      </template>
-    </PageHeader>
-    <section class="academico-panel curso-contexto" aria-label="Contexto del curso y periodo">
-      <div class="curso-contexto__datos">
-        <p v-if="cursoSeleccionado.areaCurricular">
-          <BookOpen :size="18" aria-hidden="true" />{{ cursoSeleccionado.areaCurricular }}
-        </p>
-        <p>
-          Año escolar <strong>{{ cursoSeleccionado.anioEscolar }}</strong>
-        </p>
-        <p v-if="cursoSeleccionado.estudiantesMatriculados !== undefined">
-          <Users :size="18" aria-hidden="true" />{{ cursoSeleccionado.estudiantesMatriculados }}
-          estudiantes matriculados
-        </p>
-      </div>
-      <p id="periodo-entregables" role="status">
-        Periodo académico: <strong>{{ cursoSeleccionado.periodoNombre }}</strong> ·
-        {{ estadoPeriodo === 'ABIERTO' ? 'Abierto' : 'Cerrado' }}
-      </p>
-    </section>
-    <BaseAlerta v-if="!puedeEditarPeriodo" tipo="advertencia">
-      {{ contextoPeriodo?.aviso }}
-      Estado del periodo: {{ estadoPeriodo === 'CERRADO' ? 'Cerrado' : 'No disponible' }}. La
-      creación de entregables y la modificación de ponderaciones están bloqueadas.
-    </BaseAlerta>
-    <BaseAlerta v-if="errorResumen" tipo="error"
-      >No se pudo consultar el resumen: {{ errorResumen }}</BaseAlerta
-    >
-    <EntregableResumenPonderaciones v-if="resumen" :resumen="resumen" />
-    <section class="academico-panel academico-barra" aria-label="Administrar entregables">
-      <div class="academico-barra__texto">
-        <h2>Entregables del periodo</h2>
-        <p class="academico-ayuda">
-          {{ entregablesRaiz.length }} entregables raíz · Administra las actividades evaluativas del
-          curso.
-        </p>
-      </div>
-      <div class="acciones-listado academico-acciones">
-        <BaseBoton
-          v-if="entregablesRaiz.length"
-          variante="secundario"
-          :deshabilitado="cargando || !puedeEditarPeriodo"
-          @click="handleAbrirPonderaciones"
-          >Configurar ponderaciones</BaseBoton
+    <div class="academico-fila-superior">
+      <RouterLink class="volver academico-volver" :to="{ name: 'docente-cursos-entregables' }">
+        <ArrowLeft :size="18" aria-hidden="true" />Volver a mis cursos
+      </RouterLink>
+
+      <nav
+        v-if="periodosOrdenados.length > 0"
+        class="selector-bimestres"
+        aria-label="Seleccionar bimestre"
+      >
+        <div class="selector-bimestres__contenedor" role="tablist">
+          <button
+            v-for="periodo in periodosOrdenados"
+            :key="periodo.id"
+            type="button"
+            role="tab"
+            :aria-selected="periodo.id === periodoSeleccionado?.id"
+            :class="[
+              'selector-bimestres__tab',
+              { 'selector-bimestres__tab--activo': periodo.id === periodoSeleccionado?.id },
+            ]"
+            :disabled="cargando"
+            @click="handleSeleccionarPeriodo(periodo.id)"
+          >
+            <span class="selector-bimestres__titulo">Bimestre</span>
+            <span class="selector-bimestres__orden">{{ periodo.orden }}</span>
+          </button>
+        </div>
+      </nav>
+    </div>
+
+    <!-- Banner del curso según Figma -->
+    <header class="academico-panel curso-banner-card" aria-label="Información del curso">
+      <h1 class="curso-banner-card__titulo">
+        {{ cursoSeleccionado.nombre }} — {{ cursoSeleccionado.grado }} {{ cursoSeleccionado.seccion }}
+      </h1>
+      <div class="curso-banner-card__detalles">
+        <span>Docente a cargo: <strong>{{ nombreDocente }}</strong></span>
+        <span v-if="cursoSeleccionado.areaCurricular" class="curso-banner-card__meta">
+          Área curricular: <strong>{{ cursoSeleccionado.areaCurricular }}</strong>
+        </span>
+        <span
+          v-if="cursoSeleccionado.estudiantesMatriculados !== undefined"
+          class="curso-banner-card__meta"
         >
+          <Users :size="16" aria-hidden="true" />
+          <strong>{{ cursoSeleccionado.estudiantesMatriculados }}</strong> estudiantes matriculados
+        </span>
+        <!-- Oculto visualmente a petición del usuario, preservado para accesibilidad y pruebas -->
+        <span id="periodo-entregables" class="sr-only" role="status">
+          Periodo académico: <strong>{{ cursoSeleccionado.periodoNombre }}</strong> ·
+          {{ estadoPeriodo === 'ABIERTO' ? 'Abierto' : 'Cerrado' }}
+        </span>
+      </div>
+    </header>
+
+    <!-- Pestañas Entregables | Competencias -->
+    <nav class="pestanas-modulo" role="tablist" aria-label="Secciones del módulo">
+      <button
+        type="button"
+        role="tab"
+        :aria-selected="pestanaActiva === 'entregables'"
+        :class="[
+          'pestanas-modulo__tab',
+          { 'pestanas-modulo__tab--activa': pestanaActiva === 'entregables' },
+        ]"
+        @click="pestanaActiva = 'entregables'"
+      >
+        <Briefcase :size="18" aria-hidden="true" />
+        <span>Entregables ({{ entregablesRaiz.length }})</span>
+      </button>
+      <button
+        type="button"
+        role="tab"
+        :aria-selected="pestanaActiva === 'competencias'"
+        :class="[
+          'pestanas-modulo__tab',
+          { 'pestanas-modulo__tab--activa': pestanaActiva === 'competencias' },
+        ]"
+        @click="pestanaActiva = 'competencias'"
+      >
+        <ChartColumn :size="18" aria-hidden="true" />
+        <span>Competencias ({{ competencias.length }})</span>
+      </button>
+    </nav>
+
+    <!-- Pestaña Entregables -->
+    <template v-if="pestanaActiva === 'entregables'">
+      <BaseAlerta v-if="!puedeEditarPeriodo" tipo="advertencia">
+        {{ contextoPeriodo?.aviso }}
+        Estado del periodo: {{ estadoPeriodo === 'CERRADO' ? 'Cerrado' : 'No disponible' }}. La
+        creación de entregables y la modificación de ponderaciones están bloqueadas.
+      </BaseAlerta>
+      <BaseAlerta v-if="errorResumen" tipo="error"
+        >No se pudo consultar el resumen: {{ errorResumen }}</BaseAlerta
+      >
+      <EntregableResumenPonderaciones v-if="resumen" :resumen="resumen">
+        <template #acciones>
+          <div class="acciones-distribucion">
+            <BaseBoton
+              v-if="entregablesRaiz.length"
+              :icono="Scale"
+              :deshabilitado="cargando || !puedeEditarPeriodo"
+              title="Modificar ponderación"
+              @click="handleAbrirPonderaciones"
+            >
+              Modificar ponderación
+            </BaseBoton>
+          </div>
+        </template>
+      </EntregableResumenPonderaciones>
+      <section
+        v-else
+        class="academico-panel academico-barra"
+        aria-label="Administrar entregables"
+      >
+        <div class="academico-barra__texto">
+          <h2>Entregables del periodo</h2>
+        </div>
+        <div class="acciones-listado academico-acciones">
+          <BaseBoton
+            :icono="Plus"
+            :deshabilitado="cargando || !puedeEditarPeriodo"
+            @click="handleMostrarFormulario"
+          >
+            Crear entregable
+          </BaseBoton>
+        </div>
+      </section>
+      <div v-if="entregablesRaiz.length" class="barra-busqueda-acciones">
+        <div class="campo-busqueda-wrapper">
+          <BaseInput
+            id="buscar-entregable"
+            v-model="busquedaEntregables"
+            tipo="search"
+            etiqueta="Buscar entregable"
+            placeholder="Buscar por nombre o descripción..."
+          />
+        </div>
         <BaseBoton
           :icono="Plus"
           :deshabilitado="cargando || !puedeEditarPeriodo"
+          class="btn-crear-entregable"
           @click="handleMostrarFormulario"
-          >Crear entregable</BaseBoton
         >
+          Crear entregable
+        </BaseBoton>
+      </div>
+      <BaseAlerta v-if="mensajeError" tipo="error">{{ mensajeError }}</BaseAlerta>
+      <BaseAlerta v-if="avisoRegistro" tipo="advertencia">
+        {{ avisoRegistro }}
+        <BaseBoton
+          variante="secundario"
+          :deshabilitado="cargando"
+          @click="entregablesStore.actualizarListado()"
+          >Actualizar listado</BaseBoton
+        >
+      </BaseAlerta>
+      <BaseAlerta v-if="avisoPublicacion" tipo="advertencia">
+        {{ avisoPublicacion }}
+        <BaseBoton
+          variante="secundario"
+          :deshabilitado="cargando"
+          @click="entregablesStore.actualizarListado()"
+          >Actualizar listado</BaseBoton
+        >
+      </BaseAlerta>
+      <BaseAlerta v-for="error in jerarquia.errores" :key="error" tipo="error">{{
+        error
+      }}</BaseAlerta>
+      <div
+        v-if="cargando && !entregables.length"
+        class="academico-panel academico-cargando"
+        role="status"
+      >
+        Cargando entregables...
+      </div>
+      <BaseEstadoVacio
+        v-else-if="!periodoSeleccionado"
+        class="academico-panel"
+        mensaje="Sin periodos disponibles"
+        descripcion="No se encontraron periodos académicos para el año de esta asignación."
+      />
+      <BaseEstadoVacio
+        v-else-if="entregablesRaiz.length === 0 && !jerarquia.errores.length"
+        class="academico-panel"
+        :icono="FilePlus2"
+        mensaje="No hay entregables creados para este periodo"
+        descripcion="Crea un entregable para organizar las evaluaciones. Su peso relativo podrá ajustarse después."
+        texto-accion="Crear entregable"
+        :accion-deshabilitada="cargando || !puedeEditarPeriodo"
+        @accion="handleMostrarFormulario"
+      />
+      <EntregableArbol
+        v-else
+        :jerarquia="jerarquia"
+        :busqueda="busquedaEntregables"
+        :revelar-id="revelarId"
+        :editable="puedeEditarPeriodo"
+        :puede-publicar="puedePublicarEntregable"
+        :competencias-map="competenciasMap"
+        @ver-detalle="handleVerDetalle"
+        @editar="handleEditar"
+        @eliminar="handleEliminar"
+        @publicar="handlePublicar"
+        @limpiar-busqueda="busquedaEntregables = ''"
+      />
+    </template>
+
+    <!-- Pestaña Competencias -->
+    <section
+      v-else-if="pestanaActiva === 'competencias'"
+      class="seccion-competencias"
+      aria-label="Competencias del curso"
+    >
+      <div class="academico-panel academico-barra">
+        <div class="academico-barra__texto">
+          <h2>Competencias y entregables asociados</h2>
+          <p class="academico-ayuda">
+            Cobertura curricular para el <strong>{{ cursoSeleccionado.periodoNombre }}</strong> en
+            {{ cursoSeleccionado.areaCurricular || 'el área formativa' }}. Cada entregable hoja evaluado
+            contribuye a la consolidación de la competencia.
+          </p>
+        </div>
+      </div>
+
+      <div v-if="!competencias.length" class="academico-panel">
+        <BaseEstadoVacio
+          mensaje="Sin competencias asociadas"
+          descripcion="No se encontraron competencias registradas para el área curricular de este curso."
+        />
+      </div>
+
+      <div v-else class="lista-competencias">
+        <article
+          v-for="(comp, index) in competencias"
+          :key="comp.id"
+          class="academico-panel tarjeta-competencia"
+        >
+          <div class="tarjeta-competencia__cabecera">
+            <div class="tarjeta-competencia__titulo-grupo">
+              <span class="tarjeta-competencia__orden">Competencia {{ index + 1 }}</span>
+              <h3 class="tarjeta-competencia__nombre">{{ comp.nombre }}</h3>
+            </div>
+            <span class="tarjeta-competencia__contador">
+              {{ entregablesDeCompetencia(comp.id).length }} entregable(s)
+            </span>
+          </div>
+
+          <p v-if="comp.descripcion" class="tarjeta-competencia__descripcion">
+            {{ comp.descripcion }}
+          </p>
+
+          <div class="tarjeta-competencia__entregables">
+            <h4 class="tarjeta-competencia__subtitulo">Entregables asociados en este periodo:</h4>
+            <div
+              v-if="entregablesDeCompetencia(comp.id).length"
+              class="tarjeta-competencia__lista-chips"
+            >
+              <div
+                v-for="entregable in entregablesDeCompetencia(comp.id)"
+                :key="entregable.id"
+                class="chip-entregable"
+              >
+                <div class="chip-entregable__info">
+                  <span class="chip-entregable__titulo">{{ entregable.nombre }}</span>
+                  <span class="chip-entregable__meta">
+                    Peso: {{ entregable.peso }} ·
+                    {{ entregable.estado === 'HABILITADO' ? 'Habilitado' : 'Borrador' }}
+                  </span>
+                </div>
+                <BaseBoton
+                  variante="secundario"
+                  tamano="pequeno"
+                  @click="handleVerDetalle(entregable)"
+                >
+                  Ver detalle
+                </BaseBoton>
+              </div>
+            </div>
+            <p v-else class="tarjeta-competencia__sin-entregables">
+              No hay entregables asociados a esta competencia en el
+              {{ cursoSeleccionado.periodoNombre }}. Al registrar o editar un entregable hoja,
+              selecciona esta competencia para vincular su calificación.
+            </p>
+          </div>
+        </article>
       </div>
     </section>
-    <BaseInput
-      v-if="entregablesRaiz.length"
-      id="buscar-entregable"
-      v-model="busquedaEntregables"
-      tipo="search"
-      etiqueta="Buscar entregable"
-      placeholder="Buscar por nombre o descripción..."
-    />
-    <BaseAlerta v-if="mensajeError" tipo="error">{{ mensajeError }}</BaseAlerta>
-    <BaseAlerta v-if="avisoRegistro" tipo="advertencia">
-      {{ avisoRegistro }}
-      <BaseBoton
-        variante="secundario"
-        :deshabilitado="cargando"
-        @click="entregablesStore.actualizarListado()"
-        >Actualizar listado</BaseBoton
-      >
-    </BaseAlerta>
-    <BaseAlerta v-if="avisoPublicacion" tipo="advertencia">
-      {{ avisoPublicacion }}
-      <BaseBoton
-        variante="secundario"
-        :deshabilitado="cargando"
-        @click="entregablesStore.actualizarListado()"
-        >Actualizar listado</BaseBoton
-      >
-    </BaseAlerta>
-    <BaseAlerta v-for="error in jerarquia.errores" :key="error" tipo="error">{{
-      error
-    }}</BaseAlerta>
-    <div
-      v-if="cargando && !entregables.length"
-      class="academico-panel academico-cargando"
-      role="status"
-    >
-      Cargando entregables...
-    </div>
-    <BaseEstadoVacio
-      v-else-if="!periodoSeleccionado"
-      class="academico-panel"
-      mensaje="Sin periodos disponibles"
-      descripcion="No se encontraron periodos académicos para el año de esta asignación."
-    />
-    <BaseEstadoVacio
-      v-else-if="entregablesRaiz.length === 0 && !jerarquia.errores.length"
-      class="academico-panel"
-      :icono="FilePlus2"
-      mensaje="No hay entregables creados para este periodo"
-      descripcion="Crea un entregable para organizar las evaluaciones. Su peso relativo podrá ajustarse después."
-    />
-    <EntregableArbol
-      v-else
-      :jerarquia="jerarquia"
-      :busqueda="busquedaEntregables"
-      :revelar-id="revelarId"
-      :editable="puedeEditarPeriodo"
-      :puede-publicar="puedePublicarEntregable"
-      @ver-detalle="handleVerDetalle"
-      @editar="handleEditar"
-      @eliminar="handleEliminar"
-      @publicar="handlePublicar"
-      @limpiar-busqueda="busquedaEntregables = ''"
-    />
     <EntregableFormulario
       v-if="pasoRegistro === 'formulario' && cursoSeleccionado && puedeEditarPeriodo"
       :valores-iniciales="borrador"
@@ -688,6 +948,8 @@ async function handleConfirmarGuardar(): Promise<void> {
       :curso-nombre="cursoSeleccionado.nombre"
       :seccion-nombre="cursoSeleccionado.seccion"
       :periodo-nombre="cursoSeleccionado.periodoNombre"
+      :competencias="competencias"
+      :es-hoja="true"
       @continuar="handleContinuar"
       @cancelar="handleCancelar"
     />
@@ -701,6 +963,7 @@ async function handleConfirmarGuardar(): Promise<void> {
       :periodo-nombre="cursoSeleccionado.periodoNombre"
       :guardando="cargando"
       :mensaje-error="mensajeError"
+      :competencia-nombre="borrador?.competenciaId ? (competenciasMap[borrador.competenciaId] ?? null) : null"
       @confirmar="handleConfirmarGuardar"
       @volver-editar="handleVolverEditar"
       @cancelar="handleCancelar"
@@ -717,6 +980,8 @@ async function handleConfirmarGuardar(): Promise<void> {
       :periodo-nombre="cursoSeleccionado.periodoNombre"
       :guardando="cargando"
       :mensaje-error="mensajeError"
+      :competencias="competencias"
+      :es-hoja="esHojaEdicion"
       @guardar="handleGuardarEdicion"
       @cancelar="handleCancelarEdicion"
     />
@@ -762,6 +1027,11 @@ async function handleConfirmarGuardar(): Promise<void> {
       :estado-periodo="estadoPeriodo"
       :curso-nombre="cursoSeleccionado.nombre"
       :periodo-nombre="cursoSeleccionado.periodoNombre"
+      :competencia-nombre="
+        entregableSeleccionado?.competenciaId
+          ? (competenciasMap[entregableSeleccionado.competenciaId] ?? null)
+          : null
+      "
       @cerrar="handleCerrarDetalle"
       @navegar="handleVerDetalle"
       @agregar-subentregable="handleAgregarSubentregable"
@@ -809,6 +1079,61 @@ async function handleConfirmarGuardar(): Promise<void> {
 
 <style src="../styles/academico.css"></style>
 <style scoped>
+.selector-bimestres {
+  display: flex;
+  margin: 0;
+}
+.selector-bimestres__contenedor {
+  display: inline-flex;
+  align-items: center;
+  background-color: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  padding: 4px;
+  gap: 4px;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+}
+.selector-bimestres__tab {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 82px;
+  height: 44px;
+  padding: 2px 12px;
+  border-radius: 6px;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  transition: all 0.15s ease-in-out;
+}
+.selector-bimestres__tab:hover:not(:disabled):not(.selector-bimestres__tab--activo) {
+  background-color: #f8fafc;
+}
+.selector-bimestres__tab:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+.selector-bimestres__tab--activo {
+  background-color: #1e40af;
+  box-shadow: 0 1px 2px rgba(30, 64, 175, 0.25);
+}
+.selector-bimestres__titulo {
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.1;
+  color: #475569;
+}
+.selector-bimestres__orden {
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.2;
+  color: #475569;
+}
+.selector-bimestres__tab--activo .selector-bimestres__titulo,
+.selector-bimestres__tab--activo .selector-bimestres__orden {
+  color: #ffffff;
+}
 .curso-contexto {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(240px, 320px);
@@ -831,9 +1156,288 @@ async function handleConfirmarGuardar(): Promise<void> {
   flex-shrink: 0;
   color: var(--color-primario);
 }
+.academico-fila-superior {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--espacio-md);
+  margin-bottom: var(--espacio-lg);
+}
+
+.curso-banner-card {
+  background-color: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  padding: 24px 28px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+  margin-bottom: 24px;
+}
+
+.curso-banner-card__titulo {
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1.25;
+  color: #0f172a;
+  margin: 0 0 10px 0;
+}
+
+.curso-banner-card__detalles {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 24px;
+  font-size: 14px;
+  color: #475569;
+}
+
+.curso-banner-card__detalles strong {
+  font-weight: 600;
+  color: #0f172a;
+}
+
+.curso-banner-card__meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.curso-banner-card__periodo {
+  margin-left: auto;
+  font-size: 13px;
+  color: #64748b;
+}
+
+.pestanas-modulo {
+  display: flex;
+  align-items: center;
+  gap: 28px;
+  border-bottom: 1px solid #e2e8f0;
+  margin-bottom: 24px;
+}
+
+.pestanas-modulo__tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 4px;
+  background: transparent;
+  border: none;
+  font-size: 15px;
+  font-weight: 500;
+  color: #64748b;
+  cursor: pointer;
+  position: relative;
+  transition: color 0.15s ease-in-out;
+}
+
+.pestanas-modulo__tab:hover {
+  color: #1e40af;
+}
+
+.pestanas-modulo__tab--activa {
+  color: #1e40af;
+  font-weight: 600;
+}
+
+.pestanas-modulo__tab--activa::after {
+  content: '';
+  position: absolute;
+  bottom: -1px;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background-color: #1e40af;
+  border-radius: 2px 2px 0 0;
+}
+
+.seccion-competencias {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-lg);
+}
+
+.lista-competencias {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-md);
+}
+
+.tarjeta-competencia {
+  background-color: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  padding: 20px 24px;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+}
+
+.tarjeta-competencia__cabecera {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+  margin-bottom: 8px;
+}
+
+.tarjeta-competencia__titulo-grupo {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.tarjeta-competencia__orden {
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #1e40af;
+}
+
+.tarjeta-competencia__nombre {
+  font-size: 16px;
+  font-weight: 600;
+  color: #0f172a;
+  margin: 0;
+}
+
+.tarjeta-competencia__contador {
+  display: inline-flex;
+  padding: 4px 10px;
+  border-radius: 9999px;
+  background-color: #eff6ff;
+  color: #1e40af;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.tarjeta-competencia__descripcion {
+  font-size: 13px;
+  color: #64748b;
+  margin: 0 0 16px 0;
+  line-height: 1.5;
+}
+
+.tarjeta-competencia__entregables {
+  border-top: 1px solid #f1f5f9;
+  padding-top: 14px;
+}
+
+.tarjeta-competencia__subtitulo {
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #475569;
+  margin: 0 0 10px 0;
+}
+
+.tarjeta-competencia__lista-chips {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.chip-entregable {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  background-color: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 6px;
+  padding: 10px 14px;
+}
+
+.chip-entregable__info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.chip-entregable__titulo {
+  font-size: 14px;
+  font-weight: 500;
+  color: #0f172a;
+}
+
+.chip-entregable__meta {
+  font-size: 12px;
+  color: #64748b;
+}
+
+.tarjeta-competencia__sin-entregables {
+  font-size: 13px;
+  color: #94a3b8;
+  margin: 0;
+  font-style: italic;
+}
+
+.acciones-distribucion {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.barra-busqueda-acciones {
+  display: flex;
+  align-items: flex-end;
+  gap: 16px;
+  width: 100%;
+}
+
+.campo-busqueda-wrapper {
+  flex: 1;
+  min-width: 0;
+}
+
+.btn-crear-entregable {
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.btn-icono-ponderaciones {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 8px 10px;
+  border-radius: 6px;
+  border: 1px solid #e2e8f0;
+  background-color: #ffffff;
+  color: #1e40af;
+  cursor: pointer;
+  transition: all 0.15s ease-in-out;
+}
+
+.btn-icono-ponderaciones:hover:not(:disabled) {
+  background-color: #f8fafc;
+  border-color: #cbd5e1;
+}
+
+.btn-icono-ponderaciones:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
 @media (max-width: 767px) {
-  .curso-contexto {
-    grid-template-columns: minmax(0, 1fr);
+  .academico-fila-superior {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .curso-banner-card__periodo {
+    margin-left: 0;
   }
 }
 </style>

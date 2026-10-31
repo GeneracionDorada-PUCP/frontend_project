@@ -204,7 +204,7 @@ describe('Visualización jerárquica de AC09', () => {
     expect(barra().text()).toContain('Nota Final = (2*E1 + 3*E2) / 5');
     await vista
       .findAll('button')
-      .find((b) => b.text() === 'Configurar ponderaciones')!
+      .find((b) => b.text() === 'Modificar ponderación' || b.text() === 'Configurar ponderaciones')!
       .trigger('click');
     expect(
       vista

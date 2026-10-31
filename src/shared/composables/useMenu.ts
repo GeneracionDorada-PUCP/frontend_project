@@ -1,12 +1,13 @@
 import { computed, toValue, type Component, type ComputedRef, type MaybeRefOrGetter } from 'vue';
 import { useRouter, type RouteRecordNameGeneric } from 'vue-router';
 
-import { obtenerMetaRuta } from '@/shared/router/tipos';
+import { obtenerMetaRuta, type OpcionSubmenu } from '@/shared/router/tipos';
 
 export interface OpcionMenu {
   nombre: NonNullable<RouteRecordNameGeneric>;
   titulo: string;
   icono?: Component;
+  hijos?: OpcionSubmenu[];
 }
 
 /**
@@ -21,7 +22,7 @@ export function useMenu(roles: MaybeRefOrGetter<readonly string[]>): ComputedRef
   return computed(() => {
     const rolesActuales = toValue(roles);
 
-    return router
+    const rutasAccesibles = router
       .getRoutes()
       .filter((ruta) => obtenerMetaRuta(ruta).menu === true)
       .filter((ruta) => {
@@ -29,13 +30,36 @@ export function useMenu(roles: MaybeRefOrGetter<readonly string[]>): ComputedRef
         const rolesRuta = meta.menuRoles ?? meta.roles;
         return rolesRuta === undefined || rolesActuales.some((rol) => rolesRuta.includes(rol));
       })
-      .sort((a, b) => (obtenerMetaRuta(a).orden ?? 0) - (obtenerMetaRuta(b).orden ?? 0))
+      .sort((a, b) => (obtenerMetaRuta(a).orden ?? 0) - (obtenerMetaRuta(b).orden ?? 0));
+
+    return rutasAccesibles
+      .filter((ruta) => !obtenerMetaRuta(ruta).menuPadre)
       .flatMap((ruta) => {
         if (ruta.name === undefined) {
           return [];
         }
         const meta = obtenerMetaRuta(ruta);
-        return [{ nombre: ruta.name, titulo: meta.titulo ?? String(ruta.name), icono: meta.icono }];
+        const hijosDeRutas = rutasAccesibles
+          .filter((hija) => obtenerMetaRuta(hija).menuPadre === ruta.name)
+          .flatMap((hija) => {
+            if (hija.name === undefined) return [];
+            const metaHija = obtenerMetaRuta(hija);
+            return [
+              {
+                nombre: hija.name,
+                titulo: metaHija.titulo ?? String(hija.name),
+                icono: metaHija.icono,
+              } satisfies OpcionSubmenu,
+            ];
+          });
+        return [
+          {
+            nombre: ruta.name,
+            titulo: meta.titulo ?? String(ruta.name),
+            icono: meta.icono,
+            hijos: [...hijosDeRutas, ...(meta.menuHijos ?? [])],
+          },
+        ];
       });
   });
 }

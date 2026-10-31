@@ -1,5 +1,14 @@
 import type { Component } from 'vue';
-import type { RouteRecordNameGeneric, RouteRecordNormalized } from 'vue-router';
+import type { RouteLocationRaw, RouteRecordNameGeneric, RouteRecordNormalized } from 'vue-router';
+
+export type OpcionSubmenu = {
+  titulo: string;
+  nombre?: NonNullable<RouteRecordNameGeneric>;
+  icono?: Component;
+  destino?: RouteLocationRaw;
+  deshabilitada?: boolean;
+  estado?: string;
+};
 
 /**
  * Campos de `meta` que usan las rutas del proyecto. Al definir una ruta se declara con
@@ -28,6 +37,12 @@ export type MetaRuta = {
    * configuración que se abre desde su listado).
    */
   menuActivo?: NonNullable<RouteRecordNameGeneric>;
+  /** Identifica el grupo desplegable al que pertenece una opción del menú. */
+  menuPadre?: NonNullable<RouteRecordNameGeneric>;
+  /** Opciones virtuales del grupo que aún no tienen una ruta implementada. */
+  menuHijos?: OpcionSubmenu[];
+  /** Opción activa por rol cuando una ruta es compartida por dos menús. */
+  menuActivoPorRol?: Partial<Record<string, NonNullable<RouteRecordNameGeneric>>>;
   /** Si es `true`, la ruta no requiere autenticación (login, no autorizado, 404). */
   publica?: boolean;
 };

@@ -25,6 +25,18 @@ export const rutasHorariosPrivadas: RouteRecordRaw[] = [
     } satisfies MetaRuta,
   },
   {
+    path: 'director/administracion/horarios',
+    name: 'director-configuracion-horario',
+    component: ConfiguracionHorarioView,
+    meta: {
+      titulo: 'Configuración de horarios',
+      roles: ['Director'],
+      menu: true,
+      menuPadre: 'director-administracion',
+      menuActivo: 'director-administracion',
+    } satisfies MetaRuta,
+  },
+  {
     path: 'admin/horarios',
     name: 'admin-horarios',
     component: SeccionesHorarioView,

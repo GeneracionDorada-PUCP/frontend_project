@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { Layers, LogIn } from '@lucide/vue';
+import { LogIn } from '@lucide/vue';
 
 import PasoEvaluacion from '@/modules/academico/components/PasoEvaluacion.vue';
 import PasoResumen from '@/modules/academico/components/PasoResumen.vue';
@@ -13,7 +13,6 @@ import PasoComponentes from '@/modules/estructura-escolar/components/PasoCompone
 import BaseAlerta from '@/shared/components/feedback/BaseAlerta.vue';
 import { useErrorApi } from '@/shared/composables/useErrorApi';
 import BaseBoton from '@/shared/components/forms/BaseBoton.vue';
-import { usePermisos } from '@/shared/composables/usePermisos';
 
 const PASOS: PasoAsistente[] = [
   { numero: 1, titulo: 'Evaluación y equivalencias' },
@@ -29,7 +28,6 @@ const { mensaje, tipoAlerta, manejarError, limpiarError } = useErrorApi();
 const pasoActual = ref(1);
 const cambiosGuardados = ref(false);
 const inicializado = ref(false);
-const puedeGestionarSecciones = usePermisos(['Director']);
 
 const anio = computed(() => store.anioSeleccionado?.anio);
 const estadoAnio = computed(() => store.anioSeleccionado?.activo);
@@ -81,14 +79,6 @@ watch(
   },
 );
 
-function irASecciones(): void {
-  if (!puedeGestionarSecciones.value || !store.anioSeleccionadoId) return;
-  void router.push({
-    name: 'director-configuracion-secciones',
-    query: { anio: store.anioSeleccionadoId },
-  });
-}
-
 function irAPaso(numero: number): void {
   pasoActual.value = numero;
 }
@@ -130,14 +120,6 @@ function handleSalir(): void {
             </option>
           </select>
         </label>
-        <BaseBoton
-          v-if="puedeGestionarSecciones"
-          variante="secundario"
-          :icono="Layers"
-          :deshabilitado="store.cargando || store.guardando || !store.anioSeleccionadoId"
-          @click="irASecciones"
-          >Configurar secciones</BaseBoton
-        >
         <span v-if="cambiosGuardados" class="guardado">
           <svg
             xmlns="http://www.w3.org/2000/svg"

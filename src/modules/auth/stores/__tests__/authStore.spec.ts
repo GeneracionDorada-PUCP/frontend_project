@@ -178,6 +178,28 @@ describe('useAuthStore', () => {
       expect(localStorage.getItem('auth_token')).toBeNull();
       expect(authService.logout).not.toHaveBeenCalled();
     });
+
+    it('con el token que falló borra el guardado si es el mismo', () => {
+      const store = useAuthStore();
+      store.token = 'token-viejo';
+      localStorage.setItem('auth_token', 'token-viejo');
+
+      store.limpiarSesion('token-viejo');
+
+      expect(store.token).toBeNull();
+      expect(localStorage.getItem('auth_token')).toBeNull();
+    });
+
+    it('con el token que falló conserva el guardado si otra pestaña ya lo cambió', () => {
+      const store = useAuthStore();
+      store.token = 'token-viejo';
+      localStorage.setItem('auth_token', 'token-de-otra-pestana');
+
+      store.limpiarSesion('token-viejo');
+
+      expect(store.token).toBeNull();
+      expect(localStorage.getItem('auth_token')).toBe('token-de-otra-pestana');
+    });
   });
 
   describe('inicializar', () => {

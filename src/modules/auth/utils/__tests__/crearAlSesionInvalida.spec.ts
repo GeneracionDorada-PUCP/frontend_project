@@ -20,35 +20,50 @@ describe('crearAlSesionInvalida', () => {
     vi.unstubAllGlobals();
   });
 
-  it('con una sesión abierta la cierra y recarga en el login con el aviso de sesión vencida y la pantalla de origen', async () => {
+  it('con una sesión abierta cierra solo el token que falló y recarga en el login con el aviso de sesión vencida', async () => {
     const asignar = vi.fn<(url: string) => void>();
     vi.stubGlobal('location', { assign: asignar });
-    const limpiarSesion = vi.fn<() => void>();
+    const limpiarSesion = vi.fn<(token: string) => void>();
     const alSesionInvalida = crearAlSesionInvalida(
       { estaAutenticado: true, limpiarSesion },
       await crearRouter(),
     );
 
-    alSesionInvalida();
+    alSesionInvalida('token-viejo');
 
-    expect(limpiarSesion).toHaveBeenCalledOnce();
+    expect(limpiarSesion).toHaveBeenCalledExactlyOnceWith('token-viejo');
     expect(asignar).toHaveBeenCalledExactlyOnceWith(
       '/login?motivo=sesion-expirada&redirigir=/tutor/asistencia',
     );
   });
 
-  it('sin sesión abierta (por ejemplo, una clave errónea en el login) no recarga ni borra lo escrito', async () => {
+  it('si el servidor dice que la sesión fue cerrada, el aviso lo indica', async () => {
     const asignar = vi.fn<(url: string) => void>();
     vi.stubGlobal('location', { assign: asignar });
-    const limpiarSesion = vi.fn<() => void>();
+    const alSesionInvalida = crearAlSesionInvalida(
+      { estaAutenticado: true, limpiarSesion: vi.fn<(token: string) => void>() },
+      await crearRouter(),
+    );
+
+    alSesionInvalida('token-viejo', 'SESION_CERRADA');
+
+    expect(asignar).toHaveBeenCalledExactlyOnceWith(
+      '/login?motivo=sesion-cerrada&redirigir=/tutor/asistencia',
+    );
+  });
+
+  it('sin token enviado (por ejemplo, una clave errónea en el login) no borra nada ni recarga', async () => {
+    const asignar = vi.fn<(url: string) => void>();
+    vi.stubGlobal('location', { assign: asignar });
+    const limpiarSesion = vi.fn<(token: string) => void>();
     const alSesionInvalida = crearAlSesionInvalida(
       { estaAutenticado: false, limpiarSesion },
       await crearRouter(),
     );
 
-    alSesionInvalida();
+    alSesionInvalida(null);
 
-    expect(limpiarSesion).toHaveBeenCalledOnce();
+    expect(limpiarSesion).not.toHaveBeenCalled();
     expect(asignar).not.toHaveBeenCalled();
   });
 });

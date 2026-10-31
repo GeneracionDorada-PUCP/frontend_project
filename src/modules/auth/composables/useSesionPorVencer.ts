@@ -51,7 +51,7 @@ export function useSesionPorVencer() {
   const alVencer = crearAlSesionInvalida(authStore, router);
   watch(segundosRestantes, (restante) => {
     if (restante === 0) {
-      alVencer();
+      alVencer(authStore.token);
     }
   });
 

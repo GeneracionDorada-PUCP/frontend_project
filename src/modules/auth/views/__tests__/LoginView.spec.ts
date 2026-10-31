@@ -37,6 +37,14 @@ describe('LoginView', () => {
     );
   });
 
+  it('avisa que la sesión se cerró cuando se llega con ese motivo', async () => {
+    const vista = await montar('?motivo=sesion-cerrada');
+
+    expect(vista.find('[role="alert"], .base-alerta').text()).toContain(
+      'Su sesión se cerró. Inicie sesión de nuevo.',
+    );
+  });
+
   it('no muestra ningún aviso al entrar normalmente', async () => {
     const vista = await montar('');
 

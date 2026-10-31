@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 
 import { useAuthStore } from '@/modules/auth/stores/authStore';
+import { elegirDestinoTrasLogin } from '@/modules/auth/utils/elegirDestinoTrasLogin';
 import BaseAlerta from '@/shared/components/feedback/BaseAlerta.vue';
 import BaseBoton from '@/shared/components/forms/BaseBoton.vue';
 import BaseInput from '@/shared/components/forms/BaseInput.vue';
@@ -16,6 +17,9 @@ const { mensaje, manejarError, limpiarError, tipoAlerta } = useErrorApi();
 const correoAcceso = ref('');
 const contrasena = ref('');
 const cargando = ref(false);
+// Se llega con este motivo cuando el servidor rechazó el token en mitad del uso: venció o se cerró.
+const sesionExpirada = computed(() => route.query.motivo === 'sesion-expirada');
+const sesionCerrada = computed(() => route.query.motivo === 'sesion-cerrada');
 
 async function handleSubmit(): Promise<void> {
   limpiarError();
@@ -26,8 +30,8 @@ async function handleSubmit(): Promise<void> {
       router.push({ name: 'primer-acceso' });
       return;
     }
-    const redirigir = (route.query.redirigir as string | undefined) ?? { name: 'inicio' };
-    router.push(redirigir);
+    const redirigir = typeof route.query.redirigir === 'string' ? route.query.redirigir : undefined;
+    router.push(elegirDestinoTrasLogin(router, redirigir, authStore.roles));
   } catch (error: unknown) {
     manejarError(error);
   } finally {
@@ -57,6 +61,12 @@ async function handleSubmit(): Promise<void> {
         :deshabilitado="cargando"
       />
 
+      <BaseAlerta v-if="sesionExpirada" tipo="info">
+        Su sesión expiró. Inicie sesión de nuevo.
+      </BaseAlerta>
+      <BaseAlerta v-if="sesionCerrada" tipo="info">
+        Su sesión se cerró. Inicie sesión de nuevo.
+      </BaseAlerta>
       <BaseAlerta v-if="mensaje" :tipo="tipoAlerta">
         {{ mensaje }}
       </BaseAlerta>

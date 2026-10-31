@@ -8,6 +8,7 @@ import { createPinia } from 'pinia';
 import { createApp } from 'vue';
 
 import { useAuthStore } from '@/modules/auth/stores/authStore';
+import { crearAlSesionInvalida } from '@/modules/auth/utils/crearAlSesionInvalida';
 import { configurarSesionHttp } from '@/shared/api/http';
 import { configurarPermisos } from '@/shared/composables/usePermisos';
 
@@ -24,7 +25,7 @@ const authStore = useAuthStore();
 
 configurarSesionHttp({
   obtenerToken: () => authStore.token,
-  alSesionInvalida: () => authStore.limpiarSesion(),
+  alSesionInvalida: crearAlSesionInvalida(authStore, router),
 });
 
 configurarPermisos({

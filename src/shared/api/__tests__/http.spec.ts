@@ -64,4 +64,41 @@ describe('http', () => {
     await expect(http.get('/prueba')).rejects.toBeInstanceOf(AxiosError);
     expect(alSesionInvalida).toHaveBeenCalledOnce();
   });
+
+  it('usa /api como dirección base cuando no hay VITE_API_URL', async () => {
+    vi.stubEnv('VITE_API_URL', undefined);
+    vi.resetModules();
+
+    const { http: httpSinEntorno } = await import('../http');
+
+    expect(httpSinEntorno.defaults.baseURL).toBe('/api');
+    vi.unstubAllEnvs();
+  });
+
+  it('ante un 401 entrega el token que se envió y el código que dio el servidor', async () => {
+    http.defaults.adapter = async (config) => {
+      throw new AxiosError('No autorizado', AxiosError.ERR_BAD_REQUEST, config, null, {
+        ...crearRespuesta(config, 401),
+        data: { message: 'La sesión fue cerrada', codigo: 'SESION_CERRADA' },
+      });
+    };
+    const alSesionInvalida = vi.fn<(token: string | null, codigo?: string) => void>();
+    configurarSesionHttp({ obtenerToken: () => 'token-enviado', alSesionInvalida });
+
+    await expect(http.get('/prueba')).rejects.toBeInstanceOf(AxiosError);
+
+    expect(alSesionInvalida).toHaveBeenCalledExactlyOnceWith('token-enviado', 'SESION_CERRADA');
+  });
+
+  it('ante un 401 sin token enviado (por ejemplo, una clave errónea) entrega null', async () => {
+    http.defaults.adapter = async (config) => {
+      throw new AxiosError('No autorizado', AxiosError.ERR_BAD_REQUEST, config, null, crearRespuesta(config, 401));
+    };
+    const alSesionInvalida = vi.fn<(token: string | null, codigo?: string) => void>();
+    configurarSesionHttp({ obtenerToken: () => null, alSesionInvalida });
+
+    await expect(http.get('/prueba')).rejects.toBeInstanceOf(AxiosError);
+
+    expect(alSesionInvalida).toHaveBeenCalledExactlyOnceWith(null, undefined);
+  });
 });

@@ -123,6 +123,7 @@ export function instalarApiSecciones() {
       };
     }
     if (url === '/nivel-logro') return { data: [] };
+    if (url === '/periodo-academico') return { data: [] };
     if (url.startsWith('/configuracion-evaluacion/anio-escolar/'))
       return { data: configuracion(url.split('/').pop()!) };
     throw new Error(`GET inesperado: ${url}`);

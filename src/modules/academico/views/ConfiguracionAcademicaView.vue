@@ -89,6 +89,12 @@ function irAPaso(numero: number): void {
 function handleSalir(): void {
   router.push({ name: 'inicio' });
 }
+
+function handleConfigurarSecciones(): void {
+  const anioEscolarId = store.anioSeleccionadoId;
+  if (!anioEscolarId) return;
+  void router.push({ name: 'director-configuracion-secciones', query: { anio: anioEscolarId } });
+}
 </script>
 
 <template>
@@ -147,6 +153,15 @@ function handleSalir(): void {
           @click="handleSalir"
         >
           Salir
+        </BaseBoton>
+        <BaseBoton
+          variante="secundario"
+          :icono="Layers"
+          posicion-icono="izquierda"
+          :deshabilitado="!store.anioSeleccionadoId"
+          @click="handleConfigurarSecciones"
+        >
+          Configurar secciones
         </BaseBoton>
       </div>
     </header>

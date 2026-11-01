@@ -51,14 +51,28 @@ describe('Sidebar y rutas placeholder por rol', () => {
       'Horarios',
       'Pagos',
       'Gestión Académica',
+      'Libreta de notas',
+<<<<<<< Updated upstream
       'Personal Administrativo',
+=======
+      'Usuarios y permisos',
+>>>>>>> Stashed changes
     ]);
   });
 
   it('muestra las rutas correspondientes al rol Docente', () => {
     const titulos = obtenerTextosSidebar('Docente');
 
-    expect(titulos).toEqual(['Inicio', 'Mis cursos', 'Evaluaciones/Notas', 'Mi horario']);
+    expect(titulos).toEqual([
+      'Inicio',
+      'Mis cursos',
+<<<<<<< Updated upstream
+      'Evaluaciones/Notas',
+=======
+      'Entregables y evidencias',
+>>>>>>> Stashed changes
+      'Mi horario',
+    ]);
   });
 
   it('muestra las rutas correspondientes al rol Tutor', () => {
@@ -66,8 +80,13 @@ describe('Sidebar y rutas placeholder por rol', () => {
 
     expect(titulos).toEqual([
       'Inicio',
+      'Mis cursos',
       'Registro de asistencia',
       'Reportes de asistencia',
+<<<<<<< Updated upstream
+=======
+      'Mi horario',
+>>>>>>> Stashed changes
       'Justificaciones',
     ]);
   });

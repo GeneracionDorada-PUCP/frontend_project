@@ -6,6 +6,16 @@ import type {
   UpdateComponenteCurricularDto,
 } from '@/modules/estructura-escolar/types/ComponenteCurricular';
 
+const UUID_V4_OR_COMPATIBLE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+function validarAnioEscolarId(anioEscolarId: string): void {
+  if (!UUID_V4_OR_COMPATIBLE.test(anioEscolarId)) {
+    throw new Error(
+      `El año escolar seleccionado no tiene un UUID válido: ${JSON.stringify(anioEscolarId)}`,
+    );
+  }
+}
+
 /** Lista los componentes curriculares de la institución. */
 async function listar(): Promise<ComponenteCurricular[]> {
   const respuesta = await http.get<ComponenteCurricular[]>('/componente-curricular');
@@ -13,6 +23,7 @@ async function listar(): Promise<ComponenteCurricular[]> {
 }
 
 async function listarCatalogo(anioEscolarId: string): Promise<{ componentes: ComponenteCurricular[]; codigosReservados: string[] }> {
+  validarAnioEscolarId(anioEscolarId);
   const respuesta = await http.get('/componente-curricular/catalogo', { params: { anioEscolarId } });
   return respuesta.data;
 }

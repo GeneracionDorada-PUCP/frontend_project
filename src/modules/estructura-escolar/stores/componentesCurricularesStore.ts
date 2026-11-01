@@ -25,13 +25,21 @@ export const useComponentesCurricularesStore = defineStore('componentesCurricula
     anioEscolarIdActual.value = anioEscolarId;
     cargando.value = true;
     try {
-      const [listaComponentes, listaAreas] = await Promise.all([
+      const [resultadoComponentes, resultadoAreas] = await Promise.allSettled([
         componenteCurricularService.listarCatalogo(anioEscolarId),
         estructuraEscolarService.listarAreasCurriculares(),
       ]);
-      componentes.value = listaComponentes.componentes;
-      codigosReservados.value = listaComponentes.codigosReservados;
-      areas.value = listaAreas;
+      if (resultadoAreas.status === 'fulfilled') {
+        areas.value = resultadoAreas.value;
+      }
+      if (resultadoComponentes.status === 'rejected') {
+        throw resultadoComponentes.reason;
+      }
+      if (resultadoAreas.status === 'rejected') {
+        throw resultadoAreas.reason;
+      }
+      componentes.value = resultadoComponentes.value.componentes;
+      codigosReservados.value = resultadoComponentes.value.codigosReservados;
     } finally {
       cargando.value = false;
     }

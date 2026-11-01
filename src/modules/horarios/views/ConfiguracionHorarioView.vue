@@ -37,7 +37,6 @@ const MENSAJE_ANIO_CERRADO = 'El año escolar está cerrado y no se puede modifi
 
 const store = useConfiguracionHorarioStore();
 const router = useRouter();
-const esRutaDirector = computed(() => router.currentRoute.value.name === 'director-configuracion-horario');
 const toast = useToast();
 const { mensaje: mensajeError, tipoAlerta, manejarError, limpiarError } = useErrorApi();
 
@@ -162,7 +161,7 @@ async function handleGuardar(): Promise<void> {
   if (store.configuracion) {
     cargarFormulario(store.configuracion);
   }
-  void router.push({ name: 'admin-horarios' });
+  void router.push({ name: 'director-administracion' });
   toast.exito('La configuración de horario se guardó correctamente.');
 }
 
@@ -179,7 +178,7 @@ function handleQuitarReceso(clave: number): void {
 }
 
 function handleCancelar(): void {
-  void router.push({ name: esRutaDirector.value ? 'director-administracion' : 'admin-horarios' });
+  void router.push({ name: 'director-administracion' });
 }
 
 watch(anioId, (id) => {
@@ -213,7 +212,7 @@ onMounted(async () => {
       subtitulo="Define la jornada escolar: inicio, duración de la hora pedagógica y recesos."
       :migas="[
         { etiqueta: 'Inicio', destino: { name: 'inicio' } },
-        { etiqueta: 'Horarios', destino: { name: 'admin-horarios' } },
+        { etiqueta: 'Administración', destino: { name: 'director-administracion' } },
         { etiqueta: 'Configuración de horario' },
       ]"
     />
@@ -359,7 +358,7 @@ onMounted(async () => {
     </div>
     <div class="acciones">
       <BaseBoton variante="secundario" :deshabilitado="store.guardando" @click="handleCancelar"
-        >{{ esRutaDirector ? 'Volver a Administración' : 'Cancelar' }}</BaseBoton
+        >Volver a Administración</BaseBoton
       ><BaseBoton
         :deshabilitado="!puedeGuardar"
         :cargando="store.guardando"

@@ -40,7 +40,7 @@ const ANIO_2025: AnioEscolar = {
 
 const montados: VueWrapper[] = [];
 
-async function montar(nombreRuta: 'admin-configuracion-horario' | 'director-configuracion-horario' = 'admin-configuracion-horario') {
+async function montar() {
   const pinia = createPinia();
   setActivePinia(pinia);
   const router = createRouter({
@@ -49,9 +49,9 @@ async function montar(nombreRuta: 'admin-configuracion-horario' | 'director-conf
       { path: '/', name: 'inicio', component: { template: '<div />' } },
       { path: '/admin/horarios', name: 'admin-horarios', component: { template: '<div />' } },
       {
-        path: '/admin/horarios/configuracion',
-        name: 'admin-configuracion-horario',
-        component: ConfiguracionHorarioView,
+        path: '/director/administracion',
+        name: 'director-administracion',
+        component: { template: '<div />' },
       },
       {
         path: '/director/administracion/horarios',
@@ -60,7 +60,7 @@ async function montar(nombreRuta: 'admin-configuracion-horario' | 'director-conf
       },
     ],
   });
-  await router.push({ name: nombreRuta });
+  await router.push({ name: 'director-configuracion-horario' });
 
   const wrapper = mount(ConfiguracionHorarioView, {
     global: { plugins: [pinia, router] },
@@ -113,7 +113,7 @@ afterEach(() => {
 
 describe('ConfiguracionHorarioView: carga', () => {
   it('en la ruta del Director permite editar la jornada', async () => {
-    const { wrapper } = await montar('director-configuracion-horario');
+    const { wrapper } = await montar();
 
     expect(boton(wrapper, 'Guardar')).toBeDefined();
     expect(boton(wrapper, 'Agregar receso')).toBeDefined();
@@ -126,9 +126,18 @@ describe('ConfiguracionHorarioView: carga', () => {
     expect(wrapper.find('h1').text()).toBe('Configuración de horario');
     expect(wrapper.findAll('.page-header__miga').map((m) => m.text())).toEqual([
       'Inicio',
-      'Horarios',
+      'Administración',
       'Configuración de horario',
     ]);
+  });
+
+  it('las migas llevan a Administración y ya no pasan por el armado de horarios', async () => {
+    const { wrapper } = await montar();
+
+    const enlaces = wrapper.findAll('.page-header__enlace').map((a) => a.attributes('href'));
+
+    expect(enlaces).toContain('/director/administracion');
+    expect(enlaces).not.toContain('/admin/horarios');
   });
 
   it('elige el año vigente y pide su jornada', async () => {
@@ -406,19 +415,19 @@ describe('ConfiguracionHorarioView: edición', () => {
     expect(boton(wrapper, 'Agregar receso')?.attributes('disabled')).toBeDefined();
   });
 
-  it('Cancelar vuelve a la lista de horarios sin guardar', async () => {
+  it('Volver a Administración regresa a la administración del Director sin guardar', async () => {
     const { wrapper, router } = await montar();
 
-    await boton(wrapper, 'Cancelar')?.trigger('click');
+    await boton(wrapper, 'Volver a Administración')?.trigger('click');
     await flushPromises();
 
-    expect(router.currentRoute.value.name).toBe('admin-horarios');
+    expect(router.currentRoute.value.name).toBe('director-administracion');
     expect(configuracionHorarioService.guardar).not.toHaveBeenCalled();
   });
 });
 
 describe('ConfiguracionHorarioView: guardado', () => {
-  it('envía los parámetros, avisa el éxito y vuelve a la lista de horarios', async () => {
+  it('envía los parámetros, avisa el éxito y vuelve a Administración', async () => {
     vi.mocked(configuracionHorarioService.guardar).mockResolvedValue(
       jornadaDePrueba({ duracionHoraMin: 50 }),
     );
@@ -438,7 +447,7 @@ describe('ConfiguracionHorarioView: guardado', () => {
     expect(useNotificacionesStore().cola.map((n) => n.mensaje)).toContain(
       'La configuración de horario se guardó correctamente.',
     );
-    expect(router.currentRoute.value.name).toBe('admin-horarios');
+    expect(router.currentRoute.value.name).toBe('director-administracion');
   });
 
   it('si el servidor rechaza el guardado muestra su mensaje y se queda en la pantalla', async () => {
@@ -458,7 +467,7 @@ describe('ConfiguracionHorarioView: guardado', () => {
     expect(wrapper.find('[role="alert"]').text()).toBe(
       'No se puede reducir la cantidad de horas pedagógicas: 3 horarios ya usan la hora 8.',
     );
-    expect(router.currentRoute.value.name).toBe('admin-configuracion-horario');
+    expect(router.currentRoute.value.name).toBe('director-configuracion-horario');
     expect(useNotificacionesStore().cola).toHaveLength(0);
   });
 

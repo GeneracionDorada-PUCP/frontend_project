@@ -6,7 +6,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { armadoHorariosService } from '@/modules/horarios/services/armadoHorariosService';
 import ArmadoHorarioView from '@/modules/horarios/views/ArmadoHorarioView.vue';
 import type { VistaHorario } from '@/modules/horarios/types/Horario';
-import { configurarPermisos } from '@/shared/composables/usePermisos';
 import { useNotificacionesStore } from '@/shared/stores/useNotificacionesStore';
 
 import { vistaDePrueba } from './horarioDePrueba';
@@ -18,8 +17,7 @@ vi.mock('@/shared/composables/useConfirmar', () => ({ useConfirmar: () => confir
 
 const montados: VueWrapper[] = [];
 
-async function montar(vista: VistaHorario, roles: string[] = ['Administrador']) {
-  configurarPermisos({ obtenerRoles: () => roles });
+async function montar(vista: VistaHorario) {
   vi.mocked(armadoHorariosService.obtener).mockResolvedValue(vista);
 
   const pinia = createPinia();
@@ -144,16 +142,6 @@ describe('ArmadoHorarioView', () => {
     expect(vista.findAll('button.grilla__libre').length).toBeGreaterThan(0);
   });
 
-  it('el Director ve la matriz sin poder editarla ni aprobarla', async () => {
-    const vista = await montar(vistaDePrueba({ completo: true }), ['Director']);
-
-    expect(vista.find('.grilla').exists()).toBe(true);
-    expect(vista.findAll('button.grilla__libre')).toHaveLength(0);
-    expect(boton(vista, 'Aprobar horario')).toBeUndefined();
-    expect(boton(vista, 'Reabrir')).toBeUndefined();
-    expect(vista.text()).toContain('Solo el Administrador puede editar el horario.');
-  });
-
   it('en un año cerrado el horario es de solo lectura aunque esté en borrador', async () => {
     const base = vistaDePrueba();
     const vista = await montar(
@@ -184,7 +172,6 @@ describe('ArmadoHorarioView', () => {
   });
 
   it('muestra una carga en la pantalla mientras trae el horario', async () => {
-    configurarPermisos({ obtenerRoles: () => ['Administrador'] });
     let responder: (vista: VistaHorario) => void = () => undefined;
     vi.mocked(armadoHorariosService.obtener).mockReturnValue(
       new Promise((resolver) => {

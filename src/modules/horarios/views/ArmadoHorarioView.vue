@@ -17,7 +17,6 @@ import BaseBoton from '@/shared/components/forms/BaseBoton.vue';
 import PageHeader from '@/shared/components/layout/PageHeader.vue';
 import { useConfirmar } from '@/shared/composables/useConfirmar';
 import { useErrorApi } from '@/shared/composables/useErrorApi';
-import { usePermisos } from '@/shared/composables/usePermisos';
 import { useToast } from '@/shared/composables/useToast';
 
 const route = useRoute();
@@ -26,7 +25,6 @@ const store = useArmadoHorarioStore();
 const toast = useToast();
 const confirmar = useConfirmar();
 const { mensaje, detalles, tipoAlerta, manejarError, limpiarError } = useErrorApi();
-const esAdministrador = usePermisos(['Administrador']);
 
 const seleccion = ref<SeleccionCelda | null>(null);
 
@@ -35,7 +33,7 @@ const vista = computed(() => store.vista);
 const existe = computed(() => vista.value?.existe === true);
 
 /** Solo el Administrador edita, y solo un horario en borrador de un año que no esté cerrado. */
-const puedeEditar = computed(() => esAdministrador.value && store.editable);
+const puedeEditar = computed(() => store.editable);
 
 const titulo = computed(() =>
   vista.value
@@ -159,7 +157,7 @@ onBeforeUnmount(() => store.cerrarHorario());
       <template #acciones>
         <BaseBoton variante="secundario" @click="handleVolver">Volver a secciones</BaseBoton>
         <BaseBoton
-          v-if="esAdministrador && store.esAprobado && !store.anioCerrado"
+          v-if="store.esAprobado && !store.anioCerrado"
           variante="secundario"
           :icono="RotateCcw"
           :cargando="store.guardando"
@@ -196,7 +194,7 @@ onBeforeUnmount(() => store.cerrarHorario());
         v-if="!existe"
         :icono="CalendarX"
         mensaje="Esta sección aún no tiene un horario."
-        :texto-accion="esAdministrador && !store.anioCerrado ? 'Crear horario' : undefined"
+        :texto-accion="store.anioCerrado ? undefined : 'Crear horario'"
         @accion="handleCrear"
       />
 
@@ -206,11 +204,7 @@ onBeforeUnmount(() => store.cerrarHorario());
         </BaseAlerta>
         <BaseAlerta v-else-if="store.esAprobado" tipo="info" class="armado__alerta">
           Horario aprobado<template v-if="fechaAprobacion"> el {{ fechaAprobacion }}</template
-          >.
-          <template v-if="esAdministrador">Reábralo para volver a editarlo.</template>
-        </BaseAlerta>
-        <BaseAlerta v-else-if="!esAdministrador" tipo="info" class="armado__alerta">
-          Solo el Administrador puede editar el horario.
+          >. Reábralo para volver a editarlo.
         </BaseAlerta>
         <BaseAlerta
           v-else-if="!store.puedeAprobar && store.cursosPendientes.length > 0"

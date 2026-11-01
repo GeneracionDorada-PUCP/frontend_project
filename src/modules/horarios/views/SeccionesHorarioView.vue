@@ -17,7 +17,6 @@ import type { InsigniaOpcion, OpcionSelect, ValorSelect } from '@/shared/compone
 import PageHeader from '@/shared/components/layout/PageHeader.vue';
 import { useErrorApi } from '@/shared/composables/useErrorApi';
 import { usePaginacion } from '@/shared/composables/usePaginacion';
-import { usePermisos } from '@/shared/composables/usePermisos';
 
 /** Cómo se rotula cada estado de un año escolar junto a su opción en la lista. */
 const INSIGNIA_ANIO: Record<EstadoAnioEscolar, InsigniaOpcion> = {
@@ -41,17 +40,12 @@ const {
   reiniciar: reiniciarPaginacion,
 } = usePaginacion(() => store.resultados);
 const { mensaje, tipoAlerta, manejarError, limpiarError } = useErrorApi();
-const puedeArmar = usePermisos(['Administrador']);
 
 const errorAnio = ref('');
 // Dejar un filtro sin restringir ("Todos") es una elección: el selector debe mostrarla rellenada y
 // no volver a "-- Seleccionar --", que queda para el campo que aún no se tocó.
 const gradoTodos = ref(false);
 const seccionTodas = ref(false);
-
-function handleConfigurarJornada(): void {
-  void router.push({ name: 'admin-configuracion-horario' });
-}
 
 const opcionesAnio = computed<OpcionSelect[]>(() =>
   store.anios.map((anio) => ({
@@ -139,9 +133,9 @@ function badgeDe(estado: EstadoHorario | null): { estado: EstadoBadge; etiqueta:
 
 function textoAccion(estado: EstadoHorario | null): string {
   if (estado === null) {
-    return puedeArmar.value ? 'Armar horario' : 'Ver';
+    return 'Armar horario';
   }
-  return estado === 'BORRADOR' && puedeArmar.value ? 'Continuar armado' : 'Ver horario';
+  return estado === 'BORRADOR' ? 'Continuar armado' : 'Ver horario';
 }
 
 async function handleBuscar(): Promise<void> {
@@ -184,13 +178,7 @@ onMounted(async () => {
       titulo="Horario Escolar Semanal"
       subtitulo="Planificación académica por sección y asignación de bloques horarios."
       :migas="[{ etiqueta: 'Inicio', destino: { name: 'inicio' } }, { etiqueta: 'Horarios' }]"
-    >
-      <template #acciones>
-        <BaseBoton variante="secundario" @click="handleConfigurarJornada"
-          >Configurar jornada</BaseBoton
-        >
-      </template>
-    </PageHeader>
+    />
 
     <BaseAlerta v-if="mensaje" :tipo="tipoAlerta" class="secciones__alerta">
       {{ mensaje }}
@@ -262,7 +250,7 @@ onMounted(async () => {
             <td><BaseBadgeEstado v-bind="badgeDe(fila.estadoHorario)" /></td>
             <td class="secciones__columna-acciones">
               <BaseBoton
-                :variante="fila.estadoHorario === null && puedeArmar ? 'primario' : 'secundario'"
+                :variante="fila.estadoHorario === null ? 'primario' : 'secundario'"
                 @click="handleAbrir(fila.seccion.id)"
               >
                 {{ textoAccion(fila.estadoHorario) }}

@@ -11,6 +11,8 @@ import BaseInput from '@/shared/components/forms/BaseInput.vue';
 import BaseEstadoVacio from '@/shared/components/feedback/BaseEstadoVacio.vue';
 import PageHeader from '@/shared/components/layout/PageHeader.vue';
 import TarjetaCursoAcademico from '../components/TarjetaCursoAcademico.vue';
+import FinalizacionCursoPanel from '../components/FinalizacionCursoPanel.vue';
+import type { EstadoAsignacionPeriodo } from '../types/FinalizacionCurso';
 import { useErrorApi } from '@/shared/composables/useErrorApi';
 import { periodoAcademicoService, ErrorContextoPeriodo, type ContextoPeriodoAcademico } from '../services/periodoAcademicoService';
 
@@ -31,6 +33,8 @@ const guardado = ref('');
 const filtro = ref('');
 const perfilNoEncontrado = ref(false);
 const contextoPeriodo = ref<ContextoPeriodoAcademico | null>(null);
+// Un curso FINALIZADO en el bimestre queda en solo lectura (el backend también lo rechaza).
+const estadoCurso = ref<EstadoAsignacionPeriodo | null>(null);
 let versionAsignacion = 0;
 const { mensaje, tipoAlerta, manejarError, limpiarError } = useErrorApi();
 
@@ -40,7 +44,7 @@ const cursos = computed(() => {
 });
 const asignacionSeleccionada = computed(() => asignaciones.value.find((a) => a.asignacionId === asignacionId.value) ?? null);
 const entregablesSeleccionados = computed(() => (entregablesPorAsignacion.value[asignacionId.value] ?? []).filter((e) => e.asignacionCursoId === asignacionId.value && e.periodoAcademicoId === contextoPeriodo.value?.periodo.id && e.fechaEliminacion == null && !e.subEntregables?.length && e.estado !== 'BORRADOR'));
-const puedeEditar = computed(() => contextoPeriodo.value?.puedeEditar === true && entregablesSeleccionados.value.find((item) => item.id === entregableId.value)?.estado === 'HABILITADO');
+const puedeEditar = computed(() => contextoPeriodo.value?.puedeEditar === true && estadoCurso.value !== 'FINALIZADO' && entregablesSeleccionados.value.find((item) => item.id === entregableId.value)?.estado === 'HABILITADO');
 const entregablesActivos = computed(() => entregablesSeleccionados.value.filter((e) => e.estado !== 'CERRADO').length);
 const tieneValor = (valor: string | number | undefined): boolean => String(valor ?? '').trim() !== '';
 const registrados = computed(() => detalle.value?.estudiantes.filter((e) => tieneValor(valores.value[e.matriculaId]) && !eliminaciones.value.includes(e.matriculaId)).length ?? 0);
@@ -70,6 +74,7 @@ async function abrirAsignacion(id: string): Promise<void> {
   detalle.value = null;
   entregableId.value = '';
   contextoPeriodo.value = null;
+  estadoCurso.value = null;
   guardado.value = '';
   limpiarError();
   cargandoEntregables.value = true;
@@ -272,6 +277,14 @@ function claseEstadoEntregable(item: EntregableAsignacion): string {
           </span>
         </header>
 
+        <FinalizacionCursoPanel
+          v-if="contextoPeriodo"
+          :asignacion-curso-id="asignacionId"
+          :periodo-academico-id="contextoPeriodo.periodo.id"
+          :periodo-nombre="`Periodo ${contextoPeriodo.periodo.orden}`"
+          @estado="estadoCurso = $event"
+        />
+
         <div v-if="cargandoEntregables" class="entregables__estado vacio" role="status">
           Cargando entregables…
         </div>
@@ -333,7 +346,7 @@ function claseEstadoEntregable(item: EntregableAsignacion): string {
                 :icono="ClipboardCheck"
                 @click="entregableId = item.id; seleccionar(item.id)"
               >
-                {{ contextoPeriodo?.puedeEditar && item.estado === 'HABILITADO' ? 'Registrar notas' : 'Consultar notas' }}
+                {{ contextoPeriodo?.puedeEditar && estadoCurso !== 'FINALIZADO' && item.estado === 'HABILITADO' ? 'Registrar notas' : 'Consultar notas' }}
               </BaseBoton>
             </footer>
           </article>

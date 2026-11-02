@@ -255,25 +255,15 @@ describe('CF-H07: integración HTTP aislada', () => {
     expect(api.get.mock.calls.some(([url]) => url === '/seccion-grado-anio')).toBe(false);
   });
 
-  it('conserva 2026 al ir del asistente a secciones y volver, y deja 2027 como valor inicial del asistente nuevo', async () => {
+  it('no ofrece configurar secciones desde el resumen académico', async () => {
     const { wrapper, router } = await abrir('director-configuracion-academica', {});
     expect(router.currentRoute.value.query.anio).toBe(ANIO_FUTURO);
-    await wrapper.get('select').setValue(ANIO_ACTIVO);
-    await flushPromises();
-    await boton(wrapper, 'Configurar secciones').trigger('click');
-    await flushPromises();
-    expect(router.currentRoute.value.name).toBe('director-configuracion-secciones');
-    expect(router.currentRoute.value.query.anio).toBe(ANIO_ACTIVO);
-    expect(wrapper.text()).toContain('Año 2026');
-    await boton(wrapper, 'Volver a configuración').trigger('click');
-    await flushPromises();
-    expect(router.currentRoute.value.name).toBe('director-configuracion-academica');
-    expect(router.currentRoute.value.query.anio).toBe(ANIO_ACTIVO);
-    expect(wrapper.text()).toContain('Año 2026');
-    expect(api.anios.map((a) => a.numPeriodos)).toEqual(['BIMESTRE', 'BIMESTRE']);
-    expect(api.post).not.toHaveBeenCalled();
-    expect(api.patch).not.toHaveBeenCalled();
-    expect(api.put).not.toHaveBeenCalled();
+    expect(wrapper.text()).not.toContain('Configurar secciones');
+  });
+
+  it('no ofrece volver a configuración desde secciones', async () => {
+    const { wrapper } = await abrir('director-configuracion-secciones', {});
+    expect(wrapper.text()).not.toContain('Volver a configuración');
   });
 
   it('selecciona el activo en acceso directo sin query y conserva la selección al recargar', async () => {

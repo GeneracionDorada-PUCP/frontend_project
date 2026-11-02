@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { Layers, LogIn } from '@lucide/vue';
+import { LogIn } from '@lucide/vue';
 
 import PasoEvaluacion from '@/modules/academico/components/PasoEvaluacion.vue';
 import PasoResumen from '@/modules/academico/components/PasoResumen.vue';
@@ -90,11 +90,6 @@ function handleSalir(): void {
   router.push({ name: 'inicio' });
 }
 
-function handleConfigurarSecciones(): void {
-  const anioEscolarId = store.anioSeleccionadoId;
-  if (!anioEscolarId) return;
-  void router.push({ name: 'director-configuracion-secciones', query: { anio: anioEscolarId } });
-}
 </script>
 
 <template>
@@ -153,15 +148,6 @@ function handleConfigurarSecciones(): void {
           @click="handleSalir"
         >
           Salir
-        </BaseBoton>
-        <BaseBoton
-          variante="secundario"
-          :icono="Layers"
-          posicion-icono="izquierda"
-          :deshabilitado="!store.anioSeleccionadoId"
-          @click="handleConfigurarSecciones"
-        >
-          Configurar secciones
         </BaseBoton>
       </div>
     </header>

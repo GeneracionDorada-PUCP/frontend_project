@@ -43,7 +43,7 @@ export interface EstadoFinalizacionCurso {
   estado: EstadoAsignacionPeriodo;
   finalizadoPorId: string | null;
   fechaFinalizacion: string | null;
-  periodoEstado: 'ABIERTO' | 'CERRADO';
+  periodoEstado: 'ABIERTO' | 'CERRADO' | 'POR_ABRIR';
 }
 
 /** Respuesta de la verificación previa; `validacion` es null cuando el curso ya está finalizado. */

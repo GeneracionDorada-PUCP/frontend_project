@@ -4,7 +4,7 @@ import { construirJerarquiaEntregables, obtenerRutaEntregable } from './jerarqui
 export interface ContextoPublicacion {
   asignacionCursoId: string;
   periodoAcademicoId: string;
-  estadoPeriodo: 'ABIERTO' | 'CERRADO' | null;
+  estadoPeriodo: 'ABIERTO' | 'CERRADO' | 'POR_ABRIR' | null;
   permiteEdicion: boolean;
   listadoCompleto: boolean;
 }
@@ -72,9 +72,12 @@ export function evaluarPublicacion(
   const entregable = nodo.entregable;
   if (entregable.estado !== 'BORRADOR')
     return impedir('Solo se puede publicar un entregable en Borrador.');
-  if (contexto.estadoPeriodo !== 'ABIERTO' || !contexto.permiteEdicion)
+  if (
+    (contexto.estadoPeriodo !== 'ABIERTO' && contexto.estadoPeriodo !== 'POR_ABRIR') ||
+    !contexto.permiteEdicion
+  )
     return impedir(
-      'El contexto académico no permite publicar: requiere año activo y periodo abierto.',
+      'El contexto académico no permite publicar: requiere año activo y periodo disponible.',
     );
   const ancestros = obtenerRutaEntregable(jerarquia, id).slice(0, -1);
   if (ancestros.some((e) => e.estado !== 'BORRADOR'))

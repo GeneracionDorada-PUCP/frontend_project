@@ -17,8 +17,8 @@ export function restriccionCrearSubentregable(
   ) {
     return 'El padre no está disponible en el curso y periodo seleccionados.';
   }
-  if (contexto.estadoPeriodo !== 'ABIERTO')
-    return 'Solo se pueden agregar subentregables en un periodo abierto.';
+  if (contexto.estadoPeriodo !== 'ABIERTO' && contexto.estadoPeriodo !== 'POR_ABRIR')
+    return 'Solo se pueden agregar subentregables en un periodo abierto o por abrir.';
   if (padre.estado !== 'BORRADOR')
     return 'Solo se pueden agregar subentregables a un padre en Borrador.';
   if (padre.competenciaId === undefined)

@@ -11,8 +11,8 @@ export function validarReponderacion(
   payload: ReponderarEntregablesPayload,
   estadoPeriodo: PeriodoAcademicoApiDto['estado'] | null,
 ): void {
-  if (estadoPeriodo !== 'ABIERTO') {
-    throw new Error('Solo se pueden modificar ponderaciones de un periodo activo.');
+  if (estadoPeriodo !== 'ABIERTO' && estadoPeriodo !== 'POR_ABRIR') {
+    throw new Error('Solo se pueden modificar ponderaciones de un periodo activo o por abrir.');
   }
 
   const raices = entregables.filter(

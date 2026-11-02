@@ -103,7 +103,7 @@ export const useEntregablesStore = defineStore('entregables', () => {
     asignacionCursoId: string,
     periodoAcademicoId: string,
     estadoPeriodo: PeriodoAcademicoApiDto['estado'] | null = null,
-    permiteEdicion = estadoPeriodo === 'ABIERTO',
+    permiteEdicion = estadoPeriodo === 'ABIERTO' || estadoPeriodo === 'POR_ABRIR',
   ): Promise<void> {
     limpiar();
     const version = versionCarga;
@@ -129,8 +129,12 @@ export const useEntregablesStore = defineStore('entregables', () => {
 
   async function registrar(payload: CrearEntregablePayload): Promise<boolean> {
     if (cargando.value || !esContextoActual(payload)) return false;
-    if (contextoActual?.estadoPeriodo !== 'ABIERTO' || !contextoActual.permiteEdicion) {
-      mensajeError.value = 'Solo se pueden crear entregables en un periodo activo.';
+    if (
+      (contextoActual?.estadoPeriodo !== 'ABIERTO' &&
+        contextoActual?.estadoPeriodo !== 'POR_ABRIR') ||
+      !contextoActual.permiteEdicion
+    ) {
+      mensajeError.value = 'Solo se pueden crear entregables en un periodo activo o por abrir.';
       return false;
     }
     const version = versionCarga;
@@ -341,8 +345,12 @@ export const useEntregablesStore = defineStore('entregables', () => {
 
   async function editar(id: string, datos: EditarEntregablePayload): Promise<boolean> {
     if (cargando.value) return false;
-    if (contextoActual?.estadoPeriodo !== 'ABIERTO' || !contextoActual.permiteEdicion) {
-      mensajeError.value = 'Solo se pueden editar entregables en un periodo activo.';
+    if (
+      (contextoActual?.estadoPeriodo !== 'ABIERTO' &&
+        contextoActual?.estadoPeriodo !== 'POR_ABRIR') ||
+      !contextoActual.permiteEdicion
+    ) {
+      mensajeError.value = 'Solo se pueden editar entregables en un periodo activo o por abrir.';
       return false;
     }
     const actual = obtenerBorrador(id);
@@ -370,8 +378,12 @@ export const useEntregablesStore = defineStore('entregables', () => {
 
   async function eliminar(id: string): Promise<boolean> {
     if (cargando.value) return false;
-    if (contextoActual?.estadoPeriodo !== 'ABIERTO' || !contextoActual.permiteEdicion) {
-      mensajeError.value = 'Solo se pueden eliminar entregables en un periodo activo.';
+    if (
+      (contextoActual?.estadoPeriodo !== 'ABIERTO' &&
+        contextoActual?.estadoPeriodo !== 'POR_ABRIR') ||
+      !contextoActual.permiteEdicion
+    ) {
+      mensajeError.value = 'Solo se pueden eliminar entregables en un periodo activo o por abrir.';
       return false;
     }
     const actual = obtenerBorrador(id);

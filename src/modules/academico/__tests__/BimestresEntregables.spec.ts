@@ -46,7 +46,7 @@ const cuatroPeriodos2026: PeriodoAcademicoApiDto[] = [
     id: 'periodo-bim-3',
     anioEscolarId: 'anio-prueba',
     orden: 3,
-    estado: 'ABIERTO',
+    estado: 'POR_ABRIR',
     fechaInicio: '2026-08-10',
     fechaFin: '2026-10-16',
   },
@@ -105,10 +105,12 @@ describe('Integración de los cuatro bimestres en Registro de Entregables (A2)',
     expect(ctx2.puedeEditar).toBe(true);
     expect(ctx2.aviso).toBeNull();
 
-    // Periodo 3 por orden numérico
+    // Periodo 3 por orden numérico (estado POR_ABRIR)
     const ctx3 = await periodoAcademicoService.obtenerContexto('anio-prueba', 'ACTIVO', 3);
     expect(ctx3.periodo.id).toBe('periodo-bim-3');
+    expect(ctx3.periodo.estado).toBe('POR_ABRIR');
     expect(ctx3.puedeEditar).toBe(true);
+    expect(ctx3.aviso).toBeNull();
   });
 
   it('renderiza la barra de navegación de 4 bimestres con el diseño correcto', async () => {
@@ -189,7 +191,7 @@ describe('Integración de los cuatro bimestres en Registro de Entregables (A2)',
     expect(botonCrear.attributes('disabled')).toBeDefined();
     expect(wrapper.text()).toContain('Periodo 1 cerrado');
 
-    // Cambiamos a Bimestre 2 (Abierto / Futuro)
+    // Cambiamos a Bimestre 2 (Abierto)
     const tabs = wrapper.findAll('.selector-bimestres__tab');
     await tabs[1]!.trigger('click');
     await flushPromises();
@@ -197,6 +199,15 @@ describe('Integración de los cuatro bimestres en Registro de Entregables (A2)',
     // Ahora Crear entregable está habilitado para preparar borradores
     const botonCrearBim2 = wrapper.findAll('button').find((b) => b.text().includes('Crear entregable'))!;
     expect(botonCrearBim2.attributes('disabled')).toBeUndefined();
+
+    // Cambiamos a Bimestre 3 (POR_ABRIR)
+    await tabs[2]!.trigger('click');
+    await flushPromises();
+
+    // En Bimestre 3 (POR_ABRIR), Crear entregable también está habilitado y no muestra aviso de cerrado
+    const botonCrearBim3 = wrapper.findAll('button').find((b) => b.text().includes('Crear entregable'))!;
+    expect(botonCrearBim3.attributes('disabled')).toBeUndefined();
+    expect(wrapper.text()).not.toContain('Periodo 3 cerrado');
   });
 
   it('renderiza pestañas Entregables y Competencias y permite alternar vistas según diseño Figma', async () => {

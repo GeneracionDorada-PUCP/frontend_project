@@ -86,3 +86,81 @@ it('conserva la consulta de cursos y entregables de Registro de notas sin usar A
     vi.restoreAllMocks();
   }
 });
+
+it('muestra Consultar notas y aviso informativo cuando el periodo está POR_ABRIR', async () => {
+  setActivePinia(createPinia());
+  useAuthStore().usuario = {
+    id: 'docente',
+    nombres: 'Docente',
+    apellidoPaterno: 'Prueba',
+    apellidoMaterno: '',
+    correo: 'docente@example.com',
+    roles: ['Docente'],
+  };
+  vi.spyOn(periodoAcademicoService, 'obtenerContexto').mockResolvedValue({
+    periodo: {
+      id: 'periodo-futuro',
+      anioEscolarId: 'anio',
+      orden: 2,
+      estado: 'POR_ABRIR',
+      fechaInicio: '2026-05-18',
+      fechaFin: '2026-07-24',
+    },
+    puedeEditar: true,
+    aviso: null,
+  });
+  vi.spyOn(calificacionesService, 'listarDocentes').mockResolvedValue([
+    {
+      id: 'docente',
+      activo: true,
+      persona: {
+        nombres: 'Docente',
+        apellidoPaterno: 'Prueba',
+        apellidoMaterno: '',
+        correo: 'docente@example.com',
+      },
+    },
+  ]);
+  vi.spyOn(calificacionesService, 'listarAsignaciones').mockResolvedValue([
+    {
+      asignacionId: 'asignacion-futura',
+      componenteCurricular: { id: 'ed-fisica', nombre: 'Educación Física' },
+      horario: { id: 'horario', estado: 'PUBLICADO' },
+      seccion: { id: 'a', nombre: 'A', aforo: 30 },
+      grado: { id: 'segundo', nombre: '2.º Secundaria', nivel: 'Secundaria' },
+      anioEscolar: { id: 'anio', anio: 2026, estado: 'ACTIVO' },
+    },
+  ]);
+  vi.spyOn(calificacionesService, 'listarEntregables').mockResolvedValue([
+    {
+      id: 'entregable-futuro',
+      asignacionCursoId: 'asignacion-futura',
+      periodoAcademicoId: 'periodo-futuro',
+      titulo: 'Test de Aptitud Física',
+      descripcion: 'Evaluación práctica',
+      estado: 'HABILITADO',
+      fechaLimite: '2026-06-10',
+      pesoComponente: 1,
+      entregablePadreId: null,
+    },
+  ]);
+  vi.spyOn(calificacionesService, 'listarProgresoEntregables').mockResolvedValue([]);
+  const wrapper = mount(CalificacionesView);
+  try {
+    await flushPromises();
+    await wrapper
+      .findAll('button')
+      .find((b) => b.text() === 'Ver entregables')!
+      .trigger('click');
+    await flushPromises();
+
+    expect(wrapper.text()).toContain('Por abrir');
+    expect(wrapper.text()).toContain('Este periodo académico está por abrir.');
+    const botonConsultar = wrapper.findAll('button').find((b) => b.text().includes('Consultar notas'));
+    expect(botonConsultar).toBeDefined();
+    expect(wrapper.text()).not.toContain('Registrar notas');
+  } finally {
+    wrapper.unmount();
+    vi.restoreAllMocks();
+  }
+});

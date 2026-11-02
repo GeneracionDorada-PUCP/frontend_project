@@ -11,6 +11,7 @@ vi.mock('../services/usuariosService', () => ({
     listarApoderados: vi.fn<() => Promise<unknown>>(),
     listarCursos: vi.fn<() => Promise<unknown>>(),
     listarAniosEscolares: vi.fn<() => Promise<unknown>>(),
+    listarCursosPorAnio: vi.fn<() => Promise<unknown>>(),
     listarSeccionesDisponiblesTutoria: vi.fn<() => Promise<unknown>>(),
     crearDocente: vi.fn<() => Promise<unknown>>(),
     actualizarDocente: vi.fn<() => Promise<unknown>>(),

@@ -2,7 +2,6 @@
 import { computed, ref, watch } from 'vue';
 import {
   BookOpen,
-  Check,
   GraduationCap,
   LoaderCircle,
   Save,
@@ -13,12 +12,15 @@ import BaseAlerta from '@/shared/components/feedback/BaseAlerta.vue';
 import BaseBoton from '@/shared/components/forms/BaseBoton.vue';
 import BaseInput from '@/shared/components/forms/BaseInput.vue';
 import BaseModal from '@/shared/components/overlays/BaseModal.vue';
+import BaseSelect from '@/shared/components/forms/BaseSelect.vue';
 import { useErrorApi } from '@/shared/composables/useErrorApi';
 import { usuariosService } from '../services/usuariosService';
 import type {
+  AnioEscolarItem,
   ComponenteCurricularItem,
   DocenteItem,
 } from '../types/usuarios';
+import type { OpcionSelect } from '@/shared/components/forms/tipos';
 
 const props = defineProps<{
   abierto: boolean;
@@ -38,8 +40,11 @@ const modelAbierto = computed({
 const { mensaje, tipoAlerta, manejarError, limpiarError } = useErrorApi();
 
 const cursos = ref<ComponenteCurricularItem[]>([]);
+const anios = ref<AnioEscolarItem[]>([]);
+const anioSeleccionadoId = ref('');
 const seleccionadosIds = ref<string[]>([]);
 const busqueda = ref('');
+const areaSeleccionada = ref('');
 const cargando = ref(false);
 const guardando = ref(false);
 
@@ -51,21 +56,46 @@ const nombreCompleto = computed(() => {
 
 const cursosFiltrados = computed(() => {
   const query = busqueda.value.toLowerCase().trim();
-  if (!query) return cursos.value;
-  return cursos.value.filter(
-    (c) =>
+  return cursos.value.filter((c) => {
+    if (areaSeleccionada.value && c.areaCurricular?.id !== areaSeleccionada.value) return false;
+    if (!query) return true;
+    return (
       c.nombre.toLowerCase().includes(query) ||
       c.codigo.toLowerCase().includes(query) ||
-      (c.areaCurricular?.nombre &&
-        c.areaCurricular.nombre.toLowerCase().includes(query)),
-  );
+      Boolean(c.areaCurricular?.nombre?.toLowerCase().includes(query))
+    );
+  });
 });
+
+const opcionesAnio = computed<OpcionSelect[]>(() =>
+  anios.value.map((a) => ({ valor: a.id, etiqueta: `Año escolar ${a.anio}` })),
+);
+
+const opcionesArea = computed<OpcionSelect[]>(() => [
+  { valor: '', etiqueta: 'Todas las áreas' },
+  ...Array.from(
+    new Map(
+      cursos.value
+        .filter((c) => c.areaCurricular)
+        .map((c) => [c.areaCurricular!.id, c.areaCurricular!.nombre]),
+    ),
+  ).map(([valor, etiqueta]) => ({ valor, etiqueta })),
+]);
+
+async function cargarAnios(): Promise<void> {
+  const data = await usuariosService.listarAniosEscolares();
+  anios.value = data;
+  const activo = data.find((a) => a.activo === 'ACTIVO') ?? data[0];
+  if (activo) anioSeleccionadoId.value = activo.id;
+}
 
 async function cargarCursos(): Promise<void> {
   cargando.value = true;
   limpiarError();
   try {
-    const data = await usuariosService.listarCursos();
+    const data = anioSeleccionadoId.value
+      ? await usuariosService.listarCursosPorAnio(anioSeleccionadoId.value)
+      : await usuariosService.listarCursos();
     cursos.value = data;
   } catch (err) {
     manejarError(err);
@@ -99,13 +129,16 @@ watch(
     if (abierto) {
       limpiarError();
       inicializarSeleccion();
-      if (cursos.value.length === 0) {
-        await cargarCursos();
-      }
+      if (anios.value.length === 0) await cargarAnios();
+      await cargarCursos();
     }
   },
   { immediate: true },
 );
+
+watch(anioSeleccionadoId, async (nuevo, anterior) => {
+  if (props.abierto && nuevo && nuevo !== anterior) await cargarCursos();
+});
 
 function toggleCurso(id: string): void {
   const index = seleccionadosIds.value.indexOf(id);
@@ -117,11 +150,14 @@ function toggleCurso(id: string): void {
 }
 
 function seleccionarTodos(): void {
-  seleccionadosIds.value = cursos.value.map((c) => c.id);
+  seleccionadosIds.value = [
+    ...new Set([...seleccionadosIds.value, ...cursosFiltrados.value.map((c) => c.id)]),
+  ];
 }
 
 function deseleccionarTodos(): void {
-  seleccionadosIds.value = [];
+  const visibles = new Set(cursosFiltrados.value.map((c) => c.id));
+  seleccionadosIds.value = seleccionadosIds.value.filter((id) => !visibles.has(id));
 }
 
 async function guardar(): Promise<void> {
@@ -149,7 +185,7 @@ async function guardar(): Promise<void> {
 <template>
   <BaseModal
     v-model="modelAbierto"
-    :titulo="`Cursos Asignables: ${nombreCompleto || 'Docente'}`"
+    :titulo="`Cursos que puede enseñar: ${nombreCompleto || 'Docente'}`"
   >
     <div class="asignar-cursos-contenido">
       <BaseAlerta
@@ -186,6 +222,13 @@ async function guardar(): Promise<void> {
 
       <!-- Barra de herramientas: Búsqueda y acciones rápidas -->
       <div class="toolbar">
+        <BaseSelect
+          v-if="opcionesAnio.length"
+          v-model="anioSeleccionadoId"
+          etiqueta="Año escolar"
+          :opciones="opcionesAnio"
+          :deshabilitado="cargando || guardando"
+        />
         <div class="search-box">
           <BaseInput
             v-model="busqueda"
@@ -198,6 +241,14 @@ async function guardar(): Promise<void> {
           </BaseInput>
         </div>
 
+        <BaseSelect
+          v-if="opcionesArea.length > 1"
+          v-model="areaSeleccionada"
+          etiqueta="Área curricular"
+          :opciones="opcionesArea"
+          :deshabilitado="cargando || guardando"
+        />
+
         <div class="acciones-rapidas">
           <button
             type="button"
@@ -205,7 +256,7 @@ async function guardar(): Promise<void> {
             :disabled="cargando || guardando"
             @click="seleccionarTodos"
           >
-            Seleccionar todos
+            Seleccionar visibles
           </button>
           <span class="separador">|</span>
           <button
@@ -214,7 +265,7 @@ async function guardar(): Promise<void> {
             :disabled="cargando || guardando"
             @click="deseleccionarTodos"
           >
-            Deseleccionar todos
+            Deseleccionar visibles
           </button>
         </div>
       </div>
@@ -223,8 +274,8 @@ async function guardar(): Promise<void> {
       <div class="contador-badge">
         <BookOpen :size="16" />
         <span>
-          <strong>{{ seleccionadosIds.length }}</strong> de
-          {{ cursos.length }} cursos seleccionados
+          <strong>{{ seleccionadosIds.length }}</strong>
+          {{ seleccionadosIds.length }} cursos seleccionados · {{ cursosFiltrados.length }} visibles
         </span>
       </div>
 
@@ -234,23 +285,20 @@ async function guardar(): Promise<void> {
         <p>Cargando catálogo curricular...</p>
       </div>
 
-      <!-- Lista de cursos en grilla moderna -->
+      <!-- Lista compacta: las acciones se limitan a los resultados visibles. -->
       <div v-else-if="cursosFiltrados.length > 0" class="cursos-grid">
-        <button
+        <label
           v-for="curso in cursosFiltrados"
           :key="curso.id"
-          type="button"
           class="curso-card"
           :class="{ seleccionado: seleccionadosIds.includes(curso.id) }"
-          @click="toggleCurso(curso.id)"
         >
-          <div class="curso-check">
-            <Check
-              v-if="seleccionadosIds.includes(curso.id)"
-              :size="16"
-              class="check-icon"
-            />
-          </div>
+          <input
+            type="checkbox"
+            :checked="seleccionadosIds.includes(curso.id)"
+            :aria-label="`Habilitar ${curso.codigo} ${curso.nombre}`"
+            @change="toggleCurso(curso.id)"
+          />
           <div class="curso-cuerpo">
             <div class="curso-codigo-tag">{{ curso.codigo }}</div>
             <div class="curso-titulo">{{ curso.nombre }}</div>
@@ -263,7 +311,7 @@ async function guardar(): Promise<void> {
               </span>
             </div>
           </div>
-        </button>
+        </label>
       </div>
 
       <!-- Vacío si la búsqueda no arroja resultados -->
@@ -302,8 +350,6 @@ async function guardar(): Promise<void> {
   display: flex;
   flex-direction: column;
   gap: var(--espacio-lg);
-  max-height: 65vh;
-  overflow-y: auto;
   padding-right: var(--espacio-xs);
 }
 
@@ -372,6 +418,7 @@ async function guardar(): Promise<void> {
   display: flex;
   flex-direction: column;
   gap: var(--espacio-2);
+  min-width: 0;
 }
 
 @media (min-width: 640px) {
@@ -463,7 +510,7 @@ async function guardar(): Promise<void> {
   gap: var(--espacio-2);
 }
 
-@media (min-width: 640px) {
+@media (min-width: 980px) {
   .cursos-grid {
     grid-template-columns: repeat(2, 1fr);
   }
@@ -481,6 +528,15 @@ async function guardar(): Promise<void> {
   text-align: left;
   transition: all 0.2s ease;
   font-family: inherit;
+  cursor: pointer;
+}
+
+.curso-card input[type='checkbox'] {
+  width: 1.1rem;
+  height: 1.1rem;
+  flex: 0 0 auto;
+  margin-top: 2px;
+  accent-color: var(--color-primario);
 }
 
 .curso-card:hover {

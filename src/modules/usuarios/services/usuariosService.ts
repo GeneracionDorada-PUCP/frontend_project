@@ -19,7 +19,11 @@ import type {
 
 export const usuariosService = {
   // --- DOCENTES ---
-  async listarDocentes(filtro?: { activo?: boolean }): Promise<DocenteItem[]> {
+  async listarDocentes(filtro?: {
+    activo?: boolean;
+    anioEscolarId?: string;
+    componenteCurricularId?: string;
+  }): Promise<DocenteItem[]> {
     const { data } = await http.get<DocenteItem[]>('/docentes', { params: filtro });
     return data;
   },
@@ -44,13 +48,17 @@ export const usuariosService = {
     return data;
   },
 
-  async obtenerTutoriasDocente(id: string): Promise<TutoriaDocente[]> {
-    const { data } = await http.get<TutoriaDocente[]>(`/docentes/${id}/tutorias`);
+  async obtenerTutoriasDocente(id: string, anioEscolarId?: string): Promise<TutoriaDocente[]> {
+    const { data } = await http.get<TutoriaDocente[]>(`/docentes/${id}/tutorias`, {
+      params: anioEscolarId ? { anioEscolarId } : undefined,
+    });
     return data;
   },
 
-  async obtenerAsignacionesDocente(id: string): Promise<AsignacionDocente[]> {
-    const { data } = await http.get<AsignacionDocente[]>(`/docentes/${id}/asignaciones`);
+  async obtenerAsignacionesDocente(id: string, anioEscolarId?: string): Promise<AsignacionDocente[]> {
+    const { data } = await http.get<AsignacionDocente[]>(`/docentes/${id}/asignaciones`, {
+      params: anioEscolarId ? { anioEscolarId } : undefined,
+    });
     return data;
   },
 
@@ -106,6 +114,14 @@ export const usuariosService = {
   async listarCursos(): Promise<ComponenteCurricularItem[]> {
     const { data } = await http.get<ComponenteCurricularItem[]>('/componente-curricular');
     return data;
+  },
+
+  async listarCursosPorAnio(anioEscolarId: string): Promise<ComponenteCurricularItem[]> {
+    const { data } = await http.get<{
+      componentes: ComponenteCurricularItem[];
+      codigosReservados: string[];
+    }>('/componente-curricular/catalogo', { params: { anioEscolarId } });
+    return data.componentes;
   },
 
   async listarAniosEscolares(): Promise<AnioEscolarItem[]> {

@@ -363,8 +363,6 @@ async function removerTutoria(): Promise<void> {
   display: flex;
   flex-direction: column;
   gap: var(--espacio-lg);
-  max-height: 65vh;
-  overflow-y: auto;
   padding-right: var(--espacio-xs);
 }
 

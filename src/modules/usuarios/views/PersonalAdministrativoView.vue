@@ -29,7 +29,14 @@ import ModalCrearPersona from '../components/ModalCrearPersona.vue';
 import ModalDetallePersona from '../components/ModalDetallePersona.vue';
 import ModalEditarPersona from '../components/ModalEditarPersona.vue';
 import { usuariosService } from '../services/usuariosService';
-import type { ApoderadoItem, DocenteItem, EstudianteItem, TipoPersona } from '../types/usuarios';
+import type {
+  AnioEscolarItem,
+  ApoderadoItem,
+  ComponenteCurricularItem,
+  DocenteItem,
+  EstudianteItem,
+  TipoPersona,
+} from '../types/usuarios';
 
 const tabActivo = ref<TipoPersona>('docente');
 
@@ -41,6 +48,11 @@ const apoderados = ref<ApoderadoItem[]>([]);
 // Filtros y estados
 const busqueda = ref('');
 const filtroEstadoDocente = ref<'todos' | 'activos' | 'inactivos'>('todos');
+const filtroAnioDocente = ref('');
+const filtroComponenteDocente = ref('');
+const conflictoComponenteDocente = ref('');
+const aniosEscolares = ref<AnioEscolarItem[]>([]);
+const componentesDocente = ref<ComponenteCurricularItem[]>([]);
 const pagina = ref(1);
 const tamanoPagina = 10;
 const cargando = ref(false);
@@ -63,18 +75,44 @@ const opcionesFiltroDocente: OpcionSelect[] = [
   { valor: 'inactivos', etiqueta: 'Solo inactivos' },
 ];
 
+const opcionesAnioDocente = computed<OpcionSelect[]>(() => [
+  { valor: '', etiqueta: 'Todos los años' },
+  ...aniosEscolares.value.map((a) => ({ valor: a.id, etiqueta: `Año escolar ${a.anio}` })),
+]);
+
+const opcionesComponenteDocente = computed<OpcionSelect[]>(() => [
+  { valor: '', etiqueta: 'Todos los cursos habilitados' },
+  ...componentesDocente.value.map((c) => ({ valor: c.id, etiqueta: `${c.codigo} — ${c.nombre}` })),
+]);
+
 async function cargarDatos(): Promise<void> {
   cargando.value = true;
   limpiarError();
   try {
-    const [resDocentes, resEstudiantes, resApoderados] = await Promise.all([
-      usuariosService.listarDocentes(),
+    const [resDocentes, resEstudiantes, resApoderados, resAnios] = await Promise.all([
+      usuariosService.listarDocentes({
+        ...(filtroEstadoDocente.value !== 'todos'
+          ? { activo: filtroEstadoDocente.value === 'activos' }
+          : {}),
+        ...(filtroAnioDocente.value ? { anioEscolarId: filtroAnioDocente.value } : {}),
+        ...(filtroComponenteDocente.value
+          ? { componenteCurricularId: filtroComponenteDocente.value }
+          : {}),
+      }),
       usuariosService.listarEstudiantes(),
       usuariosService.listarApoderados(),
+      usuariosService.listarAniosEscolares(),
     ]);
     docentes.value = resDocentes;
     estudiantes.value = resEstudiantes;
     apoderados.value = resApoderados;
+    aniosEscolares.value = resAnios;
+    if (filtroAnioDocente.value) {
+      componentesDocente.value = await usuariosService.listarCursosPorAnio(filtroAnioDocente.value);
+    } else {
+      componentesDocente.value = [];
+      filtroComponenteDocente.value = '';
+    }
   } catch (err) {
     manejarError(err);
   } finally {
@@ -169,6 +207,44 @@ const apoderadosPaginados = computed(() =>
 watch([busqueda, filtroEstadoDocente, tabActivo], () => {
   pagina.value = 1;
 });
+
+watch([filtroAnioDocente, filtroComponenteDocente], async ([anio, componente], [anioAnterior]) => {
+  if (tabActivo.value !== 'docente' || (anio === anioAnterior && componente === undefined)) return;
+  pagina.value = 1;
+  if (anio && anio !== anioAnterior) {
+    componentesDocente.value = await usuariosService.listarCursosPorAnio(anio);
+    conflictoComponenteDocente.value = filtroComponenteDocente.value &&
+      !componentesDocente.value.some((curso) => curso.id === filtroComponenteDocente.value)
+      ? 'El curso seleccionado no está vigente en el año elegido. Corrige el curso para aplicar ese filtro.'
+      : '';
+  }
+  if (!anio) {
+    componentesDocente.value = [];
+    conflictoComponenteDocente.value = '';
+  } else if (componente && !componentesDocente.value.some((curso) => curso.id === componente)) {
+    conflictoComponenteDocente.value = 'El curso seleccionado no está vigente en el año elegido. Corrige el curso para aplicar ese filtro.';
+  } else {
+    conflictoComponenteDocente.value = '';
+  }
+  try {
+    docentes.value = await usuariosService.listarDocentes({
+      ...(filtroEstadoDocente.value !== 'todos'
+        ? { activo: filtroEstadoDocente.value === 'activos' }
+        : {}),
+      ...(anio ? { anioEscolarId: anio } : {}),
+      ...(componente && !conflictoComponenteDocente.value ? { componenteCurricularId: componente } : {}),
+    });
+  } catch (error) {
+    manejarError(error);
+  }
+});
+
+function limpiarFiltrosDocentes(): void {
+  filtroAnioDocente.value = '';
+  filtroComponenteDocente.value = '';
+  conflictoComponenteDocente.value = '';
+  componentesDocente.value = [];
+}
 watch(conteoFiltrado, (total) => {
   pagina.value = Math.min(pagina.value, Math.max(1, Math.ceil(total / tamanoPagina)));
 });
@@ -198,15 +274,20 @@ function abrirAsignarTutoria(doc: DocenteItem): void {
 function obtenerCursosDocente(
   doc: DocenteItem,
 ): Array<{ id: string; nombre: string; codigo?: string }> {
+  const vigentes = filtroAnioDocente.value
+    ? new Set(componentesDocente.value.map((curso) => curso.id))
+    : null;
   if (doc.componentesCurriculares && doc.componentesCurriculares.length > 0) {
-    return doc.componentesCurriculares;
+    return doc.componentesCurriculares.filter((curso) => !vigentes || vigentes.has(curso.id));
   }
   if (doc.docente_componente && doc.docente_componente.length > 0) {
-    return doc.docente_componente.map((dc) => ({
-      id: dc.componente_curricular.id,
-      nombre: dc.componente_curricular.nombre,
-      codigo: dc.componente_curricular.codigo,
-    }));
+    return doc.docente_componente
+      .filter((dc) => !vigentes || vigentes.has(dc.componente_curricular_id))
+      .map((dc) => ({
+        id: dc.componente_curricular.id,
+        nombre: dc.componente_curricular.nombre,
+        codigo: dc.componente_curricular.codigo,
+      }));
   }
   return [];
 }
@@ -361,7 +442,8 @@ function formatearNombre(persona: {
     </div>
 
     <!-- Barra de Filtros y Búsqueda -->
-    <div class="filtros-panel">
+    <div class="filtros-panel filtros-bloques">
+      <div class="filtros-bloque-titulo">Filtros generales</div>
       <div class="filtro-busqueda">
         <BaseInput
           v-model="busqueda"
@@ -371,6 +453,8 @@ function formatearNombre(persona: {
         />
       </div>
 
+      <div class="filtros-bloque-titulo">Habilitaciones docentes</div>
+      <p class="filtros-ayuda">Se conservan al cambiar de pestaÃ±a y se aplican Ãºnicamente a Docentes.</p>
       <div v-if="tabActivo === 'docente'" class="filtro-select">
         <BaseSelect
           v-model="filtroEstadoDocente"
@@ -379,7 +463,26 @@ function formatearNombre(persona: {
         />
       </div>
 
+      <div class="filtro-select">
+        <BaseSelect
+          v-model="filtroAnioDocente"
+          :deshabilitado="tabActivo !== 'docente'"
+          etiqueta="Año escolar"
+          :opciones="opcionesAnioDocente"
+        />
+      </div>
+
+      <div class="filtro-select">
+        <BaseSelect
+          v-model="filtroComponenteDocente"
+          etiqueta="Curso que puede enseñar"
+          :opciones="opcionesComponenteDocente"
+          :deshabilitado="tabActivo !== 'docente' || !filtroAnioDocente"
+        />
+      </div>
+
       <div class="filtros-acciones">
+        <BaseBoton variante="secundario" :deshabilitado="!filtroAnioDocente && !filtroComponenteDocente" @click="limpiarFiltrosDocentes">Limpiar filtros</BaseBoton>
         <BaseBoton
           variante="secundario"
           :cargando="cargando"
@@ -414,7 +517,7 @@ function formatearNombre(persona: {
           <BaseEstadoVacio
             mensaje="No se encontraron docentes"
             :descripcion="
-              busqueda || filtroEstadoDocente !== 'todos'
+              busqueda || filtroEstadoDocente !== 'todos' || filtroAnioDocente || filtroComponenteDocente
                 ? 'Prueba modificando tus términos de búsqueda o filtros.'
                 : 'Aún no hay docentes registrados en la institución.'
             "
@@ -430,7 +533,7 @@ function formatearNombre(persona: {
                 <th scope="col">Docente</th>
                 <th scope="col">DNI</th>
                 <th scope="col">Código</th>
-                <th scope="col">Cursos Asignados</th>
+                <th scope="col">Cursos que puede enseñar</th>
                 <th scope="col">Estado</th>
                 <th scope="col" class="th-acciones">Acciones</th>
               </tr>
@@ -471,7 +574,7 @@ function formatearNombre(persona: {
                         +{{ obtenerCursosDocente(doc).length - 3 }}
                       </span>
                     </template>
-                    <span v-else class="sin-cursos">Sin cursos asignados</span>
+                    <span v-else class="sin-cursos">Sin habilitaciones curriculares</span>
                   </div>
                 </td>
                 <td>
@@ -765,14 +868,37 @@ function formatearNombre(persona: {
   background: var(--color-primario-suave);
 }
 .filtros-panel {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
+  display: grid;
   gap: var(--espacio-xl);
   padding: var(--espacio-xl);
   background: var(--color-superficie);
   border: 1px solid var(--color-borde);
   border-radius: var(--radio-modal);
+}
+.filtros-bloques {
+  grid-template-columns: minmax(0, 1fr);
+}
+.filtros-bloque-titulo {
+  margin: 0 0 var(--espacio-md);
+  color: var(--color-texto);
+  font-size: var(--texto-secundario);
+  font-weight: 700;
+}
+.filtros-ayuda {
+  margin: calc(-1 * var(--espacio-sm)) 0 var(--espacio-md);
+  color: var(--color-texto-secundario);
+  font-size: var(--texto-pequeno);
+}
+.filtros-bloque-controles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  align-items: end;
+  gap: var(--espacio-xl);
+}
+.filtros-conflicto {
+  margin: var(--espacio-md) 0 0;
+  color: var(--color-error, #b91c1c);
+  font-size: var(--texto-pequeno);
 }
 .filtro-busqueda {
   flex: 1 1 280px;
@@ -815,6 +941,7 @@ function formatearNombre(persona: {
 }
 .tabla-contenedor {
   overflow-x: auto;
+  scrollbar-gutter: stable;
 }
 .tabla-moderna {
   width: 100%;

@@ -225,6 +225,7 @@ async function guardar(): Promise<void> {
       <div class="toolbar">
         <BaseSelect
           v-if="opcionesAnio.length"
+          class="filtro-anio-modal"
           v-model="anioSeleccionadoId"
           etiqueta="Año escolar"
           :opciones="opcionesAnio"
@@ -244,6 +245,7 @@ async function guardar(): Promise<void> {
 
         <BaseSelect
           v-if="opcionesArea.length > 1"
+          class="filtro-area-modal"
           v-model="areaSeleccionada"
           etiqueta="Área curricular"
           :opciones="opcionesArea"
@@ -305,7 +307,6 @@ async function guardar(): Promise<void> {
             <div class="curso-detalles">
               <span class="curso-codigo-tag">{{ curso.codigo }}</span>
               <span v-if="curso.areaCurricular">{{ curso.areaCurricular.nombre }}</span>
-              <span v-if="curso.horasSemanas">{{ curso.horasSemanas }} h/semana</span>
             </div>
           </div>
         </label>
@@ -413,9 +414,21 @@ async function guardar(): Promise<void> {
 
 .toolbar {
   display: grid;
-  grid-template-columns: minmax(170px, 0.8fr) minmax(220px, 1.4fr) minmax(170px, 0.8fr);
+  grid-template-columns: minmax(180px, 1fr) minmax(220px, 1fr);
+  grid-template-areas:
+    "anio area"
+    "busqueda busqueda"
+    "acciones acciones";
   gap: var(--espacio-2);
   min-width: 0;
+}
+
+.filtro-anio-modal {
+  grid-area: anio;
+}
+
+.filtro-area-modal {
+  grid-area: area;
 }
 
 @media (max-width: 700px) {
@@ -427,11 +440,17 @@ async function guardar(): Promise<void> {
 @media (max-width: 480px) {
   .toolbar {
     grid-template-columns: 1fr;
+    grid-template-areas:
+      "anio"
+      "area"
+      "busqueda"
+      "acciones";
   }
 }
 
 .search-box {
   min-width: 0;
+  grid-area: busqueda;
 }
 
 .acciones-rapidas {
@@ -440,6 +459,7 @@ async function guardar(): Promise<void> {
   justify-content: flex-end;
   gap: var(--espacio-md);
   grid-column: 1 / -1;
+  grid-area: acciones;
   padding-top: var(--espacio-xs);
 }
 
@@ -583,7 +603,8 @@ async function guardar(): Promise<void> {
 .modal-footer-acciones {
   display: flex;
   justify-content: flex-end;
-  gap: var(--espacio-3);
+  align-items: center;
+  gap: 12px;
   width: 100%;
 }
 </style>

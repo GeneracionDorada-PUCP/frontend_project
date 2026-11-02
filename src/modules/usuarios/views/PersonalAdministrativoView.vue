@@ -461,6 +461,11 @@ function formatearNombre(persona: {
           <div class="filtro-select">
             <BaseSelect v-model="filtroEstadoDocente" etiqueta="Estado" :opciones="opcionesFiltroDocente" />
           </div>
+          <div class="filtros-acciones filtros-comunes-acciones">
+            <BaseBoton variante="secundario" :cargando="cargando" :icono="RefreshCw" @click="cargarDatos">
+              Actualizar
+            </BaseBoton>
+          </div>
         </div>
       </section>
 
@@ -489,11 +494,6 @@ function formatearNombre(persona: {
         <p v-if="conflictoComponenteDocente" class="filtros-conflicto" role="alert">{{ conflictoComponenteDocente }}</p>
       </section>
 
-      <div class="filtros-acciones">
-        <BaseBoton variante="secundario" :cargando="cargando" :icono="RefreshCw" @click="cargarDatos">
-          Actualizar
-        </BaseBoton>
-      </div>
     </div>
 
     <!-- Feedback de Error -->
@@ -898,6 +898,13 @@ function formatearNombre(persona: {
   align-items: end;
   gap: var(--espacio-xl);
 }
+.filtros-comunes .filtros-comunes-controles {
+  grid-template-columns: minmax(0, 1fr) minmax(180px, 220px) auto;
+}
+.filtros-comunes-acciones {
+  align-self: end;
+  white-space: nowrap;
+}
 .filtros-bloque-cabecera {
   display: flex;
   align-items: flex-start;
@@ -910,6 +917,9 @@ function formatearNombre(persona: {
 }
 @media (max-width: 640px) {
   .filtros-comunes-controles {
+    grid-template-columns: 1fr;
+  }
+  .filtros-comunes .filtros-comunes-controles {
     grid-template-columns: 1fr;
   }
   .filtros-bloque-cabecera {
@@ -987,6 +997,31 @@ function formatearNombre(persona: {
   text-align: left;
   font-size: var(--texto-secundario);
 }
+.tabla-moderna[aria-label='Estudiantes'],
+.tabla-moderna[aria-label='Apoderados'] {
+  table-layout: fixed;
+  min-width: 820px;
+}
+.tabla-moderna[aria-label='Estudiantes'] th:nth-child(1),
+.tabla-moderna[aria-label='Apoderados'] th:nth-child(1) {
+  width: 25%;
+}
+.tabla-moderna[aria-label='Estudiantes'] th:nth-child(2),
+.tabla-moderna[aria-label='Apoderados'] th:nth-child(2) {
+  width: 13%;
+}
+.tabla-moderna[aria-label='Estudiantes'] th:nth-child(3),
+.tabla-moderna[aria-label='Apoderados'] th:nth-child(3) {
+  width: 19%;
+}
+.tabla-moderna[aria-label='Estudiantes'] th:nth-child(4),
+.tabla-moderna[aria-label='Apoderados'] th:nth-child(4) {
+  width: 28%;
+}
+.tabla-moderna[aria-label='Estudiantes'] th:nth-child(5),
+.tabla-moderna[aria-label='Apoderados'] th:nth-child(5) {
+  width: 15%;
+}
 .tabla-moderna th,
 .tabla-moderna td {
   padding: var(--espacio-lg) var(--espacio-xl);
@@ -1013,6 +1048,7 @@ function formatearNombre(persona: {
   align-items: center;
   gap: var(--espacio-md);
   min-width: 220px;
+  min-height: var(--alto-control);
 }
 .avatar-circulo {
   display: grid;
@@ -1094,6 +1130,7 @@ function formatearNombre(persona: {
   display: grid;
   gap: var(--espacio-sm);
   min-width: 180px;
+  overflow-wrap: anywhere;
 }
 .apoderado-chip,
 .estudiante-chip {
@@ -1107,6 +1144,7 @@ function formatearNombre(persona: {
 .th-acciones,
 .td-acciones {
   text-align: right;
+  white-space: nowrap;
 }
 .acciones-fila {
   display: flex;

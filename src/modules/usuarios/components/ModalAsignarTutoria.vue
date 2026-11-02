@@ -414,7 +414,10 @@ async function removerTutoria(): Promise<void> {
 }
 
 .anio-selector-card {
-  background: var(--color-superficie);
+  padding: var(--espacio-md);
+  background: var(--color-fondo);
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio);
 }
 
 .tutoria-actual-card {
@@ -497,6 +500,8 @@ async function removerTutoria(): Promise<void> {
   display: flex;
   flex-direction: column;
   gap: var(--espacio-2);
+  padding-bottom: var(--espacio-xs);
+  border-bottom: 1px solid var(--color-borde);
 }
 
 @media (min-width: 640px) {
@@ -512,6 +517,7 @@ async function removerTutoria(): Promise<void> {
   font-size: var(--fuente-tamano-sm);
   font-weight: 600;
   color: var(--color-texto);
+  letter-spacing: 0.01em;
 }
 
 .search-mini {
@@ -574,7 +580,7 @@ async function removerTutoria(): Promise<void> {
   font-family: inherit;
   width: 100%;
   min-width: 0;
-  min-height: 68px;
+  min-height: 72px;
 }
 
 .seccion-radio {
@@ -592,6 +598,7 @@ async function removerTutoria(): Promise<void> {
 .seccion-item-btn.seleccionado {
   border-color: var(--color-primario);
   background: rgba(37, 99, 235, 0.05);
+  box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.08);
 }
 
 .radio-indicador {
@@ -665,7 +672,8 @@ async function removerTutoria(): Promise<void> {
 .modal-footer-acciones {
   display: flex;
   justify-content: flex-end;
-  gap: var(--espacio-3);
+  align-items: center;
+  gap: 12px;
   width: 100%;
 }
 </style>

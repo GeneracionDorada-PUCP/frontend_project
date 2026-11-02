@@ -133,6 +133,69 @@ describe('AC-H09 y AC-H10: Asociación de competencias a entregables', () => {
         competenciaId: 'comp-2',
       });
     });
+
+    it('emite competenciaId null al desvincular competencia de una hoja', async () => {
+      const wrapper = mount(EntregableFormulario, {
+        props: {
+          modo: 'editar',
+          valoresIniciales: {
+            nombre: 'Entregable Original',
+            descripcion: 'Descripción original',
+            fechaLimite: null,
+            peso: 1,
+            competenciaId: 'comp-1',
+          },
+          cursoNombre: 'Biología',
+          seccionNombre: '5A',
+          periodoNombre: 'Periodo 1',
+          esHoja: true,
+          competencias: competenciasPrueba,
+        },
+      });
+
+      const select = wrapper.get('#entregable-competencia');
+      await select.setValue('');
+      await wrapper.find('form').trigger('submit');
+
+      const emitido = wrapper.emitted('guardar');
+      expect(emitido).toBeTruthy();
+      expect(emitido![0]![0]).toMatchObject({
+        nombre: 'Entregable Original',
+        descripcion: 'Descripción original',
+        competenciaId: null,
+      });
+    });
+
+    it('omite competenciaId en edicion si no se modifico', async () => {
+      const wrapper = mount(EntregableFormulario, {
+        props: {
+          modo: 'editar',
+          valoresIniciales: {
+            nombre: 'Entregable Original',
+            descripcion: 'Descripción original',
+            fechaLimite: null,
+            peso: 1,
+            competenciaId: 'comp-1',
+          },
+          cursoNombre: 'Biología',
+          seccionNombre: '5A',
+          periodoNombre: 'Periodo 1',
+          esHoja: true,
+          competencias: competenciasPrueba,
+        },
+      });
+
+      await wrapper.find('#entregable-nombre').setValue('Nombre Nuevo');
+      await wrapper.find('form').trigger('submit');
+
+      const emitido = wrapper.emitted('guardar');
+      expect(emitido).toBeTruthy();
+      expect(emitido![0]![0]).toEqual({
+        nombre: 'Nombre Nuevo',
+        descripcion: 'Descripción original',
+        fechaLimite: null,
+      });
+    });
   });
 
   describe('EntregableTarjeta con badge de competencia', () => {

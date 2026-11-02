@@ -419,7 +419,8 @@ async function guardar(): Promise<void> {
     "anio area"
     "busqueda busqueda"
     "acciones acciones";
-  gap: var(--espacio-2);
+  column-gap: 24px;
+  row-gap: 18px;
   min-width: 0;
 }
 
@@ -460,7 +461,8 @@ async function guardar(): Promise<void> {
   gap: var(--espacio-md);
   grid-column: 1 / -1;
   grid-area: acciones;
-  padding-top: var(--espacio-xs);
+  padding-top: var(--espacio-sm);
+  border-top: 1px solid var(--color-borde);
 }
 
 .btn-link {
@@ -529,10 +531,16 @@ async function guardar(): Promise<void> {
 }
 
 .cursos-lista {
-  display: flex;
-  flex-direction: column;
-  gap: var(--espacio-2);
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
   min-width: 0;
+}
+
+@media (max-width: 700px) {
+  .cursos-lista {
+    grid-template-columns: 1fr;
+  }
 }
 
 .curso-fila {

@@ -53,6 +53,7 @@ const cargando = ref(false);
 const cargandoSecciones = ref(false);
 const guardando = ref(false);
 const busqueda = ref('');
+const gradoSeleccionadoId = ref('');
 
 const nombreCompleto = computed(() => {
   if (!props.docente) return '';
@@ -67,14 +68,20 @@ const opcionesAnio = computed<OpcionSelect[]>(() =>
   })),
 );
 
+const opcionesGrado = computed<OpcionSelect[]>(() => [
+  { valor: '', etiqueta: 'Todos los grados' },
+  ...Array.from(
+    new Map(seccionesDisponibles.value.map((seccion) => [seccion.grado.id, seccion.grado.nombre])),
+  ).map(([valor, etiqueta]) => ({ valor, etiqueta })),
+]);
+
 const seccionesFiltradas = computed(() => {
   const q = busqueda.value.toLowerCase().trim();
-  if (!q) return seccionesDisponibles.value;
-  return seccionesDisponibles.value.filter(
-    (s) =>
-      s.nombre.toLowerCase().includes(q) ||
-      s.grado.nombre.toLowerCase().includes(q),
-  );
+  return seccionesDisponibles.value.filter((s) => {
+    const coincideSeccion = !q || s.nombre.toLowerCase().includes(q);
+    const coincideGrado = !gradoSeleccionadoId.value || s.grado.id === gradoSeleccionadoId.value;
+    return coincideSeccion && coincideGrado;
+  });
 });
 
 async function cargarAnios(): Promise<void> {
@@ -103,6 +110,7 @@ async function cargarTutoriaYSecciones(): Promise<void> {
   cargandoSecciones.value = true;
   limpiarError();
   seccionSeleccionadaId.value = '';
+  gradoSeleccionadoId.value = '';
 
   try {
     const [resTutorias, resDisponibles] = await Promise.all([
@@ -130,6 +138,7 @@ watch(
     if (abierto) {
       limpiarError();
       busqueda.value = '';
+      gradoSeleccionadoId.value = '';
       if (anios.value.length === 0) {
         await cargarAnios();
       }
@@ -274,16 +283,22 @@ async function removerTutoria(): Promise<void> {
       <!-- Lista de Secciones Disponibles -->
       <div class="secciones-disponibles-header">
         <h5 class="subtitulo">Secciones Disponibles Sin Tutor</h5>
-        <div class="search-mini">
+        <div class="filtros-secciones">
           <BaseInput
             v-model="busqueda"
             etiqueta=""
-            placeholder="Filtrar por grado o sección..."
+            placeholder="Buscar por sección..."
           >
             <template #icono-izquierda>
               <Search :size="16" class="icon-muted" />
             </template>
           </BaseInput>
+          <BaseSelect
+            v-model="gradoSeleccionadoId"
+            etiqueta=""
+            :opciones="opcionesGrado"
+            :deshabilitado="cargandoSecciones || guardando"
+          />
         </div>
       </div>
 
@@ -423,8 +438,8 @@ async function removerTutoria(): Promise<void> {
 .tutoria-actual-card {
   display: flex;
   flex-direction: column;
-  gap: var(--espacio-3);
-  padding: var(--espacio-3) var(--espacio-4);
+  gap: var(--espacio-md);
+  padding: var(--espacio-md) var(--espacio-lg);
   background: rgba(34, 197, 94, 0.08);
   border: 1px solid rgba(34, 197, 94, 0.3);
   border-radius: var(--radio-lg);
@@ -441,7 +456,7 @@ async function removerTutoria(): Promise<void> {
 .tutoria-actual-cabecera {
   display: flex;
   align-items: center;
-  gap: var(--espacio-3);
+  gap: var(--espacio-md);
 }
 
 .tutoria-icon {
@@ -480,8 +495,8 @@ async function removerTutoria(): Promise<void> {
 .info-tutoria {
   display: flex;
   align-items: flex-start;
-  gap: var(--espacio-2);
-  padding: var(--espacio-3);
+  gap: var(--espacio-sm);
+  padding: var(--espacio-md);
   background: var(--color-fondo);
   border-left: 3px solid var(--color-primario);
   border-radius: var(--radio-sm);
@@ -499,8 +514,8 @@ async function removerTutoria(): Promise<void> {
 .secciones-disponibles-header {
   display: flex;
   flex-direction: column;
-  gap: var(--espacio-2);
-  padding-bottom: var(--espacio-xs);
+  gap: var(--espacio-sm);
+  padding-bottom: var(--espacio-md);
   border-bottom: 1px solid var(--color-borde);
 }
 
@@ -512,6 +527,18 @@ async function removerTutoria(): Promise<void> {
   }
 }
 
+.filtros-secciones {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(180px, 220px);
+  gap: var(--espacio-md);
+  width: min(100%, 430px);
+  min-width: 0;
+}
+
+.filtros-secciones > * {
+  min-width: 0;
+}
+
 .subtitulo {
   margin: 0;
   font-size: var(--fuente-tamano-sm);
@@ -520,13 +547,14 @@ async function removerTutoria(): Promise<void> {
   letter-spacing: 0.01em;
 }
 
-.search-mini {
-  width: 100%;
-}
+@media (max-width: 700px) {
+  .secciones-disponibles-header {
+    align-items: stretch;
+  }
 
-@media (min-width: 640px) {
-  .search-mini {
-    width: 250px;
+  .filtros-secciones {
+    grid-template-columns: 1fr;
+    width: 100%;
   }
 }
 
@@ -536,10 +564,10 @@ async function removerTutoria(): Promise<void> {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: var(--espacio-6) var(--espacio-4);
+  padding: var(--espacio-xxl) var(--espacio-lg);
   color: var(--color-texto-secundario);
   text-align: center;
-  gap: var(--espacio-2);
+  gap: var(--espacio-sm);
   font-size: var(--fuente-tamano-sm);
 }
 
@@ -558,19 +586,26 @@ async function removerTutoria(): Promise<void> {
 }
 
 .secciones-lista {
-  display: flex;
-  flex-direction: column;
-  gap: var(--espacio-2);
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--espacio-lg);
+  margin-top: var(--espacio-lg);
   max-height: none;
   overflow: visible;
   padding: 2px;
 }
 
+@media (max-width: 700px) {
+  .secciones-lista {
+    grid-template-columns: 1fr;
+  }
+}
+
 .seccion-item-btn {
   display: flex;
   align-items: center;
-  gap: var(--espacio-3);
-  padding: var(--espacio-3);
+  gap: var(--espacio-md);
+  padding: var(--espacio-lg);
   background: var(--color-superficie);
   border: 1.5px solid var(--color-borde);
   border-radius: var(--radio-md);
@@ -640,7 +675,7 @@ async function removerTutoria(): Promise<void> {
 .seccion-titulo {
   display: flex;
   align-items: center;
-  gap: var(--espacio-2);
+  gap: var(--espacio-sm);
   flex-wrap: wrap;
 }
 
@@ -663,7 +698,7 @@ async function removerTutoria(): Promise<void> {
 .seccion-sub {
   display: flex;
   align-items: center;
-  gap: var(--espacio-1);
+  gap: var(--espacio-xs);
   font-size: var(--fuente-tamano-xs);
   color: var(--color-texto-secundario);
   overflow-wrap: anywhere;

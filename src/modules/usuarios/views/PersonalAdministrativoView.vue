@@ -70,9 +70,9 @@ const personaSeleccionada = ref<DocenteItem | EstudianteItem | ApoderadoItem | n
 const docenteSeleccionado = ref<DocenteItem | null>(null);
 
 const opcionesFiltroDocente: OpcionSelect[] = [
-  { valor: 'todos', etiqueta: 'Todos los docentes' },
-  { valor: 'activos', etiqueta: 'Solo activos' },
-  { valor: 'inactivos', etiqueta: 'Solo inactivos' },
+  { valor: 'todos', etiqueta: 'Todos' },
+  { valor: 'activos', etiqueta: 'Activos' },
+  { valor: 'inactivos', etiqueta: 'Inactivos' },
 ];
 
 const opcionesAnioDocente = computed<OpcionSelect[]>(() => [
@@ -150,7 +150,9 @@ const docentesFiltrados = computed(() => {
 });
 
 const estudiantesFiltrados = computed(() => {
-  const lista = estudiantes.value;
+  let lista = estudiantes.value;
+  if (filtroEstadoDocente.value === 'activos') lista = lista.filter((e) => e.activo !== false);
+  if (filtroEstadoDocente.value === 'inactivos') lista = lista.filter((e) => e.activo === false);
   const query = busqueda.value.toLowerCase().trim();
   if (!query) return lista;
 
@@ -170,7 +172,9 @@ const estudiantesFiltrados = computed(() => {
 });
 
 const apoderadosFiltrados = computed(() => {
-  const lista = apoderados.value;
+  let lista = apoderados.value;
+  if (filtroEstadoDocente.value === 'activos') lista = lista.filter((a) => a.activo !== false);
+  if (filtroEstadoDocente.value === 'inactivos') lista = lista.filter((a) => a.activo === false);
   const query = busqueda.value.toLowerCase().trim();
   if (!query) return lista;
 
@@ -443,52 +447,50 @@ function formatearNombre(persona: {
 
     <!-- Barra de Filtros y Búsqueda -->
     <div class="filtros-panel filtros-bloques">
-      <div class="filtros-bloque-titulo">Filtros generales</div>
-      <div class="filtro-busqueda">
-        <BaseInput
-          v-model="busqueda"
-          tipo="search"
-          etiqueta="Buscar personas"
-          placeholder="Buscar por nombre, apellidos, DNI, código..."
-        />
-      </div>
+      <section class="filtros-card filtros-comunes" aria-labelledby="filtros-comunes-titulo">
+        <h3 id="filtros-comunes-titulo" class="filtros-bloque-titulo">Filtros comunes</h3>
+        <div class="filtros-comunes-controles">
+          <div class="filtro-busqueda">
+            <BaseInput
+              v-model="busqueda"
+              tipo="search"
+              etiqueta="Buscar por nombre, apellido o DNI"
+              placeholder="Nombre, apellido, DNI o código..."
+            />
+          </div>
+          <div class="filtro-select">
+            <BaseSelect v-model="filtroEstadoDocente" etiqueta="Estado" :opciones="opcionesFiltroDocente" />
+          </div>
+        </div>
+      </section>
 
-      <div class="filtros-bloque-titulo">Habilitaciones docentes</div>
-      <p class="filtros-ayuda">Se conservan al cambiar de pestaÃ±a y se aplican Ãºnicamente a Docentes.</p>
-      <div v-if="tabActivo === 'docente'" class="filtro-select">
-        <BaseSelect
-          v-model="filtroEstadoDocente"
-          etiqueta="Estado"
-          :opciones="opcionesFiltroDocente"
-        />
-      </div>
-
-      <div class="filtro-select">
-        <BaseSelect
-          v-model="filtroAnioDocente"
-          :deshabilitado="tabActivo !== 'docente'"
-          etiqueta="Año escolar"
-          :opciones="opcionesAnioDocente"
-        />
-      </div>
-
-      <div class="filtro-select">
-        <BaseSelect
-          v-model="filtroComponenteDocente"
-          etiqueta="Curso que puede enseñar"
-          :opciones="opcionesComponenteDocente"
-          :deshabilitado="tabActivo !== 'docente' || !filtroAnioDocente"
-        />
-      </div>
+      <section
+        v-if="tabActivo === 'docente'"
+        class="filtros-card filtros-habilitaciones"
+        aria-labelledby="filtros-habilitaciones-titulo"
+      >
+        <div class="filtros-bloque-cabecera">
+          <div>
+            <h3 id="filtros-habilitaciones-titulo" class="filtros-bloque-titulo">Habilitaciones docentes</h3>
+            <p class="filtros-ayuda">Filtra cursos vigentes y docentes habilitados para enseñar.</p>
+          </div>
+          <BaseBoton variante="secundario" :deshabilitado="!filtroAnioDocente && !filtroComponenteDocente" @click="limpiarFiltrosDocentes">
+            Limpiar filtros
+          </BaseBoton>
+        </div>
+        <div class="filtros-comunes-controles">
+          <div class="filtro-select">
+            <BaseSelect v-model="filtroAnioDocente" etiqueta="Año escolar" :opciones="opcionesAnioDocente" />
+          </div>
+          <div class="filtro-select">
+            <BaseSelect v-model="filtroComponenteDocente" etiqueta="Curso que puede enseñar" :opciones="opcionesComponenteDocente" :deshabilitado="!filtroAnioDocente" />
+          </div>
+        </div>
+        <p v-if="conflictoComponenteDocente" class="filtros-conflicto" role="alert">{{ conflictoComponenteDocente }}</p>
+      </section>
 
       <div class="filtros-acciones">
-        <BaseBoton variante="secundario" :deshabilitado="!filtroAnioDocente && !filtroComponenteDocente" @click="limpiarFiltrosDocentes">Limpiar filtros</BaseBoton>
-        <BaseBoton
-          variante="secundario"
-          :cargando="cargando"
-          :icono="RefreshCw"
-          @click="cargarDatos"
-        >
+        <BaseBoton variante="secundario" :cargando="cargando" :icono="RefreshCw" @click="cargarDatos">
           Actualizar
         </BaseBoton>
       </div>
@@ -877,6 +879,42 @@ function formatearNombre(persona: {
 }
 .filtros-bloques {
   grid-template-columns: minmax(0, 1fr);
+  gap: var(--espacio-lg);
+  background: transparent;
+  border: 0;
+  padding: 0;
+}
+.filtros-card {
+  min-width: 0;
+  padding: var(--espacio-xl);
+  background: var(--color-superficie);
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio-modal);
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+}
+.filtros-comunes-controles {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(180px, 240px);
+  align-items: end;
+  gap: var(--espacio-xl);
+}
+.filtros-bloque-cabecera {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--espacio-lg);
+  margin-bottom: var(--espacio-lg);
+}
+.filtros-bloque-cabecera .filtros-bloque-titulo {
+  margin-bottom: var(--espacio-xs);
+}
+@media (max-width: 640px) {
+  .filtros-comunes-controles {
+    grid-template-columns: 1fr;
+  }
+  .filtros-bloque-cabecera {
+    flex-direction: column;
+  }
 }
 .filtros-bloque-titulo {
   margin: 0 0 var(--espacio-md);

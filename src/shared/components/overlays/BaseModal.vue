@@ -6,12 +6,14 @@ import { useDialogoModal } from '@/shared/composables/useDialogoModal';
 
 interface Props {
   titulo: string;
+  tamano?: 'estandar' | 'amplio' | 'tutoria';
   /** No se cierra con Esc, con la X ni con un clic en el fondo: solo con los botones del pie. */
   persistente?: boolean;
   rol?: 'dialog' | 'alertdialog';
 }
 
 const props = withDefaults(defineProps<Props>(), {
+  tamano: 'estandar',
   persistente: false,
   rol: 'dialog',
 });
@@ -54,6 +56,7 @@ function handleClicFondo(): void {
       <div
         ref="dialogo"
         class="base-modal"
+        :class="`base-modal--${props.tamano}`"
         :role="rol"
         aria-modal="true"
         :aria-labelledby="idTitulo"
@@ -109,6 +112,14 @@ function handleClicFondo(): void {
   background-color: var(--color-superficie);
   border-radius: var(--radio-modal);
   box-shadow: var(--sombra-modal);
+}
+
+.base-modal--amplio {
+  width: 760px;
+}
+
+.base-modal--tutoria {
+  width: 700px;
 }
 
 .base-modal:focus {

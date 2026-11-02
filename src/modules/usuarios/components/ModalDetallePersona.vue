@@ -202,6 +202,7 @@ const listaEstudiantesApoderado = computed(() => {
 <template>
   <BaseModal
     v-model="modelAbierto"
+    tamano="amplio"
     :titulo="`Resumen de ${tipo === 'docente' ? 'Docente' : tipo === 'estudiante' ? 'Estudiante' : 'Apoderado'}`"
   >
     <div v-if="persona" class="detalle-persona">
@@ -457,6 +458,7 @@ const listaEstudiantesApoderado = computed(() => {
   display: flex;
   flex-direction: column;
   gap: var(--espacio-lg);
+  min-width: 0;
   padding-right: var(--espacio-xs);
 }
 
@@ -468,7 +470,7 @@ const listaEstudiantesApoderado = computed(() => {
   display: flex;
   align-items: center;
   gap: var(--espacio-md);
-  padding: var(--espacio-md);
+  padding: var(--espacio-lg);
   background-color: var(--color-fondo);
   border: 1px solid var(--color-borde);
   border-radius: var(--radio);
@@ -492,12 +494,15 @@ const listaEstudiantesApoderado = computed(() => {
   display: flex;
   flex-direction: column;
   gap: var(--espacio-xs);
+  min-width: 0;
 }
 
 .tarjeta-resumen__nombre {
   font-size: var(--texto-subtitulo);
   font-weight: 700;
   color: var(--color-texto);
+  margin: 0;
+  overflow-wrap: anywhere;
 }
 
 .tarjeta-resumen__metas {
@@ -524,7 +529,7 @@ const listaEstudiantesApoderado = computed(() => {
   flex-direction: column;
   gap: var(--espacio-sm);
   border-top: 1px solid var(--color-borde);
-  padding-top: var(--espacio-md);
+  padding-top: var(--espacio-lg);
 }
 
 .bloque-detalle__cabecera {
@@ -546,7 +551,7 @@ const listaEstudiantesApoderado = computed(() => {
 
 .grilla-datos {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--espacio-md);
   background-color: var(--color-superficie);
   padding: var(--espacio-sm) 0;
@@ -580,6 +585,8 @@ const listaEstudiantesApoderado = computed(() => {
   font-size: var(--texto-secundario);
   color: var(--color-texto);
   font-weight: 500;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .vacio-mensaje {
@@ -591,8 +598,8 @@ const listaEstudiantesApoderado = computed(() => {
 }
 
 .lista-cursos {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  display: flex;
+  flex-direction: column;
   gap: var(--espacio-sm);
 }
 
@@ -604,6 +611,7 @@ const listaEstudiantesApoderado = computed(() => {
   background-color: var(--color-fondo);
   border: 1px solid var(--color-borde);
   border-radius: var(--radio);
+  min-width: 0;
 }
 
 .tarjeta-curso__icono {
@@ -613,12 +621,14 @@ const listaEstudiantesApoderado = computed(() => {
 .tarjeta-curso__info {
   display: flex;
   flex-direction: column;
+  min-width: 0;
 }
 
 .tarjeta-curso__nombre {
   font-size: var(--texto-secundario);
   font-weight: 600;
   color: var(--color-texto);
+  overflow-wrap: anywhere;
 }
 
 .tarjeta-curso__codigo {
@@ -633,6 +643,7 @@ const listaEstudiantesApoderado = computed(() => {
   gap: 4px;
   font-size: var(--texto-pequeno);
   color: var(--color-texto-secundario);
+  white-space: nowrap;
 }
 
 .lista-tutorias,
@@ -651,6 +662,7 @@ const listaEstudiantesApoderado = computed(() => {
   background-color: var(--color-fondo);
   border-radius: var(--radio);
   font-size: var(--texto-secundario);
+  overflow-wrap: anywhere;
 }
 
 .icono-exito {
@@ -680,6 +692,8 @@ const listaEstudiantesApoderado = computed(() => {
   background-color: var(--color-fondo);
   border-radius: var(--radio);
   font-size: var(--texto-secundario);
+  gap: var(--espacio-md);
+  flex-wrap: wrap;
 }
 
 .item-asignacion__curso {
@@ -689,5 +703,24 @@ const listaEstudiantesApoderado = computed(() => {
 
 .item-asignacion__seccion {
   color: var(--color-texto-secundario);
+  margin-left: auto;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 600px) {
+  .grilla-datos {
+    grid-template-columns: 1fr;
+  }
+
+  .grilla-datos__span-2 {
+    grid-column: span 1;
+  }
+
+  .tarjeta-curso__horas,
+  .item-asignacion__seccion {
+    margin-left: 0;
+    text-align: left;
+  }
 }
 </style>

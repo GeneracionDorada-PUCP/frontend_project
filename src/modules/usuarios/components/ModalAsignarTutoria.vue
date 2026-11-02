@@ -199,6 +199,7 @@ async function removerTutoria(): Promise<void> {
 <template>
   <BaseModal
     v-model="modelAbierto"
+    tamano="tutoria"
     :titulo="`Asignación de Tutoría: ${nombreCompleto || 'Docente'}`"
   >
     <div class="tutoria-modal-cuerpo">
@@ -297,20 +298,21 @@ async function removerTutoria(): Promise<void> {
         v-else-if="seccionesFiltradas.length > 0"
         class="secciones-lista"
       >
-        <button
+        <label
           v-for="sec in seccionesFiltradas"
           :key="sec.id"
-          type="button"
           class="seccion-item-btn"
           :class="{ seleccionado: seccionSeleccionadaId === sec.id }"
           @click="seccionSeleccionadaId = sec.id"
         >
-          <div class="radio-indicador">
-            <span
-              class="radio-punto"
-              :class="{ activo: seccionSeleccionadaId === sec.id }"
-            />
-          </div>
+          <input
+            v-model="seccionSeleccionadaId"
+            class="seccion-radio"
+            type="radio"
+            name="seccion-tutoria"
+            :value="sec.id"
+            :aria-label="`${sec.grado.nombre}, sección ${sec.nombre}`"
+          />
           <div class="seccion-item-info">
             <div class="seccion-titulo">
               <span class="grado-badge">{{ sec.grado.nombre }}</span>
@@ -321,7 +323,7 @@ async function removerTutoria(): Promise<void> {
               <span>Aforo máximo: {{ sec.aforo }} alumnos</span>
             </div>
           </div>
-        </button>
+        </label>
       </div>
 
       <!-- Vacío si no hay disponibles -->
@@ -364,6 +366,7 @@ async function removerTutoria(): Promise<void> {
   flex-direction: column;
   gap: var(--espacio-lg);
   padding-right: var(--espacio-xs);
+  min-width: 0;
 }
 
 .docente-banner {
@@ -392,6 +395,7 @@ async function removerTutoria(): Promise<void> {
   display: flex;
   flex-direction: column;
   gap: 2px;
+  min-width: 0;
 }
 
 .docente-nombre {
@@ -403,6 +407,7 @@ async function removerTutoria(): Promise<void> {
 
 .docente-meta {
   display: flex;
+  flex-wrap: wrap;
   gap: var(--espacio-md);
   font-size: var(--texto-pequeno);
   color: var(--color-texto-secundario);
@@ -550,8 +555,9 @@ async function removerTutoria(): Promise<void> {
   display: flex;
   flex-direction: column;
   gap: var(--espacio-2);
-  max-height: 250px;
-  overflow-y: auto;
+  max-height: none;
+  overflow: visible;
+  padding: 2px;
 }
 
 .seccion-item-btn {
@@ -566,6 +572,16 @@ async function removerTutoria(): Promise<void> {
   text-align: left;
   transition: all 0.2s ease;
   font-family: inherit;
+  width: 100%;
+  min-width: 0;
+  min-height: 68px;
+}
+
+.seccion-radio {
+  width: 1.1rem;
+  height: 1.1rem;
+  flex: 0 0 auto;
+  accent-color: var(--color-primario);
 }
 
 .seccion-item-btn:hover {
@@ -611,12 +627,14 @@ async function removerTutoria(): Promise<void> {
   flex-direction: column;
   gap: 2px;
   flex: 1;
+  min-width: 0;
 }
 
 .seccion-titulo {
   display: flex;
   align-items: center;
   gap: var(--espacio-2);
+  flex-wrap: wrap;
 }
 
 .grado-badge {
@@ -632,6 +650,7 @@ async function removerTutoria(): Promise<void> {
   font-size: var(--fuente-tamano-sm);
   font-weight: 600;
   color: var(--color-texto);
+  overflow-wrap: anywhere;
 }
 
 .seccion-sub {
@@ -640,6 +659,7 @@ async function removerTutoria(): Promise<void> {
   gap: var(--espacio-1);
   font-size: var(--fuente-tamano-xs);
   color: var(--color-texto-secundario);
+  overflow-wrap: anywhere;
 }
 
 .modal-footer-acciones {

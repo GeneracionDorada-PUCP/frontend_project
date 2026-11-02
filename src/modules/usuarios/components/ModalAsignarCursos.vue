@@ -185,6 +185,7 @@ async function guardar(): Promise<void> {
 <template>
   <BaseModal
     v-model="modelAbierto"
+    tamano="amplio"
     :titulo="`Cursos que puede enseñar: ${nombreCompleto || 'Docente'}`"
   >
     <div class="asignar-cursos-contenido">
@@ -249,7 +250,7 @@ async function guardar(): Promise<void> {
           :deshabilitado="cargando || guardando"
         />
 
-        <div class="acciones-rapidas">
+        <div class="acciones-rapidas" aria-label="Acciones sobre cursos visibles">
           <button
             type="button"
             class="btn-link"
@@ -286,11 +287,11 @@ async function guardar(): Promise<void> {
       </div>
 
       <!-- Lista compacta: las acciones se limitan a los resultados visibles. -->
-      <div v-else-if="cursosFiltrados.length > 0" class="cursos-grid">
+      <div v-else-if="cursosFiltrados.length > 0" class="cursos-lista">
         <label
           v-for="curso in cursosFiltrados"
           :key="curso.id"
-          class="curso-card"
+          class="curso-fila"
           :class="{ seleccionado: seleccionadosIds.includes(curso.id) }"
         >
           <input
@@ -300,15 +301,11 @@ async function guardar(): Promise<void> {
             @change="toggleCurso(curso.id)"
           />
           <div class="curso-cuerpo">
-            <div class="curso-codigo-tag">{{ curso.codigo }}</div>
-            <div class="curso-titulo">{{ curso.nombre }}</div>
+            <strong class="curso-titulo">{{ curso.nombre }}</strong>
             <div class="curso-detalles">
-              <span v-if="curso.areaCurricular" class="curso-area">
-                {{ curso.areaCurricular.nombre }}
-              </span>
-              <span v-if="curso.horasSemanas" class="curso-horas">
-                {{ curso.horasSemanas }}h / sem.
-              </span>
+              <span class="curso-codigo-tag">{{ curso.codigo }}</span>
+              <span v-if="curso.areaCurricular">{{ curso.areaCurricular.nombre }}</span>
+              <span v-if="curso.horasSemanas">{{ curso.horasSemanas }} h/semana</span>
             </div>
           </div>
         </label>
@@ -415,28 +412,35 @@ async function guardar(): Promise<void> {
 }
 
 .toolbar {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: minmax(170px, 0.8fr) minmax(220px, 1.4fr) minmax(170px, 0.8fr);
   gap: var(--espacio-2);
   min-width: 0;
 }
 
-@media (min-width: 640px) {
+@media (max-width: 700px) {
   .toolbar {
-    flex-direction: row;
-    align-items: center;
-    justify-content: space-between;
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+@media (max-width: 480px) {
+  .toolbar {
+    grid-template-columns: 1fr;
   }
 }
 
 .search-box {
-  flex: 1;
+  min-width: 0;
 }
 
 .acciones-rapidas {
   display: flex;
   align-items: center;
-  gap: var(--espacio-2);
+  justify-content: flex-end;
+  gap: var(--espacio-md);
+  grid-column: 1 / -1;
+  padding-top: var(--espacio-xs);
 }
 
 .btn-link {
@@ -504,34 +508,29 @@ async function guardar(): Promise<void> {
   }
 }
 
-.cursos-grid {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: var(--espacio-2);
-}
-
-@media (min-width: 980px) {
-  .cursos-grid {
-    grid-template-columns: repeat(2, 1fr);
-  }
-}
-
-.curso-card {
+.cursos-lista {
   display: flex;
-  align-items: flex-start;
+  flex-direction: column;
+  gap: var(--espacio-2);
+  min-width: 0;
+}
+
+.curso-fila {
+  display: flex;
+  align-items: center;
   gap: var(--espacio-3);
-  padding: var(--espacio-3);
+  min-width: 0;
+  padding: var(--espacio-md) var(--espacio-lg);
   background: var(--color-superficie);
-  border: 1.5px solid var(--color-borde);
-  border-radius: var(--radio-lg);
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio);
   cursor: pointer;
   text-align: left;
   transition: all 0.2s ease;
   font-family: inherit;
-  cursor: pointer;
 }
 
-.curso-card input[type='checkbox'] {
+.curso-fila input[type='checkbox'] {
   width: 1.1rem;
   height: 1.1rem;
   flex: 0 0 auto;
@@ -539,38 +538,14 @@ async function guardar(): Promise<void> {
   accent-color: var(--color-primario);
 }
 
-.curso-card:hover {
+.curso-fila:hover {
   border-color: var(--color-primario);
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
 }
 
-.curso-card.seleccionado {
+.curso-fila.seleccionado {
   background: rgba(37, 99, 235, 0.04);
   border-color: var(--color-primario);
-}
-
-.curso-check {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 22px;
-  height: 22px;
-  border: 2px solid var(--color-borde);
-  border-radius: var(--radio-sm);
-  background: var(--color-fondo);
-  flex-shrink: 0;
-  transition: all 0.15s ease;
-  margin-top: 2px;
-}
-
-.curso-card.seleccionado .curso-check {
-  background: var(--color-primario);
-  border-color: var(--color-primario);
-  color: #ffffff;
-}
-
-.check-icon {
-  stroke-width: 3;
 }
 
 .curso-cuerpo {
@@ -592,26 +567,17 @@ async function guardar(): Promise<void> {
   font-size: var(--fuente-tamano-sm);
   font-weight: 600;
   color: var(--color-texto);
-  line-height: 1.3;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
 }
 
 .curso-detalles {
   display: flex;
   flex-wrap: wrap;
   gap: var(--espacio-2);
-  margin-top: 4px;
+  margin-top: 3px;
   font-size: var(--fuente-tamano-xs);
   color: var(--color-texto-secundario);
-}
-
-.curso-area {
-  background: var(--color-fondo);
-  padding: 1px 6px;
-  border-radius: var(--radio-sm);
-}
-
-.curso-horas {
-  font-weight: 500;
 }
 
 .modal-footer-acciones {

@@ -242,7 +242,7 @@ describe('PersonalAdministrativoView', () => {
       await wrapper.get('[role="combobox"]').trigger('click');
       await wrapper
         .findAll('[role="option"]')
-        .find((opcion) => opcion.text() === 'Solo activos')!
+        .find((opcion) => opcion.text() === 'Activos')!
         .trigger('click');
       expect(wrapper.get('.base-paginacion').text()).toContain('Mostrando 1–10 de 12 registros');
       await wrapper.get('[aria-label="Página 2"]').trigger('click');

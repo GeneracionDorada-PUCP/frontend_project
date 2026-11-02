@@ -5,7 +5,12 @@ import { createMemoryHistory, createRouter } from 'vue-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { useAuthStore } from '@/modules/auth/stores/authStore';
+import { recargarEnLogin } from '@/modules/auth/utils/recargarEnLogin';
 import PrimerAccesoView from '../PrimerAccesoView.vue';
+
+vi.mock('@/modules/auth/utils/recargarEnLogin', () => ({
+  recargarEnLogin: vi.fn<() => void>(),
+}));
 
 const Vacio = defineComponent({ render: () => h('div') });
 
@@ -92,7 +97,7 @@ describe('PrimerAccesoView', () => {
     expect(authStore.cambiarPasswordInicial).toHaveBeenCalledWith('ClaveSegura2026!');
   });
 
-  it('permite cerrar sesión y redirige al login', async () => {
+  it('permite cerrar sesión y recarga la aplicación en el login', async () => {
     const authStore = useAuthStore();
     vi.spyOn(authStore, 'logout').mockResolvedValue();
 
@@ -103,6 +108,6 @@ describe('PrimerAccesoView', () => {
     await flushPromises();
 
     expect(authStore.logout).toHaveBeenCalled();
-    expect(router.currentRoute.value.name).toBe('login');
+    expect(recargarEnLogin).toHaveBeenCalledWith(router);
   });
 });

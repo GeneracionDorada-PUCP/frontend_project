@@ -252,7 +252,13 @@ function agruparEntregablesPorUnidad(
       unidadNombre = 'Entregables generales';
     }
 
-    const pct = totalPeso > 0 ? Math.round(((ent.peso || 0) / totalPeso) * 100) : 0;
+    const totalEntregables = entregablesComp.length;
+    const pct =
+      totalEntregables > 0
+        ? 100 % totalEntregables === 0
+          ? Math.round(100 / totalEntregables)
+          : Number((100 / totalEntregables).toFixed(2))
+        : 0;
 
     let etiqueta = '';
     if (ent.descripcion && ent.descripcion.trim()) {
@@ -1018,10 +1024,6 @@ async function handleConfirmarGuardar(): Promise<void> {
           </header>
 
           <div v-show="esCompetenciaAbierta(comp.id)" class="tarjeta-competencia__contenido">
-            <p v-if="comp.descripcion" class="tarjeta-competencia__descripcion">
-              {{ comp.descripcion }}
-            </p>
-
             <div
               v-if="!entregablesDeCompetencia(comp.id).length"
               class="tarjeta-competencia__vacio"
@@ -1213,6 +1215,11 @@ async function handleConfirmarGuardar(): Promise<void> {
       :curso-nombre="cursoSeleccionado.nombre"
       :seccion-nombre="`${cursoSeleccionado.grado} ${cursoSeleccionado.seccion}`"
       :periodo-nombre="cursoSeleccionado.periodoNombre"
+      :competencia-nombre="
+        entregableAPublicar?.competenciaId
+          ? (competenciasMap[entregableAPublicar.competenciaId] ?? null)
+          : null
+      "
       :elegibilidad="elegibilidadConfirmacion"
       :compatible="
         elegibilidadConfirmacion.esPadre ? contratoPublicacion.padres : contratoPublicacion.hojas

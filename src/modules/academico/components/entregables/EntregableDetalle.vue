@@ -120,9 +120,14 @@ onBeforeUnmount(() => dialogo.value?.close());
             <dt>Fecha límite</dt>
             <dd>{{ fechaVisible }}</dd>
           </div>
-          <div v-if="entregable.competenciaId">
+          <div>
             <dt>Competencia curricular</dt>
-            <dd>{{ competenciaNombre || 'Competencia asociada' }}</dd>
+            <dd>
+              {{
+                competenciaNombre ||
+                (entregable.competenciaId ? 'Competencia asociada' : 'Sin competencia asociada')
+              }}
+            </dd>
           </div>
         </dl>
       </section>

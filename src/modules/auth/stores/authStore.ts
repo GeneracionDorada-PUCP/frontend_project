@@ -80,11 +80,30 @@ export const useAuthStore = defineStore('auth', () => {
 
   /**
    * Restablece el estado reactivo del store y elimina el token del almacenamiento persistente.
+   *
+   * @param tokenInvalido el token que rechazó el servidor; si se indica, el del almacenamiento solo se
+   * borra cuando es ese mismo
    */
-  function limpiarSesion(): void {
+  function limpiarSesion(tokenInvalido?: string): void {
     usuario.value = null;
     token.value = null;
-    localStorage.removeItem(CLAVE_STORAGE_TOKEN);
+    // Las pestañas comparten el almacenamiento: si otra pestaña ya guardó un token distinto del que
+    // falló (por ejemplo, otra cuenta), ese token no es de esta sesión y no se borra.
+    if (tokenInvalido === undefined || localStorage.getItem(CLAVE_STORAGE_TOKEN) === tokenInvalido) {
+      localStorage.removeItem(CLAVE_STORAGE_TOKEN);
+    }
+  }
+
+  /** Reemplaza el token de la sesión por el que entregó el servidor al extenderla. */
+  function guardarToken(nuevoToken: string): void {
+    token.value = nuevoToken;
+    localStorage.setItem(CLAVE_STORAGE_TOKEN, nuevoToken);
+  }
+
+  /** Pide al servidor alargar la sesión y guarda el token nuevo; los errores los traduce la vista. */
+  async function extenderSesion(): Promise<void> {
+    const { access_token: nuevoToken } = await authService.extenderSesion();
+    guardarToken(nuevoToken);
   }
 
   /**
@@ -146,6 +165,8 @@ export const useAuthStore = defineStore('auth', () => {
     login,
     logout,
     limpiarSesion,
+    guardarToken,
+    extenderSesion,
     inicializar,
     cambiarPasswordInicial,
   };

@@ -15,6 +15,7 @@ const props = defineProps<{
   cursoNombre: string;
   seccionNombre: string;
   periodoNombre: string;
+  competenciaNombre?: string | null;
   elegibilidad: ElegibilidadPublicacion;
   compatible: boolean;
   motivoContrato: string;
@@ -80,6 +81,15 @@ function navegar(entregable: Entregable): void {
           <div class="resumen-publicacion__contexto">
             <dt>Fecha límite</dt>
             <dd>{{ entregable.fechaLimite?.slice(0, 10) ?? 'Sin fecha límite' }}</dd>
+          </div>
+          <div class="resumen-publicacion__contexto">
+            <dt>Competencia curricular</dt>
+            <dd>
+              {{
+                competenciaNombre ||
+                (entregable.competenciaId ? 'Competencia vinculada' : 'Sin competencia asociada')
+              }}
+            </dd>
           </div>
           <div>
             <dt>Estado actual</dt>

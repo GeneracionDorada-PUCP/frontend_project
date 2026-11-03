@@ -52,6 +52,16 @@ async function cambiarPasswordInicial(
 }
 
 /**
+ * Pide al servidor un token nuevo para la sesión en curso (solo se permite una vez por sesión).
+ *
+ * @returns Promesa con el token que reemplaza al actual.
+ */
+async function extenderSesion(): Promise<{ access_token: string }> {
+  const respuesta = await http.post<{ access_token: string }>('/auth/extender-sesion');
+  return respuesta.data;
+}
+
+/**
  * Servicio encargado de la comunicacion HTTP con los endpoints del modulo de autenticacion.
  */
 export const authService = {
@@ -59,4 +69,5 @@ export const authService = {
   me,
   logout,
   cambiarPasswordInicial,
+  extenderSesion,
 };

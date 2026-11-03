@@ -6,7 +6,11 @@ import axios from 'axios';
  */
 export interface ConfiguracionSesionHttp {
   obtenerToken: () => string | null;
-  alSesionInvalida: () => void;
+  /**
+   * El servidor rechazó el token. Recibe el token que se envió en esa petición (null si no se envió
+   * ninguno) y el código de error del servidor, si lo trae.
+   */
+  alSesionInvalida: (token: string | null, codigo?: string) => void;
 }
 
 let sesion: ConfiguracionSesionHttp | null = null;
@@ -25,7 +29,8 @@ export const TIEMPO_ESPERA_MS = 15000;
 
 /** Única instancia de Axios del frontend (Estándar de programación 2.2.10). */
 export const http = axios.create({
-  baseURL: import.meta.env.VITE_API_URL,
+  // Sin `.env` el login daría 404 en `/auth/login`; en desarrollo `/api` lo reenvía el proxy de Vite.
+  baseURL: import.meta.env.VITE_API_URL ?? '/api',
   timeout: TIEMPO_ESPERA_MS,
   headers: { 'Content-Type': 'application/json' },
 });
@@ -44,7 +49,11 @@ http.interceptors.response.use(
   (respuesta) => respuesta,
   (error: unknown) => {
     if (axios.isAxiosError(error) && error.response?.status === 401) {
-      sesion?.alSesionInvalida();
+      const autorizacion: unknown = error.config?.headers?.Authorization;
+      const token = typeof autorizacion === 'string' ? autorizacion.replace(/^Bearer /, '') : null;
+      const datos: unknown = error.response.data;
+      const codigo = (datos as { codigo?: unknown } | null)?.codigo;
+      sesion?.alSesionInvalida(token, typeof codigo === 'string' ? codigo : undefined);
     }
     return Promise.reject(error);
   },

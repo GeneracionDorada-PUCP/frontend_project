@@ -9,7 +9,14 @@ import {
   BookOpen,
   Briefcase,
   ChartColumn,
+  ChevronDown,
+  ChevronUp,
+  Eye,
   FilePlus2,
+  FileText,
+  FlaskConical,
+  Folder,
+  Microscope,
   Plus,
   Scale,
   SlidersHorizontal,
@@ -192,6 +199,92 @@ const participacionEnPadre = computed(() => {
   }
   return null;
 });
+
+const competenciasAbiertas = ref<Record<string, boolean>>({});
+
+function esCompetenciaAbierta(competenciaId: string): boolean {
+  return competenciasAbiertas.value[competenciaId] !== false;
+}
+
+function toggleCompetencia(competenciaId: string): void {
+  competenciasAbiertas.value[competenciaId] = !esCompetenciaAbierta(competenciaId);
+}
+
+const iconosEntregables = [FlaskConical, Microscope, BookOpen, FileText];
+function obtenerIconoEntregable(index: number) {
+  return iconosEntregables[index % iconosEntregables.length];
+}
+
+interface ItemEntregableCompetencia {
+  entregable: Entregable;
+  porcentajeEnCompetencia: number;
+  etiqueta: string;
+}
+
+interface GrupoUnidadCompetencia {
+  unidadId: string;
+  unidadNombre: string;
+  entregables: ItemEntregableCompetencia[];
+}
+
+function agruparEntregablesPorUnidad(
+  entregablesComp: Entregable[],
+): GrupoUnidadCompetencia[] {
+  const totalPeso = entregablesComp.reduce((acc, curr) => acc + (curr.peso || 0), 0);
+  const gruposMap = new Map<string, { unidadNombre: string; items: ItemEntregableCompetencia[] }>();
+
+  for (const ent of entregablesComp) {
+    const ruta = obtenerRutaEntregable(jerarquia.value, ent.id);
+    let unidadId = 'general';
+    let unidadNombre = 'Entregables generales';
+
+    if (ruta.length > 1) {
+      unidadId = ruta[0]!.id;
+      unidadNombre = ruta[0]!.nombre;
+    } else if (ent.entregablePadreId) {
+      const padre = jerarquia.value.porId.get(ent.entregablePadreId)?.entregable;
+      if (padre) {
+        unidadId = padre.id;
+        unidadNombre = padre.nombre;
+      }
+    } else {
+      unidadId = 'general';
+      unidadNombre = 'Entregables generales';
+    }
+
+    const totalEntregables = entregablesComp.length;
+    const pct =
+      totalEntregables > 0
+        ? 100 % totalEntregables === 0
+          ? Math.round(100 / totalEntregables)
+          : Number((100 / totalEntregables).toFixed(2))
+        : 0;
+
+    let etiqueta = '';
+    if (ent.descripcion && ent.descripcion.trim()) {
+      const desc = ent.descripcion.trim();
+      etiqueta = desc.length > 35 ? `${desc.slice(0, 32)}...` : desc;
+    } else {
+      etiqueta = ent.estado === 'HABILITADO' ? 'Habilitado' : 'Borrador';
+    }
+
+    if (!gruposMap.has(unidadId)) {
+      gruposMap.set(unidadId, { unidadNombre, items: [] });
+    }
+
+    gruposMap.get(unidadId)!.items.push({
+      entregable: ent,
+      porcentajeEnCompetencia: pct,
+      etiqueta,
+    });
+  }
+
+  return Array.from(gruposMap.entries()).map(([unidadId, data]) => ({
+    unidadId,
+    unidadNombre: data.unidadNombre,
+    entregables: data.items,
+  }));
+}
 const contextoCreacion = computed(() => ({
   asignacionCursoId: cursoSeleccionado.value?.id ?? '',
   periodoAcademicoId: periodoId.value,
@@ -869,8 +962,8 @@ async function handleConfirmarGuardar(): Promise<void> {
         <div class="academico-barra__texto">
           <h2>Competencias y entregables asociados</h2>
           <p class="academico-ayuda">
-            Cobertura curricular para el <strong>{{ cursoSeleccionado.periodoNombre }}</strong> en
-            {{ cursoSeleccionado.areaCurricular || 'el área formativa' }}. Cada entregable hoja evaluado
+            Cobertura curricular para el <strong>{{ cursoSeleccionado?.periodoNombre }}</strong> en
+            {{ cursoSeleccionado?.areaCurricular || 'el área formativa' }}. Cada entregable hoja evaluado
             contribuye a la consolidación de la competencia.
           </p>
         </div>
@@ -887,54 +980,128 @@ async function handleConfirmarGuardar(): Promise<void> {
         <article
           v-for="(comp, index) in competencias"
           :key="comp.id"
-          class="academico-panel tarjeta-competencia"
+          class="tarjeta-competencia"
         >
-          <div class="tarjeta-competencia__cabecera">
-            <div class="tarjeta-competencia__titulo-grupo">
-              <span class="tarjeta-competencia__orden">Competencia {{ index + 1 }}</span>
-              <h3 class="tarjeta-competencia__nombre">{{ comp.nombre }}</h3>
-            </div>
-            <span class="tarjeta-competencia__contador">
-              {{ entregablesDeCompetencia(comp.id).length }} entregable(s)
-            </span>
-          </div>
-
-          <p v-if="comp.descripcion" class="tarjeta-competencia__descripcion">
-            {{ comp.descripcion }}
-          </p>
-
-          <div class="tarjeta-competencia__entregables">
-            <h4 class="tarjeta-competencia__subtitulo">Entregables asociados en este periodo:</h4>
-            <div
-              v-if="entregablesDeCompetencia(comp.id).length"
-              class="tarjeta-competencia__lista-chips"
-            >
-              <div
-                v-for="entregable in entregablesDeCompetencia(comp.id)"
-                :key="entregable.id"
-                class="chip-entregable"
-              >
-                <div class="chip-entregable__info">
-                  <span class="chip-entregable__titulo">{{ entregable.nombre }}</span>
-                  <span class="chip-entregable__meta">
-                    Peso: {{ entregable.peso }} ·
-                    {{ entregable.estado === 'HABILITADO' ? 'Habilitado' : 'Borrador' }}
-                  </span>
-                </div>
-                <BaseBoton
-                  variante="secundario"
-                  tamano="pequeno"
-                  @click="handleVerDetalle(entregable)"
-                >
-                  Ver detalle
-                </BaseBoton>
+          <header
+            class="tarjeta-competencia__cabecera"
+            :aria-expanded="esCompetenciaAbierta(comp.id)"
+            role="button"
+            tabindex="0"
+            @click="toggleCompetencia(comp.id)"
+            @keydown.enter.space.prevent="toggleCompetencia(comp.id)"
+          >
+            <div class="tarjeta-competencia__cabecera-izq">
+              <div class="tarjeta-competencia__insignia">
+                C{{ index + 1 }}
+              </div>
+              <div class="tarjeta-competencia__info">
+                <h3 class="tarjeta-competencia__titulo">
+                  Competencia {{ index + 1 }}: {{ comp.nombre }}
+                </h3>
+                <p class="tarjeta-competencia__subtitulo">
+                  {{ entregablesDeCompetencia(comp.id).length }}
+                  {{
+                    entregablesDeCompetencia(comp.id).length === 1
+                      ? 'entregable asociado'
+                      : 'entregables asociados'
+                  }}
+                </p>
               </div>
             </div>
-            <p v-else class="tarjeta-competencia__sin-entregables">
-              No hay entregables asociados a esta competencia en el
-              {{ cursoSeleccionado.periodoNombre }}. Al registrar o editar un entregable hoja,
-              selecciona esta competencia para vincular su calificación.
-            </p>
+
+            <button
+              type="button"
+              class="tarjeta-competencia__toggle"
+              :aria-label="esCompetenciaAbierta(comp.id) ? 'Colapsar competencia' : 'Expandir competencia'"
+              @click.stop="toggleCompetencia(comp.id)"
+            >
+              <component
+                :is="esCompetenciaAbierta(comp.id) ? ChevronUp : ChevronDown"
+                :size="18"
+                aria-hidden="true"
+              />
+            </button>
+          </header>
+
+          <div v-show="esCompetenciaAbierta(comp.id)" class="tarjeta-competencia__contenido">
+            <div
+              v-if="!entregablesDeCompetencia(comp.id).length"
+              class="tarjeta-competencia__vacio"
+            >
+              <p class="tarjeta-competencia__sin-entregables">
+                No hay entregables asociados a esta competencia en el
+                {{ cursoSeleccionado?.periodoNombre ?? 'periodo seleccionado' }}. Al registrar o editar un entregable hoja,
+                selecciona esta competencia para vincular su calificación.
+              </p>
+            </div>
+
+            <div v-else class="tarjeta-competencia__grupos">
+              <div
+                v-for="grupo in agruparEntregablesPorUnidad(entregablesDeCompetencia(comp.id))"
+                :key="grupo.unidadId"
+                class="tarjeta-competencia__grupo"
+              >
+                <div class="tarjeta-competencia__grupo-cabecera">
+                  <Folder :size="18" class="tarjeta-competencia__grupo-icono" aria-hidden="true" />
+                  <span class="tarjeta-competencia__grupo-titulo">{{ grupo.unidadNombre }}</span>
+                  <span class="tarjeta-competencia__grupo-contador">
+                    ({{ grupo.entregables.length }}
+                    {{ grupo.entregables.length === 1 ? 'evidencia' : 'evidencias' }})
+                  </span>
+                </div>
+
+                <div class="tarjeta-competencia__grupo-lista">
+                  <div
+                    v-for="(item, itemIndex) in grupo.entregables"
+                    :key="item.entregable.id"
+                    class="tarjeta-competencia__fila-entregable"
+                  >
+                    <div class="tarjeta-competencia__fila-izq">
+                      <div class="tarjeta-competencia__icono-box">
+                        <component
+                          :is="obtenerIconoEntregable(itemIndex)"
+                          :size="18"
+                          aria-hidden="true"
+                        />
+                      </div>
+
+                      <div class="tarjeta-competencia__fila-detalles">
+                        <div class="tarjeta-competencia__fila-titulo-row">
+                          <span class="tarjeta-competencia__fila-nombre">
+                            {{ item.entregable.nombre }}
+                          </span>
+                          <span
+                            v-if="item.etiqueta"
+                            class="tarjeta-competencia__fila-badge"
+                          >
+                            {{ item.etiqueta }}
+                          </span>
+                        </div>
+                        <div class="tarjeta-competencia__fila-peso-row">
+                          <span class="tarjeta-competencia__fila-peso-label">
+                            Peso dentro de C{{ index + 1 }}:
+                          </span>
+                          <span class="tarjeta-competencia__fila-peso-valor">
+                            {{ item.porcentajeEnCompetencia }}%
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div class="tarjeta-competencia__fila-der">
+                      <button
+                        type="button"
+                        class="tarjeta-competencia__btn-detalle"
+                        @click="handleVerDetalle(item.entregable)"
+                      >
+                        <Eye :size="16" aria-hidden="true" />
+                        <span>Ver detalle</span>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
           </div>
         </article>
       </div>
@@ -1048,6 +1215,11 @@ async function handleConfirmarGuardar(): Promise<void> {
       :curso-nombre="cursoSeleccionado.nombre"
       :seccion-nombre="`${cursoSeleccionado.grado} ${cursoSeleccionado.seccion}`"
       :periodo-nombre="cursoSeleccionado.periodoNombre"
+      :competencia-nombre="
+        entregableAPublicar?.competenciaId
+          ? (competenciasMap[entregableAPublicar.competenciaId] ?? null)
+          : null
+      "
       :elegibilidad="elegibilidadConfirmacion"
       :compatible="
         elegibilidadConfirmacion.esPadre ? contratoPublicacion.padres : contratoPublicacion.hojas
@@ -1264,113 +1436,262 @@ async function handleConfirmarGuardar(): Promise<void> {
 }
 
 .tarjeta-competencia {
-  background-color: #ffffff;
+  background: #ffffff;
   border: 1px solid #e2e8f0;
-  border-radius: 8px;
-  padding: 20px 24px;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+  border-radius: 16px;
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -2px rgba(0, 0, 0, 0.05);
+  overflow: hidden;
+  transition: border-color 0.15s ease-in-out;
 }
 
 .tarjeta-competencia__cabecera {
   display: flex;
+  align-items: center;
   justify-content: space-between;
-  align-items: flex-start;
-  gap: 16px;
-  margin-bottom: 8px;
+  padding: 20px 24px;
+  cursor: pointer;
+  user-select: none;
+  background-color: #ffffff;
+  transition: background-color 0.15s ease-in-out;
 }
 
-.tarjeta-competencia__titulo-grupo {
+.tarjeta-competencia__cabecera:hover {
+  background-color: #fcfdfe;
+}
+
+.tarjeta-competencia__cabecera-izq {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-width: 0;
+}
+
+.tarjeta-competencia__insignia {
+  width: 48px;
+  height: 48px;
+  min-width: 48px;
+  border-radius: 12px;
+  background-color: #1275e2;
+  color: #ffffff;
+  font-weight: 700;
+  font-size: 17px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 2px 4px rgba(18, 117, 226, 0.2);
+}
+
+.tarjeta-competencia__info {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 2px;
+  min-width: 0;
 }
 
-.tarjeta-competencia__orden {
-  font-size: 11px;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  color: #1e40af;
-}
-
-.tarjeta-competencia__nombre {
-  font-size: 16px;
-  font-weight: 600;
+.tarjeta-competencia__titulo {
+  font-size: 15px;
+  font-weight: 700;
   color: #0f172a;
+  margin: 0;
+  line-height: 1.35;
+}
+
+.tarjeta-competencia__subtitulo {
+  font-size: 13px;
+  color: #64748b;
   margin: 0;
 }
 
-.tarjeta-competencia__contador {
-  display: inline-flex;
-  padding: 4px 10px;
-  border-radius: 9999px;
-  background-color: #eff6ff;
-  color: #1e40af;
-  font-size: 12px;
-  font-weight: 600;
-  white-space: nowrap;
+.tarjeta-competencia__toggle {
+  width: 32px;
+  height: 32px;
+  min-width: 32px;
+  border-radius: 10px;
+  background-color: #f1f3fc;
+  border: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  color: #1e293b;
+  transition: background-color 0.15s ease-in-out;
+}
+
+.tarjeta-competencia__toggle:hover {
+  background-color: #e2e8f0;
+}
+
+.tarjeta-competencia__contenido {
+  padding: 0 24px 24px 24px;
 }
 
 .tarjeta-competencia__descripcion {
   font-size: 13px;
   color: #64748b;
-  margin: 0 0 16px 0;
+  margin: 0 0 18px 0;
   line-height: 1.5;
+  padding-left: 64px;
 }
 
-.tarjeta-competencia__entregables {
-  border-top: 1px solid #f1f5f9;
-  padding-top: 14px;
+.tarjeta-competencia__grupos {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
 }
 
-.tarjeta-competencia__subtitulo {
-  font-size: 12px;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: #475569;
-  margin: 0 0 10px 0;
+.tarjeta-competencia__grupo {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
 }
 
-.tarjeta-competencia__lista-chips {
+.tarjeta-competencia__grupo-cabecera {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  color: #1e293b;
+}
+
+.tarjeta-competencia__grupo-icono {
+  color: #64748b;
+  flex-shrink: 0;
+}
+
+.tarjeta-competencia__grupo-titulo {
+  font-weight: 700;
+  color: #1e293b;
+}
+
+.tarjeta-competencia__grupo-contador {
+  font-weight: 400;
+  color: #64748b;
+}
+
+.tarjeta-competencia__grupo-lista {
   display: flex;
   flex-direction: column;
   gap: 8px;
 }
 
-.chip-entregable {
+.tarjeta-competencia__fila-entregable {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  background-color: #f8fafc;
+  gap: 16px;
+  background-color: #f1f3fc;
   border: 1px solid #e2e8f0;
-  border-radius: 6px;
-  padding: 10px 14px;
+  border-radius: 12px;
+  padding: 12px 18px;
+  transition: border-color 0.15s ease-in-out;
 }
 
-.chip-entregable__info {
+.tarjeta-competencia__fila-entregable:hover {
+  border-color: #cbd5e1;
+}
+
+.tarjeta-competencia__fila-izq {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
+
+.tarjeta-competencia__icono-box {
+  width: 36px;
+  height: 36px;
+  min-width: 36px;
+  border-radius: 8px;
+  background-color: #e0e2eb;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #475569;
+}
+
+.tarjeta-competencia__fila-detalles {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 3px;
+  min-width: 0;
 }
 
-.chip-entregable__titulo {
+.tarjeta-competencia__fila-titulo-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.tarjeta-competencia__fila-nombre {
   font-size: 14px;
-  font-weight: 500;
+  font-weight: 700;
   color: #0f172a;
 }
 
-.chip-entregable__meta {
+.tarjeta-competencia__fila-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background-color: #e0e2eb;
+  color: #475569;
+  font-size: 11px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.tarjeta-competencia__fila-peso-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
   font-size: 12px;
+}
+
+.tarjeta-competencia__fila-peso-label {
   color: #64748b;
+}
+
+.tarjeta-competencia__fila-peso-valor {
+  color: #1275e2;
+  font-weight: 700;
+}
+
+.tarjeta-competencia__fila-der {
+  flex-shrink: 0;
+}
+
+.tarjeta-competencia__btn-detalle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 14px;
+  border-radius: 8px;
+  background-color: #e0e2eb;
+  color: #1e293b;
+  font-size: 13px;
+  font-weight: 600;
+  border: none;
+  cursor: pointer;
+  transition: background-color 0.15s ease-in-out;
+}
+
+.tarjeta-competencia__btn-detalle:hover {
+  background-color: #cbd5e1;
+}
+
+.tarjeta-competencia__vacio {
+  padding: 16px;
+  background-color: #f8fafc;
+  border-radius: 8px;
+  border: 1px dashed #cbd5e1;
 }
 
 .tarjeta-competencia__sin-entregables {
   font-size: 13px;
-  color: #94a3b8;
+  color: #64748b;
   margin: 0;
-  font-style: italic;
+  line-height: 1.5;
 }
 
 .acciones-distribucion {

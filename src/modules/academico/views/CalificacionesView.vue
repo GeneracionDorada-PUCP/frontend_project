@@ -127,9 +127,10 @@ async function seleccionar(id: string): Promise<void> {
     detalle.value = resultado;
     eliminaciones.value = [];
     valores.value = Object.fromEntries(detalle.value.estudiantes.map((e) => [e.matriculaId, e.nota !== null ? String(e.nota) : e.nivel ?? '']));
+    const evaluables = detalle.value.estudiantes.filter((e) => e.estado !== 'EXONERADO');
     progresoPorEntregable.value[id] = {
-      total: detalle.value.estudiantes.length,
-      registrados: detalle.value.estudiantes.filter((estudiante) => estudiante.estado === 'CALIFICADA').length,
+      total: evaluables.length,
+      registrados: evaluables.filter((estudiante) => estudiante.estado === 'CALIFICADA').length,
     };
   } catch (error) { if (version === versionAsignacion) { detalle.value = null; manejarError(error); } }
   finally { if (version === versionAsignacion) cargando.value = false; }

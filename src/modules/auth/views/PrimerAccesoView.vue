@@ -4,6 +4,7 @@ import { useRouter } from 'vue-router';
 import { Check, ShieldCheck, X } from '@lucide/vue';
 
 import { useAuthStore } from '@/modules/auth/stores/authStore';
+import { recargarEnLogin } from '@/modules/auth/utils/recargarEnLogin';
 import BaseAlerta from '@/shared/components/feedback/BaseAlerta.vue';
 import BaseBoton from '@/shared/components/forms/BaseBoton.vue';
 import BaseInput from '@/shared/components/forms/BaseInput.vue';
@@ -66,7 +67,7 @@ async function handleSubmit(): Promise<void> {
 
 async function handleCerrarSesion(): Promise<void> {
   await authStore.logout();
-  router.push({ name: 'login' });
+  recargarEnLogin(router);
 }
 </script>
 

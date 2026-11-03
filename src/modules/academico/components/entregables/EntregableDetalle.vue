@@ -242,6 +242,13 @@ onBeforeUnmount(() => dialogo.value?.close());
       <BaseBoton v-if="puedeAgregarHijo" :icono="Plus" @click="emit('agregarSubentregable')"
         >Agregar subentregable</BaseBoton
       >
+      <BaseBoton
+        v-if="puedeEditar && entregable.estado === 'BORRADOR' && hijosDirectos.length === 0"
+        variante="secundario"
+        :icono="Pencil"
+        @click="emit('editar')"
+        >Editar</BaseBoton
+      >
       <BaseBoton variante="secundario" @click="emit('cerrar')">Cerrar</BaseBoton>
     </footer>
   </dialog>

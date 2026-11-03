@@ -1,0 +1,38 @@
+export type EstadoConsolidacion =
+  | 'CALIFICADO'
+  | 'PENDIENTE'
+  | 'EXONERADO_SIN_NOTA'
+  | 'NO_VERIFICABLE';
+
+export interface ResultadoConsolidacion {
+  matriculaId: string;
+  estudiante: string;
+  competenciaId: string;
+  competencia: string;
+  estado: EstadoConsolidacion;
+  entregablesAplicables: number;
+  evidenciasCalificadas: number;
+  evidenciasPendientes: number;
+  exoneraciones: number;
+  promedioExacto: string | null;
+  promedioMostrado: string | null;
+  nivelLogro: { id: string; nombre: string; valorOrdinal: number } | null;
+  completo: boolean;
+  faltantes: string[];
+  hojasPendientes: { id: string; titulo: string; estado: string }[];
+  hojasNoVerificables: { id: string; titulo: string; motivo: string }[];
+}
+
+export interface ConsolidacionNotasRespuesta {
+  asignacionCursoId: string;
+  periodoAcademicoId: string;
+  anioEscolarId: string;
+  anio: number;
+  tipoRegistro: 'CUANTITATIVO' | 'CUALITATIVO';
+  periodoEstado: string;
+  resultados: ResultadoConsolidacion[];
+  notasPersistidas: number;
+  completo: boolean;
+  observaciones: string[];
+  origen: 'CALCULADO' | 'PERSISTIDO';
+}

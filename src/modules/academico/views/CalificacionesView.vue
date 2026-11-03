@@ -12,6 +12,7 @@ import BaseEstadoVacio from '@/shared/components/feedback/BaseEstadoVacio.vue';
 import PageHeader from '@/shared/components/layout/PageHeader.vue';
 import TarjetaCursoAcademico from '../components/TarjetaCursoAcademico.vue';
 import FinalizacionCursoPanel from '../components/FinalizacionCursoPanel.vue';
+import ResultadosConsolidacionPanel from '../components/ResultadosConsolidacionPanel.vue';
 import type { EstadoAsignacionPeriodo } from '../types/FinalizacionCurso';
 import { useErrorApi } from '@/shared/composables/useErrorApi';
 import { periodoAcademicoService, ErrorContextoPeriodo, type ContextoPeriodoAcademico } from '../services/periodoAcademicoService';
@@ -35,6 +36,7 @@ const perfilNoEncontrado = ref(false);
 const contextoPeriodo = ref<ContextoPeriodoAcademico | null>(null);
 // Un curso FINALIZADO en el bimestre queda en solo lectura (el backend también lo rechaza).
 const estadoCurso = ref<EstadoAsignacionPeriodo | null>(null);
+const pestanaCurso = ref<'entregables' | 'resultados' | 'libretas'>('entregables');
 let versionAsignacion = 0;
 const { mensaje, tipoAlerta, manejarError, limpiarError } = useErrorApi();
 
@@ -75,6 +77,7 @@ async function abrirAsignacion(id: string): Promise<void> {
   entregableId.value = '';
   contextoPeriodo.value = null;
   estadoCurso.value = null;
+  pestanaCurso.value = 'entregables';
   guardado.value = '';
   limpiarError();
   cargandoEntregables.value = true;
@@ -110,6 +113,7 @@ function volverAAsignaciones(): void {
   guardando.value = false;
   contextoPeriodo.value = null;
   asignacionId.value = '';
+  pestanaCurso.value = 'entregables';
   detalle.value = null;
   entregableId.value = '';
   guardado.value = '';
@@ -289,6 +293,20 @@ function claseEstadoEntregable(item: EntregableAsignacion): string {
           @estado="estadoCurso = $event"
         />
 
+        <nav class="curso-pestanas" role="tablist" aria-label="Información del curso">
+          <button type="button" role="tab" :aria-selected="pestanaCurso === 'entregables'"
+            :class="{ 'curso-pestanas__tab--activa': pestanaCurso === 'entregables' }"
+            @click="pestanaCurso = 'entregables'">Entregables y notas</button>
+          <button type="button" role="tab" :aria-selected="pestanaCurso === 'resultados'"
+            :class="{ 'curso-pestanas__tab--activa': pestanaCurso === 'resultados' }"
+            @click="pestanaCurso = 'resultados'">Resultados consolidados</button>
+          <button type="button" role="tab" disabled aria-disabled="true"
+            title="La libreta estará disponible próximamente">
+            Libretas <span class="curso-pestanas__proximamente">Próximamente</span>
+          </button>
+        </nav>
+
+        <template v-if="pestanaCurso === 'entregables'">
         <div v-if="cargandoEntregables" class="entregables__estado vacio" role="status">
           Cargando entregables…
         </div>
@@ -355,6 +373,13 @@ function claseEstadoEntregable(item: EntregableAsignacion): string {
             </footer>
           </article>
         </div>
+        </template>
+        <ResultadosConsolidacionPanel
+          v-else-if="pestanaCurso === 'resultados' && contextoPeriodo"
+          :asignacion-curso-id="asignacionId"
+          :periodo-academico-id="contextoPeriodo.periodo.id"
+          :periodo-estado="contextoPeriodo.periodo.estado"
+        />
       </section>
     </template>
 
@@ -448,6 +473,38 @@ function claseEstadoEntregable(item: EntregableAsignacion): string {
   padding: 0;
   color: var(--color-texto)
 }
+
+.curso-pestanas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 22px 0;
+  padding: 5px;
+  border: 1px solid var(--color-borde);
+  border-radius: 10px;
+  background: #f5f8fc;
+}
+
+.curso-pestanas button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 40px;
+  padding: 8px 14px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--color-texto-secundario);
+  cursor: pointer;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.curso-pestanas button:hover:not(:disabled) { background: #e9f0ff; color: var(--color-primario); }
+.curso-pestanas button:disabled { cursor: not-allowed; opacity: .62; }
+.curso-pestanas__tab--activa { background: var(--color-superficie) !important; color: var(--color-primario) !important; box-shadow: 0 1px 3px #182d4a18; }
+.curso-pestanas__proximamente { padding: 2px 6px; border-radius: 999px; background: #e8edf5; color: #62728a; font-size: 10px; font-weight: 700; }
 
 .calificaciones__encabezado {
   display: flex;

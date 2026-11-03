@@ -11,6 +11,7 @@ vi.mock('../services/usuariosService', () => ({
     listarApoderados: vi.fn<() => Promise<unknown>>(),
     listarCursos: vi.fn<() => Promise<unknown>>(),
     listarAniosEscolares: vi.fn<() => Promise<unknown>>(),
+    listarCursosPorAnio: vi.fn<() => Promise<unknown>>(),
     listarSeccionesDisponiblesTutoria: vi.fn<() => Promise<unknown>>(),
     crearDocente: vi.fn<() => Promise<unknown>>(),
     actualizarDocente: vi.fn<() => Promise<unknown>>(),
@@ -241,7 +242,7 @@ describe('PersonalAdministrativoView', () => {
       await wrapper.get('[role="combobox"]').trigger('click');
       await wrapper
         .findAll('[role="option"]')
-        .find((opcion) => opcion.text() === 'Solo activos')!
+        .find((opcion) => opcion.text() === 'Activos')!
         .trigger('click');
       expect(wrapper.get('.base-paginacion').text()).toContain('Mostrando 1–10 de 12 registros');
       await wrapper.get('[aria-label="Página 2"]').trigger('click');

@@ -2,7 +2,6 @@
 import { computed, ref, watch } from 'vue';
 import {
   BookOpen,
-  Check,
   GraduationCap,
   LoaderCircle,
   Save,
@@ -13,12 +12,15 @@ import BaseAlerta from '@/shared/components/feedback/BaseAlerta.vue';
 import BaseBoton from '@/shared/components/forms/BaseBoton.vue';
 import BaseInput from '@/shared/components/forms/BaseInput.vue';
 import BaseModal from '@/shared/components/overlays/BaseModal.vue';
+import BaseSelect from '@/shared/components/forms/BaseSelect.vue';
 import { useErrorApi } from '@/shared/composables/useErrorApi';
 import { usuariosService } from '../services/usuariosService';
 import type {
+  AnioEscolarItem,
   ComponenteCurricularItem,
   DocenteItem,
 } from '../types/usuarios';
+import type { OpcionSelect } from '@/shared/components/forms/tipos';
 
 const props = defineProps<{
   abierto: boolean;
@@ -38,8 +40,11 @@ const modelAbierto = computed({
 const { mensaje, tipoAlerta, manejarError, limpiarError } = useErrorApi();
 
 const cursos = ref<ComponenteCurricularItem[]>([]);
+const anios = ref<AnioEscolarItem[]>([]);
+const anioSeleccionadoId = ref('');
 const seleccionadosIds = ref<string[]>([]);
 const busqueda = ref('');
+const areaSeleccionada = ref('');
 const cargando = ref(false);
 const guardando = ref(false);
 
@@ -51,21 +56,46 @@ const nombreCompleto = computed(() => {
 
 const cursosFiltrados = computed(() => {
   const query = busqueda.value.toLowerCase().trim();
-  if (!query) return cursos.value;
-  return cursos.value.filter(
-    (c) =>
+  return cursos.value.filter((c) => {
+    if (areaSeleccionada.value && c.areaCurricular?.id !== areaSeleccionada.value) return false;
+    if (!query) return true;
+    return (
       c.nombre.toLowerCase().includes(query) ||
       c.codigo.toLowerCase().includes(query) ||
-      (c.areaCurricular?.nombre &&
-        c.areaCurricular.nombre.toLowerCase().includes(query)),
-  );
+      Boolean(c.areaCurricular?.nombre?.toLowerCase().includes(query))
+    );
+  });
 });
+
+const opcionesAnio = computed<OpcionSelect[]>(() =>
+  anios.value.map((a) => ({ valor: a.id, etiqueta: `Año escolar ${a.anio}` })),
+);
+
+const opcionesArea = computed<OpcionSelect[]>(() => [
+  { valor: '', etiqueta: 'Todas las áreas' },
+  ...Array.from(
+    new Map(
+      cursos.value
+        .filter((c) => c.areaCurricular)
+        .map((c) => [c.areaCurricular!.id, c.areaCurricular!.nombre]),
+    ),
+  ).map(([valor, etiqueta]) => ({ valor, etiqueta })),
+]);
+
+async function cargarAnios(): Promise<void> {
+  const data = await usuariosService.listarAniosEscolares();
+  anios.value = data;
+  const activo = data.find((a) => a.activo === 'ACTIVO') ?? data[0];
+  if (activo) anioSeleccionadoId.value = activo.id;
+}
 
 async function cargarCursos(): Promise<void> {
   cargando.value = true;
   limpiarError();
   try {
-    const data = await usuariosService.listarCursos();
+    const data = anioSeleccionadoId.value
+      ? await usuariosService.listarCursosPorAnio(anioSeleccionadoId.value)
+      : await usuariosService.listarCursos();
     cursos.value = data;
   } catch (err) {
     manejarError(err);
@@ -99,13 +129,16 @@ watch(
     if (abierto) {
       limpiarError();
       inicializarSeleccion();
-      if (cursos.value.length === 0) {
-        await cargarCursos();
-      }
+      if (anios.value.length === 0) await cargarAnios();
+      await cargarCursos();
     }
   },
   { immediate: true },
 );
+
+watch(anioSeleccionadoId, async (nuevo, anterior) => {
+  if (props.abierto && nuevo && nuevo !== anterior) await cargarCursos();
+});
 
 function toggleCurso(id: string): void {
   const index = seleccionadosIds.value.indexOf(id);
@@ -117,11 +150,14 @@ function toggleCurso(id: string): void {
 }
 
 function seleccionarTodos(): void {
-  seleccionadosIds.value = cursos.value.map((c) => c.id);
+  seleccionadosIds.value = [
+    ...new Set([...seleccionadosIds.value, ...cursosFiltrados.value.map((c) => c.id)]),
+  ];
 }
 
 function deseleccionarTodos(): void {
-  seleccionadosIds.value = [];
+  const visibles = new Set(cursosFiltrados.value.map((c) => c.id));
+  seleccionadosIds.value = seleccionadosIds.value.filter((id) => !visibles.has(id));
 }
 
 async function guardar(): Promise<void> {
@@ -149,7 +185,8 @@ async function guardar(): Promise<void> {
 <template>
   <BaseModal
     v-model="modelAbierto"
-    :titulo="`Cursos Asignables: ${nombreCompleto || 'Docente'}`"
+    tamano="amplio"
+    :titulo="`Cursos que puede enseñar: ${nombreCompleto || 'Docente'}`"
   >
     <div class="asignar-cursos-contenido">
       <BaseAlerta
@@ -186,6 +223,14 @@ async function guardar(): Promise<void> {
 
       <!-- Barra de herramientas: Búsqueda y acciones rápidas -->
       <div class="toolbar">
+        <BaseSelect
+          v-if="opcionesAnio.length"
+          class="filtro-anio-modal"
+          v-model="anioSeleccionadoId"
+          etiqueta="Año escolar"
+          :opciones="opcionesAnio"
+          :deshabilitado="cargando || guardando"
+        />
         <div class="search-box">
           <BaseInput
             v-model="busqueda"
@@ -198,14 +243,23 @@ async function guardar(): Promise<void> {
           </BaseInput>
         </div>
 
-        <div class="acciones-rapidas">
+        <BaseSelect
+          v-if="opcionesArea.length > 1"
+          class="filtro-area-modal"
+          v-model="areaSeleccionada"
+          etiqueta="Área curricular"
+          :opciones="opcionesArea"
+          :deshabilitado="cargando || guardando"
+        />
+
+        <div class="acciones-rapidas" aria-label="Acciones sobre cursos visibles">
           <button
             type="button"
             class="btn-link"
             :disabled="cargando || guardando"
             @click="seleccionarTodos"
           >
-            Seleccionar todos
+            Seleccionar visibles
           </button>
           <span class="separador">|</span>
           <button
@@ -214,7 +268,7 @@ async function guardar(): Promise<void> {
             :disabled="cargando || guardando"
             @click="deseleccionarTodos"
           >
-            Deseleccionar todos
+            Deseleccionar visibles
           </button>
         </div>
       </div>
@@ -223,8 +277,8 @@ async function guardar(): Promise<void> {
       <div class="contador-badge">
         <BookOpen :size="16" />
         <span>
-          <strong>{{ seleccionadosIds.length }}</strong> de
-          {{ cursos.length }} cursos seleccionados
+          <strong>{{ seleccionadosIds.length }}</strong>
+          {{ seleccionadosIds.length }} cursos seleccionados · {{ cursosFiltrados.length }} visibles
         </span>
       </div>
 
@@ -234,36 +288,28 @@ async function guardar(): Promise<void> {
         <p>Cargando catálogo curricular...</p>
       </div>
 
-      <!-- Lista de cursos en grilla moderna -->
-      <div v-else-if="cursosFiltrados.length > 0" class="cursos-grid">
-        <button
+      <!-- Lista compacta: las acciones se limitan a los resultados visibles. -->
+      <div v-else-if="cursosFiltrados.length > 0" class="cursos-lista">
+        <label
           v-for="curso in cursosFiltrados"
           :key="curso.id"
-          type="button"
-          class="curso-card"
+          class="curso-fila"
           :class="{ seleccionado: seleccionadosIds.includes(curso.id) }"
-          @click="toggleCurso(curso.id)"
         >
-          <div class="curso-check">
-            <Check
-              v-if="seleccionadosIds.includes(curso.id)"
-              :size="16"
-              class="check-icon"
-            />
-          </div>
+          <input
+            type="checkbox"
+            :checked="seleccionadosIds.includes(curso.id)"
+            :aria-label="`Habilitar ${curso.codigo} ${curso.nombre}`"
+            @change="toggleCurso(curso.id)"
+          />
           <div class="curso-cuerpo">
-            <div class="curso-codigo-tag">{{ curso.codigo }}</div>
-            <div class="curso-titulo">{{ curso.nombre }}</div>
+            <strong class="curso-titulo">{{ curso.nombre }}</strong>
             <div class="curso-detalles">
-              <span v-if="curso.areaCurricular" class="curso-area">
-                {{ curso.areaCurricular.nombre }}
-              </span>
-              <span v-if="curso.horasSemanas" class="curso-horas">
-                {{ curso.horasSemanas }}h / sem.
-              </span>
+              <span class="curso-codigo-tag">{{ curso.codigo }}</span>
+              <span v-if="curso.areaCurricular">{{ curso.areaCurricular.nombre }}</span>
             </div>
           </div>
-        </button>
+        </label>
       </div>
 
       <!-- Vacío si la búsqueda no arroja resultados -->
@@ -302,8 +348,6 @@ async function guardar(): Promise<void> {
   display: flex;
   flex-direction: column;
   gap: var(--espacio-lg);
-  max-height: 65vh;
-  overflow-y: auto;
   padding-right: var(--espacio-xs);
 }
 
@@ -369,27 +413,56 @@ async function guardar(): Promise<void> {
 }
 
 .toolbar {
-  display: flex;
-  flex-direction: column;
-  gap: var(--espacio-2);
+  display: grid;
+  grid-template-columns: minmax(180px, 1fr) minmax(220px, 1fr);
+  grid-template-areas:
+    "anio area"
+    "busqueda busqueda"
+    "acciones acciones";
+  column-gap: 24px;
+  row-gap: 18px;
+  min-width: 0;
 }
 
-@media (min-width: 640px) {
+.filtro-anio-modal {
+  grid-area: anio;
+}
+
+.filtro-area-modal {
+  grid-area: area;
+}
+
+@media (max-width: 700px) {
   .toolbar {
-    flex-direction: row;
-    align-items: center;
-    justify-content: space-between;
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+@media (max-width: 480px) {
+  .toolbar {
+    grid-template-columns: 1fr;
+    grid-template-areas:
+      "anio"
+      "area"
+      "busqueda"
+      "acciones";
   }
 }
 
 .search-box {
-  flex: 1;
+  min-width: 0;
+  grid-area: busqueda;
 }
 
 .acciones-rapidas {
   display: flex;
   align-items: center;
-  gap: var(--espacio-2);
+  justify-content: flex-end;
+  gap: var(--espacio-md);
+  grid-column: 1 / -1;
+  grid-area: acciones;
+  padding-top: var(--espacio-sm);
+  border-top: 1px solid var(--color-borde);
 }
 
 .btn-link {
@@ -457,64 +530,50 @@ async function guardar(): Promise<void> {
   }
 }
 
-.cursos-grid {
+.cursos-lista {
   display: grid;
-  grid-template-columns: 1fr;
-  gap: var(--espacio-2);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  min-width: 0;
 }
 
-@media (min-width: 640px) {
-  .cursos-grid {
-    grid-template-columns: repeat(2, 1fr);
+@media (max-width: 700px) {
+  .cursos-lista {
+    grid-template-columns: 1fr;
   }
 }
 
-.curso-card {
+.curso-fila {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   gap: var(--espacio-3);
-  padding: var(--espacio-3);
+  min-width: 0;
+  padding: var(--espacio-md) var(--espacio-lg);
   background: var(--color-superficie);
-  border: 1.5px solid var(--color-borde);
-  border-radius: var(--radio-lg);
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio);
   cursor: pointer;
   text-align: left;
   transition: all 0.2s ease;
   font-family: inherit;
 }
 
-.curso-card:hover {
+.curso-fila input[type='checkbox'] {
+  width: 1.1rem;
+  height: 1.1rem;
+  flex: 0 0 auto;
+  margin-top: 2px;
+  accent-color: var(--color-primario);
+}
+
+.curso-fila:hover {
   border-color: var(--color-primario);
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
 }
 
-.curso-card.seleccionado {
+.curso-fila.seleccionado {
   background: rgba(37, 99, 235, 0.04);
   border-color: var(--color-primario);
-}
-
-.curso-check {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 22px;
-  height: 22px;
-  border: 2px solid var(--color-borde);
-  border-radius: var(--radio-sm);
-  background: var(--color-fondo);
-  flex-shrink: 0;
-  transition: all 0.15s ease;
-  margin-top: 2px;
-}
-
-.curso-card.seleccionado .curso-check {
-  background: var(--color-primario);
-  border-color: var(--color-primario);
-  color: #ffffff;
-}
-
-.check-icon {
-  stroke-width: 3;
 }
 
 .curso-cuerpo {
@@ -536,32 +595,24 @@ async function guardar(): Promise<void> {
   font-size: var(--fuente-tamano-sm);
   font-weight: 600;
   color: var(--color-texto);
-  line-height: 1.3;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
 }
 
 .curso-detalles {
   display: flex;
   flex-wrap: wrap;
   gap: var(--espacio-2);
-  margin-top: 4px;
+  margin-top: 3px;
   font-size: var(--fuente-tamano-xs);
   color: var(--color-texto-secundario);
-}
-
-.curso-area {
-  background: var(--color-fondo);
-  padding: 1px 6px;
-  border-radius: var(--radio-sm);
-}
-
-.curso-horas {
-  font-weight: 500;
 }
 
 .modal-footer-acciones {
   display: flex;
   justify-content: flex-end;
-  gap: var(--espacio-3);
+  align-items: center;
+  gap: 12px;
   width: 100%;
 }
 </style>

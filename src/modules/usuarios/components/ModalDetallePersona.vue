@@ -16,11 +16,14 @@ import {
 
 import BaseBadgeEstado from '@/shared/components/data/BaseBadgeEstado.vue';
 import BaseBoton from '@/shared/components/forms/BaseBoton.vue';
+import BaseSelect from '@/shared/components/forms/BaseSelect.vue';
 import BaseModal from '@/shared/components/overlays/BaseModal.vue';
+import type { OpcionSelect } from '@/shared/components/forms/tipos';
 import { usuariosService } from '../services/usuariosService';
 import type {
   ApoderadoItem,
   AsignacionDocente,
+  AnioEscolarItem,
   DocenteItem,
   EstudianteItem,
   TipoPersona,
@@ -54,12 +57,18 @@ function handleEditar(): void {
 
 const tutorias = ref<TutoriaDocente[]>([]);
 const asignaciones = ref<AsignacionDocente[]>([]);
+const anios = ref<AnioEscolarItem[]>([]);
+const anioSeleccionadoId = ref('');
+const componentesVigentesIds = ref<Set<string> | null>(null);
 const cargandoExtras = ref(false);
 
 const esDocente = computed(() => props.tipo === 'docente' && props.persona !== null);
 const docente = computed(() => (esDocente.value ? (props.persona as DocenteItem) : null));
 const estudiante = computed(() => (props.tipo === 'estudiante' ? (props.persona as EstudianteItem) : null));
 const apoderado = computed(() => (props.tipo === 'apoderado' ? (props.persona as ApoderadoItem) : null));
+const opcionesAnio = computed<OpcionSelect[]>(() =>
+  anios.value.map((a) => ({ valor: a.id, etiqueta: `Año escolar ${a.anio}` })),
+);
 
 watch(
   () => props.abierto,
@@ -67,12 +76,23 @@ watch(
     if (abierto && esDocente.value && docente.value) {
       cargandoExtras.value = true;
       try {
-        const [resTutorias, resAsignaciones] = await Promise.all([
-          usuariosService.obtenerTutoriasDocente(docente.value.id),
-          usuariosService.obtenerAsignacionesDocente(docente.value.id),
+        if (anios.value.length === 0) {
+          anios.value = await usuariosService.listarAniosEscolares();
+          const activo = anios.value.find((a) => a.activo === 'ACTIVO') ?? anios.value[0];
+          if (activo) anioSeleccionadoId.value = activo.id;
+        }
+        const [resTutorias, resAsignaciones, cursosVigentes] = await Promise.all([
+          usuariosService.obtenerTutoriasDocente(docente.value.id, anioSeleccionadoId.value || undefined),
+          usuariosService.obtenerAsignacionesDocente(docente.value.id, anioSeleccionadoId.value || undefined),
+          anioSeleccionadoId.value
+            ? usuariosService.listarCursosPorAnio(anioSeleccionadoId.value)
+            : Promise.resolve([]),
         ]);
         tutorias.value = resTutorias;
         asignaciones.value = resAsignaciones;
+        componentesVigentesIds.value = anioSeleccionadoId.value
+          ? new Set(cursosVigentes.map((curso) => curso.id))
+          : null;
       } catch {
         tutorias.value = [];
         asignaciones.value = [];
@@ -82,6 +102,23 @@ watch(
     }
   },
 );
+
+watch(anioSeleccionadoId, async (nuevo, anterior) => {
+  if (!props.abierto || !docente.value || !nuevo || nuevo === anterior) return;
+  cargandoExtras.value = true;
+  try {
+    const [resTutorias, resAsignaciones, cursosVigentes] = await Promise.all([
+      usuariosService.obtenerTutoriasDocente(docente.value.id, nuevo),
+      usuariosService.obtenerAsignacionesDocente(docente.value.id, nuevo),
+      usuariosService.listarCursosPorAnio(nuevo),
+    ]);
+    tutorias.value = resTutorias;
+    asignaciones.value = resAsignaciones;
+    componentesVigentesIds.value = new Set(cursosVigentes.map((curso) => curso.id));
+  } finally {
+    cargandoExtras.value = false;
+  }
+});
 
 const iniciales = computed(() => {
   if (!props.persona) return '';
@@ -93,7 +130,7 @@ const iniciales = computed(() => {
 const listaCursosDocente = computed(() => {
   if (!docente.value) return [];
   if (docente.value.componentesCurriculares && docente.value.componentesCurriculares.length > 0) {
-    return docente.value.componentesCurriculares.map((c) => ({
+    return docente.value.componentesCurriculares.filter((c) => !componentesVigentesIds.value || componentesVigentesIds.value.has(c.id)).map((c) => ({
       id: c.id,
       nombre: c.nombre,
       codigo: c.codigo,
@@ -101,7 +138,7 @@ const listaCursosDocente = computed(() => {
     }));
   }
   if (docente.value.docente_componente && docente.value.docente_componente.length > 0) {
-    return docente.value.docente_componente.map((dc) => ({
+    return docente.value.docente_componente.filter((dc) => !componentesVigentesIds.value || componentesVigentesIds.value.has(dc.componente_curricular_id)).map((dc) => ({
       id: dc.componente_curricular.id,
       nombre: dc.componente_curricular.nombre,
       codigo: dc.componente_curricular.codigo,
@@ -165,6 +202,7 @@ const listaEstudiantesApoderado = computed(() => {
 <template>
   <BaseModal
     v-model="modelAbierto"
+    tamano="amplio"
     :titulo="`Resumen de ${tipo === 'docente' ? 'Docente' : tipo === 'estudiante' ? 'Estudiante' : 'Apoderado'}`"
   >
     <div v-if="persona" class="detalle-persona">
@@ -237,6 +275,14 @@ const listaEstudiantesApoderado = computed(() => {
 
       <!-- Sección específica para DOCENTE -->
       <template v-if="docente">
+        <div class="filtro-anio-docente">
+          <BaseSelect
+            v-model="anioSeleccionadoId"
+            etiqueta="Año escolar para consultar"
+            :opciones="opcionesAnio"
+            :deshabilitado="cargandoExtras"
+          />
+        </div>
         <!-- Cursos que puede enseñar -->
         <div class="bloque-detalle">
           <div class="bloque-detalle__cabecera">
@@ -412,16 +458,19 @@ const listaEstudiantesApoderado = computed(() => {
   display: flex;
   flex-direction: column;
   gap: var(--espacio-lg);
-  max-height: 75vh;
-  overflow-y: auto;
+  min-width: 0;
   padding-right: var(--espacio-xs);
+}
+
+.filtro-anio-docente {
+  max-width: 280px;
 }
 
 .tarjeta-resumen {
   display: flex;
   align-items: center;
   gap: var(--espacio-md);
-  padding: var(--espacio-md);
+  padding: var(--espacio-lg);
   background-color: var(--color-fondo);
   border: 1px solid var(--color-borde);
   border-radius: var(--radio);
@@ -445,12 +494,15 @@ const listaEstudiantesApoderado = computed(() => {
   display: flex;
   flex-direction: column;
   gap: var(--espacio-xs);
+  min-width: 0;
 }
 
 .tarjeta-resumen__nombre {
   font-size: var(--texto-subtitulo);
   font-weight: 700;
   color: var(--color-texto);
+  margin: 0;
+  overflow-wrap: anywhere;
 }
 
 .tarjeta-resumen__metas {
@@ -477,7 +529,7 @@ const listaEstudiantesApoderado = computed(() => {
   flex-direction: column;
   gap: var(--espacio-sm);
   border-top: 1px solid var(--color-borde);
-  padding-top: var(--espacio-md);
+  padding-top: var(--espacio-lg);
 }
 
 .bloque-detalle__cabecera {
@@ -499,7 +551,7 @@ const listaEstudiantesApoderado = computed(() => {
 
 .grilla-datos {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--espacio-md);
   background-color: var(--color-superficie);
   padding: var(--espacio-sm) 0;
@@ -533,6 +585,8 @@ const listaEstudiantesApoderado = computed(() => {
   font-size: var(--texto-secundario);
   color: var(--color-texto);
   font-weight: 500;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .vacio-mensaje {
@@ -544,8 +598,8 @@ const listaEstudiantesApoderado = computed(() => {
 }
 
 .lista-cursos {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  display: flex;
+  flex-direction: column;
   gap: var(--espacio-sm);
 }
 
@@ -557,6 +611,7 @@ const listaEstudiantesApoderado = computed(() => {
   background-color: var(--color-fondo);
   border: 1px solid var(--color-borde);
   border-radius: var(--radio);
+  min-width: 0;
 }
 
 .tarjeta-curso__icono {
@@ -566,12 +621,14 @@ const listaEstudiantesApoderado = computed(() => {
 .tarjeta-curso__info {
   display: flex;
   flex-direction: column;
+  min-width: 0;
 }
 
 .tarjeta-curso__nombre {
   font-size: var(--texto-secundario);
   font-weight: 600;
   color: var(--color-texto);
+  overflow-wrap: anywhere;
 }
 
 .tarjeta-curso__codigo {
@@ -586,6 +643,7 @@ const listaEstudiantesApoderado = computed(() => {
   gap: 4px;
   font-size: var(--texto-pequeno);
   color: var(--color-texto-secundario);
+  white-space: nowrap;
 }
 
 .lista-tutorias,
@@ -604,6 +662,7 @@ const listaEstudiantesApoderado = computed(() => {
   background-color: var(--color-fondo);
   border-radius: var(--radio);
   font-size: var(--texto-secundario);
+  overflow-wrap: anywhere;
 }
 
 .icono-exito {
@@ -633,6 +692,8 @@ const listaEstudiantesApoderado = computed(() => {
   background-color: var(--color-fondo);
   border-radius: var(--radio);
   font-size: var(--texto-secundario);
+  gap: var(--espacio-md);
+  flex-wrap: wrap;
 }
 
 .item-asignacion__curso {
@@ -642,5 +703,24 @@ const listaEstudiantesApoderado = computed(() => {
 
 .item-asignacion__seccion {
   color: var(--color-texto-secundario);
+  margin-left: auto;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 600px) {
+  .grilla-datos {
+    grid-template-columns: 1fr;
+  }
+
+  .grilla-datos__span-2 {
+    grid-column: span 1;
+  }
+
+  .tarjeta-curso__horas,
+  .item-asignacion__seccion {
+    margin-left: 0;
+    text-align: left;
+  }
 }
 </style>

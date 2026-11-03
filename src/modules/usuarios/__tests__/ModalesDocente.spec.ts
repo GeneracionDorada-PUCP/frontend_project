@@ -12,6 +12,7 @@ vi.mock('../services/usuariosService', () => ({
     asignarTutorSeccion: vi.fn<() => Promise<unknown>>(),
     listarAniosEscolares: vi.fn<() => Promise<unknown>>(),
     listarCursos: vi.fn<() => Promise<unknown>>(),
+    listarCursosPorAnio: vi.fn<() => Promise<unknown>>(),
     actualizarDocente: vi.fn<() => Promise<unknown>>(),
   },
 }));
@@ -96,6 +97,13 @@ describe('ModalAsignarCursos - Asignación de 0 y múltiples cursos', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.mocked(usuariosService.listarAniosEscolares).mockResolvedValue([
+      { id: 'anio-2026', anio: 2026, activo: 'ACTIVO' },
+    ]);
+    vi.mocked(usuariosService.listarCursosPorAnio).mockResolvedValue([
+      { id: 'curso-1', nombre: 'Matemática', codigo: 'MAT' },
+      { id: 'curso-2', nombre: 'Comunicación', codigo: 'COM' },
+    ]);
     vi.mocked(usuariosService.listarCursos).mockResolvedValue([
       { id: 'curso-1', nombre: 'Matemática', codigo: 'MAT' },
       { id: 'curso-2', nombre: 'Comunicación', codigo: 'COM' },
@@ -120,7 +128,7 @@ describe('ModalAsignarCursos - Asignación de 0 y múltiples cursos', () => {
     await flushPromises();
 
     // Deseleccionar todos
-    const btnDeseleccionar = wrapper.findAll('button').find((b) => b.text().includes('Deseleccionar todos'));
+    const btnDeseleccionar = wrapper.findAll('button').find((b) => b.text().includes('Deseleccionar visibles'));
     expect(btnDeseleccionar).toBeDefined();
     await btnDeseleccionar!.trigger('click');
 
@@ -153,7 +161,7 @@ describe('ModalAsignarCursos - Asignación de 0 y múltiples cursos', () => {
     await flushPromises();
 
     // Seleccionar todos (2 cursos)
-    const btnSeleccionarTodos = wrapper.findAll('button').find((b) => b.text().includes('Seleccionar todos'));
+    const btnSeleccionarTodos = wrapper.findAll('button').find((b) => b.text().includes('Seleccionar visibles'));
     expect(btnSeleccionarTodos).toBeDefined();
     await btnSeleccionarTodos!.trigger('click');
 

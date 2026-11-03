@@ -13,7 +13,7 @@ const props = withDefaults(
     cursoNombre: string;
     seccionNombre?: string;
     periodoNombre: string;
-    estadoPeriodo?: 'ABIERTO' | 'CERRADO' | null;
+    estadoPeriodo?: 'ABIERTO' | 'CERRADO' | 'POR_ABRIR' | null;
     ruta?: Entregable[];
     hijos?: Entregable[];
     puedeAgregarHijo?: boolean;
@@ -147,9 +147,11 @@ onBeforeUnmount(() => dialogo.value?.close());
               {{
                 estadoPeriodo === 'ABIERTO'
                   ? 'Abierto'
-                  : estadoPeriodo === 'CERRADO'
-                    ? 'Cerrado'
-                    : 'No disponible'
+                  : estadoPeriodo === 'POR_ABRIR'
+                    ? 'Por abrir'
+                    : estadoPeriodo === 'CERRADO'
+                      ? 'Cerrado'
+                      : 'No disponible'
               }}
             </dd>
           </div>
@@ -231,7 +233,7 @@ onBeforeUnmount(() => dialogo.value?.close());
     </div>
     <footer class="modal-acciones">
       <BaseBoton
-        v-if="publicacion && entregable.estado === 'BORRADOR' && estadoPeriodo === 'ABIERTO'"
+        v-if="publicacion && entregable.estado === 'BORRADOR' && (estadoPeriodo === 'ABIERTO' || estadoPeriodo === 'POR_ABRIR')"
         :deshabilitado="!publicacion.elegible || !publicacionCompatible"
         :icono="Check"
         @click="emit('publicar')"
@@ -239,6 +241,13 @@ onBeforeUnmount(() => dialogo.value?.close());
       >
       <BaseBoton v-if="puedeAgregarHijo" :icono="Plus" @click="emit('agregarSubentregable')"
         >Agregar subentregable</BaseBoton
+      >
+      <BaseBoton
+        v-if="puedeEditar && entregable.estado === 'BORRADOR' && hijosDirectos.length === 0"
+        variante="secundario"
+        :icono="Pencil"
+        @click="emit('editar')"
+        >Editar</BaseBoton
       >
       <BaseBoton variante="secundario" @click="emit('cerrar')">Cerrar</BaseBoton>
     </footer>

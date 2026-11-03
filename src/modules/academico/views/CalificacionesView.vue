@@ -44,7 +44,7 @@ const cursos = computed(() => {
 });
 const asignacionSeleccionada = computed(() => asignaciones.value.find((a) => a.asignacionId === asignacionId.value) ?? null);
 const entregablesSeleccionados = computed(() => (entregablesPorAsignacion.value[asignacionId.value] ?? []).filter((e) => e.asignacionCursoId === asignacionId.value && e.periodoAcademicoId === contextoPeriodo.value?.periodo.id && e.fechaEliminacion == null && !e.subEntregables?.length && e.estado !== 'BORRADOR'));
-const puedeEditar = computed(() => contextoPeriodo.value?.puedeEditar === true && estadoCurso.value !== 'FINALIZADO' && entregablesSeleccionados.value.find((item) => item.id === entregableId.value)?.estado === 'HABILITADO');
+const puedeEditar = computed(() => contextoPeriodo.value?.puedeEditar === true && contextoPeriodo.value?.periodo.estado === 'ABIERTO' && estadoCurso.value !== 'FINALIZADO' && entregablesSeleccionados.value.find((item) => item.id === entregableId.value)?.estado === 'HABILITADO');
 const entregablesActivos = computed(() => entregablesSeleccionados.value.filter((e) => e.estado !== 'CERRADO').length);
 const tieneValor = (valor: string | number | undefined): boolean => String(valor ?? '').trim() !== '';
 const registrados = computed(() => detalle.value?.estudiantes.filter((e) => tieneValor(valores.value[e.matriculaId]) && !eliminaciones.value.includes(e.matriculaId)).length ?? 0);
@@ -233,8 +233,11 @@ function claseEstadoEntregable(item: EntregableAsignacion): string {
     </PageHeader>
 
     <BaseAlerta v-if="mensaje" :tipo="tipoAlerta">{{ mensaje }}</BaseAlerta>
-    <p v-if="contextoPeriodo" role="status">Periodo académico: <strong>Periodo {{ contextoPeriodo.periodo.orden }}</strong> · {{ contextoPeriodo.periodo.estado === 'ABIERTO' ? 'Abierto' : 'Cerrado' }}</p>
+    <p v-if="contextoPeriodo" role="status">Periodo académico: <strong>Periodo {{ contextoPeriodo.periodo.orden }}</strong> · {{ contextoPeriodo.periodo.estado === 'ABIERTO' ? 'Abierto' : contextoPeriodo.periodo.estado === 'POR_ABRIR' ? 'Por abrir' : 'Cerrado' }}</p>
     <BaseAlerta v-if="contextoPeriodo?.aviso" tipo="advertencia">{{ contextoPeriodo.aviso }}</BaseAlerta>
+    <BaseAlerta v-if="contextoPeriodo?.periodo.estado === 'POR_ABRIR'" tipo="info">
+      Este periodo académico está por abrir. Las notas solo se podrán registrar cuando el periodo esté abierto.
+    </BaseAlerta>
     <div v-if="guardado" class="confirmacion" role="status">
       <Check :size="18" /> {{ guardado }}
     </div>
@@ -347,7 +350,7 @@ function claseEstadoEntregable(item: EntregableAsignacion): string {
                 :icono="ClipboardCheck"
                 @click="entregableId = item.id; seleccionar(item.id)"
               >
-                {{ contextoPeriodo?.puedeEditar && estadoCurso !== 'FINALIZADO' && item.estado === 'HABILITADO' ? 'Registrar notas' : 'Consultar notas' }}
+                {{ contextoPeriodo?.puedeEditar && contextoPeriodo?.periodo.estado === 'ABIERTO' && estadoCurso !== 'FINALIZADO' && item.estado === 'HABILITADO' ? 'Registrar notas' : 'Consultar notas' }}
               </BaseBoton>
             </footer>
           </article>

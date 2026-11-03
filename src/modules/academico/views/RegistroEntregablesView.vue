@@ -794,7 +794,7 @@ async function handleConfirmarGuardar(): Promise<void> {
         <!-- Oculto visualmente a petición del usuario, preservado para accesibilidad y pruebas -->
         <span id="periodo-entregables" class="sr-only" role="status">
           Periodo académico: <strong>{{ cursoSeleccionado.periodoNombre }}</strong> ·
-          {{ estadoPeriodo === 'ABIERTO' ? 'Abierto' : 'Cerrado' }}
+          {{ estadoPeriodo === 'ABIERTO' ? 'Abierto' : estadoPeriodo === 'POR_ABRIR' ? 'Por abrir' : 'Cerrado' }}
         </span>
       </div>
     </header>
@@ -833,7 +833,7 @@ async function handleConfirmarGuardar(): Promise<void> {
     <template v-if="pestanaActiva === 'entregables'">
       <BaseAlerta v-if="!puedeEditarPeriodo" tipo="advertencia">
         {{ contextoPeriodo?.aviso }}
-        Estado del periodo: {{ estadoPeriodo === 'CERRADO' ? 'Cerrado' : 'No disponible' }}. La
+        Estado del periodo: {{ estadoPeriodo === 'CERRADO' ? 'Cerrado' : estadoPeriodo === 'POR_ABRIR' ? 'Por abrir' : 'No disponible' }}. La
         creación de entregables y la modificación de ponderaciones están bloqueadas.
       </BaseAlerta>
       <BaseAlerta v-if="errorResumen" tipo="error"

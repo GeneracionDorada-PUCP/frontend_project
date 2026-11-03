@@ -2,7 +2,7 @@
 import { computed, onMounted, ref, watch } from 'vue';
 import { onBeforeRouteLeave, onBeforeRouteUpdate, useRoute, useRouter } from 'vue-router';
 import axios from 'axios';
-import { ArrowLeft, ChevronDown, ChevronRight, Layers, Pencil, Plus, RefreshCw } from '@lucide/vue';
+import { ChevronDown, ChevronRight, Layers, Pencil, Plus, RefreshCw } from '@lucide/vue';
 import PageHeader from '@/shared/components/layout/PageHeader.vue';
 import BaseBoton from '@/shared/components/forms/BaseBoton.vue';
 import BaseSelect from '@/shared/components/forms/BaseSelect.vue';
@@ -132,12 +132,6 @@ async function actualizar(): Promise<void> {
   // Revalida también años y grados: la base es compartida y su catálogo puede haber cambiado.
   await cargarCatalogos();
 }
-function volver(): void {
-  void router.push({
-    name: 'director-configuracion-academica',
-    query: store.anioSeleccionadoId ? { anio: store.anioSeleccionadoId } : {},
-  });
-}
 function alternarGrado(id: string): void {
   const nuevos = new Set(expandidos.value);
   if (nuevos.has(id)) nuevos.delete(id);
@@ -204,17 +198,7 @@ async function guardar(datos: DatosFormulario): Promise<void> {
     <PageHeader
       titulo="Configuración de secciones"
       subtitulo="Administra las secciones, sus aforos y tutorías por grado y año escolar."
-    >
-      <template #acciones
-        ><BaseBoton
-          variante="secundario"
-          :icono="ArrowLeft"
-          :deshabilitado="store.guardando"
-          @click="volver"
-          >Volver a configuración</BaseBoton
-        ></template
-      >
-    </PageHeader>
+    />
     <BaseAlerta v-if="!puedeGestionar" tipo="advertencia"
       >Esta configuración está disponible para el Director.</BaseAlerta
     >

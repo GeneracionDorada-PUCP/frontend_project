@@ -4,7 +4,7 @@ export interface PeriodoAcademico {
   fechaInicio: string;
   fechaFin: string;
   orden: number;
-  estado: 'ABIERTO' | 'CERRADO';
+  estado: 'ABIERTO' | 'CERRADO' | 'POR_ABRIR';
 }
 
 export interface PeriodoAcademicoConfiguracion {

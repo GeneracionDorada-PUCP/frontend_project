@@ -57,11 +57,23 @@ export const periodoAcademicoService = {
         puedeEditar: false,
         aviso: 'El año escolar no está activo. Solo se permite consultar.',
       };
-    if (periodo.estado !== 'ABIERTO')
+    if (periodo.estado === 'CERRADO')
       return {
         periodo,
         puedeEditar: false,
         aviso: `Periodo ${periodo.orden} cerrado. Solo se permite consultar. El equipo debe coordinar su reapertura y el cierre del otro periodo abierto, si existe.`,
+      };
+    if (periodo.estado === 'POR_ABRIR')
+      return {
+        periodo,
+        puedeEditar: true,
+        aviso: null,
+      };
+    if (periodo.estado !== 'ABIERTO')
+      return {
+        periodo,
+        puedeEditar: false,
+        aviso: `Periodo ${periodo.orden} no disponible para edición. Solo se permite consultar.`,
       };
     if (!periodoIdOOrden && abiertos.length !== 1)
       return {

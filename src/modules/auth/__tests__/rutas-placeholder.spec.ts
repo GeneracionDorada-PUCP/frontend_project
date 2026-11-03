@@ -53,11 +53,7 @@ describe('Sidebar y rutas placeholder por rol', () => {
       'Horarios',
       'Pagos',
       'Libreta de notas',
-<<<<<<< Updated upstream
       'Personal Administrativo',
-=======
-      'Usuarios y permisos',
->>>>>>> Stashed changes
     ]);
   });
 
@@ -67,11 +63,7 @@ describe('Sidebar y rutas placeholder por rol', () => {
     expect(titulos).toEqual([
       'Inicio',
       'Mis cursos',
-<<<<<<< Updated upstream
       'Evaluaciones/Notas',
-=======
-      'Entregables y evidencias',
->>>>>>> Stashed changes
       'Mi horario',
     ]);
   });
@@ -86,10 +78,6 @@ describe('Sidebar y rutas placeholder por rol', () => {
       'Mis cursos',
       'Registro de asistencia',
       'Reportes de asistencia',
-<<<<<<< Updated upstream
-=======
-      'Mi horario',
->>>>>>> Stashed changes
       'Justificaciones',
     ]);
   });

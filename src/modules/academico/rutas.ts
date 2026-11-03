@@ -7,6 +7,7 @@ import { rutaConfiguracionSecciones } from '@/modules/estructura-escolar/rutas';
 const ConfiguracionAcademicaView = () => import('./views/ConfiguracionAcademicaView.vue');
 const AdministracionView = () => import('./views/AdministracionView.vue');
 const CalificacionesView = () => import('./views/CalificacionesView.vue');
+const MisCursosNotasView = () => import('./views/MisCursosNotasView.vue');
 
 /**
  * Rutas privadas del módulo académico (van bajo el LayoutAutenticado). La opción

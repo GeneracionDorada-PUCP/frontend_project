@@ -55,7 +55,7 @@ export const rutasAcademicoPrivadas: RouteRecordRaw[] = [
     meta: {
       titulo: 'Mis cursos',
       icono: BookOpen,
-      roles: ['Docente'],
+      roles: ['Docente', 'Tutor'],
       menu: true,
       orden: 2,
     } satisfies MetaRuta,
@@ -64,8 +64,8 @@ export const rutasAcademicoPrivadas: RouteRecordRaw[] = [
         path: '',
         alias: '/docente/rendimiento',
         name: 'docente-cursos-entregables',
-        component: () => import('./views/CursosAsignadosView.vue'),
-        meta: { titulo: 'Mis cursos', roles: ['Docente'] } satisfies MetaRuta,
+        component: MisCursosNotasView,
+        meta: { titulo: 'Mis cursos', roles: ['Docente', 'Tutor'] } satisfies MetaRuta,
       },
       {
         path: ':asignacionCursoId',

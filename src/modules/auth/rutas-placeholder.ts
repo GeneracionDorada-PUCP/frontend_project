@@ -16,6 +16,15 @@ import type { RouteRecordRaw } from 'vue-router';
 import type { MetaRuta } from '@/shared/router/tipos';
 
 const VistaEnConstruccion = () => import('@/shared/views/VistaEnConstruccion.vue');
+<<<<<<< Updated upstream
+const CalificacionesView = () => import('@/modules/academico/views/CalificacionesView.vue');
+const PersonalAdministrativoView = () =>
+  import('@/modules/usuarios/views/PersonalAdministrativoView.vue');
+const LibretaNotasView = () => import('@/modules/academico/views/LibretaNotasView.vue');
+=======
+const LibretaNotasView = () => import('@/modules/academico/views/LibretaNotasView.vue');
+const MisCursosNotasView = () => import('@/modules/academico/views/MisCursosNotasView.vue');
+>>>>>>> Stashed changes
 
 /**
  * Rutas temporales de módulos en construcción organizadas por rol. Todas muestran
@@ -43,7 +52,7 @@ export const rutasPlaceholder: RouteRecordRaw[] = [
   {
     path: '/director/evaluaciones-notas',
     name: 'director-evaluaciones-notas',
-    component: VistaEnConstruccion,
+    component: LibretaNotasView,
     meta: {
       titulo: 'Evaluaciones/Notas',
       icono: ChartColumn,
@@ -116,14 +125,68 @@ export const rutasPlaceholder: RouteRecordRaw[] = [
       menu: false,
     } satisfies MetaRuta,
   },
+  {
+    path: '/admin/libreta-notas',
+    name: 'admin-libreta-notas',
+    component: LibretaNotasView,
+<<<<<<< Updated upstream
+=======
+    meta: {
+      titulo: 'Libreta de notas',
+      icono: BarChart3,
+      roles: ['Administrador'],
+      menu: true,
+      orden: 5,
+    } satisfies MetaRuta,
+  },
+  {
+    path: '/admin/usuarios-permisos',
+    name: 'admin-usuarios-permisos',
+    component: VistaEnConstruccion,
+>>>>>>> Stashed changes
+    meta: {
+      titulo: 'Libreta de notas',
+      icono: BarChart3,
+      roles: ['Administrador'],
+      menu: true,
+      orden: 5,
+    } satisfies MetaRuta,
+  },
   // Personal Administrativo (admin-personal-administrativo) vive en `modules/usuarios/rutas.ts`.
 
   // --- Módulos Docente ---
-  // Mis cursos y Evaluaciones/Notas viven en `modules/academico/rutas.ts`.
+<<<<<<< Updated upstream
+  // Mis cursos vive en `modules/academico/rutas.ts` (cursos asignados y entregables).
+=======
+  {
+    path: '/docente/rendimiento',
+    name: 'docente-rendimiento',
+    component: MisCursosNotasView,
+    meta: {
+      titulo: 'Mis cursos',
+      icono: BookOpen,
+      roles: ['Docente', 'Tutor'],
+      menu: true,
+      orden: 2,
+    } satisfies MetaRuta,
+  },
+>>>>>>> Stashed changes
+  {
+    path: '/docente/entregables',
+    name: 'docente-entregables',
+    component: CalificacionesView,
+    meta: {
+      titulo: 'Evaluaciones/Notas',
+      icono: ChartColumn,
+      roles: ['Docente'],
+      menu: true,
+      orden: 3,
+    } satisfies MetaRuta,
+  },
   {
     path: '/docente/libreta',
     name: 'docente-libreta',
-    component: VistaEnConstruccion,
+    component: LibretaNotasView,
     meta: {
       titulo: 'Libreta de notas',
       icono: BarChart3,
@@ -213,7 +276,7 @@ export const rutasPlaceholder: RouteRecordRaw[] = [
   {
     path: '/apoderado/libreta',
     name: 'apoderado-libreta',
-    component: VistaEnConstruccion,
+    component: LibretaNotasView,
     meta: {
       titulo: 'Libreta de mi representado',
       icono: BarChart3,

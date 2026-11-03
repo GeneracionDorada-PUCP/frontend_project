@@ -52,20 +52,46 @@ describe('Sidebar y rutas placeholder por rol', () => {
       'Matrícula',
       'Horarios',
       'Pagos',
+      'Libreta de notas',
+<<<<<<< Updated upstream
       'Personal Administrativo',
+=======
+      'Usuarios y permisos',
+>>>>>>> Stashed changes
     ]);
   });
 
   it('muestra las rutas correspondientes al rol Docente', () => {
     const titulos = obtenerTextosSidebar('Docente');
 
-    expect(titulos).toEqual(['Inicio', 'Mis cursos', 'Evaluaciones/Notas', 'Mi horario']);
+    expect(titulos).toEqual([
+      'Inicio',
+      'Mis cursos',
+<<<<<<< Updated upstream
+      'Evaluaciones/Notas',
+=======
+      'Entregables y evidencias',
+>>>>>>> Stashed changes
+      'Mi horario',
+    ]);
   });
 
   it('muestra las rutas correspondientes al rol Tutor', () => {
     const titulos = obtenerTextosSidebar('Tutor');
 
-    expect(titulos).toEqual(['Inicio', 'Asistencia de mi tutoría', 'Justificaciones']);
+    expect(titulos).toEqual([
+      'Inicio',
+      'Asistencia de mi tutoría', 
+      'Justificaciones',
+      'Mis cursos',
+      'Registro de asistencia',
+      'Reportes de asistencia',
+<<<<<<< Updated upstream
+=======
+      'Mi horario',
+>>>>>>> Stashed changes
+      'Justificaciones',
+    ]);
   });
 
   it('muestra solo a Docente el horario; el Tutor no lo ve', () => {

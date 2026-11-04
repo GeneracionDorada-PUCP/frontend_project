@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue';
-import { BookOpen, CircleCheck, Info, Lock, ShieldCheck } from '@lucide/vue';
+import { AlertTriangle, BookOpen, CircleCheck, Info, Lock, ShieldCheck } from '@lucide/vue';
 
 import BaseBoton from '@/shared/components/forms/BaseBoton.vue';
 import BaseModal from '@/shared/components/overlays/BaseModal.vue';
@@ -57,13 +57,33 @@ const pendientes = computed(() => props.curso.registrosExigidos - props.curso.re
           </div>
           <div>
             <dt>Hojas de evaluación</dt>
-            <dd>{{ curso.entregablesHoja }} entregables ({{ pendientes }} notas pendientes)</dd>
+            <dd>
+              {{ curso.entregablesHoja }} entregables ({{ pendientes }} notas pendientes)
+              <span v-if="curso.entregablesBorrador > 0" class="cierre__borradores-tag">
+                · {{ curso.entregablesBorrador }} en borrador
+              </span>
+            </dd>
+          </div>
+          <div v-if="curso.entregablesBorrador > 0">
+            <dt>Entregables en borrador</dt>
+            <dd class="cierre__borradores-conteo">
+              {{ curso.entregablesBorrador }} {{ curso.entregablesBorrador === 1 ? 'borrador sin publicar' : 'borradores sin publicar' }}
+            </dd>
           </div>
         </dl>
         <p v-if="competencias" class="cierre__cobertura">
           <CircleCheck :size="16" aria-hidden="true" /> {{ competencias }}
         </p>
       </section>
+
+      <div v-if="curso.entregablesBorrador > 0" class="cierre__aviso cierre__aviso--borradores">
+        <AlertTriangle :size="18" aria-hidden="true" />
+        <span>
+          <strong>Entregables en borrador:</strong> Este curso tiene
+          <strong>{{ curso.entregablesBorrador }} {{ curso.entregablesBorrador === 1 ? 'entregable en borrador' : 'entregables en borrador' }}</strong>.
+          Una vez confirmado el cierre, no se podrán publicar, calificar ni modificar; quedarán archivados permanentemente.
+        </span>
+      </div>
 
       <p class="cierre__aviso">
         <Info :size="18" aria-hidden="true" />
@@ -171,5 +191,21 @@ const pendientes = computed(() => props.curso.registrosExigidos - props.curso.re
 .cierre__aviso svg {
   flex: none;
   margin-top: 2px;
+}
+.cierre__borradores-tag {
+  color: #b45309;
+  font-weight: 600;
+}
+.cierre__borradores-conteo {
+  color: #b45309;
+  font-weight: 600;
+}
+.cierre__aviso--borradores {
+  border-color: #fcd34d;
+  background: #fffbeb;
+  color: #92400e;
+}
+.cierre__aviso--borradores strong {
+  color: #78350f;
 }
 </style>

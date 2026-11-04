@@ -7,7 +7,6 @@ import { rutaConfiguracionSecciones } from '@/modules/estructura-escolar/rutas';
 const ConfiguracionAcademicaView = () => import('./views/ConfiguracionAcademicaView.vue');
 const AdministracionView = () => import('./views/AdministracionView.vue');
 const CalificacionesView = () => import('./views/CalificacionesView.vue');
-const MisCursosNotasView = () => import('./views/MisCursosNotasView.vue');
 const CierreGeneralView = () => import('./views/CierreGeneralView.vue');
 const LibretaNotasView = () => import('./views/LibretaNotasView.vue');
 
@@ -58,7 +57,7 @@ export const rutasAcademicoPrivadas: RouteRecordRaw[] = [
     meta: {
       titulo: 'Mis cursos',
       icono: BookOpen,
-      roles: ['Docente', 'Tutor'],
+      roles: ['Docente'],
       menu: true,
       orden: 2,
     } satisfies MetaRuta,
@@ -67,8 +66,8 @@ export const rutasAcademicoPrivadas: RouteRecordRaw[] = [
         path: '',
         alias: '/docente/rendimiento',
         name: 'docente-cursos-entregables',
-        component: MisCursosNotasView,
-        meta: { titulo: 'Mis cursos', roles: ['Docente', 'Tutor'] } satisfies MetaRuta,
+        component: () => import('./views/CursosAsignadosView.vue'),
+        meta: { titulo: 'Mis cursos', roles: ['Docente'] } satisfies MetaRuta,
       },
       {
         path: ':asignacionCursoId',

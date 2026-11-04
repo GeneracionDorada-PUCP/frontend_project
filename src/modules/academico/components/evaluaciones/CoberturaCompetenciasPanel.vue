@@ -15,38 +15,49 @@ const porcentaje = computed(() =>
     ? Math.round((props.cobertura.totalCubiertas * 100) / props.cobertura.totalExigibles)
     : 0,
 );
+
 const estado = computed(() => {
   const { estadoConfiguracion } = props.cobertura;
   if (estadoConfiguracion === 'NO_EVALUABLE') {
-    return { texto: 'No evaluable por competencias', clase: 'neutro' };
+    return { texto: 'NO EVALUABLE POR COMPETENCIAS', clase: 'neutro' };
   }
   if (estadoConfiguracion === 'INCOMPLETA') {
-    return { texto: 'Configuración incompleta', clase: 'advertencia' };
+    return { texto: 'CONFIGURACIÓN INCOMPLETA', clase: 'advertencia' };
   }
   return props.cobertura.todasLasCompetenciasCubiertas
-    ? { texto: `Configurada · ${porcentaje.value}% de competencias cubiertas`, clase: 'exito' }
+    ? { texto: `CONFIGURADA · ${porcentaje.value}% de competencias cubiertas`, clase: 'exito' }
     : {
-        texto: `Configurada · ${porcentaje.value}% de competencias cubiertas`,
+        texto: `CONFIGURADA · ${porcentaje.value}% de competencias cubiertas`,
         clase: 'advertencia',
       };
 });
+
 const tarjetas = computed(() =>
   props.cobertura.competenciasExigibles.map((competencia, indice) => {
     const hojas = props.cobertura.hojas.filter((hoja) => hoja.competenciaId === competencia.id);
     return { ...competencia, numero: indice + 1, hojas };
   }),
 );
+
+function formatearHojas(hojas: { titulo: string }[]): string {
+  const titulos = hojas.map((h) => h.titulo);
+  if (titulos.length === 0) return '';
+  if (titulos.length === 1) return titulos[0];
+  if (titulos.length === 2) return `${titulos[0]} y ${titulos[1]}`;
+  return `${titulos.slice(0, -1).join(', ')} y ${titulos[titulos.length - 1]}`;
+}
 </script>
 
 <template>
   <section class="cobertura academico-panel" aria-labelledby="titulo-cobertura">
     <header class="cobertura__cabecera">
-      <span class="cobertura__icono"><BadgeCheck :size="20" aria-hidden="true" /></span>
+      <span class="cobertura__icono"><BadgeCheck :size="22" aria-hidden="true" /></span>
       <div class="cobertura__titulos">
-        <h3 id="titulo-cobertura">Cobertura de competencias</h3>
-        <p>Competencias que exige el curso frente a las hojas evaluables de este periodo.</p>
+        <h3 id="titulo-cobertura">Panel de Cobertura Curricular de Competencias</h3>
+        <p>Validación de instrumentos frente al Currículo Nacional (CNEB)</p>
       </div>
       <span class="cobertura__estado" :class="`cobertura__estado--${estado.clase}`">
+        <span class="cobertura__estado-punto" aria-hidden="true" />
         {{ estado.texto }}
       </span>
     </header>
@@ -58,22 +69,22 @@ const tarjetas = computed(() =>
     <div v-if="tarjetas.length" class="cobertura__rejilla">
       <article v-for="tarjeta in tarjetas" :key="tarjeta.id" class="cobertura__tarjeta">
         <header>
-          <span>Competencia {{ tarjeta.numero }}</span>
+          <span>COMPETENCIA {{ tarjeta.numero }}</span>
           <span
             class="cobertura__hojas"
             :class="{ 'cobertura__hojas--sin': !tarjeta.hojas.length }"
           >
-            {{ tarjeta.hojas.length }} {{ tarjeta.hojas.length === 1 ? 'hoja' : 'hojas' }}
+            {{ tarjeta.hojas.length }} {{ tarjeta.hojas.length === 1 ? 'hoja terminal' : 'hojas terminales' }}
           </span>
         </header>
         <p class="cobertura__nombre">{{ tarjeta.nombre }}</p>
         <p v-if="tarjeta.hojas.length" class="cobertura__detalle cobertura__detalle--ok">
-          <CircleCheck :size="15" aria-hidden="true" />
-          Cubierta en {{ tarjeta.hojas.map((hoja) => hoja.titulo).join(', ') }}
+          <CircleCheck :size="16" aria-hidden="true" />
+          <span>Cubierta en {{ formatearHojas(tarjeta.hojas) }}</span>
         </p>
         <p v-else class="cobertura__detalle cobertura__detalle--falta">
-          <CircleAlert :size="15" aria-hidden="true" />
-          Sin entregables hoja en este periodo
+          <CircleAlert :size="16" aria-hidden="true" />
+          <span>Sin entregables hoja en este periodo</span>
         </p>
       </article>
     </div>
@@ -85,115 +96,179 @@ const tarjetas = computed(() =>
   display: grid;
   gap: var(--espacio-lg);
 }
+
 .cobertura__cabecera {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--espacio-md);
 }
+
 .cobertura__icono {
   display: grid;
   place-items: center;
-  width: 38px;
-  height: 38px;
+  width: 40px;
+  height: 40px;
   border-radius: var(--radio);
   background: var(--color-primario-suave);
   color: var(--color-primario);
+  flex-shrink: 0;
 }
+
 .cobertura__titulos {
-  flex: 1 1 240px;
+  flex: 1 1 260px;
   min-width: 0;
 }
+
 .cobertura__titulos h3 {
   margin: 0;
-  font-size: 16px;
+  font-size: 17px;
+  font-weight: 700;
+  color: #1e293b;
 }
+
 .cobertura__titulos p {
-  margin: 0;
+  margin: 2px 0 0;
   color: var(--color-texto-secundario);
   font-size: var(--texto-pequeno);
 }
+
 .cobertura__estado {
-  padding: 4px 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 14px;
   border: 1px solid;
   border-radius: var(--radio-pildora);
-  font-size: var(--texto-pequeno);
-  font-weight: 600;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
 }
+
+.cobertura__estado-punto {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
 .cobertura__estado--exito {
-  border-color: #bbf7d0;
-  background: #f0fdf4;
-  color: var(--color-exito-texto);
+  border-color: #86efac;
+  background: #dcfce7;
+  color: #15803d;
 }
+
+.cobertura__estado--exito .cobertura__estado-punto {
+  background: #16a34a;
+}
+
 .cobertura__estado--advertencia {
   border-color: #fde68a;
   background: #fffbeb;
   color: var(--color-advertencia-texto);
 }
+
+.cobertura__estado--advertencia .cobertura__estado-punto {
+  background: #d97706;
+}
+
 .cobertura__estado--neutro {
   border-color: var(--color-borde);
   background: #f1f5f9;
   color: var(--color-texto-secundario);
 }
+
+.cobertura__estado--neutro .cobertura__estado-punto {
+  background: #64748b;
+}
+
 .cobertura__observaciones {
   margin: 0;
   padding-left: var(--espacio-xl);
   color: var(--color-advertencia-texto);
   font-size: var(--texto-secundario);
 }
+
 .cobertura__rejilla {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
   gap: var(--espacio-md);
 }
+
 .cobertura__tarjeta {
-  display: grid;
-  align-content: start;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
   gap: var(--espacio-sm);
   padding: var(--espacio-md) var(--espacio-lg);
   border: 1px solid var(--color-borde);
   border-radius: var(--radio);
   background: #f8fafc;
 }
+
 .cobertura__tarjeta header {
   display: flex;
   justify-content: space-between;
+  align-items: center;
   gap: var(--espacio-sm);
   color: var(--color-primario);
-  font-size: var(--texto-pequeno);
+  font-size: 11px;
   font-weight: 700;
   text-transform: uppercase;
+  letter-spacing: 0.04em;
 }
+
 .cobertura__hojas {
-  padding: 0 8px;
+  padding: 2px 10px;
+  border: 1px solid #86efac;
   border-radius: var(--radio-pildora);
   background: #f0fdf4;
-  color: var(--color-exito-texto);
+  color: #16a34a;
+  font-size: 11px;
+  font-weight: 600;
   text-transform: none;
 }
+
 .cobertura__hojas--sin {
+  border-color: #fde68a;
   background: #fffbeb;
   color: var(--color-advertencia-texto);
 }
+
 .cobertura__nombre {
-  margin: 0;
-  font-size: var(--texto-secundario);
-  font-weight: 600;
+  margin: 4px 0;
+  font-size: 14px;
+  font-weight: 700;
+  color: #0f172a;
+  line-height: 1.35;
 }
+
 .cobertura__detalle {
   display: flex;
-  gap: var(--espacio-xs);
+  align-items: center;
+  gap: 6px;
   margin: 0;
-  font-size: var(--texto-pequeno);
+  font-size: 12.5px;
+  font-weight: 600;
 }
+
 .cobertura__detalle svg {
-  flex: none;
-  margin-top: 2px;
+  flex-shrink: 0;
 }
+
 .cobertura__detalle--ok {
-  color: var(--color-exito-texto);
+  color: #1e293b;
 }
+
+.cobertura__detalle--ok svg {
+  color: #16a34a;
+}
+
 .cobertura__detalle--falta {
   color: var(--color-advertencia-texto);
+}
+
+.cobertura__detalle--falta svg {
+  color: #d97706;
 }
 </style>

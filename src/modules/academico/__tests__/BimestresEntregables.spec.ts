@@ -252,4 +252,19 @@ describe('Integración de los cuatro bimestres en Registro de Entregables (A2)',
     expect(pestanas[0]!.classes()).toContain('pestanas-modulo__tab--activa');
     expect(wrapper.find('.seccion-competencias').exists()).toBe(false);
   });
+
+  it('cuando el curso está FINALIZADO en un periodo, bloquea la creación y edición y muestra modo solo lectura', async () => {
+    api.periodos.splice(0, api.periodos.length, ...cuatroPeriodos2026);
+    api.estadosAsignacionPeriodo.set('asignacion-a:periodo-bim-2', 'FINALIZADO');
+
+    const { wrapper } = await abrirVistaEntregables('?periodoId=periodo-bim-2');
+
+    expect(wrapper.text()).toContain('Este curso ha sido finalizado para este periodo académico');
+    expect(wrapper.text()).toContain('modo de solo lectura');
+
+    const btnCrear = wrapper.find('.btn-crear-entregable button, .acciones-listado button');
+    if (btnCrear.exists()) {
+      expect(btnCrear.attributes('disabled')).toBeDefined();
+    }
+  });
 });

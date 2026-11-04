@@ -20,6 +20,7 @@ import {
 } from '../utils/publicacionEntregables';
 import { contratoPublicacion } from '../services/contratoPublicacion';
 import { periodoAcademicoService } from '../services/periodoAcademicoService';
+import { finalizacionCursoService } from '../services/finalizacionCursoService';
 
 function mensajeDeError(error: unknown): string {
   if (axios.isAxiosError(error)) {
@@ -269,6 +270,27 @@ export const useEntregablesStore = defineStore('entregables', () => {
       contexto.estadoPeriodo = vigente.periodo.estado;
       contexto.permiteEdicion = false;
       throw new Error(vigente.aviso ?? 'El periodo académico ya no permite modificaciones.');
+    }
+    try {
+      const estadoAsignacion = await finalizacionCursoService.consultarEstado(
+        contexto.asignacionCursoId,
+        contexto.periodoAcademicoId,
+      );
+      if (estadoAsignacion.estado === 'FINALIZADO') {
+        contextoBloqueado.value = true;
+        contexto.permiteEdicion = false;
+        throw new Error(
+          'El curso ha sido finalizado para este periodo académico y no admite modificaciones.',
+        );
+      }
+    } catch (e) {
+      if (
+        e instanceof Error &&
+        e.message ===
+          'El curso ha sido finalizado para este periodo académico y no admite modificaciones.'
+      ) {
+        throw e;
+      }
     }
     return true;
   }

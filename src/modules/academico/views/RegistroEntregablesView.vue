@@ -54,6 +54,7 @@ import {
   type ContextoPeriodoAcademico,
   ErrorContextoPeriodo,
 } from '../services/periodoAcademicoService';
+import { finalizacionCursoService } from '../services/finalizacionCursoService';
 import type { CursoAsignado, PeriodoAcademicoApiDto } from '../types/EntregablesApi';
 import type {
   CompetenciaCurso,
@@ -118,8 +119,12 @@ const periodoId = computed(() => contextoPeriodo.value?.periodo.id ?? '');
 const cargandoContexto = ref(true);
 const { mensaje: errorContexto, manejarError, limpiarError } = useErrorApi();
 const periodoSeleccionado = computed(() => contextoPeriodo.value?.periodo);
+const cursoFinalizadoEnPeriodo = ref(false);
 const puedeEditarPeriodo = computed(
-  () => contextoPeriodo.value?.puedeEditar === true && !entregablesStore.contextoBloqueado,
+  () =>
+    contextoPeriodo.value?.puedeEditar === true &&
+    !entregablesStore.contextoBloqueado &&
+    !cursoFinalizadoEnPeriodo.value,
 );
 
 type PasoRegistro = 'cerrado' | 'formulario' | 'confirmacion';
@@ -581,6 +586,18 @@ watch(
         periodoIdInicial || undefined,
       );
       if (!vigente) return;
+      let finalizado = false;
+      try {
+        const estadoAsignacion = await finalizacionCursoService.consultarEstado(
+          curso.id,
+          contexto.periodo.id,
+        );
+        finalizado = estadoAsignacion.estado === 'FINALIZADO';
+      } catch {
+        finalizado = false;
+      }
+      if (!vigente) return;
+      cursoFinalizadoEnPeriodo.value = finalizado;
       contextoPeriodo.value = contexto;
     } catch (error) {
       if (vigente) {
@@ -610,6 +627,17 @@ async function handleSeleccionarPeriodo(idPeriodo: string): Promise<void> {
       curso.estadoAnioEscolar ?? '',
       idPeriodo,
     );
+    let finalizado = false;
+    try {
+      const estadoAsignacion = await finalizacionCursoService.consultarEstado(
+        curso.id,
+        contexto.periodo.id,
+      );
+      finalizado = estadoAsignacion.estado === 'FINALIZADO';
+    } catch {
+      finalizado = false;
+    }
+    cursoFinalizadoEnPeriodo.value = finalizado;
     contextoPeriodo.value = contexto;
   } catch (error) {
     if (error instanceof ErrorContextoPeriodo) errorContexto.value = error.message;
@@ -643,7 +671,7 @@ async function handleGuardarPonderaciones(ponderaciones: PonderacionEntregable[]
 }
 
 watch(
-  [asignacion, periodoSeleccionado],
+  [asignacion, periodoSeleccionado, cursoFinalizadoEnPeriodo],
 
   async ([curso, periodo]) => {
     cerrarModales();
@@ -791,10 +819,17 @@ async function handleConfirmarGuardar(): Promise<void> {
           <Users :size="16" aria-hidden="true" />
           <strong>{{ cursoSeleccionado.estudiantesMatriculados }}</strong> estudiantes matriculados
         </span>
+        <span
+          v-if="cursoFinalizadoEnPeriodo"
+          class="curso-banner-card__badge-finalizado"
+          role="status"
+        >
+          Curso finalizado en este periodo
+        </span>
         <!-- Oculto visualmente a petición del usuario, preservado para accesibilidad y pruebas -->
         <span id="periodo-entregables" class="sr-only" role="status">
           Periodo académico: <strong>{{ cursoSeleccionado.periodoNombre }}</strong> ·
-          {{ estadoPeriodo === 'ABIERTO' ? 'Abierto' : estadoPeriodo === 'POR_ABRIR' ? 'Por abrir' : 'Cerrado' }}
+          {{ cursoFinalizadoEnPeriodo ? 'Finalizado' : estadoPeriodo === 'ABIERTO' ? 'Abierto' : estadoPeriodo === 'POR_ABRIR' ? 'Por abrir' : 'Cerrado' }}
         </span>
       </div>
     </header>
@@ -831,7 +866,10 @@ async function handleConfirmarGuardar(): Promise<void> {
 
     <!-- Pestaña Entregables -->
     <template v-if="pestanaActiva === 'entregables'">
-      <BaseAlerta v-if="!puedeEditarPeriodo" tipo="advertencia">
+      <BaseAlerta v-if="cursoFinalizadoEnPeriodo" tipo="advertencia">
+        Este curso ha sido finalizado para este periodo académico. El registro se encuentra en modo de solo lectura y no admite modificaciones en entregables ni ponderaciones.
+      </BaseAlerta>
+      <BaseAlerta v-else-if="!puedeEditarPeriodo" tipo="advertencia">
         {{ contextoPeriodo?.aviso }}
         Estado del periodo: {{ estadoPeriodo === 'CERRADO' ? 'Cerrado' : estadoPeriodo === 'POR_ABRIR' ? 'Por abrir' : 'No disponible' }}. La
         creación de entregables y la modificación de ponderaciones están bloqueadas.
@@ -1372,6 +1410,18 @@ async function handleConfirmarGuardar(): Promise<void> {
   display: inline-flex;
   align-items: center;
   gap: 6px;
+}
+
+.curso-banner-card__badge-finalizado {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: 9999px;
+  font-size: 12px;
+  font-weight: 600;
+  background-color: #f1f5f9;
+  color: #475569;
+  border: 1px solid #cbd5e1;
 }
 
 .curso-banner-card__periodo {

@@ -33,6 +33,16 @@ async function finalizar(
   return respuesta.data;
 }
 
+async function consultarEstado(
+  asignacionCursoId: string,
+  periodoAcademicoId: string,
+): Promise<EstadoFinalizacionCurso> {
+  const respuesta = await http.get<EstadoFinalizacionCurso>(
+    ruta(asignacionCursoId, periodoAcademicoId, 'estado'),
+  );
+  return respuesta.data;
+}
+
 /** Si el error es un bloqueo de finalización, devuelve la validación que lo explica. */
 function validacionDeBloqueo(error: unknown): ValidacionFinalizacion | null {
   if (!axios.isAxiosError(error)) {
@@ -47,4 +57,9 @@ function validacionDeBloqueo(error: unknown): ValidacionFinalizacion | null {
   return datos.detalle;
 }
 
-export const finalizacionCursoService = { verificar, finalizar, validacionDeBloqueo };
+export const finalizacionCursoService = {
+  verificar,
+  finalizar,
+  consultarEstado,
+  validacionDeBloqueo,
+};

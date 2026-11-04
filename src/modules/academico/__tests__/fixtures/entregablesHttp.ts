@@ -33,6 +33,7 @@ export function instalarApiEntregablesPrueba() {
     areaCurricular: 'Ciencia y Tecnología',
     estudiantesMatriculados: 28,
   }));
+  const estadosAsignacionPeriodo = new Map<string, 'EN_PROCESO' | 'FINALIZADO'>();
   function resumen(
     asignacionCursoId: string,
     periodoAcademicoId: string,
@@ -102,6 +103,24 @@ export function instalarApiEntregablesPrueba() {
       if (!registro) throw new Error('Entregable padre no encontrado');
       return { data: structuredClone(registro) };
     }
+    const estadoAsignacion = url.match(
+      /^\/asignaciones-curso\/([^/]+)\/periodos\/([^/]+)\/estado$/,
+    );
+    if (estadoAsignacion) {
+      const clave = `${estadoAsignacion[1]}:${estadoAsignacion[2]}`;
+      const estado = estadosAsignacionPeriodo.get(clave) ?? 'EN_PROCESO';
+      return {
+        data: {
+          asignacionCursoId: estadoAsignacion[1]!,
+          periodoAcademicoId: estadoAsignacion[2]!,
+          anioEscolarId: 'anio-prueba',
+          estado,
+          finalizadoPorId: null,
+          fechaFinalizacion: null,
+          periodoEstado: 'ABIERTO',
+        },
+      };
+    }
     throw new Error(`GET inesperado en prueba: ${url}`);
   });
   const post = vi.spyOn(http, 'post').mockImplementation(async (url, payload) => {
@@ -140,5 +159,15 @@ export function instalarApiEntregablesPrueba() {
     registro.fechaEliminacion = new Date().toISOString();
     return { data: structuredClone(registro) };
   });
-  return { registros, periodos, asignaciones, get, post, patch, eliminar, resumen };
+  return {
+    registros,
+    periodos,
+    asignaciones,
+    estadosAsignacionPeriodo,
+    get,
+    post,
+    patch,
+    eliminar,
+    resumen,
+  };
 }

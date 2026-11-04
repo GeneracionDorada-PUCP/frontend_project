@@ -531,6 +531,9 @@ async function handleDescargar(): Promise<void> {
                   >
                     <div class="libreta-hoja-item__info">
                       <span class="libreta-hoja-item__titulo">{{ hoja.titulo }}</span>
+                      <p v-if="hoja.descripcion" class="libreta-hoja-item__descripcion">
+                        {{ hoja.descripcion }}
+                      </p>
                       <div class="libreta-hoja-item__detalles">
                         <span class="libreta-hoja-item__peso-relativo">
                           Peso relativo: {{ hoja.pesoComponente }}
@@ -540,18 +543,14 @@ async function handleDescargar(): Promise<void> {
                           Aporte:
                           <strong>{{ porcentajePeso(hoja.pesoComponente, unidad.hojas.map((h) => h.pesoComponente)) }}%</strong>
                         </span>
-                        <template v-if="hoja.competencia">
-                          <span class="libreta-hoja-item__separador">·</span>
-                          <span class="libreta-hoja-item__competencia">
-                            Competencia: {{ hoja.competencia.nombre }}
-                          </span>
-                        </template>
-                        <template v-if="hoja.fechaLimite">
-                          <span class="libreta-hoja-item__separador">·</span>
-                          <span class="libreta-hoja-item__fecha">
-                            Fecha límite: {{ formatearFecha(hoja.fechaLimite) }}
-                          </span>
-                        </template>
+                        <span class="libreta-hoja-item__separador">·</span>
+                        <span class="libreta-hoja-item__competencia">
+                          Competencia: {{ hoja.competencia?.nombre || 'Sin competencia asociada' }}
+                        </span>
+                        <span class="libreta-hoja-item__separador">·</span>
+                        <span class="libreta-hoja-item__fecha">
+                          Fecha límite: {{ hoja.fechaLimite ? formatearFecha(hoja.fechaLimite) : 'Sin fecha límite' }}
+                        </span>
                       </div>
                     </div>
                     <div class="libreta-hoja-item__nota">
@@ -1457,6 +1456,13 @@ small {
   font-size: 14px;
   font-weight: 600;
   color: var(--color-texto);
+}
+
+.libreta-hoja-item__descripcion {
+  margin: 0;
+  font-size: var(--texto-secundario);
+  color: var(--color-texto-secundario);
+  line-height: 1.4;
 }
 
 .libreta-hoja-item__detalles {

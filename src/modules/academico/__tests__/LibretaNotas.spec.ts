@@ -347,9 +347,64 @@ describe('Libreta del estudiante', () => {
     expect(wrapper.text()).toContain('NOTA DE UNIDAD: 18.00');
     expect(wrapper.text()).toContain('Práctica de ADN');
     expect(wrapper.text()).toContain('Aporte: 100%');
+    expect(wrapper.text()).toContain('Competencia: Indaga');
+    expect(wrapper.text()).toContain('Fecha límite: 01/04/2026');
     expect(wrapper.text()).not.toContain('Física');
     expect(wrapper.text()).not.toContain('Sin acceso');
     expect(wrapper.text()).not.toContain('Ver detalle');
+  });
+
+  it('en modo curso muestra descripción si existe, y textos por defecto sin competencia y sin fecha límite', async () => {
+    const libretaConDetalles: LibretaNotas = {
+      ...libreta,
+      cursos: [
+        {
+          ...libreta.cursos[0]!,
+          bimestres: [
+            {
+              ...libreta.cursos[0]!.bimestres[0]!,
+              unidades: [
+                {
+                  id: 'u1',
+                  titulo: 'Unidad 1',
+                  pesoComponente: 1,
+                  resultado: null,
+                  hojas: [
+                    hojaLibreta({
+                      id: 'h-desc',
+                      titulo: 'Pasito tuntun',
+                      descripcion: 'Guía de ejercicios prácticos de calentamiento',
+                      pesoComponente: 1,
+                      competencia: null,
+                      fechaLimite: null,
+                    }),
+                  ],
+                },
+              ],
+            },
+          ],
+        },
+      ],
+    };
+
+    const wrapper = mount(LibretaEstudiante, {
+      props: {
+        libreta: libretaConDetalles,
+        asignacionCursoId: 'propio',
+        periodoAcademicoId: 'p1',
+      },
+      global: {
+        stubs: {
+          LibretaDocumento: { template: '<div class="documento-stub" />' },
+          Teleport: true,
+        },
+      },
+    });
+
+    expect(wrapper.text()).toContain('Pasito tuntun');
+    expect(wrapper.text()).toContain('Guía de ejercicios prácticos de calentamiento');
+    expect(wrapper.text()).toContain('Competencia: Sin competencia asociada');
+    expect(wrapper.text()).toContain('Fecha límite: Sin fecha límite');
   });
 
   it('en modo curso y pestaña competencias filtra a las competencias del curso y periodo actual', async () => {

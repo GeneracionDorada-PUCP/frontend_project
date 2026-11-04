@@ -110,9 +110,16 @@ function enfocarLeyenda(indice: number): void {
         />
       </ul>
     </div>
-    <p v-else class="academico-ayuda">
-      La distribución estará disponible cuando se registren entregables.
-    </p>
+    <div v-else class="ponderaciones-resumen__vacio">
+      <div class="ponderaciones-resumen__formula">
+        <h3>Fórmula del periodo</h3>
+        <p>{{ resumen.formulaTexto || 'Sin entregables publicados para este periodo' }}</p>
+        <span>La fórmula oficial del periodo se generará cuando se publiquen los entregables.</span>
+      </div>
+      <p class="academico-ayuda">
+        La distribución estará disponible cuando se publiquen los entregables.
+      </p>
+    </div>
   </section>
 </template>
 

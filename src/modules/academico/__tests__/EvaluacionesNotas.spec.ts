@@ -229,7 +229,11 @@ describe('Evaluaciones y notas', () => {
 
     expect(wrapper.text()).toContain('Faltan requisitos para cerrar');
     expect(wrapper.text()).toContain('La competencia "X" no tiene entregables.');
-    expect(boton(wrapper, 'Finalizar curso')).toBeUndefined();
+    const btnCerrar = boton(wrapper, 'Finalizar curso');
+    expect(btnCerrar).toBeDefined();
+    expect(btnCerrar!.attributes('disabled')).toBeDefined();
+    const wrap = wrapper.find('.tarjeta-curso__cierre-wrap');
+    expect(wrap.attributes('title')).toContain('La competencia "X" no tiene entregables.');
   });
 
   it('un curso finalizado solo ofrece ver resultados', async () => {

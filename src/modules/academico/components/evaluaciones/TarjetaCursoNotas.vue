@@ -43,6 +43,35 @@ const primerMotivo = computed(() =>
 const pendientesEstudiantes = computed(
   () => props.curso.estudiantes - props.curso.estudiantesCompletos,
 );
+
+const mostrarBotonCierre = computed(() => {
+  return (
+    props.curso.estadoFinalizacion !== 'FINALIZADO' && props.curso.periodoEstado !== 'CERRADO'
+  );
+});
+
+const motivoNoFinalizable = computed<string | null>(() => {
+  if (situacion.value === 'LISTO') {
+    return null;
+  }
+  if (situacion.value === 'POR_ABRIR') {
+    return 'El periodo académico aún no ha iniciado.';
+  }
+  if (situacion.value === 'SIN_ENTREGABLES') {
+    return 'No se puede finalizar el curso: no hay entregables creados en este periodo.';
+  }
+  if (situacion.value === 'REQUISITOS') {
+    return (
+      props.validacion?.motivos[0]?.mensaje ??
+      'No se puede finalizar el curso: faltan evaluar competencias exigibles del grado y/o publicar entregables en borrador.'
+    );
+  }
+  const pendientes =
+    pendientesEstudiantes.value > 0
+      ? ` (${pendientesEstudiantes.value} estudiantes con notas pendientes)`
+      : '';
+  return `No se puede finalizar el curso: faltan registrar notas${pendientes} y/o evaluar todas las competencias del grado.`;
+});
 </script>
 
 <template>
@@ -110,14 +139,22 @@ const pendientesEstudiantes = computed(
       >
         {{ textoAccion }}
       </BaseBoton>
-      <BaseBoton
-        v-if="situacion === 'LISTO'"
-        class="tarjeta-curso__boton-cerrar"
-        :icono="CircleCheckBig"
-        @click="emit('cerrar')"
+      <div
+        v-if="mostrarBotonCierre"
+        class="tarjeta-curso__cierre-wrap"
+        :class="{ 'tarjeta-curso__cierre-wrap--deshabilitado': situacion !== 'LISTO' }"
+        :title="motivoNoFinalizable ?? undefined"
       >
-        Finalizar curso
-      </BaseBoton>
+        <BaseBoton
+          class="tarjeta-curso__boton-cerrar"
+          :class="{ 'tarjeta-curso__boton-cerrar--deshabilitado': situacion !== 'LISTO' }"
+          :icono="CircleCheckBig"
+          :deshabilitado="situacion !== 'LISTO'"
+          @click="situacion === 'LISTO' && emit('cerrar')"
+        >
+          Finalizar curso
+        </BaseBoton>
+      </div>
     </div>
   </article>
 </template>
@@ -266,6 +303,15 @@ const pendientesEstudiantes = computed(
   align-items: center;
   justify-content: flex-end;
 }
+.tarjeta-curso__cierre-wrap {
+  display: inline-flex;
+}
+.tarjeta-curso__cierre-wrap--deshabilitado {
+  cursor: not-allowed;
+}
+.tarjeta-curso__cierre-wrap--deshabilitado :deep(.base-boton) {
+  pointer-events: none;
+}
 .tarjeta-curso__boton-cerrar {
   background-color: #16a34a !important;
   border-color: #16a34a !important;
@@ -275,6 +321,13 @@ const pendientesEstudiantes = computed(
 .tarjeta-curso__boton-cerrar:hover {
   background-color: #15803d !important;
   border-color: #15803d !important;
+}
+.tarjeta-curso__boton-cerrar--deshabilitado {
+  background-color: #f1f5f9 !important;
+  border-color: #cbd5e1 !important;
+  color: #94a3b8 !important;
+  cursor: not-allowed !important;
+  box-shadow: none !important;
 }
 @media (max-width: 720px) {
   .tarjeta-curso__acciones {

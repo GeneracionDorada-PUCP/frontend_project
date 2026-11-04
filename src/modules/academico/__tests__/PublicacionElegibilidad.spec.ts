@@ -44,9 +44,10 @@ describe('Elegibilidad de publicación de toda la jerarquía', () => {
   });
   it.each([
     { ...contexto, estadoPeriodo: 'CERRADO' as const },
+    { ...contexto, estadoPeriodo: 'POR_ABRIR' as const },
     { ...contexto, permiteEdicion: false },
     { ...contexto, estadoPeriodo: null },
-  ])('bloquea contexto académico no editable (%o)', (c) => {
+  ])('bloquea contexto académico no editable o periodo no abierto (%o)', (c) => {
     expect(evaluarPublicacion([nodo()], 'raiz', c).elegible).toBe(false);
   });
   it('padre con todos los hijos HABILITADOS es elegible', () => {

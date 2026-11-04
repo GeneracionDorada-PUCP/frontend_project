@@ -58,24 +58,24 @@ describe('CoberturaCompetenciasPanel', () => {
     expect(tarjetas).toHaveLength(3);
 
     // Competencia 1
-    expect(tarjetas[0].text()).toContain('COMPETENCIA 1');
-    expect(tarjetas[0].text()).toContain('2 hojas terminales');
-    expect(tarjetas[0].text()).toContain('Asume una vida saludable');
-    expect(tarjetas[0].text()).toContain('Cubierta en Unidad 1 (Hoja 1.1) y Unidad 2');
+    expect(tarjetas[0]!.text()).toContain('COMPETENCIA 1');
+    expect(tarjetas[0]!.text()).toContain('2 hojas terminales');
+    expect(tarjetas[0]!.text()).toContain('Asume una vida saludable');
+    expect(tarjetas[0]!.text()).toContain('Cubierta en Unidad 1 (Hoja 1.1) y Unidad 2');
 
     // Competencia 2
-    expect(tarjetas[1].text()).toContain('COMPETENCIA 2');
-    expect(tarjetas[1].text()).toContain('2 hojas terminales');
-    expect(tarjetas[1].text()).toContain(
+    expect(tarjetas[1]!.text()).toContain('COMPETENCIA 2');
+    expect(tarjetas[1]!.text()).toContain('2 hojas terminales');
+    expect(tarjetas[1]!.text()).toContain(
       'Se desenvuelve de manera autónoma a través de su motricidad',
     );
-    expect(tarjetas[1].text()).toContain('Cubierta en Unidad 1 (Hoja 1.2) y Unidad 2 (Hoja 2.1)');
+    expect(tarjetas[1]!.text()).toContain('Cubierta en Unidad 1 (Hoja 1.2) y Unidad 2 (Hoja 2.1)');
 
     // Competencia 3
-    expect(tarjetas[2].text()).toContain('COMPETENCIA 3');
-    expect(tarjetas[2].text()).toContain('1 hoja terminal');
-    expect(tarjetas[2].text()).toContain('Interactúa a través de sus habilidades sociomotrices');
-    expect(tarjetas[2].text()).toContain('Cubierta en Unidad 2 (Hoja 2.2)');
+    expect(tarjetas[2]!.text()).toContain('COMPETENCIA 3');
+    expect(tarjetas[2]!.text()).toContain('1 hoja terminal');
+    expect(tarjetas[2]!.text()).toContain('Interactúa a través de sus habilidades sociomotrices');
+    expect(tarjetas[2]!.text()).toContain('Cubierta en Unidad 2 (Hoja 2.2)');
   });
 
   it('muestra advertencia cuando una competencia no tiene hojas terminales asignadas', () => {
@@ -92,8 +92,8 @@ describe('CoberturaCompetenciasPanel', () => {
     });
 
     const tarjetas = wrapper.findAll('.cobertura__tarjeta');
-    expect(tarjetas[2].text()).toContain('0 hojas terminales');
-    expect(tarjetas[2].text()).toContain('Sin entregables hoja en este periodo');
+    expect(tarjetas[2]!.text()).toContain('0 hojas terminales');
+    expect(tarjetas[2]!.text()).toContain('Sin entregables hoja en este periodo');
     expect(wrapper.find('.cobertura__estado').text()).toContain(
       'CONFIGURADA · 67% de competencias cubiertas',
     );
@@ -113,9 +113,9 @@ describe('CoberturaCompetenciasPanel', () => {
     });
 
     const tarjetas = wrapper.findAll('.cobertura__tarjeta');
-    expect(tarjetas[0].text()).toContain('1 hoja terminal');
-    expect(tarjetas[0].text()).toContain('Cubierta en Hoja Publicada');
-    expect(tarjetas[0].text()).not.toContain('Hoja en Borrador');
+    expect(tarjetas[0]!.text()).toContain('1 hoja terminal');
+    expect(tarjetas[0]!.text()).toContain('Cubierta en Hoja Publicada');
+    expect(tarjetas[0]!.text()).not.toContain('Hoja en Borrador');
   });
 });
 

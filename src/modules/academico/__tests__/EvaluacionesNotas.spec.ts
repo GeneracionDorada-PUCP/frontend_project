@@ -331,7 +331,7 @@ describe('Evaluaciones y notas', () => {
       const pestanas = wrapper.findAll('.curso__pestana').map((item) => item.text());
       expect(pestanas).toEqual(['Registrar notas (1)', 'Libreta']);
       expect(wrapper.get('.curso__contexto').text()).toMatch(
-        /Estás viendo las notas de\s*Bimestre 1 · 2026/,
+        /Estás viendo el\s*Bimestre 1 · 2026/,
       );
     });
 
@@ -343,14 +343,13 @@ describe('Evaluaciones y notas', () => {
       expect(wrapper.get('.hoja').text()).toContain('27 de 30 calificados');
     });
 
-    it('cambia de bimestre dentro del curso consultando sus entregables', async () => {
+    it('no muestra la barra de selección de bimestres dentro del curso para mantener el contexto del periodo', async () => {
       const wrapper = await abrirCurso();
-      const listar = vi.mocked(evaluacionesNotasService.listarHojas);
 
-      await wrapper.findAll('.selector-periodos__tab')[1]!.trigger('click');
-      await flushPromises();
-
-      expect(listar).toHaveBeenLastCalledWith('a1', 'p2');
+      expect(wrapper.find('.selector-periodos').exists()).toBe(false);
+      expect(wrapper.get('.curso__periodo-indicador').text()).toContain('Estás viendo el');
+      expect(wrapper.get('.curso__periodo-indicador').text()).toContain('Bimestre 1 · 2026');
+      expect(wrapper.get('.curso__periodo-indicador').text()).toContain('En curso (actual)');
     });
 
     it('en un periodo por abrir avisa y solo permite consultar notas', async () => {

@@ -28,7 +28,6 @@ import LibretaConsulta from '../libreta/LibretaConsulta.vue';
 import ResultadosConsolidacionPanel from '../ResultadosConsolidacionPanel.vue';
 import CoberturaCompetenciasPanel from './CoberturaCompetenciasPanel.vue';
 import RegistroNotasEntregable from './RegistroNotasEntregable.vue';
-import SelectorPeriodos from './SelectorPeriodos.vue';
 import TarjetaEntregableNotas from './TarjetaEntregableNotas.vue';
 
 interface Props {
@@ -61,15 +60,26 @@ const cursoEditable = computed(
     curso.value.periodoEstado === 'ABIERTO' &&
     curso.value.estadoFinalizacion !== 'FINALIZADO',
 );
-const estadoPeriodo = computed(() => {
+const estadoTexto = computed(() => {
   if (curso.value.estadoFinalizacion === 'FINALIZADO') {
-    return 'Curso cerrado · solo lectura';
+    return 'Curso cerrado';
   }
-  return {
-    ABIERTO: 'En curso',
-    CERRADO: 'Periodo cerrado · solo lectura',
-    POR_ABRIR: 'Por abrir',
-  }[curso.value.periodoEstado];
+  if (curso.value.periodoEstado === 'ABIERTO') {
+    return 'En curso (actual)';
+  }
+  if (curso.value.periodoEstado === 'CERRADO') {
+    return 'Periodo cerrado';
+  }
+  return 'Por abrir';
+});
+const estadoClase = computed(() => {
+  if (curso.value.estadoFinalizacion === 'FINALIZADO' || curso.value.periodoEstado === 'CERRADO') {
+    return 'cerrado';
+  }
+  if (curso.value.periodoEstado === 'ABIERTO') {
+    return 'en-curso';
+  }
+  return 'por-abrir';
 });
 const aviso = computed(() => {
   if (curso.value.periodoEstado === 'POR_ABRIR') {
@@ -175,23 +185,33 @@ watch(
         <button class="curso__volver" type="button" @click="emit('volver')">
           <ArrowLeft :size="17" aria-hidden="true" /> Volver a mis cursos
         </button>
-        <SelectorPeriodos v-model="periodoId" :periodos="periodos" :deshabilitado="cargando" />
       </div>
 
       <header class="curso__banner academico-panel">
-        <h2>{{ curso.curso }} — {{ curso.grado }} {{ curso.seccion }}</h2>
-        <p>
-          <span
-            >Docente a cargo: <strong>{{ curso.docente }}</strong></span
-          >
-          <span v-if="curso.areaCurricular">
-            Área curricular: <strong>{{ curso.areaCurricular }}</strong>
+        <div class="curso__banner-info">
+          <h2>{{ curso.curso }} — {{ curso.grado }} {{ curso.seccion }}</h2>
+          <p class="curso__banner-meta">
+            <span
+              >Docente a cargo: <strong>{{ curso.docente }}</strong></span
+            >
+            <span v-if="curso.areaCurricular">
+              Área curricular: <strong>{{ curso.areaCurricular }}</strong>
+            </span>
+          </p>
+        </div>
+
+        <div
+          class="curso__contexto curso__periodo-indicador"
+          :class="`curso__periodo-indicador--${estadoClase}`"
+          role="status"
+        >
+          <span class="curso__periodo-subtitulo">Estás viendo el</span>
+          <strong class="curso__periodo-nombre">{{ nombrePeriodo }} · {{ curso.anio }}</strong>
+          <span class="curso__periodo-insignia">
+            <span class="curso__periodo-punto" aria-hidden="true" />
+            {{ estadoTexto }}
           </span>
-        </p>
-        <p class="curso__contexto" role="status">
-          Estás viendo las notas de <strong>{{ nombrePeriodo }} · {{ curso.anio }}</strong> ·
-          {{ estadoPeriodo }}
-        </p>
+        </div>
       </header>
 
       <nav class="curso__pestanas" role="tablist" aria-label="Secciones del curso">
@@ -371,12 +391,23 @@ watch(
   font-weight: 500;
   cursor: pointer;
 }
+.curso__banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--espacio-lg);
+}
+.curso__banner-info {
+  flex: 1 1 320px;
+  min-width: 0;
+}
 .curso__banner h2 {
   margin: 0;
   font-size: 26px;
   font-weight: 700;
 }
-.curso__banner p {
+.curso__banner-meta {
   display: flex;
   flex-wrap: wrap;
   gap: var(--espacio-lg);
@@ -384,11 +415,91 @@ watch(
   color: var(--color-texto-secundario);
   font-size: var(--texto-secundario);
 }
-.curso__banner strong {
+.curso__banner-meta strong {
   color: var(--color-texto);
 }
-.curso__contexto {
-  display: block !important;
+.curso__periodo-indicador {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: var(--espacio-xs);
+  padding: var(--espacio-md) var(--espacio-xl);
+  border-radius: var(--radio);
+  border: 1px solid var(--color-borde);
+  background: var(--color-superficie);
+  min-width: 190px;
+}
+.curso__periodo-subtitulo {
+  color: var(--color-texto-secundario);
+  font-size: var(--texto-pequeno);
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.curso__periodo-nombre {
+  color: var(--color-texto);
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+.curso__periodo-insignia {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 12px;
+  border-radius: var(--radio-pildora);
+  font-size: var(--texto-pequeno);
+  font-weight: 600;
+}
+.curso__periodo-punto {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+}
+.curso__periodo-indicador--en-curso {
+  border-color: #bfdbfe;
+  background: #eff6ff;
+}
+.curso__periodo-indicador--en-curso .curso__periodo-nombre {
+  color: #1e40af;
+}
+.curso__periodo-indicador--en-curso .curso__periodo-insignia {
+  background: #1d4ed8;
+  color: #ffffff;
+}
+.curso__periodo-indicador--en-curso .curso__periodo-punto {
+  background: #93c5fd;
+}
+.curso__periodo-indicador--cerrado {
+  border-color: var(--color-borde);
+  background: #f8fafc;
+}
+.curso__periodo-indicador--cerrado .curso__periodo-nombre {
+  color: var(--color-texto);
+}
+.curso__periodo-indicador--cerrado .curso__periodo-insignia {
+  background: #e2e8f0;
+  color: var(--color-texto-secundario);
+}
+.curso__periodo-indicador--cerrado .curso__periodo-punto {
+  background: #94a3b8;
+}
+.curso__periodo-indicador--por-abrir {
+  border-color: #fde68a;
+  background: #fffbeb;
+}
+.curso__periodo-indicador--por-abrir .curso__periodo-nombre {
+  color: #92400e;
+}
+.curso__periodo-indicador--por-abrir .curso__periodo-insignia {
+  background: #fef3c7;
+  color: #92400e;
+}
+.curso__periodo-indicador--por-abrir .curso__periodo-punto {
+  background: #f59e0b;
 }
 .curso__pestanas {
   display: flex;

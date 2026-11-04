@@ -54,6 +54,7 @@ export interface HojaCobertura {
   id: string;
   titulo: string;
   competenciaId: string;
+  estado?: string;
 }
 
 /** Cobertura curricular de A2 para un curso y bimestre. */

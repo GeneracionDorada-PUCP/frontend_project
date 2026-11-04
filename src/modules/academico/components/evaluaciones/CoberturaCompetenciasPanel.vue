@@ -34,7 +34,11 @@ const estado = computed(() => {
 
 const tarjetas = computed(() =>
   props.cobertura.competenciasExigibles.map((competencia, indice) => {
-    const hojas = props.cobertura.hojas.filter((hoja) => hoja.competenciaId === competencia.id);
+    const hojas = props.cobertura.hojas.filter(
+      (hoja) =>
+        hoja.competenciaId === competencia.id &&
+        (!hoja.estado || hoja.estado !== 'BORRADOR'),
+    );
     return { ...competencia, numero: indice + 1, hojas };
   }),
 );

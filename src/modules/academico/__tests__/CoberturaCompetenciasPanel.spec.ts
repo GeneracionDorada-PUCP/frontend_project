@@ -98,4 +98,24 @@ describe('CoberturaCompetenciasPanel', () => {
       'CONFIGURADA · 67% de competencias cubiertas',
     );
   });
+
+  it('no cuenta entregables en estado BORRADOR para las competencias', () => {
+    const coberturaConBorrador: CoberturaCurso = {
+      ...coberturaMock,
+      hojas: [
+        { id: 'h1', titulo: 'Hoja Publicada', competenciaId: 'c1', estado: 'HABILITADO' },
+        { id: 'h2', titulo: 'Hoja en Borrador', competenciaId: 'c1', estado: 'BORRADOR' },
+      ],
+    };
+
+    const wrapper = mount(CoberturaCompetenciasPanel, {
+      props: { cobertura: coberturaConBorrador },
+    });
+
+    const tarjetas = wrapper.findAll('.cobertura__tarjeta');
+    expect(tarjetas[0].text()).toContain('1 hoja terminal');
+    expect(tarjetas[0].text()).toContain('Cubierta en Hoja Publicada');
+    expect(tarjetas[0].text()).not.toContain('Hoja en Borrador');
+  });
 });
+

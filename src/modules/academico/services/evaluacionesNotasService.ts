@@ -1,5 +1,19 @@
 import { http } from '@/shared/api/http';
-import type { CoberturaCurso, HojaCursoNotas, ResumenCursoNotas } from '../types/EvaluacionesNotas';
+import type {
+  AnioDocente,
+  CoberturaCurso,
+  HojaCursoNotas,
+  ResumenCursoNotas,
+} from '../types/EvaluacionesNotas';
+
+async function listarAnios(): Promise<AnioDocente[]> {
+  const { data } = await http.get<Array<{ id: string; anio: number; activo: string }>>('/anio-escolar');
+  return data.map((item) => ({
+    id: item.id,
+    anio: item.anio,
+    estado: item.activo,
+  }));
+}
 
 async function resumirCursos(
   anioEscolarId: string,
@@ -31,4 +45,9 @@ async function consultarCobertura(
   return data;
 }
 
-export const evaluacionesNotasService = { resumirCursos, listarHojas, consultarCobertura };
+export const evaluacionesNotasService = {
+  listarAnios,
+  resumirCursos,
+  listarHojas,
+  consultarCobertura,
+};

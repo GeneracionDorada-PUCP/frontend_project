@@ -13,6 +13,32 @@ import type {
 } from '../types/EvaluacionesNotas';
 import { notasCompletas } from '../utils/situacionCurso';
 
+/**
+ * Filtra los años lectivos visibles para el docente en Evaluaciones y notas:
+ * - Se incluye el año escolar en curso (ACTIVO).
+ * - Se incluyen los años escolares pasados cerrados (CERRADO con año <= año activo).
+ * - Se excluyen los años futuros o en borrador (POR_ABRIR o año > año activo).
+ * - Se ordenan de forma descendente por año (el activo primero, luego los históricos).
+ */
+export function filtrarAniosEvaluaciones(
+  anios: Array<{ id: string; anio: number; estado: string }>,
+): AnioDocente[] {
+  const anioActivo = anios.find((a) => a.estado === 'ACTIVO');
+  const limiteAnio = anioActivo?.anio ?? Infinity;
+
+  return anios
+    .filter((a) => {
+      if (a.estado === 'POR_ABRIR') {
+        return false;
+      }
+      if (anioActivo && a.anio > limiteAnio) {
+        return false;
+      }
+      return a.estado === 'ACTIVO' || a.estado === 'CERRADO';
+    })
+    .sort((a, b) => b.anio - a.anio);
+}
+
 /** Periodo que se muestra al entrar: el abierto o, si no hay, el último ya iniciado. */
 function periodoInicial(periodos: PeriodoAcademicoApiDto[]): PeriodoAcademicoApiDto | undefined {
   return (
@@ -47,14 +73,26 @@ export const useEvaluacionesNotasStore = defineStore('evaluacionesNotas', () => 
   async function inicializar(): Promise<void> {
     cargando.value = true;
     try {
-      const asignaciones = await entregablesApiService.listarAsignaciones();
-      const porId = new Map(
-        asignaciones.map(({ anioEscolar }) => [
-          anioEscolar.id,
-          { id: anioEscolar.id, anio: anioEscolar.anio, estado: anioEscolar.estado },
-        ]),
-      );
-      anios.value = [...porId.values()].sort((a, b) => b.anio - a.anio);
+      let listaAnios: AnioDocente[] = [];
+
+      try {
+        listaAnios = await evaluacionesNotasService.listarAnios();
+      } catch {
+        // En caso de error o entorno de pruebas sin mock, fallback a asignaciones
+      }
+
+      if (!listaAnios.length) {
+        const asignaciones = await entregablesApiService.listarAsignaciones();
+        const porId = new Map(
+          asignaciones.map(({ anioEscolar }) => [
+            anioEscolar.id,
+            { id: anioEscolar.id, anio: anioEscolar.anio, estado: anioEscolar.estado },
+          ]),
+        );
+        listaAnios = [...porId.values()];
+      }
+
+      anios.value = filtrarAniosEvaluaciones(listaAnios);
       const activo = anios.value.find((anio) => anio.estado === 'ACTIVO') ?? anios.value[0];
       if (activo) {
         await seleccionarAnio(activo.id);

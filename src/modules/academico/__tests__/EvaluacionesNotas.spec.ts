@@ -15,6 +15,7 @@ import type {
   VerificacionFinalizacionCurso,
 } from '../types/FinalizacionCurso';
 import CalificacionesView from '../views/CalificacionesView.vue';
+import { filtrarAniosEvaluaciones } from '../stores/evaluacionesNotasStore';
 
 const periodos: PeriodoAcademicoApiDto[] = [
   {
@@ -125,6 +126,9 @@ function hoja(extra: Partial<HojaCursoNotas> = {}): HojaCursoNotas {
 }
 
 function preparar(cursos: ResumenCursoNotas[], validaciones: ValidacionFinalizacion | null = null) {
+  vi.spyOn(evaluacionesNotasService, 'listarAnios').mockResolvedValue([
+    { id: 'anio', anio: 2026, estado: 'ACTIVO' },
+  ]);
   vi.spyOn(entregablesApiService, 'listarAsignaciones').mockResolvedValue([
     { anioEscolar: { id: 'anio', anio: 2026, estado: 'ACTIVO' } } as AsignacionDocenteApiDto,
   ]);
@@ -264,6 +268,49 @@ describe('Evaluaciones y notas', () => {
 
     expect(wrapper.text()).toContain('Física');
     expect(wrapper.text()).not.toContain('Biología');
+  });
+
+  it('lista años lectivos pasados cerrados y el activo, excluyendo años futuros en borrador', async () => {
+    const aniosEntrada = [
+      { id: 'a2027', anio: 2027, estado: 'POR_ABRIR' },
+      { id: 'a2026', anio: 2026, estado: 'ACTIVO' },
+      { id: 'a2025', anio: 2025, estado: 'CERRADO' },
+      { id: 'a2024', anio: 2024, estado: 'CERRADO' },
+    ];
+
+    const filtrados = filtrarAniosEvaluaciones(aniosEntrada);
+    expect(filtrados.map((a) => a.anio)).toEqual([2026, 2025, 2024]);
+    expect(filtrados.some((a) => a.anio === 2027)).toBe(false);
+
+    const { resumir } = preparar([curso()]);
+    vi.spyOn(evaluacionesNotasService, 'listarAnios').mockResolvedValue(aniosEntrada);
+    const wrapper = await montar();
+
+    const selectorAnio = wrapper.findAllComponents(BaseSelect)[0]!;
+    expect(selectorAnio.props('modelValue')).toBe('a2026');
+    expect(selectorAnio.props('opciones')).toEqual([
+      { valor: 'a2026', etiqueta: '2026' },
+      { valor: 'a2025', etiqueta: '2025' },
+      { valor: 'a2024', etiqueta: '2024' },
+    ]);
+
+    // Cambiar al año histórico 2025
+    const periodos2025: PeriodoAcademicoApiDto[] = [
+      {
+        id: 'p2025-1',
+        anioEscolarId: 'a2025',
+        orden: 1,
+        estado: 'CERRADO',
+        fechaInicio: '2025-03-01',
+        fechaFin: '2025-05-01',
+      },
+    ];
+    vi.spyOn(periodoAcademicoService, 'listarPeriodos').mockResolvedValue(periodos2025);
+    selectorAnio.vm.$emit('update:modelValue', 'a2025');
+    await flushPromises();
+
+    expect(periodoAcademicoService.listarPeriodos).toHaveBeenCalledWith('a2025');
+    expect(resumir).toHaveBeenCalledWith('a2025', 'p2025-1');
   });
 
   describe('dentro del curso', () => {

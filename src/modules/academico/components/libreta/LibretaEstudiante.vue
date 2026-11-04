@@ -34,6 +34,7 @@ import SelectorPeriodos from '../evaluaciones/SelectorPeriodos.vue';
 import LibretaCelda from './LibretaCelda.vue';
 import LibretaDetalleModal from './LibretaDetalleModal.vue';
 import LibretaDocumento from './LibretaDocumento.vue';
+import LibretaUnidadAcordion from './LibretaUnidadAcordion.vue';
 
 interface Props {
   libreta: LibretaNotas;
@@ -124,33 +125,18 @@ const unidadesBimestre = computed<UnidadLibreta[]>(() => {
   return bimestreActual.value?.unidades ?? [];
 });
 
+function obtenerTodasLasHojas(unidad: UnidadLibreta): HojaLibreta[] {
+  return [
+    ...unidad.hojas,
+    ...(unidad.subunidades ?? []).flatMap((sub) => obtenerTodasLasHojas(sub)),
+  ];
+}
+
 const tieneHojasBimestre = computed(() => {
-  return unidadesBimestre.value.some((u) => u.hojas.length > 0);
+  return unidadesBimestre.value.some(
+    (u) => u.hojas.length > 0 || (u.subunidades && u.subunidades.length > 0),
+  );
 });
-
-const unidadesExpandidas = ref<string[]>([]);
-
-function estaUnidadExpandida(id: string | null): boolean {
-  const clave = id ?? 'sin-unidad';
-  return unidadesExpandidas.value.includes(clave);
-}
-
-function toggleUnidad(id: string | null): void {
-  const clave = id ?? 'sin-unidad';
-  unidadesExpandidas.value = unidadesExpandidas.value.includes(clave)
-    ? unidadesExpandidas.value.filter((u) => u !== clave)
-    : [...unidadesExpandidas.value, clave];
-}
-
-watch(
-  bimestreActual,
-  (bim) => {
-    if (bim) {
-      unidadesExpandidas.value = bim.unidades.map((u) => u.id ?? 'sin-unidad');
-    }
-  },
-  { immediate: true },
-);
 
 watch(
   () => props.periodoAcademicoId,
@@ -205,7 +191,11 @@ const competenciasCompletas = computed(
 function filasEntregables(curso: CursoLibreta) {
   return curso.bimestres.flatMap((bimestre) =>
     bimestre.unidades.flatMap((unidad) =>
-      unidad.hojas.map((hoja) => ({ hoja, orden: bimestre.orden, unidad: unidad.titulo })),
+      obtenerTodasLasHojas(unidad).map((hoja) => ({
+        hoja,
+        orden: bimestre.orden,
+        unidad: unidad.titulo,
+      })),
     ),
   );
 }
@@ -255,7 +245,7 @@ const seccionesModal = computed<SeccionDetalleLibreta[]>(() => {
   const hojas: HojaLibreta[] = cursosParaHojas.flatMap((curso) =>
     curso.bimestres
       .filter((bimestre) => bimestre.periodoAcademicoId === periodoDetalle.value)
-      .flatMap((bimestre) => bimestre.unidades.flatMap((unidad) => unidad.hojas))
+      .flatMap((bimestre) => bimestre.unidades.flatMap(obtenerTodasLasHojas))
       .filter((hoja) => hoja.competencia?.id === competencia.competenciaId),
   );
   const oficial = competencia.bimestres.find(
@@ -490,79 +480,11 @@ async function handleDescargar(): Promise<void> {
             </div>
 
             <div v-else class="libreta-unidades-lista">
-              <section
+              <LibretaUnidadAcordion
                 v-for="unidad in unidadesBimestre"
                 :key="unidad.id ?? 'sin-unidad'"
-                class="libreta-unidad-acordion"
-              >
-                <button
-                  type="button"
-                  class="libreta-unidad-header"
-                  :aria-expanded="estaUnidadExpandida(unidad.id)"
-                  @click="toggleUnidad(unidad.id)"
-                >
-                  <div class="libreta-unidad-header__izq">
-                    <component
-                      :is="estaUnidadExpandida(unidad.id) ? ChevronDown : ChevronRight"
-                      :size="18"
-                      class="libreta-unidad-icono"
-                      aria-hidden="true"
-                    />
-                    <span class="libreta-unidad-titulo">{{ unidad.titulo }}</span>
-                    <span v-if="unidad.pesoComponente !== null" class="libreta-unidad-peso">
-                      (Peso relativo: {{ unidad.pesoComponente }})
-                    </span>
-                  </div>
-                  <div class="libreta-unidad-header__der">
-                    <span v-if="unidad.resultado" class="libreta-unidad-resultado">
-                      NOTA DE UNIDAD: <strong>{{ unidad.resultado }}</strong>
-                    </span>
-                    <span v-else class="libreta-unidad-sin-resultado">
-                      Sin nota calculada
-                    </span>
-                  </div>
-                </button>
-
-                <ul v-if="estaUnidadExpandida(unidad.id)" class="libreta-hojas-lista">
-                  <li
-                    v-for="hoja in unidad.hojas"
-                    :key="hoja.id"
-                    class="libreta-hoja-item"
-                  >
-                    <div class="libreta-hoja-item__info">
-                      <span class="libreta-hoja-item__titulo">{{ hoja.titulo }}</span>
-                      <p v-if="hoja.descripcion" class="libreta-hoja-item__descripcion">
-                        {{ hoja.descripcion }}
-                      </p>
-                      <div class="libreta-hoja-item__detalles">
-                        <span class="libreta-hoja-item__peso-relativo">
-                          Peso relativo: {{ hoja.pesoComponente }}
-                        </span>
-                        <span class="libreta-hoja-item__separador">·</span>
-                        <span class="libreta-hoja-item__peso-porcentaje">
-                          Aporte:
-                          <strong>{{ porcentajePeso(hoja.pesoComponente, unidad.hojas.map((h) => h.pesoComponente)) }}%</strong>
-                        </span>
-                        <span class="libreta-hoja-item__separador">·</span>
-                        <span class="libreta-hoja-item__competencia">
-                          Competencia: {{ hoja.competencia?.nombre || 'Sin competencia asociada' }}
-                        </span>
-                        <span class="libreta-hoja-item__separador">·</span>
-                        <span class="libreta-hoja-item__fecha">
-                          Fecha límite: {{ hoja.fechaLimite ? formatearFecha(hoja.fechaLimite) : 'Sin fecha límite' }}
-                        </span>
-                      </div>
-                    </div>
-                    <div class="libreta-hoja-item__nota">
-                      <LibretaCelda :estado="hoja.estadoResultado" :resultado="hoja.resultado" />
-                      <template v-if="hoja.estadoResultado === 'VACIO'">—</template>
-                    </div>
-                  </li>
-                  <li v-if="!unidad.hojas.length" class="libreta-hoja-item--vacia">
-                    No hay hojas evaluables en esta unidad.
-                  </li>
-                </ul>
-              </section>
+                :unidad="unidad"
+              />
             </div>
           </div>
         </div>

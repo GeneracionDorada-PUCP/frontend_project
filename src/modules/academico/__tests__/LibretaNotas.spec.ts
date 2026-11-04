@@ -407,6 +407,110 @@ describe('Libreta del estudiante', () => {
     expect(wrapper.text()).toContain('Fecha límite: Sin fecha límite');
   });
 
+  it('desglosa jerárquicamente subunidades dentro de unidades padre multinivel calculando aportes exactos', async () => {
+    const libretaMultinivel: LibretaNotas = {
+      ...libreta,
+      cursos: [
+        {
+          asignacionCursoId: 'c-multi',
+          curso: 'Álgebra y Trigonometría',
+          areaCurricular: 'Matemática',
+          docente: 'Test Docente',
+          horasSemanales: 4,
+          detalleDisponible: true,
+          calificacionFinal: '13.03',
+          bimestres: [
+            {
+              periodoAcademicoId: 'p1',
+              orden: 1,
+              estado: 'CALIFICADO',
+              resultado: '13.03',
+              calificados: 3,
+              exigidos: 3,
+              unidades: [
+                {
+                  id: 'padre-1',
+                  titulo: 'PADRE 1 PODEROSO',
+                  pesoComponente: 1,
+                  resultado: '13.03',
+                  hojas: [
+                    hojaLibreta({
+                      id: 'h-padre2',
+                      titulo: 'padre 2',
+                      descripcion: 'QU ENO TENDRA NADA',
+                      pesoComponente: 55,
+                      resultado: '11.00',
+                    }),
+                  ],
+                  subunidades: [
+                    {
+                      id: 'sub-padre2-sffs',
+                      titulo: 'PADRE 2 SFFS',
+                      pesoComponente: 45,
+                      resultado: '15.50',
+                      subunidades: [],
+                      hojas: [
+                        hojaLibreta({
+                          id: 'h-sau1',
+                          titulo: 'SAU 1',
+                          descripcion: 'SDSDSDD',
+                          pesoComponente: 1,
+                          resultado: '11.00',
+                        }),
+                        hojaLibreta({
+                          id: 'h-sau2',
+                          titulo: 'SAU 2',
+                          descripcion: 'SLHFSKFHSD',
+                          pesoComponente: 1,
+                          resultado: '20.00',
+                        }),
+                      ],
+                    },
+                  ],
+                },
+              ],
+            },
+          ],
+        },
+      ],
+    };
+
+    const wrapper = mount(LibretaEstudiante, {
+      props: {
+        libreta: libretaMultinivel,
+        asignacionCursoId: 'c-multi',
+        periodoAcademicoId: 'p1',
+      },
+      global: {
+        stubs: {
+          LibretaDocumento: { template: '<div class="documento-stub" />' },
+          Teleport: true,
+        },
+      },
+    });
+
+    const texto = wrapper.text();
+    // 1. Debe contener la raíz y el resultado
+    expect(texto).toContain('PADRE 1 PODEROSO');
+    expect(texto).toContain('13.03');
+
+    // 2. padre 2 es hoja directa con peso 55 de (55+45) -> 55%
+    expect(texto).toContain('padre 2');
+    expect(texto).toContain('Aporte: 55%');
+    expect(texto).toContain('11.00');
+
+    // 3. PADRE 2 SFFS es subunidad con peso 45 de (55+45) -> Aporte: 45% y resultado 15.50
+    expect(texto).toContain('PADRE 2 SFFS');
+    expect(texto).toContain('Aporte: 45%');
+    expect(texto).toContain('15.50');
+
+    // 4. Los nietos SAU 1 y SAU 2 aportan 50% cada uno dentro de PADRE 2 SFFS
+    expect(texto).toContain('SAU 1');
+    expect(texto).toContain('SAU 2');
+    expect(texto).toContain('Aporte: 50%');
+    expect(texto).toContain('20.00');
+  });
+
   it('en modo curso y pestaña competencias filtra a las competencias del curso y periodo actual', async () => {
     const wrapper = montarLibreta({
       asignacionCursoId: 'propio',

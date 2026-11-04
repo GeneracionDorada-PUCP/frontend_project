@@ -1,0 +1,337 @@
+import { flushPromises, mount } from '@vue/test-utils';
+import { createPinia, setActivePinia } from 'pinia';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import BaseSelect from '@/shared/components/forms/BaseSelect.vue';
+import { entregablesApiService } from '../services/entregablesApiService';
+import { evaluacionesNotasService } from '../services/evaluacionesNotasService';
+import { finalizacionCursoService } from '../services/finalizacionCursoService';
+import { periodoAcademicoService } from '../services/periodoAcademicoService';
+import { libretaNotasService } from '../services/libretaNotasService';
+import type { AsignacionDocenteApiDto, PeriodoAcademicoApiDto } from '../types/EntregablesApi';
+import type { HojaCursoNotas, ResumenCursoNotas } from '../types/EvaluacionesNotas';
+import type {
+  ValidacionFinalizacion,
+  VerificacionFinalizacionCurso,
+} from '../types/FinalizacionCurso';
+import CalificacionesView from '../views/CalificacionesView.vue';
+
+const periodos: PeriodoAcademicoApiDto[] = [
+  {
+    id: 'p1',
+    anioEscolarId: 'anio',
+    orden: 1,
+    estado: 'ABIERTO',
+    fechaInicio: '2026-03-01',
+    fechaFin: '2026-05-01',
+  },
+  {
+    id: 'p2',
+    anioEscolarId: 'anio',
+    orden: 2,
+    estado: 'POR_ABRIR',
+    fechaInicio: '2026-05-02',
+    fechaFin: '2026-07-01',
+  },
+  {
+    id: 'p3',
+    anioEscolarId: 'anio',
+    orden: 3,
+    estado: 'POR_ABRIR',
+    fechaInicio: '2026-07-02',
+    fechaFin: '2026-09-01',
+  },
+  {
+    id: 'p4',
+    anioEscolarId: 'anio',
+    orden: 4,
+    estado: 'POR_ABRIR',
+    fechaInicio: '2026-09-02',
+    fechaFin: '2026-12-01',
+  },
+];
+
+function curso(extra: Partial<ResumenCursoNotas> = {}): ResumenCursoNotas {
+  return {
+    asignacionCursoId: 'a1',
+    curso: 'Biología',
+    areaCurricular: 'Ciencia y Tecnología',
+    docente: 'Sebastián Ramos',
+    grado: '3.º Secundaria',
+    seccion: 'A',
+    anioEscolarId: 'anio',
+    anio: 2026,
+    periodoAcademicoId: 'p1',
+    periodoOrden: 1,
+    periodoEstado: 'ABIERTO',
+    estudiantes: 30,
+    entregablesHoja: 12,
+    entregablesBorrador: 0,
+    entregablesCompletos: 10,
+    estudiantesCompletos: 28,
+    registrosCalificados: 324,
+    registrosExigidos: 360,
+    exonerados: 0,
+    porcentaje: 90,
+    estadoFinalizacion: 'EN_PROCESO',
+    fechaFinalizacion: null,
+    ...extra,
+  };
+}
+
+const completo = {
+  entregablesCompletos: 12,
+  estudiantesCompletos: 30,
+  registrosCalificados: 360,
+  porcentaje: 100,
+};
+
+function validacion(extra: Partial<ValidacionFinalizacion> = {}): ValidacionFinalizacion {
+  return {
+    puedeFinalizar: true,
+    esEvaluable: true,
+    estadoConfiguracion: 'CONFIGURADA',
+    motivos: [],
+    resumen: {
+      estudiantes: 30,
+      competencias: 3,
+      resultados: 90,
+      calificados: 90,
+      exonerados: 0,
+      pendientes: 0,
+      noVerificables: 0,
+    },
+    ...extra,
+  };
+}
+
+function hoja(extra: Partial<HojaCursoNotas> = {}): HojaCursoNotas {
+  return {
+    id: 'h1',
+    titulo: 'Actividad 1 — ADN',
+    descripcion: null,
+    estado: 'HABILITADO',
+    fechaLimite: '2026-04-15',
+    pesoComponente: 30,
+    unidad: { id: 'u1', titulo: 'Unidad 1 — Genética', pesoComponente: 50 },
+    competencia: { id: 'c1', nombre: 'Indaga mediante métodos científicos' },
+    total: 30,
+    calificados: 27,
+    exonerados: 1,
+    pendientes: 3,
+    noVerificables: 0,
+    ...extra,
+  };
+}
+
+function preparar(cursos: ResumenCursoNotas[], validaciones: ValidacionFinalizacion | null = null) {
+  vi.spyOn(entregablesApiService, 'listarAsignaciones').mockResolvedValue([
+    { anioEscolar: { id: 'anio', anio: 2026, estado: 'ACTIVO' } } as AsignacionDocenteApiDto,
+  ]);
+  vi.spyOn(periodoAcademicoService, 'listarPeriodos').mockResolvedValue(periodos);
+  const resumir = vi.spyOn(evaluacionesNotasService, 'resumirCursos').mockResolvedValue(cursos);
+  vi.spyOn(evaluacionesNotasService, 'listarHojas').mockResolvedValue([hoja()]);
+  vi.spyOn(evaluacionesNotasService, 'consultarCobertura').mockRejectedValue(
+    new Error('sin datos'),
+  );
+  const verificar = vi.spyOn(finalizacionCursoService, 'verificar').mockResolvedValue({
+    estado: 'EN_PROCESO',
+    periodoEstado: 'ABIERTO',
+    validacion: validaciones,
+  } as VerificacionFinalizacionCurso);
+  const finalizar = vi.spyOn(finalizacionCursoService, 'finalizar');
+  vi.spyOn(libretaNotasService, 'listarEstudiantes').mockResolvedValue([]);
+  return { resumir, verificar, finalizar };
+}
+
+async function montar() {
+  const wrapper = mount(CalificacionesView, {
+    global: {
+      stubs: {
+        ConfirmarCierreCursoModal: {
+          props: ['modelValue'],
+          emits: ['confirmar'],
+          template:
+            '<button v-if="modelValue" class="confirmar-cierre" type="button" @click="$emit(\'confirmar\')" />',
+        },
+        ResultadosConsolidacionPanel: true,
+      },
+    },
+  });
+  await flushPromises();
+  return wrapper;
+}
+
+function boton(wrapper: Awaited<ReturnType<typeof montar>>, texto: string) {
+  return wrapper.findAll('button').find((item) => item.text().includes(texto));
+}
+
+describe('Evaluaciones y notas', () => {
+  beforeEach(() => {
+    setActivePinia(createPinia());
+    vi.restoreAllMocks();
+  });
+  afterEach(() => vi.restoreAllMocks());
+
+  it('resume el avance por curso en el bimestre abierto, sin un texto genérico', async () => {
+    const { resumir } = preparar([curso()]);
+
+    const wrapper = await montar();
+
+    expect(resumir).toHaveBeenCalledWith('anio', 'p1');
+    expect(wrapper.text()).toContain('Biología — 3.º Secundaria A');
+    expect(wrapper.text()).toContain('Notas pendientes');
+    expect(wrapper.text()).toContain('12 entregables creados');
+    expect(wrapper.text()).toContain('10 de 12 entregables completos');
+    expect(wrapper.text()).toContain('28 de 30 estudiantes sin pendientes');
+    expect(wrapper.text()).toContain('90%');
+    expect(boton(wrapper, 'Revisar y cerrar')).toBeUndefined();
+  });
+
+  it('con notas pendientes no consulta la validación de cierre', async () => {
+    const { verificar } = preparar([curso()]);
+
+    await montar();
+
+    expect(verificar).not.toHaveBeenCalled();
+  });
+
+  it('habilita cerrar desde la tarjeta cuando A4 confirma que se puede', async () => {
+    const { finalizar, resumir } = preparar([curso(completo)], validacion());
+    finalizar.mockResolvedValue({} as never);
+
+    const wrapper = await montar();
+    expect(wrapper.text()).toContain('Listo para cerrar');
+    await boton(wrapper, 'Revisar y cerrar notas')!.trigger('click');
+    await wrapper.get('.confirmar-cierre').trigger('click');
+    await flushPromises();
+
+    expect(finalizar).toHaveBeenCalledWith('a1', 'p1');
+    expect(resumir).toHaveBeenCalledTimes(2);
+  });
+
+  it('con notas completas pero bloqueo de A4 no ofrece cerrar y explica el motivo', async () => {
+    preparar(
+      [curso(completo)],
+      validacion({
+        puedeFinalizar: false,
+        motivos: [
+          { codigo: 'COMPETENCIA_SIN_HOJAS', mensaje: 'La competencia "X" no tiene entregables.' },
+        ],
+      }),
+    );
+
+    const wrapper = await montar();
+
+    expect(wrapper.text()).toContain('Faltan requisitos para cerrar');
+    expect(wrapper.text()).toContain('La competencia "X" no tiene entregables.');
+    expect(boton(wrapper, 'Revisar y cerrar')).toBeUndefined();
+  });
+
+  it('un curso finalizado solo ofrece ver resultados', async () => {
+    preparar([
+      curso({
+        ...completo,
+        estadoFinalizacion: 'FINALIZADO',
+        fechaFinalizacion: '2026-05-01T12:00:00Z',
+      }),
+    ]);
+
+    const wrapper = await montar();
+
+    expect(wrapper.text()).toContain('Curso cerrado');
+    expect(wrapper.text()).toContain('Cerrado el 01/05/2026');
+    expect(boton(wrapper, 'Ver resultados')).toBeDefined();
+    expect(boton(wrapper, 'Registrar notas')).toBeUndefined();
+  });
+
+  it('filtra por el bimestre elegido con los periodos reales del año', async () => {
+    const { resumir } = preparar([curso()]);
+
+    const wrapper = await montar();
+    const selectores = wrapper.findAllComponents(BaseSelect);
+    selectores[1]!.vm.$emit('update:modelValue', 'p2');
+    await flushPromises();
+
+    expect(resumir).toHaveBeenLastCalledWith('anio', 'p2');
+  });
+
+  it('filtra las tarjetas por nombre o sección', async () => {
+    preparar([curso(), curso({ asignacionCursoId: 'a2', curso: 'Física', seccion: 'B' })]);
+
+    const wrapper = await montar();
+    await wrapper.get('input[type="search"]').setValue('física');
+
+    expect(wrapper.text()).toContain('Física');
+    expect(wrapper.text()).not.toContain('Biología');
+  });
+
+  describe('dentro del curso', () => {
+    async function abrirCurso(cursoBase = curso()) {
+      preparar([cursoBase]);
+      const wrapper = await montar();
+      await wrapper
+        .findAll('button')
+        .find((b) => /Registrar notas|Ver /.test(b.text()))!
+        .trigger('click');
+      await flushPromises();
+      return wrapper;
+    }
+
+    it('tiene las pestañas Registrar notas y Libreta y dice qué bimestre se ve', async () => {
+      const wrapper = await abrirCurso();
+
+      const pestanas = wrapper.findAll('.curso__pestana').map((item) => item.text());
+      expect(pestanas).toEqual(['Registrar notas (1)', 'Libreta']);
+      expect(wrapper.get('.curso__contexto').text()).toMatch(
+        /Estás viendo las notas de\s*Bimestre 1 · 2026/,
+      );
+    });
+
+    it('agrupa por unidad y muestra la competencia asociada del entregable', async () => {
+      const wrapper = await abrirCurso();
+
+      expect(wrapper.find('.grupo h4').text()).toBe('Unidad 1 — Genética');
+      expect(wrapper.get('.hoja').text()).toContain('Indaga mediante métodos científicos');
+      expect(wrapper.get('.hoja').text()).toContain('27 de 30 calificados');
+    });
+
+    it('cambia de bimestre dentro del curso consultando sus entregables', async () => {
+      const wrapper = await abrirCurso();
+      const listar = vi.mocked(evaluacionesNotasService.listarHojas);
+
+      await wrapper.findAll('.selector-periodos__tab')[1]!.trigger('click');
+      await flushPromises();
+
+      expect(listar).toHaveBeenLastCalledWith('a1', 'p2');
+    });
+
+    it('en un periodo por abrir avisa y solo permite consultar notas', async () => {
+      const wrapper = await abrirCurso(curso({ periodoEstado: 'POR_ABRIR' }));
+
+      expect(wrapper.text()).toContain('Este periodo académico está por abrir.');
+      expect(wrapper.get('.hoja').text()).toContain('Consultar notas');
+    });
+
+    it('un entregable cerrado no se registra aunque el periodo esté abierto', async () => {
+      preparar([curso()]);
+      vi.mocked(evaluacionesNotasService.listarHojas).mockResolvedValue([
+        hoja({ estado: 'CERRADO' }),
+      ]);
+      const wrapper = await montar();
+      await boton(wrapper, 'Registrar notas')!.trigger('click');
+      await flushPromises();
+
+      expect(wrapper.get('.hoja').text()).toContain('Consultar notas');
+    });
+
+    it('la pestaña Libreta consulta solo a los estudiantes de la sección del curso', async () => {
+      const wrapper = await abrirCurso();
+
+      await wrapper.findAll('.curso__pestana')[1]!.trigger('click');
+      await flushPromises();
+
+      expect(libretaNotasService.listarEstudiantes).toHaveBeenCalledWith('anio', 'a1');
+    });
+  });
+});

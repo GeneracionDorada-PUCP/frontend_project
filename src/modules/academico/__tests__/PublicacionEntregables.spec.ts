@@ -7,9 +7,6 @@ import RegistroEntregablesView from '../views/RegistroEntregablesView.vue';
 import EntregableDetalle from '../components/entregables/EntregableDetalle.vue';
 import EntregablePublicarConfirmacion from '../components/entregables/EntregablePublicarConfirmacion.vue';
 import EntregableFormulario from '../components/entregables/EntregableFormulario.vue';
-import CalificacionesView from '../views/CalificacionesView.vue';
-import { calificacionesService } from '../services/calificacionesService';
-import { useAuthStore } from '@/modules/auth/stores/authStore';
 import { entregablesService } from '../services/entregablesService';
 import { useEntregablesStore } from '../stores/entregablesStore';
 import { instalarApiEntregablesPrueba } from './fixtures/entregablesHttp';
@@ -298,57 +295,6 @@ describe('3E: publicación con contrato compatible simulado', () => {
     expect(await store.publicar('raiz')).toBe(false);
     expect(api.patch).not.toHaveBeenCalled();
   });
-  it('Notas ofrece la hoja publicada y excluye padre, borradores y otros periodos sin crear notas', async () => {
-    const hijo = registro('hijo', 'raiz');
-    api.registros[0]!.subEntregables = [structuredClone(hijo)];
-    api.registros.push(hijo, registro('borrador'), {
-      ...registro('otro-periodo'),
-      periodoAcademicoId: 'otro',
-    });
-    const { store } = await abrir();
-    expect(await store.publicar('hijo')).toBe(true);
-    expect(await store.publicar('raiz')).toBe(true);
-    useAuthStore().usuario = {
-      id: 'cuenta',
-      nombres: 'Docente',
-      apellidoPaterno: 'Prueba',
-      apellidoMaterno: null,
-      correo: 'docente@example.com',
-      roles: ['Docente'],
-    };
-    vi.spyOn(calificacionesService, 'listarDocentes').mockResolvedValue([
-      {
-        id: 'docente',
-        activo: true,
-        persona: {
-          nombres: 'Docente',
-          apellidoPaterno: 'Prueba',
-          apellidoMaterno: null,
-          correo: 'docente@example.com',
-        },
-      },
-    ]);
-    vi.spyOn(calificacionesService, 'listarAsignaciones').mockResolvedValue(api.asignaciones);
-    vi.spyOn(calificacionesService, 'listarProgresoEntregables').mockResolvedValue([]);
-    const guardarNotas = vi.spyOn(calificacionesService, 'guardar');
-    const notas = mount(CalificacionesView);
-    montados.push(notas);
-    await flushPromises();
-    await notas
-      .findAll('button')
-      .find((b) => b.text() === 'Ver entregables')!
-      .trigger('click');
-    await flushPromises();
-    const titulos = notas.findAll('h3').map((h) => h.text());
-    expect(notas.text()).toContain('Actividad hijo');
-    expect(titulos.join(' ')).not.toContain('Actividad raiz');
-    expect(notas.text()).not.toContain('Actividad borrador');
-    expect(notas.text()).not.toContain('Actividad otro-periodo');
-    expect(guardarNotas).not.toHaveBeenCalled();
-  });
-});
-
-describe('3E: revalidación y confirmaciones no verificables', () => {
   it('no confirma un modal si sus datos pasan a ser incompletos', async () => {
     const { wrapper, store } = await abrir();
     const modal = await confirmar(wrapper);

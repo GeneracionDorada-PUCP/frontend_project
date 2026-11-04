@@ -1,0 +1,574 @@
+<script setup lang="ts">
+import { computed, ref, watch } from 'vue';
+import {
+  ArrowLeft,
+  BookOpen,
+  BookOpenCheck,
+  Calendar,
+  ClipboardList,
+  FileText,
+  FolderOpen,
+  Info,
+  Users,
+} from '@lucide/vue';
+
+import BaseAlerta from '@/shared/components/feedback/BaseAlerta.vue';
+import { useErrorApi } from '@/shared/composables/useErrorApi';
+import { evaluacionesNotasService } from '../../services/evaluacionesNotasService';
+import type { PeriodoAcademicoApiDto } from '../../types/EntregablesApi';
+import type {
+  CoberturaCurso,
+  HojaCursoNotas,
+  ResumenCursoNotas,
+} from '../../types/EvaluacionesNotas';
+import type { EstadoAsignacionPeriodo } from '../../types/FinalizacionCurso';
+import { conteo, etiquetaPeriodo, porcentajePeso } from '../../utils/periodosEtiquetas';
+import FinalizacionCursoPanel from '../FinalizacionCursoPanel.vue';
+import LibretaConsulta from '../libreta/LibretaConsulta.vue';
+import ResultadosConsolidacionPanel from '../ResultadosConsolidacionPanel.vue';
+import CoberturaCompetenciasPanel from './CoberturaCompetenciasPanel.vue';
+import RegistroNotasEntregable from './RegistroNotasEntregable.vue';
+import SelectorPeriodos from './SelectorPeriodos.vue';
+import TarjetaEntregableNotas from './TarjetaEntregableNotas.vue';
+
+interface Props {
+  /** Curso con el que se entra; el bimestre puede cambiarse dentro de la pantalla. */
+  cursoInicial: ResumenCursoNotas;
+  periodos: PeriodoAcademicoApiDto[];
+  anioActivo: boolean;
+}
+
+const props = defineProps<Props>();
+const emit = defineEmits<{ volver: [] }>();
+
+const { mensaje, tipoAlerta, manejarError, limpiarError } = useErrorApi();
+const periodoId = ref(props.cursoInicial.periodoAcademicoId);
+const curso = ref<ResumenCursoNotas>(props.cursoInicial);
+const hojas = ref<HojaCursoNotas[]>([]);
+const cobertura = ref<CoberturaCurso | null>(null);
+const pestana = ref<'registro' | 'libreta'>('registro');
+const hojaAbierta = ref('');
+const cargando = ref(false);
+let version = 0;
+
+const periodo = computed(() => props.periodos.find((item) => item.id === periodoId.value));
+const nombrePeriodo = computed(() =>
+  etiquetaPeriodo(periodo.value?.orden ?? 1, props.periodos.length),
+);
+const cursoEditable = computed(
+  () =>
+    props.anioActivo &&
+    curso.value.periodoEstado === 'ABIERTO' &&
+    curso.value.estadoFinalizacion !== 'FINALIZADO',
+);
+const estadoPeriodo = computed(() => {
+  if (curso.value.estadoFinalizacion === 'FINALIZADO') {
+    return 'Curso cerrado · solo lectura';
+  }
+  return {
+    ABIERTO: 'En curso',
+    CERRADO: 'Periodo cerrado · solo lectura',
+    POR_ABRIR: 'Por abrir',
+  }[curso.value.periodoEstado];
+});
+const aviso = computed(() => {
+  if (curso.value.periodoEstado === 'POR_ABRIR') {
+    return 'Este periodo académico está por abrir. Puedes revisar sus entregables; el registro de notas se habilitará cuando esté abierto.';
+  }
+  if (!props.anioActivo) {
+    return 'El año escolar no está activo. Solo se permite consultar.';
+  }
+  return null;
+});
+
+/** Hojas agrupadas por su unidad; las sueltas se muestran al final, sin inventar una unidad. */
+const grupos = computed(() => {
+  const mapa = new Map<
+    string,
+    { id: string; titulo: string; peso: number | null; hojas: HojaCursoNotas[] }
+  >();
+  for (const hoja of hojas.value) {
+    const id = hoja.unidad?.id ?? 'sin-unidad';
+    const grupo = mapa.get(id) ?? {
+      id,
+      titulo: hoja.unidad?.titulo ?? 'Entregables sin unidad',
+      peso: hoja.unidad?.pesoComponente ?? null,
+      hojas: [],
+    };
+    grupo.hojas.push(hoja);
+    mapa.set(id, grupo);
+  }
+  return [...mapa.values()]
+    .sort((a, b) => Number(a.id === 'sin-unidad') - Number(b.id === 'sin-unidad'))
+    .map((grupo) => {
+      const total = grupo.hojas.reduce((suma, hoja) => suma + hoja.total, 0);
+      const calificados = grupo.hojas.reduce((suma, hoja) => suma + hoja.calificados, 0);
+      return {
+        ...grupo,
+        total,
+        calificados,
+        porcentaje: total ? Math.floor((calificados * 100) / total) : 0,
+      };
+    });
+});
+
+async function cargar(): Promise<void> {
+  const actual = ++version;
+  cargando.value = true;
+  limpiarError();
+  try {
+    const [resumenes, listaHojas, reporte] = await Promise.all([
+      evaluacionesNotasService.resumirCursos(curso.value.anioEscolarId, periodoId.value),
+      evaluacionesNotasService.listarHojas(curso.value.asignacionCursoId, periodoId.value),
+      evaluacionesNotasService
+        .consultarCobertura(curso.value.asignacionCursoId, periodoId.value)
+        .catch(() => null),
+    ]);
+    if (actual !== version) {
+      return;
+    }
+    curso.value =
+      resumenes.find((item) => item.asignacionCursoId === curso.value.asignacionCursoId) ??
+      curso.value;
+    hojas.value = listaHojas;
+    cobertura.value = reporte;
+  } catch (error) {
+    if (actual === version) {
+      manejarError(error);
+    }
+  } finally {
+    if (actual === version) {
+      cargando.value = false;
+    }
+  }
+}
+
+function handleEstadoCurso(estado: EstadoAsignacionPeriodo): void {
+  if (estado !== curso.value.estadoFinalizacion) {
+    void cargar();
+  }
+}
+
+watch(
+  periodoId,
+  () => {
+    hojaAbierta.value = '';
+    void cargar();
+  },
+  { immediate: true },
+);
+</script>
+
+<template>
+  <div class="curso">
+    <RegistroNotasEntregable
+      v-if="hojaAbierta"
+      v-model:hoja-id="hojaAbierta"
+      :hojas="hojas"
+      :curso-editable="cursoEditable"
+      @volver="hojaAbierta = ''"
+      @guardado="cargar"
+    />
+
+    <template v-else>
+      <div class="curso__barra">
+        <button class="curso__volver" type="button" @click="emit('volver')">
+          <ArrowLeft :size="17" aria-hidden="true" /> Volver a mis cursos
+        </button>
+        <SelectorPeriodos v-model="periodoId" :periodos="periodos" :deshabilitado="cargando" />
+      </div>
+
+      <header class="curso__banner academico-panel">
+        <h2>{{ curso.curso }} — {{ curso.grado }} {{ curso.seccion }}</h2>
+        <p>
+          <span
+            >Docente a cargo: <strong>{{ curso.docente }}</strong></span
+          >
+          <span v-if="curso.areaCurricular">
+            Área curricular: <strong>{{ curso.areaCurricular }}</strong>
+          </span>
+        </p>
+        <p class="curso__contexto" role="status">
+          Estás viendo las notas de <strong>{{ nombrePeriodo }} · {{ curso.anio }}</strong> ·
+          {{ estadoPeriodo }}
+        </p>
+      </header>
+
+      <nav class="curso__pestanas" role="tablist" aria-label="Secciones del curso">
+        <button
+          type="button"
+          role="tab"
+          :aria-selected="pestana === 'registro'"
+          :class="['curso__pestana', { 'curso__pestana--activa': pestana === 'registro' }]"
+          @click="pestana = 'registro'"
+        >
+          <ClipboardList :size="18" aria-hidden="true" />
+          Registrar notas ({{ hojas.length }})
+        </button>
+        <button
+          type="button"
+          role="tab"
+          :aria-selected="pestana === 'libreta'"
+          :class="['curso__pestana', { 'curso__pestana--activa': pestana === 'libreta' }]"
+          @click="pestana = 'libreta'"
+        >
+          <BookOpen :size="18" aria-hidden="true" />
+          Libreta
+        </button>
+      </nav>
+
+      <BaseAlerta v-if="mensaje" :tipo="tipoAlerta">{{ mensaje }}</BaseAlerta>
+
+      <template v-if="pestana === 'registro'">
+        <BaseAlerta v-if="aviso" tipo="info">{{ aviso }}</BaseAlerta>
+
+        <dl class="curso__indicadores">
+          <div>
+            <dt>Curso y sección</dt>
+            <dd>
+              <BookOpen :size="18" aria-hidden="true" />
+              {{ curso.curso }} ({{ curso.grado }} {{ curso.seccion }})
+            </dd>
+          </div>
+          <div>
+            <dt>Periodo</dt>
+            <dd>
+              <Calendar :size="18" aria-hidden="true" />
+              {{ nombrePeriodo }} · {{ curso.anio }}
+            </dd>
+          </div>
+          <div>
+            <dt>Entregables para calificar</dt>
+            <dd>
+              <FileText :size="18" aria-hidden="true" />
+              {{ conteo(curso.entregablesHoja, 'entregable') }}
+            </dd>
+          </div>
+          <div>
+            <dt>Estudiantes matriculados</dt>
+            <dd>
+              <Users :size="18" aria-hidden="true" />
+              {{ conteo(curso.estudiantes, 'estudiante') }}
+            </dd>
+          </div>
+        </dl>
+
+        <FinalizacionCursoPanel
+          :asignacion-curso-id="curso.asignacionCursoId"
+          :periodo-academico-id="periodoId"
+          :periodo-nombre="nombrePeriodo"
+          :curso="curso"
+          @estado="handleEstadoCurso"
+        />
+
+        <CoberturaCompetenciasPanel v-if="cobertura" :cobertura="cobertura" />
+
+        <section class="curso__entregables" aria-labelledby="titulo-entregables">
+          <header>
+            <h3 id="titulo-entregables">Entregables para calificar</h3>
+            <p>Selecciona un entregable hoja para abrir el registro de notas de los estudiantes.</p>
+          </header>
+
+          <div v-if="cargando && !hojas.length" class="curso__vacio" role="status">
+            Cargando entregables…
+          </div>
+          <div v-else-if="!hojas.length" class="curso__vacio">
+            Este curso aún no tiene entregables hoja habilitados en este periodo.
+          </div>
+
+          <article v-for="grupo in grupos" :key="grupo.id" class="grupo">
+            <header class="grupo__cabecera">
+              <span class="grupo__icono"><FolderOpen :size="20" aria-hidden="true" /></span>
+              <div class="grupo__titulos">
+                <div class="grupo__etiquetas">
+                  <span v-if="grupo.peso !== null">Peso relativo: {{ grupo.peso }}</span>
+                  <span>{{
+                    conteo(grupo.hojas.length, 'hoja evaluable', 'hojas evaluables')
+                  }}</span>
+                </div>
+                <h4>{{ grupo.titulo }}</h4>
+              </div>
+              <div class="grupo__avance">
+                <div>
+                  <span>Progreso general</span>
+                  <strong>{{ grupo.porcentaje }}% calificado</strong>
+                </div>
+                <div class="grupo__barra" aria-hidden="true">
+                  <span :style="{ width: `${grupo.porcentaje}%` }" />
+                </div>
+                <small>{{ grupo.calificados }} de {{ grupo.total }} registros completados</small>
+              </div>
+            </header>
+            <div class="grupo__hojas">
+              <TarjetaEntregableNotas
+                v-for="hoja in grupo.hojas"
+                :key="hoja.id"
+                :hoja="hoja"
+                :porcentaje="
+                  porcentajePeso(
+                    hoja.pesoComponente,
+                    grupo.hojas.map((item) => item.pesoComponente),
+                  )
+                "
+                :puede-registrar="cursoEditable"
+                @abrir="hojaAbierta = hoja.id"
+              />
+            </div>
+          </article>
+        </section>
+
+        <details class="curso__resultados">
+          <summary>
+            <BookOpenCheck :size="18" aria-hidden="true" />
+            Resultados por competencia del periodo
+          </summary>
+          <ResultadosConsolidacionPanel
+            :asignacion-curso-id="curso.asignacionCursoId"
+            :periodo-academico-id="periodoId"
+            :periodo-estado="curso.periodoEstado"
+          />
+        </details>
+
+        <p class="curso__nota">
+          <Info :size="16" aria-hidden="true" />
+          <span>
+            Los entregables padre organizan los instrumentos del periodo. La nota oficial por
+            competencia se calcula a partir de las hojas terminales vigentes.
+          </span>
+        </p>
+      </template>
+
+      <LibretaConsulta
+        v-else
+        :anio-escolar-id="curso.anioEscolarId"
+        :asignacion-curso-id="curso.asignacionCursoId"
+      />
+    </template>
+  </div>
+</template>
+
+<style scoped>
+.curso {
+  display: grid;
+  gap: var(--espacio-xl);
+  min-width: 0;
+}
+.curso__barra {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--espacio-md);
+  align-items: center;
+  justify-content: space-between;
+}
+.curso__volver {
+  display: inline-flex;
+  gap: var(--espacio-xs);
+  align-items: center;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-primario);
+  font-weight: 500;
+  cursor: pointer;
+}
+.curso__banner h2 {
+  margin: 0;
+  font-size: 26px;
+  font-weight: 700;
+}
+.curso__banner p {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--espacio-lg);
+  margin: var(--espacio-xs) 0 0;
+  color: var(--color-texto-secundario);
+  font-size: var(--texto-secundario);
+}
+.curso__banner strong {
+  color: var(--color-texto);
+}
+.curso__contexto {
+  display: block !important;
+}
+.curso__pestanas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--espacio-xl);
+  border-bottom: 1px solid var(--color-borde);
+}
+.curso__pestana {
+  display: inline-flex;
+  gap: var(--espacio-sm);
+  align-items: center;
+  padding: var(--espacio-md) var(--espacio-xs);
+  border: 0;
+  border-bottom: 3px solid transparent;
+  background: none;
+  color: var(--color-texto-secundario);
+  font-size: var(--texto-normal);
+  font-weight: 500;
+  cursor: pointer;
+}
+.curso__pestana--activa {
+  border-bottom-color: var(--color-primario);
+  color: var(--color-primario);
+  font-weight: 600;
+}
+.curso__indicadores {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: var(--espacio-md);
+  margin: 0;
+}
+.curso__indicadores > div {
+  padding: var(--espacio-lg);
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio);
+  background: var(--color-superficie);
+}
+.curso__indicadores dt {
+  color: var(--color-texto-secundario);
+  font-size: var(--texto-pequeno);
+  font-weight: 600;
+  text-transform: uppercase;
+}
+.curso__indicadores dd {
+  display: flex;
+  gap: var(--espacio-sm);
+  align-items: center;
+  margin: var(--espacio-xs) 0 0;
+  font-weight: 600;
+}
+.curso__indicadores svg {
+  flex: none;
+  color: var(--color-primario);
+}
+.curso__entregables {
+  display: grid;
+  gap: var(--espacio-lg);
+}
+.curso__entregables > header h3 {
+  margin: 0;
+  font-size: 20px;
+}
+.curso__entregables > header p {
+  margin: 2px 0 0;
+  color: var(--color-texto-secundario);
+  font-size: var(--texto-secundario);
+}
+.curso__vacio {
+  padding: var(--espacio-xxl);
+  border: 1px dashed var(--color-borde);
+  border-radius: var(--radio);
+  color: var(--color-texto-secundario);
+  text-align: center;
+}
+.grupo {
+  overflow: hidden;
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio-modal);
+  background: var(--color-superficie);
+}
+.grupo__cabecera {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--espacio-md);
+  align-items: center;
+  padding: var(--espacio-lg);
+  border-bottom: 1px solid var(--color-borde);
+  background: #f8fafc;
+}
+.grupo__icono {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radio);
+  background: var(--color-primario);
+  color: var(--color-texto-inverso);
+}
+.grupo__titulos {
+  flex: 1 1 260px;
+  min-width: 0;
+}
+.grupo__etiquetas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--espacio-xs);
+}
+.grupo__etiquetas span {
+  padding: 0 8px;
+  border-radius: 4px;
+  background: #e2e8f0;
+  color: var(--color-texto-secundario);
+  font-size: var(--texto-pequeno);
+}
+.grupo__titulos h4 {
+  margin: 2px 0 0;
+  font-size: 18px;
+  font-weight: 700;
+}
+.grupo__avance {
+  flex: 0 1 280px;
+  display: grid;
+  gap: 2px;
+  font-size: var(--texto-pequeno);
+}
+.grupo__avance > div:first-child {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--espacio-sm);
+}
+.grupo__avance strong {
+  color: var(--color-primario);
+}
+.grupo__avance small {
+  color: var(--color-texto-secundario);
+  text-align: right;
+}
+.grupo__barra {
+  overflow: hidden;
+  height: 6px;
+  border-radius: var(--radio-pildora);
+  background: #e2e8f0;
+}
+.grupo__barra span {
+  display: block;
+  height: 100%;
+  background: var(--color-primario);
+}
+.grupo__hojas {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+  gap: var(--espacio-md);
+  padding: var(--espacio-lg);
+}
+.curso__resultados {
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio);
+  background: var(--color-superficie);
+}
+.curso__resultados summary {
+  display: flex;
+  gap: var(--espacio-sm);
+  align-items: center;
+  padding: var(--espacio-md) var(--espacio-lg);
+  color: var(--color-primario);
+  font-weight: 600;
+  cursor: pointer;
+}
+.curso__nota {
+  display: flex;
+  gap: var(--espacio-sm);
+  margin: 0;
+  padding: var(--espacio-md) var(--espacio-lg);
+  border-radius: var(--radio);
+  background: var(--color-primario-suave);
+  color: var(--color-texto-secundario);
+  font-size: var(--texto-secundario);
+}
+.curso__nota svg {
+  flex: none;
+  margin-top: 2px;
+}
+</style>

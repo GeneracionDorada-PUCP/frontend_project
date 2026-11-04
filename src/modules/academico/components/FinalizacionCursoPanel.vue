@@ -11,9 +11,10 @@ import { computed, ref, watch } from 'vue';
 import { CircleCheck, Flag, RefreshCw } from '@lucide/vue';
 import BaseAlerta from '@/shared/components/feedback/BaseAlerta.vue';
 import BaseBoton from '@/shared/components/forms/BaseBoton.vue';
-import BaseModalConfirmacion from '@/shared/components/overlays/BaseModalConfirmacion.vue';
 import { useErrorApi } from '@/shared/composables/useErrorApi';
 import { finalizacionCursoService } from '../services/finalizacionCursoService';
+import type { ResumenCursoNotas } from '../types/EvaluacionesNotas';
+import ConfirmarCierreCursoModal from './evaluaciones/ConfirmarCierreCursoModal.vue';
 import type {
   EstadoAsignacionPeriodo,
   MotivoBloqueoFinalizacion,
@@ -26,6 +27,8 @@ interface Props {
   periodoAcademicoId: string;
   /** Nombre del bimestre para los textos, por ejemplo "Periodo 1". */
   periodoNombre: string;
+  /** Resumen que se muestra en la confirmación del cierre. */
+  curso: ResumenCursoNotas;
 }
 
 const props = defineProps<Props>();
@@ -70,7 +73,7 @@ const gruposMotivos = computed(() => {
 });
 const fechaFinalizacion = computed(() => {
   const fecha = verificacion.value?.fechaFinalizacion;
-  return fecha ? new Date(fecha).toLocaleString('es-PE') : '';
+  return fecha ? new Date(fecha).toLocaleDateString('es-PE') : '';
 });
 
 async function handleVerificar(): Promise<void> {
@@ -97,6 +100,11 @@ async function handleVerificar(): Promise<void> {
       cargando.value = false;
     }
   }
+}
+
+function handleConfirmar(): void {
+  confirmacionAbierta.value = false;
+  void handleFinalizar();
 }
 
 async function handleFinalizar(): Promise<void> {
@@ -250,12 +258,13 @@ watch(
       </footer>
     </template>
 
-    <BaseModalConfirmacion
+    <ConfirmarCierreCursoModal
       v-model="confirmacionAbierta"
-      titulo="Finalizar curso"
-      :mensaje="`Vas a finalizar el curso para el ${periodoNombre}. Después no podrás modificar sus notas ni sus entregables. ¿Deseas continuar?`"
-      texto-confirmar="Sí, finalizar"
-      @confirmar="handleFinalizar"
+      :curso="curso"
+      :validacion="validacion"
+      :periodo-nombre="periodoNombre"
+      :finalizando="finalizando"
+      @confirmar="handleConfirmar"
     />
   </section>
 </template>

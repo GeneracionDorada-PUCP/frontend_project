@@ -3,12 +3,8 @@ import { createPinia, setActivePinia } from 'pinia';
 import { createMemoryHistory, createRouter } from 'vue-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import RegistroEntregablesView from '../views/RegistroEntregablesView.vue';
-import CalificacionesView from '../views/CalificacionesView.vue';
 import { periodoAcademicoService } from '../services/periodoAcademicoService';
-import { calificacionesService } from '../services/calificacionesService';
-import { useAuthStore } from '@/modules/auth/stores/authStore';
 import { useEntregablesStore } from '../stores/entregablesStore';
-import type { DetalleCalificaciones } from '../types/Calificaciones';
 import type { EntregableApiDto } from '../types/EntregablesApi';
 import { instalarApiEntregablesPrueba } from './fixtures/entregablesHttp';
 
@@ -43,29 +39,6 @@ function registro(
     fechaLimite: null,
   };
 }
-const detalle: DetalleCalificaciones = {
-  entregable: {
-    id: 'evaluacion',
-    titulo: 'evaluacion',
-    fechaLimite: '2026-04-01',
-    peso: 3,
-    competencia: null,
-  },
-  curso: 'Biología',
-  seccion: '3 A',
-  anio: 2026,
-  configuracion: { tipoRegistro: 'CUANTITATIVO', minimo: 0, maximo: 20, niveles: [] },
-  estudiantes: [
-    {
-      matriculaId: 'matricula',
-      codigo: 'E001',
-      nombre: 'Estudiante',
-      nota: 15,
-      nivel: null,
-      estado: 'CALIFICADA',
-    },
-  ],
-};
 async function abrirAc09(pinia = createPinia()) {
   const router = createRouter({
     history: createMemoryHistory(),
@@ -80,44 +53,6 @@ async function abrirAc09(pinia = createPinia()) {
   await flushPromises();
   return { wrapper, router, store: useEntregablesStore(pinia) };
 }
-async function abrirNotas(pinia = createPinia()) {
-  useAuthStore(pinia).usuario = {
-    id: 'cuenta',
-    nombres: 'Docente',
-    apellidoPaterno: 'Prueba',
-    apellidoMaterno: null,
-    correo: 'docente@example.com',
-    roles: ['Docente'],
-  };
-  vi.spyOn(calificacionesService, 'listarDocentes').mockResolvedValue([
-    {
-      id: 'docente',
-      activo: true,
-      persona: {
-        nombres: 'Docente',
-        apellidoPaterno: 'Prueba',
-        apellidoMaterno: null,
-        correo: 'docente@example.com',
-      },
-    },
-  ]);
-  vi.spyOn(calificacionesService, 'listarAsignaciones').mockResolvedValue(api.asignaciones);
-  vi.spyOn(calificacionesService, 'listarProgresoEntregables').mockResolvedValue([]);
-  vi.spyOn(calificacionesService, 'obtener').mockResolvedValue(detalle);
-  const guardar = vi
-    .spyOn(calificacionesService, 'guardar')
-    .mockResolvedValue({ mensaje: 'Guardado', guardados: 1 });
-  const wrapper = mount(CalificacionesView, { global: { plugins: [pinia] } });
-  montados.push(wrapper);
-  await flushPromises();
-  await wrapper
-    .findAll('button')
-    .find((b) => b.text() === 'Ver entregables')!
-    .trigger('click');
-  await flushPromises();
-  return { wrapper, guardar };
-}
-
 describe('Resolución única por año y configuración real', () => {
   it('obtiene el ID del Periodo 1 del año y habilita solo si está inequívocamente abierto', async () => {
     api.periodos.push({
@@ -176,18 +111,10 @@ describe('AC09, AC10 y Notas en el mismo periodo', () => {
       { ...registro('otro-curso'), asignacionCursoId: 'asignacion-b' },
       { ...registro('eliminado'), fechaEliminacion: '2026-10-22' },
     );
-    const pinia = createPinia();
-    const ac09 = await abrirAc09(pinia);
-    const notas = await abrirNotas(pinia);
+    const ac09 = await abrirAc09(createPinia());
     expect(ac09.wrapper.get('#periodo-entregables').text()).toContain('Periodo 1');
-    expect(notas.wrapper.text()).toContain('Periodo 1');
     expect(ac09.wrapper.find('[role="combobox"]').exists()).toBe(false);
-    expect(notas.wrapper.find('[role="combobox"]').exists()).toBe(false);
     expect(ac09.store.entregables.map((e) => e.id)).toEqual(['evaluacion', 'borrador', 'cerrado']);
-    expect(notas.wrapper.findAll('.entregable-card h3').map((e) => e.text())).toEqual([
-      'evaluacion',
-      'cerrado',
-    ]);
     expect(ac09.wrapper.text()).toContain('Nota Final = (3*E1 + 3*E2 + 3*E3) / 9');
     expect(api.get).toHaveBeenCalledWith('/entregable', {
       params: { asignacionCursoId: 'asignacion-a', periodoAcademicoId: 'periodo-abierto' },
@@ -224,79 +151,9 @@ describe('AC09, AC10 y Notas en el mismo periodo', () => {
       }),
     ).toBe(false);
     expect(await ac09.store.eliminar('borrador')).toBe(false);
-    const notas = await abrirNotas();
-    await notas.wrapper
-      .findAll('button')
-      .find((b) => b.text() === 'Consultar notas')!
-      .trigger('click');
-    await flushPromises();
-    expect(
-      notas.wrapper.get('input[aria-label="Nota de Estudiante"]').attributes('disabled'),
-    ).toBeDefined();
-    expect(notas.wrapper.find('[title="Eliminar resultado"]').exists()).toBe(false);
-    const guardar = notas.wrapper.findAll('button').find((b) => b.text() === 'Guardar notas')!;
-    expect(guardar.attributes('disabled')).toBeDefined();
-    await guardar.trigger('click');
-    expect(notas.guardar).not.toHaveBeenCalled();
     expect(api.post).not.toHaveBeenCalled();
     expect(api.patch).not.toHaveBeenCalled();
     expect(api.eliminar).not.toHaveBeenCalled();
-  });
-
-  it('guarda notas autorizadas con Periodo 1 abierto y reconsulta ese mismo periodo', async () => {
-    api.registros.push(registro('evaluacion'));
-    const notas = await abrirNotas();
-    await notas.wrapper
-      .findAll('button')
-      .find((b) => b.text() === 'Registrar notas')!
-      .trigger('click');
-    await flushPromises();
-    await notas.wrapper.get('input[aria-label="Nota de Estudiante"]').setValue('18');
-    await notas.wrapper
-      .findAll('button')
-      .find((b) => b.text() === 'Guardar notas')!
-      .trigger('click');
-    await flushPromises();
-    expect(notas.guardar).toHaveBeenCalledWith(
-      'evaluacion',
-      [{ matriculaId: 'matricula', nota: 18 }],
-      [],
-    );
-    expect(api.get).toHaveBeenLastCalledWith('/entregable', {
-      params: { asignacionCursoId: 'asignacion-a', periodoAcademicoId: 'periodo-abierto' },
-    });
-  });
-
-  it('detecta un cierre reciente antes de enviar notas', async () => {
-    api.registros.push(registro('evaluacion'));
-    const notas = await abrirNotas();
-    await notas.wrapper
-      .findAll('button')
-      .find((b) => b.text() === 'Registrar notas')!
-      .trigger('click');
-    await flushPromises();
-    api.periodos[0]!.estado = 'CERRADO';
-    await notas.wrapper
-      .findAll('button')
-      .find((b) => b.text() === 'Guardar notas')!
-      .trigger('click');
-    await flushPromises();
-    expect(notas.guardar).not.toHaveBeenCalled();
-    expect(notas.wrapper.text()).toContain('Periodo 1 cerrado');
-  });
-
-  it('mantiene en consulta un entregable CERRADO aunque el periodo esté abierto', async () => {
-    api.registros.push(registro('evaluacion', 'CERRADO'));
-    const notas = await abrirNotas();
-    await notas.wrapper
-      .findAll('button')
-      .find((b) => b.text() === 'Consultar notas')!
-      .trigger('click');
-    await flushPromises();
-    expect(
-      notas.wrapper.get('input[aria-label="Nota de Estudiante"]').attributes('disabled'),
-    ).toBeDefined();
-    expect(notas.guardar).not.toHaveBeenCalled();
   });
 
   it('conserva los registros de todos los estados al recargar el contexto compartido', async () => {

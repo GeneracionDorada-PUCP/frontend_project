@@ -60,12 +60,7 @@ describe('Sidebar y rutas placeholder por rol', () => {
   it('muestra las rutas correspondientes al rol Docente', () => {
     const titulos = obtenerTextosSidebar('Docente');
 
-    expect(titulos).toEqual([
-      'Inicio',
-      'Mis cursos',
-      'Evaluaciones/Notas',
-      'Mi horario',
-    ]);
+    expect(titulos).toEqual(['Inicio', 'Mis cursos', 'Evaluaciones/Notas', 'Mi horario']);
   });
 
   it('muestra las rutas correspondientes al rol Tutor', () => {
@@ -73,11 +68,8 @@ describe('Sidebar y rutas placeholder por rol', () => {
 
     expect(titulos).toEqual([
       'Inicio',
-      'Asistencia de mi tutoría', 
-      'Justificaciones',
-      'Mis cursos',
-      'Registro de asistencia',
-      'Reportes de asistencia',
+      'Asistencia de mi tutoría',
+      'Libreta de notas',
       'Justificaciones',
     ]);
   });
@@ -98,10 +90,11 @@ describe('Sidebar y rutas placeholder por rol', () => {
         'Evaluaciones/Notas',
         'Mi horario',
         'Asistencia de mi tutoría',
+        'Libreta de notas',
         'Justificaciones',
       ]),
     );
-    expect(titulos).toHaveLength(6);
+    expect(titulos).toHaveLength(7);
   });
 
   it('el orden de los roles no cambia el menú', () => {

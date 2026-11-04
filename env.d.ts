@@ -7,6 +7,8 @@ declare module '*.vue' {
   export default component;
 }
 
+declare module 'html2pdf.js';
+
 interface ImportMetaEnv {
   readonly VITE_API_URL: string;
   /** `true` activa el aviso de sesión por vencer; con cualquier otro valor no se muestra. */

@@ -1,0 +1,267 @@
+<script setup lang="ts">
+import { computed } from 'vue';
+import { CircleCheckBig, Eye, SquarePen } from '@lucide/vue';
+
+import BaseBoton from '@/shared/components/forms/BaseBoton.vue';
+import type { ValidacionFinalizacion } from '../../types/FinalizacionCurso';
+import type { ResumenCursoNotas, SituacionCurso } from '../../types/EvaluacionesNotas';
+import { conteo, formatearFecha } from '../../utils/periodosEtiquetas';
+import { situacionCurso } from '../../utils/situacionCurso';
+
+interface Props {
+  curso: ResumenCursoNotas;
+  validacion?: ValidacionFinalizacion;
+}
+
+const props = defineProps<Props>();
+const emit = defineEmits<{ abrir: []; cerrar: [] }>();
+
+const INSIGNIAS: Record<SituacionCurso, { texto: string; clase: string }> = {
+  SIN_ENTREGABLES: { texto: 'Sin entregables', clase: 'neutro' },
+  PENDIENTE: { texto: 'Notas pendientes', clase: 'advertencia' },
+  LISTO: { texto: 'Listo para cerrar', clase: 'exito' },
+  REQUISITOS: { texto: 'Faltan requisitos para cerrar', clase: 'advertencia' },
+  FINALIZADO: { texto: 'Curso cerrado', clase: 'neutro' },
+  CERRADO: { texto: 'Periodo cerrado', clase: 'neutro' },
+  POR_ABRIR: { texto: 'Periodo por abrir', clase: 'info' },
+};
+
+const situacion = computed(() => situacionCurso(props.curso, props.validacion));
+const insignia = computed(() => INSIGNIAS[situacion.value]);
+const soloConsulta = computed(() =>
+  ['FINALIZADO', 'CERRADO', 'POR_ABRIR'].includes(situacion.value),
+);
+const textoAccion = computed(() => {
+  if (situacion.value === 'POR_ABRIR') {
+    return 'Ver entregables';
+  }
+  return soloConsulta.value ? 'Ver resultados' : 'Registrar notas';
+});
+const primerMotivo = computed(() =>
+  situacion.value === 'REQUISITOS' ? (props.validacion?.motivos[0]?.mensaje ?? null) : null,
+);
+const pendientesEstudiantes = computed(
+  () => props.curso.estudiantes - props.curso.estudiantesCompletos,
+);
+</script>
+
+<template>
+  <article class="tarjeta-curso" :class="`tarjeta-curso--${insignia.clase}`">
+    <div class="tarjeta-curso__cuerpo">
+      <header class="tarjeta-curso__cabecera">
+        <h2>{{ curso.curso }} — {{ curso.grado }} {{ curso.seccion }}</h2>
+        <span class="tarjeta-curso__estudiantes">{{
+          conteo(curso.estudiantes, 'estudiante')
+        }}</span>
+        <span class="tarjeta-curso__insignia" :class="`insignia--${insignia.clase}`">
+          <span class="tarjeta-curso__punto" aria-hidden="true" />
+          {{ insignia.texto }}
+        </span>
+      </header>
+
+      <ul class="tarjeta-curso__datos">
+        <li v-if="curso.areaCurricular">
+          Área curricular: <strong>{{ curso.areaCurricular }}</strong>
+        </li>
+        <li>{{ conteo(curso.entregablesHoja, 'entregable creado', 'entregables creados') }}</li>
+        <li :class="{ 'dato--exito': situacion === 'LISTO' }">
+          {{ curso.entregablesCompletos }} de
+          {{ conteo(curso.entregablesHoja, 'entregable completo', 'entregables completos') }}
+        </li>
+        <li v-if="curso.entregablesBorrador" class="dato--advertencia">
+          {{ curso.entregablesBorrador }} en borrador
+        </li>
+        <li v-if="curso.estadoFinalizacion === 'FINALIZADO'">
+          Cerrado el {{ formatearFecha(curso.fechaFinalizacion) }}
+        </li>
+        <li
+          v-else-if="curso.entregablesHoja"
+          :class="{ 'dato--advertencia': pendientesEstudiantes }"
+        >
+          {{ curso.estudiantesCompletos }} de {{ curso.estudiantes }} estudiantes sin pendientes
+        </li>
+      </ul>
+
+      <p v-if="primerMotivo" class="tarjeta-curso__motivo">{{ primerMotivo }}</p>
+
+      <div class="tarjeta-curso__avance">
+        <div class="tarjeta-curso__avance-etiqueta">
+          <span>Progreso de registro de notas</span>
+          <strong>{{ curso.porcentaje }}%</strong>
+        </div>
+        <div
+          class="tarjeta-curso__barra"
+          role="progressbar"
+          :aria-valuenow="curso.porcentaje"
+          aria-valuemin="0"
+          aria-valuemax="100"
+          :aria-label="`Progreso de notas de ${curso.curso} ${curso.seccion}`"
+        >
+          <span :style="{ width: `${curso.porcentaje}%` }" />
+        </div>
+      </div>
+    </div>
+
+    <div class="tarjeta-curso__acciones">
+      <BaseBoton v-if="situacion === 'LISTO'" :icono="CircleCheckBig" @click="emit('cerrar')">
+        Revisar y cerrar notas
+      </BaseBoton>
+      <BaseBoton
+        :variante="situacion === 'LISTO' || soloConsulta ? 'secundario' : 'primario'"
+        :icono="soloConsulta ? Eye : SquarePen"
+        @click="emit('abrir')"
+      >
+        {{ textoAccion }}
+      </BaseBoton>
+    </div>
+  </article>
+</template>
+
+<style scoped>
+.tarjeta-curso {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--espacio-xl);
+  padding: var(--espacio-xl) var(--espacio-xxl);
+  background: var(--color-superficie);
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio-modal);
+}
+.tarjeta-curso__cuerpo {
+  display: grid;
+  flex: 1 1 480px;
+  gap: var(--espacio-md);
+  min-width: 0;
+}
+.tarjeta-curso__cabecera {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--espacio-md);
+}
+.tarjeta-curso__cabecera h2 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+}
+.tarjeta-curso__estudiantes {
+  color: var(--color-texto-secundario);
+  font-size: var(--texto-secundario);
+  font-weight: 600;
+}
+.tarjeta-curso__insignia {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 10px;
+  border: 1px solid transparent;
+  border-radius: var(--radio-pildora);
+  font-size: var(--texto-pequeno);
+  font-weight: 600;
+}
+.tarjeta-curso__punto {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.insignia--advertencia {
+  border-color: #fde68a;
+  background: #fffbeb;
+  color: var(--color-advertencia-texto);
+}
+.insignia--exito {
+  border-color: #bbf7d0;
+  background: #f0fdf4;
+  color: var(--color-exito-texto);
+}
+.insignia--neutro {
+  border-color: var(--color-borde);
+  background: #f1f5f9;
+  color: var(--color-texto-secundario);
+}
+.insignia--info {
+  border-color: #bfdbfe;
+  background: var(--color-primario-suave);
+  color: var(--color-primario);
+}
+.tarjeta-curso__datos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--espacio-xs) var(--espacio-md);
+  margin: 0;
+  padding: 0;
+  color: var(--color-texto-secundario);
+  font-size: var(--texto-secundario);
+  list-style: none;
+}
+.tarjeta-curso__datos li:not(:last-child)::after {
+  content: '|';
+  margin-left: var(--espacio-md);
+  color: var(--color-borde);
+}
+.tarjeta-curso__datos strong {
+  font-weight: 500;
+}
+.dato--exito {
+  color: var(--color-exito-texto);
+}
+.dato--advertencia {
+  color: var(--color-advertencia-texto);
+}
+.tarjeta-curso__motivo {
+  margin: 0;
+  color: var(--color-advertencia-texto);
+  font-size: var(--texto-pequeno);
+}
+.tarjeta-curso__avance {
+  display: grid;
+  gap: var(--espacio-xs);
+  max-width: 640px;
+}
+.tarjeta-curso__avance-etiqueta {
+  display: flex;
+  justify-content: space-between;
+  font-size: var(--texto-pequeno);
+}
+.tarjeta-curso__avance-etiqueta strong {
+  color: var(--color-primario);
+}
+.tarjeta-curso__barra {
+  overflow: hidden;
+  height: 7px;
+  border-radius: var(--radio-pildora);
+  background: #e2e8f0;
+}
+.tarjeta-curso__barra span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--color-primario);
+}
+.tarjeta-curso--exito .tarjeta-curso__barra span {
+  background: var(--color-exito);
+}
+.tarjeta-curso--exito .tarjeta-curso__avance-etiqueta strong {
+  color: var(--color-exito-texto);
+}
+.tarjeta-curso--neutro .tarjeta-curso__barra span {
+  background: #94a3b8;
+}
+.tarjeta-curso--neutro .tarjeta-curso__avance-etiqueta strong {
+  color: var(--color-texto-secundario);
+}
+.tarjeta-curso__acciones {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-sm);
+  align-items: stretch;
+}
+@media (max-width: 720px) {
+  .tarjeta-curso__acciones {
+    width: 100%;
+  }
+}
+</style>

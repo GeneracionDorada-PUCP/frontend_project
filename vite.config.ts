@@ -13,6 +13,7 @@ export default defineConfig({
   resolve: {
     alias: {
       '@': fileURLToPath(new URL('./src', import.meta.url)),
+      'html2pdf.js': fileURLToPath(new URL('./src/shared/utils/html2pdfShim.ts', import.meta.url)),
     },
   },
   server: { 

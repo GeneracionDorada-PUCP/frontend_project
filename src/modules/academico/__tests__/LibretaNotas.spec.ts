@@ -1,0 +1,431 @@
+import { flushPromises, mount } from '@vue/test-utils';
+import { createPinia, setActivePinia } from 'pinia';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { useNotificacionesStore } from '@/shared/stores/useNotificacionesStore';
+import LibretaConsulta from '../components/libreta/LibretaConsulta.vue';
+import LibretaEstudiante from '../components/libreta/LibretaEstudiante.vue';
+import { libretaNotasService } from '../services/libretaNotasService';
+import type { EstudianteLibreta, HojaLibreta, LibretaNotas } from '../types/LibretaNotas';
+
+const pdf = vi.hoisted(() => {
+  const encadenado: Record<'set' | 'from' | 'save', ReturnType<typeof vi.fn>> = {
+    set: vi.fn<() => unknown>(() => encadenado),
+    from: vi.fn<() => unknown>(() => encadenado),
+    save: vi.fn<() => Promise<void>>(() => Promise.resolve()),
+  };
+  return encadenado;
+});
+vi.mock('html2pdf.js', () => ({ default: () => pdf }));
+
+function hojaLibreta(extra: Partial<HojaLibreta> = {}): HojaLibreta {
+  return {
+    id: 'h1',
+    titulo: 'Práctica de ADN',
+    descripcion: null,
+    estado: 'HABILITADO',
+    pesoComponente: 100,
+    fechaLimite: '2026-04-01',
+    competencia: { id: 'c1', nombre: 'Indaga' },
+    unidad: null,
+    estadoResultado: 'CALIFICADO',
+    resultado: '18.00',
+    ...extra,
+  };
+}
+
+const libreta: LibretaNotas = {
+  matriculaId: 'm1',
+  estudiante: {
+    id: 'e1',
+    codigo: 'EST-1',
+    nombre: 'Fernández López, Valeria',
+    dni: '74829103',
+    correo: null,
+  },
+  grado: '3.º',
+  seccion: 'A',
+  tutor: 'Santillán, Marco',
+  anioEscolarId: 'anio',
+  anio: 2026,
+  tipoRegistro: 'CUANTITATIVO',
+  periodos: [
+    { id: 'p1', orden: 1, estado: 'CERRADO' },
+    { id: 'p2', orden: 2, estado: 'ABIERTO' },
+    { id: 'p3', orden: 3, estado: 'POR_ABRIR' },
+    { id: 'p4', orden: 4, estado: 'POR_ABRIR' },
+  ],
+  cursos: [
+    {
+      asignacionCursoId: 'propio',
+      curso: 'Biología',
+      areaCurricular: 'Ciencia',
+      docente: 'Ana Torres',
+      horasSemanales: 4,
+      detalleDisponible: true,
+      bimestres: [
+        {
+          periodoAcademicoId: 'p1',
+          orden: 1,
+          estado: 'CALIFICADO',
+          resultado: '18.00',
+          calificados: 1,
+          exigidos: 1,
+          unidades: [
+            {
+              id: 'u1',
+              titulo: 'Unidad 1',
+              pesoComponente: 50,
+              resultado: '18.00',
+              hojas: [hojaLibreta()],
+            },
+          ],
+        },
+        {
+          periodoAcademicoId: 'p2',
+          orden: 2,
+          estado: 'PENDIENTE',
+          resultado: null,
+          calificados: 0,
+          exigidos: 1,
+          unidades: [
+            {
+              id: null,
+              titulo: 'Entregables sin unidad',
+              pesoComponente: null,
+              resultado: null,
+              hojas: [
+                hojaLibreta({
+                  id: 'h2',
+                  titulo: 'Informe',
+                  estadoResultado: 'PENDIENTE',
+                  resultado: null,
+                }),
+              ],
+            },
+          ],
+        },
+        {
+          periodoAcademicoId: 'p3',
+          orden: 3,
+          estado: 'VACIO',
+          resultado: null,
+          calificados: 0,
+          exigidos: 0,
+          unidades: [],
+        },
+        {
+          periodoAcademicoId: 'p4',
+          orden: 4,
+          estado: 'VACIO',
+          resultado: null,
+          calificados: 0,
+          exigidos: 0,
+          unidades: [],
+        },
+      ],
+      calificacionFinal: null,
+    },
+    {
+      asignacionCursoId: 'ajeno',
+      curso: 'Física',
+      areaCurricular: 'Ciencia',
+      docente: 'Carlos Mendoza',
+      horasSemanales: 3,
+      detalleDisponible: false,
+      bimestres: [
+        {
+          periodoAcademicoId: 'p1',
+          orden: 1,
+          estado: 'CALIFICADO',
+          resultado: '16.00',
+          calificados: 1,
+          exigidos: 1,
+          unidades: [],
+        },
+        {
+          periodoAcademicoId: 'p2',
+          orden: 2,
+          estado: 'CALIFICADO',
+          resultado: '15.00',
+          calificados: 1,
+          exigidos: 1,
+          unidades: [],
+        },
+        {
+          periodoAcademicoId: 'p3',
+          orden: 3,
+          estado: 'CALIFICADO',
+          resultado: '17.00',
+          calificados: 1,
+          exigidos: 1,
+          unidades: [],
+        },
+        {
+          periodoAcademicoId: 'p4',
+          orden: 4,
+          estado: 'CALIFICADO',
+          resultado: '16.00',
+          calificados: 1,
+          exigidos: 1,
+          unidades: [],
+        },
+      ],
+      calificacionFinal: '16.00',
+    },
+  ],
+  competencias: [
+    {
+      competenciaId: 'c1',
+      competencia: 'Indaga mediante métodos científicos',
+      cursos: ['Biología'],
+      docentes: ['Ana Torres'],
+      completo: false,
+      bimestres: [
+        {
+          periodoAcademicoId: 'p1',
+          orden: 1,
+          estado: 'CALIFICADO',
+          resultado: '18.00',
+          nivelLogro: 'AD',
+        },
+        {
+          periodoAcademicoId: 'p2',
+          orden: 2,
+          estado: 'PENDIENTE',
+          resultado: null,
+          nivelLogro: null,
+        },
+        { periodoAcademicoId: 'p3', orden: 3, estado: 'VACIO', resultado: null, nivelLogro: null },
+        {
+          periodoAcademicoId: 'p4',
+          orden: 4,
+          estado: 'EXONERADO',
+          resultado: null,
+          nivelLogro: null,
+        },
+      ],
+    },
+  ],
+  resultadoAnualOficial: null,
+  observaciones: [],
+};
+
+function montarLibreta() {
+  return mount(LibretaEstudiante, {
+    props: { libreta },
+    global: {
+      stubs: {
+        LibretaDocumento: { template: '<div class="documento-stub" />' },
+        Teleport: true,
+      },
+    },
+  });
+}
+
+function filaDe(wrapper: ReturnType<typeof montarLibreta>, curso: string) {
+  return wrapper.findAll('tbody tr').find((fila) => fila.text().includes(curso))!;
+}
+
+describe('Libreta del estudiante', () => {
+  beforeEach(() => {
+    setActivePinia(createPinia());
+    vi.clearAllMocks();
+  });
+
+  it('organiza los cursos en columnas por bimestre', () => {
+    const wrapper = montarLibreta();
+
+    const columnas = wrapper.findAll('thead th').map((th) => th.text());
+    expect(columnas).toEqual(
+      expect.arrayContaining(['I Bimestre', 'II Bimestre', 'III Bimestre', 'IV Bimestre', 'Final']),
+    );
+  });
+
+  it('solo el bimestre en curso muestra Pendiente; los demás quedan vacíos', () => {
+    const wrapper = montarLibreta();
+
+    const celdas = filaDe(wrapper, 'Biología')
+      .findAll('td')
+      .map((td) => td.text());
+    expect(celdas[2]).toBe('18.00');
+    expect(celdas[3]).toBe('Pendiente');
+    expect(celdas[4]).toBe('');
+    expect(celdas[5]).toBe('');
+  });
+
+  it('la calificación final aparece solo con todos los bimestres', () => {
+    const wrapper = montarLibreta();
+
+    expect(filaDe(wrapper, 'Biología').get('.columna-final').text()).toBe('');
+    expect(filaDe(wrapper, 'Física').get('.columna-final').text()).toBe('16.00');
+    expect(wrapper.text()).toContain('No es una nota anual oficial ni una decisión de promoción');
+  });
+
+  it('muestra los entregables de un curso en la columna de su bimestre', async () => {
+    const wrapper = montarLibreta();
+
+    await wrapper.get('.libreta__expandir').trigger('click');
+
+    const filas = wrapper.findAll('.fila-entregable');
+    expect(filas).toHaveLength(2);
+    const adn = filas[0]!.findAll('td').map((td) => td.text());
+    expect(adn[0]).toContain('Práctica de ADN');
+    expect(adn[1]).toBe('18.00');
+    expect(adn[2]).toBe('');
+    const informe = filas[1]!.findAll('td').map((td) => td.text());
+    expect(informe[2]).toBe('Pendiente');
+  });
+
+  it('bloquea el detalle de los cursos a los que el usuario no tiene acceso', () => {
+    const wrapper = montarLibreta();
+
+    const fisica = filaDe(wrapper, 'Física');
+    expect(fisica.text()).toContain('Sin acceso');
+    expect(fisica.text()).not.toContain('Ver detalle');
+    expect(fisica.find('.libreta__expandir').exists()).toBe(false);
+  });
+
+  it('en competencias muestra el nivel oficial, exonerado y pendiente sin inventar valores', async () => {
+    const wrapper = montarLibreta();
+
+    await wrapper.findAll('.libreta__vista')[1]!.trigger('click');
+
+    const celdas = wrapper
+      .findAll('tbody tr')[0]!
+      .findAll('td')
+      .map((td) => td.text());
+    expect(celdas[2]).toBe('AD');
+    expect(celdas[3]).toBe('Pendiente');
+    expect(celdas[4]).toBe('');
+    expect(celdas[5]).toBe('EXO');
+    expect(wrapper.text()).toContain('Logro destacado');
+  });
+
+  it('descarga la libreta como PDF con el nombre del estudiante y el año', async () => {
+    const wrapper = montarLibreta();
+
+    await wrapper
+      .findAll('button')
+      .find((b) => b.text().includes('Descargar libreta'))!
+      .trigger('click');
+    await flushPromises();
+
+    expect(pdf.set).toHaveBeenCalledWith(
+      expect.objectContaining({ filename: 'libreta-EST-1-2026.pdf' }),
+    );
+    expect(pdf.save).toHaveBeenCalledOnce();
+  });
+
+  it('avisa si no se pudo generar el PDF', async () => {
+    pdf.save.mockRejectedValueOnce(new Error('falló'));
+    const wrapper = montarLibreta();
+
+    await wrapper
+      .findAll('button')
+      .find((b) => b.text().includes('Descargar libreta'))!
+      .trigger('click');
+    await flushPromises();
+
+    expect(useNotificacionesStore().cola.map((aviso) => aviso.mensaje)).toContain(
+      'No se pudo generar el PDF de la libreta. Intente nuevamente.',
+    );
+  });
+});
+
+describe('Consulta de libretas', () => {
+  const estudiante: EstudianteLibreta = {
+    matriculaId: 'm1',
+    estudianteId: 'e1',
+    codigo: 'EST-1',
+    nombre: 'Fernández López, Valeria',
+    dni: '74829103',
+    correo: null,
+    grado: '3.º',
+    seccion: 'A',
+    anioEscolarId: 'anio',
+    anio: 2026,
+  };
+  const otro: EstudianteLibreta = {
+    ...estudiante,
+    matriculaId: 'm2',
+    codigo: 'EST-2',
+    nombre: 'Ramírez Torres, Diego',
+  };
+
+  beforeEach(() => {
+    setActivePinia(createPinia());
+    vi.spyOn(libretaNotasService, 'consultar').mockResolvedValue(libreta);
+    vi.spyOn(libretaNotasService, 'listarAnios').mockResolvedValue([
+      { id: 'anio', anio: 2026, estado: 'ACTIVO' },
+    ]);
+  });
+  afterEach(() => vi.restoreAllMocks());
+
+  function montar(props = {}) {
+    return mount(LibretaConsulta, {
+      props,
+      global: { stubs: { LibretaDocumento: true, Teleport: true } },
+    });
+  }
+
+  it('selecciona el año activo y lista a los estudiantes permitidos', async () => {
+    const listar = vi
+      .spyOn(libretaNotasService, 'listarEstudiantes')
+      .mockResolvedValue([estudiante, otro]);
+
+    const wrapper = montar();
+    await flushPromises();
+
+    expect(listar).toHaveBeenCalledWith('anio', undefined);
+    expect(wrapper.text()).toContain('Ramírez Torres, Diego');
+  });
+
+  it('busca por nombre o código y abre la libreta del elegido', async () => {
+    vi.spyOn(libretaNotasService, 'listarEstudiantes').mockResolvedValue([estudiante, otro]);
+
+    const wrapper = montar();
+    await flushPromises();
+    await wrapper.get('input[type="search"]').setValue('EST-2');
+    expect(wrapper.text()).not.toContain('Fernández');
+    await wrapper
+      .findAll('button')
+      .find((b) => b.text().includes('Ver notas'))!
+      .trigger('click');
+    await flushPromises();
+
+    expect(libretaNotasService.consultar).toHaveBeenCalledWith('m2');
+  });
+
+  it('con un solo estudiante, como un apoderado, abre directo y no ofrece cambiar', async () => {
+    vi.spyOn(libretaNotasService, 'listarEstudiantes').mockResolvedValue([estudiante]);
+
+    const wrapper = montar();
+    await flushPromises();
+
+    expect(libretaNotasService.consultar).toHaveBeenCalledWith('m1');
+    expect(wrapper.text()).toContain('Fernández López, Valeria');
+    expect(wrapper.text()).not.toContain('Cambiar estudiante');
+  });
+
+  it('desde un curso usa el año fijo y la sección de ese curso', async () => {
+    const listar = vi
+      .spyOn(libretaNotasService, 'listarEstudiantes')
+      .mockResolvedValue([otro, estudiante]);
+
+    montar({ anioEscolarId: 'anio', asignacionCursoId: 'a1' });
+    await flushPromises();
+
+    expect(libretaNotasService.listarAnios).not.toHaveBeenCalled();
+    expect(listar).toHaveBeenCalledWith('anio', 'a1');
+  });
+
+  it('muestra el rechazo del servidor sin inventar datos', async () => {
+    vi.spyOn(libretaNotasService, 'listarEstudiantes').mockRejectedValue(new Error('Sin permiso'));
+
+    const wrapper = montar();
+    await flushPromises();
+
+    expect(wrapper.text()).toContain('Sin permiso');
+  });
+});

@@ -1,4 +1,4 @@
-import { BookOpen, ChartColumn, Settings } from '@lucide/vue';
+import { BarChart3, BookOpen, ChartColumn, Settings } from '@lucide/vue';
 import type { RouteRecordRaw } from 'vue-router';
 
 import type { MetaRuta } from '@/shared/router/tipos';
@@ -7,6 +7,8 @@ import { rutaConfiguracionSecciones } from '@/modules/estructura-escolar/rutas';
 const ConfiguracionAcademicaView = () => import('./views/ConfiguracionAcademicaView.vue');
 const AdministracionView = () => import('./views/AdministracionView.vue');
 const CalificacionesView = () => import('./views/CalificacionesView.vue');
+const CierreGeneralView = () => import('./views/CierreGeneralView.vue');
+const LibretaNotasView = () => import('./views/LibretaNotasView.vue');
 
 /**
  * Rutas privadas del módulo académico (van bajo el LayoutAutenticado). La opción
@@ -89,6 +91,56 @@ export const rutasAcademicoPrivadas: RouteRecordRaw[] = [
       roles: ['Docente'],
       menu: true,
       orden: 3,
+    } satisfies MetaRuta,
+  },
+  {
+    path: 'director/evaluaciones-notas',
+    name: 'director-evaluaciones-notas',
+    component: CierreGeneralView,
+    meta: {
+      titulo: 'Evaluaciones/Notas',
+      icono: ChartColumn,
+      roles: ['Director'],
+      menu: true,
+      orden: 3,
+    } satisfies MetaRuta,
+  },
+  {
+    // El Docente la consulta desde cada curso; el menú solo la ofrece a quien no tiene esa entrada.
+    path: 'docente/libreta',
+    name: 'docente-libreta',
+    component: LibretaNotasView,
+    meta: {
+      titulo: 'Libreta de notas',
+      icono: BarChart3,
+      roles: ['Docente', 'Tutor'],
+      menu: true,
+      menuRoles: ['Tutor'],
+      orden: 4,
+    } satisfies MetaRuta,
+  },
+  {
+    path: 'admin/libreta-notas',
+    name: 'admin-libreta-notas',
+    component: LibretaNotasView,
+    meta: {
+      titulo: 'Libreta de notas',
+      icono: BarChart3,
+      roles: ['Administrador'],
+      menu: true,
+      orden: 5,
+    } satisfies MetaRuta,
+  },
+  {
+    path: 'apoderado/libreta',
+    name: 'apoderado-libreta',
+    component: LibretaNotasView,
+    meta: {
+      titulo: 'Libreta de mi representado',
+      icono: BarChart3,
+      roles: ['Apoderado'],
+      menu: true,
+      orden: 2,
     } satisfies MetaRuta,
   },
 ];

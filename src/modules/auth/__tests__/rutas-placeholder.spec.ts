@@ -52,6 +52,7 @@ describe('Sidebar y rutas placeholder por rol', () => {
       'Matrícula',
       'Horarios',
       'Pagos',
+      'Libreta de notas',
       'Personal Administrativo',
     ]);
   });
@@ -65,7 +66,12 @@ describe('Sidebar y rutas placeholder por rol', () => {
   it('muestra las rutas correspondientes al rol Tutor', () => {
     const titulos = obtenerTextosSidebar('Tutor');
 
-    expect(titulos).toEqual(['Inicio', 'Asistencia de mi tutoría', 'Justificaciones']);
+    expect(titulos).toEqual([
+      'Inicio',
+      'Asistencia de mi tutoría',
+      'Libreta de notas',
+      'Justificaciones',
+    ]);
   });
 
   it('muestra solo a Docente el horario; el Tutor no lo ve', () => {
@@ -84,10 +90,11 @@ describe('Sidebar y rutas placeholder por rol', () => {
         'Evaluaciones/Notas',
         'Mi horario',
         'Asistencia de mi tutoría',
+        'Libreta de notas',
         'Justificaciones',
       ]),
     );
-    expect(titulos).toHaveLength(6);
+    expect(titulos).toHaveLength(7);
   });
 
   it('el orden de los roles no cambia el menú', () => {

@@ -5,6 +5,9 @@ export interface EstudianteCalificacion {
   nota: number | null;
   nivel: string | null;
   estado: string;
+  /** Cobertura de PV-05; NO_VERIFICABLE no cuenta como exoneración válida. */
+  coberturaExoneracion?: 'APLICA' | 'NO_APLICA' | 'NO_VERIFICABLE';
+  motivoExoneracion?: string | null;
 }
 
 export interface PerfilDocente {

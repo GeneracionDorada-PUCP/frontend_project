@@ -3,6 +3,7 @@ import { AxiosError, AxiosHeaders } from 'axios';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import FinalizacionCursoPanel from '../components/FinalizacionCursoPanel.vue';
 import { http } from '@/shared/api/http';
+import type { ResumenCursoNotas } from '../types/EvaluacionesNotas';
 import type {
   ValidacionFinalizacion,
   VerificacionFinalizacionCurso,
@@ -64,8 +65,13 @@ const ConfirmacionStub = {
 
 async function montar() {
   const wrapper = mount(FinalizacionCursoPanel, {
-    props: { asignacionCursoId: 'asig-1', periodoAcademicoId: 'per-1', periodoNombre: 'Periodo 1' },
-    global: { stubs: { BaseModalConfirmacion: ConfirmacionStub } },
+    props: {
+      asignacionCursoId: 'asig-1',
+      periodoAcademicoId: 'per-1',
+      periodoNombre: 'Periodo 1',
+      curso: {} as ResumenCursoNotas,
+    },
+    global: { stubs: { ConfirmarCierreCursoModal: ConfirmacionStub } },
   });
   await flushPromises();
   return wrapper;

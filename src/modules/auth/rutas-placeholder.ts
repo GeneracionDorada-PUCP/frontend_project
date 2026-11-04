@@ -41,18 +41,6 @@ export const rutasPlaceholder: RouteRecordRaw[] = [
     } satisfies MetaRuta,
   },
   {
-    path: '/director/evaluaciones-notas',
-    name: 'director-evaluaciones-notas',
-    component: VistaEnConstruccion,
-    meta: {
-      titulo: 'Evaluaciones/Notas',
-      icono: ChartColumn,
-      roles: ['Director'],
-      menu: true,
-      orden: 3,
-    } satisfies MetaRuta,
-  },
-  {
     path: '/director/asistencia',
     name: 'director-asistencia',
     component: VistaEnConstruccion,
@@ -120,18 +108,6 @@ export const rutasPlaceholder: RouteRecordRaw[] = [
 
   // --- Módulos Docente ---
   // Mis cursos y Evaluaciones/Notas viven en `modules/academico/rutas.ts`.
-  {
-    path: '/docente/libreta',
-    name: 'docente-libreta',
-    component: VistaEnConstruccion,
-    meta: {
-      titulo: 'Libreta de notas',
-      icono: BarChart3,
-      roles: ['Docente', 'Tutor'],
-      menu: false,
-      orden: 4,
-    } satisfies MetaRuta,
-  },
   {
     path: '/docente/horario',
     name: 'docente-horario',
@@ -210,18 +186,6 @@ export const rutasPlaceholder: RouteRecordRaw[] = [
   },
 
   // --- Módulos Apoderado ---
-  {
-    path: '/apoderado/libreta',
-    name: 'apoderado-libreta',
-    component: VistaEnConstruccion,
-    meta: {
-      titulo: 'Libreta de mi representado',
-      icono: BarChart3,
-      roles: ['Apoderado'],
-      menu: true,
-      orden: 2,
-    } satisfies MetaRuta,
-  },
   {
     path: '/apoderado/horario',
     name: 'apoderado-horario',

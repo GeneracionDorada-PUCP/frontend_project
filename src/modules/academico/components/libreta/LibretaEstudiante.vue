@@ -1,0 +1,671 @@
+<script setup lang="ts">
+import { computed, ref } from 'vue';
+import {
+  ArrowLeftRight,
+  BadgeCheck,
+  ChevronDown,
+  ChevronRight,
+  Download,
+  Eye,
+  Info,
+  ListOrdered,
+  Lock,
+} from '@lucide/vue';
+
+import BaseAlerta from '@/shared/components/feedback/BaseAlerta.vue';
+import BaseBoton from '@/shared/components/forms/BaseBoton.vue';
+import { useToast } from '@/shared/composables/useToast';
+import type {
+  CompetenciaLibreta,
+  CursoLibreta,
+  HojaLibreta,
+  LibretaNotas,
+  SeccionDetalleLibreta,
+} from '../../types/LibretaNotas';
+import {
+  etiquetaPeriodo,
+  etiquetaPeriodoRomano,
+  nombreModalidad,
+} from '../../utils/periodosEtiquetas';
+import SelectorPeriodos from '../evaluaciones/SelectorPeriodos.vue';
+import LibretaCelda from './LibretaCelda.vue';
+import LibretaDetalleModal from './LibretaDetalleModal.vue';
+import LibretaDocumento from './LibretaDocumento.vue';
+
+interface Props {
+  libreta: LibretaNotas;
+  /** Oculta "Cambiar estudiante" cuando el usuario solo tiene un estudiante. */
+  puedeCambiar?: boolean;
+}
+
+const ESCALA = [
+  {
+    nivel: 'AD',
+    nombre: 'Logro destacado',
+    detalle: 'Supera el nivel esperado de la competencia.',
+  },
+  { nivel: 'A', nombre: 'Logro esperado', detalle: 'Alcanza el estándar previsto para el grado.' },
+  { nivel: 'B', nombre: 'En proceso', detalle: 'Está próximo al logro y requiere acompañamiento.' },
+  {
+    nivel: 'C',
+    nombre: 'En inicio',
+    detalle: 'Muestra dificultades recurrentes en los desempeños.',
+  },
+];
+
+const props = withDefaults(defineProps<Props>(), { puedeCambiar: true });
+const emit = defineEmits<{ cambiar: [] }>();
+const toast = useToast();
+
+const vista = ref<'contenidos' | 'competencias'>('contenidos');
+const expandidos = ref<string[]>([]);
+const modalAbierto = ref(false);
+const modalTitulo = ref('');
+const modalDescripcion = ref('');
+const modalAsignacion = ref<CursoLibreta | null>(null);
+const modalCompetencia = ref<CompetenciaLibreta | null>(null);
+const documento = ref<HTMLElement | null>(null);
+const descargando = ref(false);
+
+const totalPeriodos = computed(() => props.libreta.periodos.length);
+const periodoDetalle = ref(
+  (
+    props.libreta.periodos.find((periodo) => periodo.estado === 'ABIERTO') ??
+    props.libreta.periodos[0]
+  )?.id ?? '',
+);
+const nombrePeriodoDetalle = computed(() => {
+  const orden = props.libreta.periodos.find((item) => item.id === periodoDetalle.value)?.orden ?? 1;
+  return etiquetaPeriodo(orden, totalPeriodos.value);
+});
+const iniciales = computed(() => {
+  const [apellidos = '', nombres = ''] = props.libreta.estudiante.nombre.split(',');
+  return `${nombres.trim().charAt(0)}${apellidos.trim().charAt(0)}`.toUpperCase();
+});
+const etiquetaContenidos = computed(() =>
+  props.libreta.tipoRegistro === 'CUALITATIVO'
+    ? 'Libreta de contenidos (niveles de logro)'
+    : 'Libreta de contenidos (notas 0 a 20)',
+);
+const competenciasCompletas = computed(
+  () => props.libreta.competencias.filter((competencia) => competencia.completo).length,
+);
+
+/** Hojas de un curso en columnas por periodo: cada una en la columna a la que pertenece. */
+function filasEntregables(curso: CursoLibreta) {
+  return curso.bimestres.flatMap((bimestre) =>
+    bimestre.unidades.flatMap((unidad) =>
+      unidad.hojas.map((hoja) => ({ hoja, orden: bimestre.orden, unidad: unidad.titulo })),
+    ),
+  );
+}
+
+function handleExpandir(asignacionCursoId: string): void {
+  expandidos.value = expandidos.value.includes(asignacionCursoId)
+    ? expandidos.value.filter((id) => id !== asignacionCursoId)
+    : [...expandidos.value, asignacionCursoId];
+}
+
+function handleDetalleCurso(curso: CursoLibreta): void {
+  modalCompetencia.value = null;
+  modalAsignacion.value = curso;
+  modalTitulo.value = `${curso.curso} — Desglose por periodo`;
+  modalDescripcion.value = 'Unidades y entregables que aportan a la calificación del curso.';
+  modalAbierto.value = true;
+}
+
+function handleDetalleCompetencia(competencia: CompetenciaLibreta): void {
+  modalAsignacion.value = null;
+  modalCompetencia.value = competencia;
+  modalTitulo.value = `${competencia.competencia}`;
+  modalDescripcion.value = 'Entregables hoja del periodo asociados a esta competencia.';
+  modalAbierto.value = true;
+}
+
+const seccionesModal = computed<SeccionDetalleLibreta[]>(() => {
+  if (modalAsignacion.value) {
+    const bimestre = modalAsignacion.value.bimestres.find(
+      (item) => item.periodoAcademicoId === periodoDetalle.value,
+    );
+    return (bimestre?.unidades ?? []).map((unidad) => ({
+      id: unidad.id ?? 'sin-unidad',
+      titulo: unidad.titulo,
+      subtitulo:
+        unidad.pesoComponente === null ? undefined : `Peso relativo: ${unidad.pesoComponente}`,
+      resultado: unidad.resultado,
+      hojas: unidad.hojas,
+    }));
+  }
+  const competencia = modalCompetencia.value;
+  if (!competencia) {
+    return [];
+  }
+  const hojas: HojaLibreta[] = props.libreta.cursos.flatMap((curso) =>
+    curso.bimestres
+      .filter((bimestre) => bimestre.periodoAcademicoId === periodoDetalle.value)
+      .flatMap((bimestre) => bimestre.unidades.flatMap((unidad) => unidad.hojas))
+      .filter((hoja) => hoja.competencia?.id === competencia.competenciaId),
+  );
+  const oficial = competencia.bimestres.find(
+    (celda) => celda.periodoAcademicoId === periodoDetalle.value,
+  );
+  return hojas.length
+    ? [
+        {
+          id: competencia.competenciaId,
+          titulo: nombrePeriodoDetalle.value,
+          subtitulo: competencia.cursos.join(', '),
+          resultado: oficial?.nivelLogro ?? oficial?.resultado ?? null,
+          hojas,
+        },
+      ]
+    : [];
+});
+
+async function handleDescargar(): Promise<void> {
+  if (!documento.value || descargando.value) {
+    return;
+  }
+  descargando.value = true;
+  try {
+    const { default: html2pdf } = await import('html2pdf.js');
+    await html2pdf()
+      .set({
+        margin: 8,
+        filename: `libreta-${props.libreta.estudiante.codigo}-${props.libreta.anio}.pdf`,
+        html2canvas: { scale: 2, useCORS: true },
+        jsPDF: { unit: 'mm', format: 'a4', orientation: 'landscape' },
+      })
+      .from(documento.value)
+      .save();
+  } catch {
+    toast.error('No se pudo generar el PDF de la libreta. Intente nuevamente.');
+  } finally {
+    descargando.value = false;
+  }
+}
+</script>
+
+<template>
+  <div class="libreta">
+    <header class="libreta__estudiante">
+      <span class="libreta__avatar" aria-hidden="true">{{ iniciales }}</span>
+      <div class="libreta__datos">
+        <h3>{{ libreta.estudiante.nombre }}</h3>
+        <p>
+          <span
+            >Código: <strong>{{ libreta.estudiante.codigo }}</strong></span
+          >
+          <span v-if="libreta.estudiante.dni"
+            >DNI: <strong>{{ libreta.estudiante.dni }}</strong></span
+          >
+          <span>{{ libreta.grado }} · {{ libreta.seccion }} · {{ libreta.anio }}</span>
+        </p>
+      </div>
+      <div class="libreta__acciones">
+        <BaseBoton
+          v-if="puedeCambiar"
+          variante="secundario"
+          :icono="ArrowLeftRight"
+          @click="emit('cambiar')"
+        >
+          Cambiar estudiante
+        </BaseBoton>
+        <BaseBoton :icono="Download" :cargando="descargando" @click="handleDescargar">
+          Descargar libreta
+        </BaseBoton>
+      </div>
+    </header>
+
+    <BaseAlerta v-for="observacion in libreta.observaciones" :key="observacion" tipo="advertencia">
+      {{ observacion }}
+    </BaseAlerta>
+
+    <nav class="libreta__vistas" role="tablist" aria-label="Tipo de libreta">
+      <button
+        type="button"
+        role="tab"
+        :aria-selected="vista === 'contenidos'"
+        :class="['libreta__vista', { 'libreta__vista--activa': vista === 'contenidos' }]"
+        @click="vista = 'contenidos'"
+      >
+        <ListOrdered :size="16" aria-hidden="true" /> {{ etiquetaContenidos }}
+      </button>
+      <button
+        type="button"
+        role="tab"
+        :aria-selected="vista === 'competencias'"
+        :class="['libreta__vista', { 'libreta__vista--activa': vista === 'competencias' }]"
+        @click="vista = 'competencias'"
+      >
+        <BadgeCheck :size="16" aria-hidden="true" /> Libreta de competencias (AD · A · B · C)
+      </button>
+    </nav>
+
+    <section v-if="vista === 'contenidos'" class="libreta__panel" aria-label="Libreta por curso">
+      <header class="libreta__panel-cabecera">
+        <h4>Resultados por curso y {{ nombreModalidad(totalPeriodos).toLowerCase() }}</h4>
+        <p>
+          Cada resultado se calcula con los entregables del periodo según sus pesos. Si falta una
+          nota, el curso no muestra resultado.
+        </p>
+      </header>
+      <div class="libreta__tabla">
+        <table>
+          <thead>
+            <tr>
+              <th class="izquierda">Curso</th>
+              <th class="izquierda">Docente</th>
+              <th v-for="periodo in libreta.periodos" :key="periodo.id">
+                {{ etiquetaPeriodoRomano(periodo.orden, totalPeriodos) }}
+              </th>
+              <th class="columna-final">Final</th>
+              <th>Detalle</th>
+            </tr>
+          </thead>
+          <tbody>
+            <template v-for="curso in libreta.cursos" :key="curso.asignacionCursoId">
+              <tr>
+                <td class="izquierda">
+                  <button
+                    v-if="curso.detalleDisponible"
+                    class="libreta__expandir"
+                    type="button"
+                    :aria-expanded="expandidos.includes(curso.asignacionCursoId)"
+                    @click="handleExpandir(curso.asignacionCursoId)"
+                  >
+                    <ChevronDown
+                      v-if="expandidos.includes(curso.asignacionCursoId)"
+                      :size="16"
+                      aria-hidden="true"
+                    />
+                    <ChevronRight v-else :size="16" aria-hidden="true" />
+                    <strong>{{ curso.curso }}</strong>
+                  </button>
+                  <strong v-else class="libreta__curso-simple">{{ curso.curso }}</strong>
+                </td>
+                <td class="izquierda libreta__docente">{{ curso.docente }}</td>
+                <td v-for="bimestre in curso.bimestres" :key="bimestre.periodoAcademicoId">
+                  <LibretaCelda :estado="bimestre.estado" :resultado="bimestre.resultado" />
+                </td>
+                <td class="columna-final">
+                  <strong>{{ curso.calificacionFinal }}</strong>
+                </td>
+                <td>
+                  <BaseBoton
+                    v-if="curso.detalleDisponible"
+                    variante="secundario"
+                    :icono="Eye"
+                    @click="handleDetalleCurso(curso)"
+                  >
+                    Ver detalle
+                  </BaseBoton>
+                  <span
+                    v-else
+                    class="libreta__bloqueado"
+                    title="Solo el docente del curso ve su detalle"
+                  >
+                    <Lock :size="14" aria-hidden="true" /> Sin acceso
+                  </span>
+                </td>
+              </tr>
+              <template v-if="expandidos.includes(curso.asignacionCursoId)">
+                <tr
+                  v-for="fila in filasEntregables(curso)"
+                  :key="fila.hoja.id"
+                  class="fila-entregable"
+                >
+                  <td class="izquierda" colspan="2">
+                    <span class="fila-entregable__titulo">{{ fila.hoja.titulo }}</span>
+                    <small>{{ fila.unidad }} · Peso relativo: {{ fila.hoja.pesoComponente }}</small>
+                  </td>
+                  <td v-for="periodo in libreta.periodos" :key="periodo.id">
+                    <LibretaCelda
+                      v-if="periodo.orden === fila.orden"
+                      :estado="fila.hoja.estadoResultado"
+                      :resultado="fila.hoja.resultado"
+                    />
+                  </td>
+                  <td class="columna-final" />
+                  <td />
+                </tr>
+                <tr v-if="!filasEntregables(curso).length" class="fila-entregable">
+                  <td :colspan="libreta.periodos.length + 4" class="izquierda">
+                    Este curso aún no tiene entregables publicados.
+                  </td>
+                </tr>
+              </template>
+            </template>
+            <tr v-if="!libreta.cursos.length">
+              <td :colspan="libreta.periodos.length + 4">
+                El estudiante no tiene cursos asignados en este año.
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="libreta__nota">
+        <Info :size="15" aria-hidden="true" />
+        La columna Final es un promedio referencial que aparece solo cuando todos los periodos
+        tienen resultado. No es una nota anual oficial ni una decisión de promoción.
+      </p>
+    </section>
+
+    <section v-else class="libreta__panel" aria-label="Libreta por competencia">
+      <div class="libreta__resumen-competencias">
+        <div class="libreta__desempeno">
+          <span>Competencias completas</span>
+          <strong>{{ competenciasCompletas }} de {{ libreta.competencias.length }}</strong>
+        </div>
+        <ul class="libreta__escala">
+          <li v-for="item in ESCALA" :key="item.nivel">
+            <span class="libreta__nivel">{{ item.nivel }}</span>
+            <div>
+              <strong>{{ item.nombre }}</strong>
+              <small>{{ item.detalle }}</small>
+            </div>
+          </li>
+        </ul>
+      </div>
+      <div class="libreta__tabla">
+        <table>
+          <thead>
+            <tr>
+              <th class="izquierda">Competencia</th>
+              <th class="izquierda">Curso y docente</th>
+              <th v-for="periodo in libreta.periodos" :key="periodo.id">
+                {{ etiquetaPeriodoRomano(periodo.orden, totalPeriodos) }}
+              </th>
+              <th>Detalle</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="competencia in libreta.competencias" :key="competencia.competenciaId">
+              <td class="izquierda">
+                <strong>{{ competencia.competencia }}</strong>
+              </td>
+              <td class="izquierda libreta__docente">
+                {{ competencia.cursos.join(', ') }}
+                <small>{{ competencia.docentes.join(', ') }}</small>
+              </td>
+              <td v-for="celda in competencia.bimestres" :key="celda.periodoAcademicoId">
+                <span
+                  v-if="celda.estado === 'CALIFICADO'"
+                  class="libreta__nivel"
+                  :title="celda.resultado ?? undefined"
+                >
+                  {{ celda.nivelLogro ?? celda.resultado }}
+                </span>
+                <LibretaCelda v-else :estado="celda.estado" />
+              </td>
+              <td>
+                <BaseBoton
+                  variante="secundario"
+                  :icono="Eye"
+                  @click="handleDetalleCompetencia(competencia)"
+                >
+                  Ver detalle
+                </BaseBoton>
+              </td>
+            </tr>
+            <tr v-if="!libreta.competencias.length">
+              <td :colspan="libreta.periodos.length + 3">
+                Los cursos del estudiante aún no tienen competencias configuradas.
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="libreta__nota">
+        <Info :size="15" aria-hidden="true" />
+        Muestra solo los resultados oficiales guardados: el docente los consolida al cerrar su
+        curso.
+      </p>
+    </section>
+
+    <LibretaDetalleModal
+      v-model="modalAbierto"
+      :titulo="modalTitulo"
+      :descripcion="`${modalDescripcion} ${nombrePeriodoDetalle}.`"
+      :secciones="seccionesModal"
+    >
+      <template #filtros>
+        <SelectorPeriodos v-model="periodoDetalle" :periodos="libreta.periodos" />
+      </template>
+    </LibretaDetalleModal>
+
+    <!-- Plantilla fuera de la vista: es lo que se convierte en PDF al descargar. -->
+    <div class="libreta__fuera" aria-hidden="true">
+      <div ref="documento">
+        <LibretaDocumento :libreta="libreta" />
+      </div>
+    </div>
+  </div>
+</template>
+
+<style scoped>
+.libreta {
+  display: grid;
+  gap: var(--espacio-lg);
+  min-width: 0;
+}
+.libreta__estudiante {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--espacio-lg);
+  align-items: center;
+  padding: var(--espacio-xl);
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio-modal);
+  background: var(--color-superficie);
+}
+.libreta__avatar {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  background: var(--color-primario-suave);
+  color: var(--color-primario);
+  font-size: 20px;
+  font-weight: 700;
+}
+.libreta__datos {
+  flex: 1 1 260px;
+  min-width: 0;
+}
+.libreta__datos h3 {
+  margin: 0;
+  font-size: 22px;
+}
+.libreta__datos p {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--espacio-md);
+  margin: 2px 0 0;
+  color: var(--color-texto-secundario);
+  font-size: var(--texto-secundario);
+}
+.libreta__acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--espacio-sm);
+}
+.libreta__vistas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--espacio-xs);
+  padding: var(--espacio-xs);
+  border-radius: var(--radio);
+  background: var(--color-primario-suave);
+}
+.libreta__vista {
+  display: inline-flex;
+  gap: var(--espacio-sm);
+  align-items: center;
+  padding: var(--espacio-sm) var(--espacio-lg);
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--color-texto-secundario);
+  font-size: var(--texto-secundario);
+  cursor: pointer;
+}
+.libreta__vista--activa {
+  background: var(--color-superficie);
+  color: var(--color-primario);
+  font-weight: 600;
+}
+.libreta__panel {
+  display: grid;
+  gap: var(--espacio-md);
+  padding: var(--espacio-xl);
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio-modal);
+  background: var(--color-superficie);
+}
+.libreta__panel-cabecera h4 {
+  margin: 0;
+  font-size: 16px;
+}
+.libreta__panel-cabecera p {
+  margin: 2px 0 0;
+  color: var(--color-texto-secundario);
+  font-size: var(--texto-secundario);
+}
+.libreta__tabla {
+  overflow-x: auto;
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+th {
+  padding: var(--espacio-sm);
+  background: #f1f5f9;
+  color: var(--color-texto-secundario);
+  font-size: var(--texto-pequeno);
+  font-weight: 600;
+  text-align: center;
+  text-transform: uppercase;
+}
+td {
+  padding: var(--espacio-sm);
+  border-bottom: 1px solid var(--color-borde);
+  font-size: var(--texto-secundario);
+  text-align: center;
+}
+.izquierda {
+  text-align: left;
+}
+small {
+  display: block;
+  color: var(--color-texto-secundario);
+  font-size: var(--texto-pequeno);
+}
+.columna-final {
+  background: #eff6ff;
+  color: var(--color-primario);
+}
+.libreta__expandir {
+  display: inline-flex;
+  gap: var(--espacio-xs);
+  align-items: center;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font-size: inherit;
+  cursor: pointer;
+}
+.libreta__curso-simple {
+  padding-left: 20px;
+}
+.libreta__docente {
+  color: var(--color-texto-secundario);
+}
+.libreta__bloqueado {
+  display: inline-flex;
+  gap: var(--espacio-xs);
+  align-items: center;
+  color: var(--color-texto-secundario);
+  font-size: var(--texto-pequeno);
+}
+.fila-entregable td {
+  background: #f8fafc;
+}
+.fila-entregable__titulo {
+  padding-left: 20px;
+}
+.fila-entregable small {
+  padding-left: 20px;
+}
+.libreta__nota {
+  display: flex;
+  gap: var(--espacio-xs);
+  margin: 0;
+  color: var(--color-texto-secundario);
+  font-size: var(--texto-pequeno);
+}
+.libreta__nota svg {
+  flex: none;
+  margin-top: 1px;
+}
+.libreta__resumen-competencias {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--espacio-md);
+}
+.libreta__desempeno {
+  display: grid;
+  flex: 0 1 200px;
+  align-content: center;
+  padding: var(--espacio-md) var(--espacio-lg);
+  border-radius: var(--radio);
+  background: var(--color-primario-suave);
+}
+.libreta__desempeno span {
+  color: var(--color-texto-secundario);
+  font-size: var(--texto-pequeno);
+}
+.libreta__desempeno strong {
+  color: var(--color-primario);
+  font-size: 20px;
+}
+.libreta__escala {
+  display: grid;
+  flex: 1 1 420px;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: var(--espacio-sm);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.libreta__escala li {
+  display: flex;
+  gap: var(--espacio-sm);
+  padding: var(--espacio-sm);
+  border-radius: var(--radio);
+  background: #f8fafc;
+  font-size: var(--texto-pequeno);
+}
+.libreta__nivel {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  min-width: 30px;
+  height: 26px;
+  padding: 0 4px;
+  border-radius: 6px;
+  background: var(--color-primario-suave);
+  color: var(--color-primario);
+  font-size: var(--texto-pequeno);
+  font-weight: 700;
+}
+.libreta__fuera {
+  position: fixed;
+  top: 0;
+  left: -10000px;
+}
+</style>

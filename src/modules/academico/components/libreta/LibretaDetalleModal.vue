@@ -32,7 +32,7 @@ const abierto = defineModel<boolean>({ default: false });
             <p v-if="seccion.subtitulo">{{ seccion.subtitulo }}</p>
           </div>
           <span v-if="seccion.resultado" class="detalle__resultado">
-            Resultado: <strong>{{ seccion.resultado }}</strong>
+            NOTA DE UNIDAD: <strong>{{ seccion.resultado }}</strong>
           </span>
         </header>
         <ul>

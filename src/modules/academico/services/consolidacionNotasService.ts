@@ -13,9 +13,16 @@ async function previsualizar(parametros: ParametrosConsolidacion): Promise<Conso
   return respuesta.data;
 }
 
-async function consultar(parametros: ParametrosConsolidacion): Promise<ConsolidacionNotasRespuesta> {
+async function consultar(
+  parametrosOAsignacionId: ParametrosConsolidacion | string,
+  periodoId?: string,
+): Promise<ConsolidacionNotasRespuesta> {
+  const params =
+    typeof parametrosOAsignacionId === 'string'
+      ? { asignacionCursoId: parametrosOAsignacionId, periodoAcademicoId: periodoId ?? '' }
+      : parametrosOAsignacionId;
   const respuesta = await http.get<ConsolidacionNotasRespuesta>('/consolidaciones-notas', {
-    params: parametros,
+    params,
   });
   return respuesta.data;
 }

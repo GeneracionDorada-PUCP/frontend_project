@@ -36,3 +36,7 @@ export interface ConsolidacionNotasRespuesta {
   observaciones: string[];
   origen: 'CALCULADO' | 'PERSISTIDO';
 }
+
+export type ConsolidacionNotasRespuestaDto = ConsolidacionNotasRespuesta;
+export type ResultadoConsolidacionItem = ResultadoConsolidacion;
+

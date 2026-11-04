@@ -162,6 +162,101 @@ const seccionesModal = computed<SeccionDetalleLibreta[]>(() => {
     : [];
 });
 
+const cursoSeleccionadoCurva = ref(props.libreta.cursos[0]?.asignacionCursoId ?? '');
+const cursoParaCurva = computed(() => {
+  return (
+    props.libreta.cursos.find((c) => c.asignacionCursoId === cursoSeleccionadoCurva.value) ??
+    props.libreta.cursos[0] ??
+    null
+  );
+});
+
+interface PuntoCurva {
+  x: number;
+  y: number;
+  nota: string | number;
+  bimestre: string;
+}
+
+const lineasGuiaY = [
+  { valor: 20, y: 30 },
+  { valor: 15, y: 70 },
+  { valor: 10, y: 110 },
+  { valor: 5, y: 150 },
+  { valor: 0, y: 190 },
+];
+
+const marcadoresEjeX = computed(() => {
+  const xs = [90, 203, 316, 430];
+  return props.libreta.periodos.slice(0, 4).map((periodo, idx) => ({
+    nombre: etiquetaPeriodo(periodo.orden, totalPeriodos.value),
+    x: xs[idx] ?? 90 + idx * 113,
+  }));
+});
+
+const puntosCurvaSvg = computed<PuntoCurva[]>(() => {
+  if (!cursoParaCurva.value) return [];
+  const xs = [90, 203, 316, 430];
+  const minY = 30; // 20
+  const maxY = 190; // 0
+  const puntos: PuntoCurva[] = [];
+
+  cursoParaCurva.value.bimestres.forEach((bim, idx) => {
+    if (bim.estado !== 'CALIFICADO' || bim.resultado === null) return;
+    const num = Number(bim.resultado);
+    if (isNaN(num)) return;
+    const clamped = Math.max(0, Math.min(20, num));
+    const factor = clamped / 20;
+    const y = maxY - factor * (maxY - minY);
+    const x = xs[idx] ?? 90 + idx * 113;
+    puntos.push({
+      x,
+      y,
+      nota: bim.resultado,
+      bimestre: etiquetaPeriodo(bim.orden, totalPeriodos.value),
+    });
+  });
+
+  return puntos;
+});
+
+const polilineaCurvaPuntos = computed(() =>
+  puntosCurvaSvg.value.map((p) => `${p.x},${p.y}`).join(' '),
+);
+
+const todosBimestresEvaluados = computed(() => {
+  if (!cursoParaCurva.value) return false;
+  return (
+    cursoParaCurva.value.bimestres.length === 4 &&
+    cursoParaCurva.value.bimestres.every((b) => b.estado === 'CALIFICADO' && b.resultado !== null)
+  );
+});
+
+const esExoneradoCurso = computed(() => {
+  if (!cursoParaCurva.value) return false;
+  return cursoParaCurva.value.bimestres.some((b) => b.estado === 'EXONERADO');
+});
+
+const condicionTexto = computed(() => {
+  if (esExoneradoCurso.value) return 'EXONERADO';
+  if (!todosBimestresEvaluados.value) return 'Evaluación en curso';
+  const numFinal = Number(cursoParaCurva.value?.calificacionFinal);
+  if (!isNaN(numFinal)) {
+    return numFinal >= 11 ? 'Aprobado' : 'Desaprobado';
+  }
+  return 'Concluido';
+});
+
+const condicionClase = computed(() => {
+  if (esExoneradoCurso.value) return 'libreta-condicion--exonerado';
+  if (!todosBimestresEvaluados.value) return 'libreta-condicion--en-curso';
+  const numFinal = Number(cursoParaCurva.value?.calificacionFinal);
+  if (!isNaN(numFinal)) {
+    return numFinal >= 11 ? 'libreta-condicion--aprobado' : 'libreta-condicion--desaprobado';
+  }
+  return 'libreta-condicion--en-curso';
+});
+
 async function handleDescargar(): Promise<void> {
   if (!documento.value || descargando.value) {
     return;
@@ -344,6 +439,139 @@ async function handleDescargar(): Promise<void> {
           </tbody>
         </table>
       </div>
+
+      <!-- Gráfico de Curva Bimestral (0 a 20) y Condición Académica -->
+      <div v-if="cursoParaCurva" class="libreta-inferior-grid">
+        <!-- Curva Bimestral -->
+        <section class="libreta-curva-card" aria-label="Curva bimestral del curso">
+          <header class="libreta-curva-card__header">
+            <div>
+              <h4>Curva Bimestral por Asignatura — {{ cursoParaCurva.curso }}</h4>
+              <p>Evolución del rendimiento durante los periodos evaluativos</p>
+            </div>
+            <div v-if="libreta.cursos.length > 1" class="libreta-curva-selector">
+              <select v-model="cursoSeleccionadoCurva" aria-label="Seleccionar curso para la curva">
+                <option v-for="c in libreta.cursos" :key="c.asignacionCursoId" :value="c.asignacionCursoId">
+                  {{ c.curso }}
+                </option>
+              </select>
+            </div>
+          </header>
+
+          <div class="libreta-curva-grafico-wrap">
+            <svg
+              class="libreta-curva-svg"
+              viewBox="0 0 520 230"
+              preserveAspectRatio="xMidYMid meet"
+              aria-hidden="true"
+            >
+              <!-- Líneas guía horizontales con escala 0, 5, 10, 15, 20 -->
+              <g class="libreta-curva-grid">
+                <g v-for="linea in lineasGuiaY" :key="linea.valor">
+                  <text x="35" :y="linea.y + 4" text-anchor="end" class="libreta-curva-label-y">
+                    {{ linea.valor }}
+                  </text>
+                  <line
+                    x1="45"
+                    :y1="linea.y"
+                    x2="495"
+                    :y2="linea.y"
+                    :stroke="linea.valor === 11 ? '#cbd5e1' : '#f1f5f9'"
+                    :stroke-width="linea.valor === 11 ? '1.5' : '1'"
+                    :stroke-dasharray="linea.valor === 11 ? '4 3' : 'none'"
+                  />
+                </g>
+              </g>
+
+              <!-- Eje X: Etiquetas de bimestres -->
+              <g class="libreta-curva-eje-x">
+                <text
+                  v-for="(eje, eIdx) in marcadoresEjeX"
+                  :key="eIdx"
+                  :x="eje.x"
+                  y="215"
+                  text-anchor="middle"
+                  class="libreta-curva-label-x"
+                >
+                  {{ eje.nombre }}
+                </text>
+              </g>
+
+              <!-- Polilínea que conecta las notas evaluadas -->
+              <polyline
+                v-if="puntosCurvaSvg.length > 1"
+                :points="polilineaCurvaPuntos"
+                fill="none"
+                stroke="#2563eb"
+                stroke-width="3"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              />
+
+              <!-- Puntos de cada nota evaluada -->
+              <g v-for="(p, pIdx) in puntosCurvaSvg" :key="pIdx" class="libreta-curva-punto-grupo">
+                <circle :cx="p.x" :cy="p.y" r="5.5" fill="#2563eb" stroke="#ffffff" stroke-width="2.5" />
+                <rect
+                  :x="p.x - 14"
+                  :y="p.y - 25"
+                  width="28"
+                  height="18"
+                  rx="4"
+                  fill="#1e293b"
+                />
+                <text
+                  :x="p.x"
+                  :y="p.y - 13"
+                  text-anchor="middle"
+                  fill="#ffffff"
+                  font-size="10"
+                  font-weight="700"
+                >
+                  {{ p.nota }}
+                </text>
+              </g>
+
+              <!-- Mensaje si no hay notas aún -->
+              <text
+                v-if="puntosCurvaSvg.length === 0"
+                x="260"
+                y="115"
+                text-anchor="middle"
+                fill="#94a3b8"
+                font-size="13"
+              >
+                Aún no hay calificaciones registradas para este curso
+              </text>
+            </svg>
+          </div>
+        </section>
+
+        <!-- Tarjeta de Condición Académica -->
+        <section class="libreta-condicion-card" aria-label="Condición académica">
+          <h4>Condición Académica</h4>
+          <p class="libreta-condicion-card__desc">Situación del estudiante en el curso</p>
+          <div class="libreta-condicion-card__badge-wrap">
+            <span :class="['libreta-condicion-badge', condicionClase]">
+              {{ condicionTexto }}
+            </span>
+          </div>
+          <div class="libreta-condicion-card__detalles">
+            <div class="libreta-condicion-item">
+              <span>Curso:</span>
+              <strong>{{ cursoParaCurva.curso }}</strong>
+            </div>
+            <div class="libreta-condicion-item">
+              <span>Docente:</span>
+              <strong>{{ cursoParaCurva.docente }}</strong>
+            </div>
+            <div class="libreta-condicion-item">
+              <span>Promedio Final:</span>
+              <strong>{{ cursoParaCurva.calificacionFinal || '—' }}</strong>
+            </div>
+          </div>
+        </section>
+      </div>
+
       <p class="libreta__nota">
         <Info :size="15" aria-hidden="true" />
         La columna Final es un promedio referencial que aparece solo cuando todos los periodos
@@ -667,5 +895,115 @@ small {
   position: fixed;
   top: 0;
   left: -10000px;
+}
+
+/* Gráfico Curva Bimestral y Condición Académica */
+.libreta-inferior-grid {
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  gap: var(--espacio-lg);
+  margin-top: var(--espacio-lg);
+}
+@media (max-width: 900px) {
+  .libreta-inferior-grid {
+    grid-template-columns: 1fr;
+  }
+}
+.libreta-curva-card,
+.libreta-condicion-card {
+  padding: var(--espacio-lg);
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio-modal);
+  background: var(--color-superficie);
+}
+.libreta-curva-card__header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--espacio-md);
+  margin-bottom: var(--espacio-md);
+}
+.libreta-curva-card__header h4,
+.libreta-condicion-card h4 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--color-texto);
+}
+.libreta-curva-card__header p,
+.libreta-condicion-card__desc {
+  margin: 0;
+  font-size: var(--texto-pequeno);
+  color: var(--color-texto-secundario);
+}
+.libreta-curva-selector select {
+  padding: 4px 10px;
+  border: 1px solid var(--color-campo-borde);
+  border-radius: var(--radio);
+  font-size: var(--texto-secundario);
+  background: var(--color-superficie);
+  color: var(--color-texto);
+}
+.libreta-curva-grafico-wrap {
+  width: 100%;
+  overflow: hidden;
+}
+.libreta-curva-svg {
+  width: 100%;
+  height: auto;
+  max-height: 220px;
+}
+.libreta-curva-label-y,
+.libreta-curva-label-x {
+  font-size: 11px;
+  fill: #64748b;
+  font-weight: 600;
+}
+.libreta-condicion-card__badge-wrap {
+  margin: var(--espacio-lg) 0;
+  text-align: center;
+}
+.libreta-condicion-badge {
+  display: inline-block;
+  padding: 8px 20px;
+  border-radius: 9999px;
+  font-size: 14px;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+.libreta-condicion--en-curso {
+  background: #f1f5f9;
+  color: #475569;
+  border: 1px solid #cbd5e1;
+}
+.libreta-condicion--exonerado {
+  background: #f1f5f9;
+  color: #64748b;
+  border: 1px dashed #94a3b8;
+}
+.libreta-condicion--aprobado {
+  background: #ecfdf5;
+  color: #059669;
+  border: 1px solid #a7f3d0;
+}
+.libreta-condicion--desaprobado {
+  background: #fef2f2;
+  color: #dc2626;
+  border: 1px solid #fecaca;
+}
+.libreta-condicion-card__detalles {
+  display: grid;
+  gap: var(--espacio-sm);
+  font-size: var(--texto-secundario);
+}
+.libreta-condicion-item {
+  display: flex;
+  justify-content: space-between;
+  border-bottom: 1px solid #f1f5f9;
+  padding-bottom: 4px;
+}
+.libreta-condicion-item span {
+  color: var(--color-texto-secundario);
 }
 </style>

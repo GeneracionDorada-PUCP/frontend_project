@@ -123,15 +123,18 @@ describe('Disponibilidad y contexto de creación hija', () => {
     },
   );
 
-  it.each(['competencia-asociada', undefined])(
-    'no ofrece crear hijos con competencia %s',
-    async (competenciaId) => {
-      api.registros[0]!.competenciaId = competenciaId;
-      const { wrapper } = await abrir();
-      expect((await abrirDetalle(wrapper)).props('puedeAgregarHijo')).toBe(false);
-      expect(api.post).not.toHaveBeenCalled();
-    },
-  );
+  it('no ofrece crear hijos cuando no se puede verificar la competencia del padre', async () => {
+    api.registros[0]!.competenciaId = undefined;
+    const { wrapper } = await abrir();
+    expect((await abrirDetalle(wrapper)).props('puedeAgregarHijo')).toBe(false);
+    expect(api.post).not.toHaveBeenCalled();
+  });
+
+  it('permite crear hijos a un padre en BORRADOR aunque tenga competencia asociada', async () => {
+    api.registros[0]!.competenciaId = 'competencia-asociada';
+    const { wrapper } = await abrir();
+    expect((await abrirDetalle(wrapper)).props('puedeAgregarHijo')).toBe(true);
+  });
 
   it('no ofrece crear hijos durante un periodo cerrado', async () => {
     api.periodos[0]!.estado = 'CERRADO';
@@ -312,7 +315,6 @@ describe('Validaciones del store y adaptador, sin depender del botón', () => {
   it.each([
     { estado: 'HABILITADO' as const },
     { estado: 'CERRADO' as const },
-    { competenciaId: 'competencia' },
     { competenciaId: undefined },
     { asignacionCursoId: 'ajena' },
     { periodoAcademicoId: 'ajeno' },
@@ -333,7 +335,6 @@ describe('Validaciones del store y adaptador, sin depender del botón', () => {
 
   it.each([
     { estado: 'HABILITADO' as const },
-    { competenciaId: 'competencia-nueva' },
     { fechaEliminacion: '2026-10-22' },
   ])('reconsulta y rechaza un padre que cambió después de cargar: %j', async (cambio) => {
     const store = await cargarStore();

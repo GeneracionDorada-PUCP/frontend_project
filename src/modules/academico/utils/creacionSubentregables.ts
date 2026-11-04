@@ -23,7 +23,5 @@ export function restriccionCrearSubentregable(
     return 'Solo se pueden agregar subentregables a un padre en Borrador.';
   if (padre.competenciaId === undefined)
     return 'No se pudo verificar la competencia del padre. Actualiza el listado antes de continuar.';
-  if (padre.competenciaId !== null)
-    return 'Este entregable tiene una competencia asociada. Las competencias solo pueden vincularse a hojas.';
   return null;
 }

@@ -348,3 +348,4 @@ const aporteUnidad = computed<number | null>(() => {
   color: var(--color-texto-secundario);
 }
 </style>
+

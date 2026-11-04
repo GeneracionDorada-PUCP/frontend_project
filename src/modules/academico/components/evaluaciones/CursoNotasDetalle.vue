@@ -21,9 +21,7 @@ import type {
   HojaCursoNotas,
   ResumenCursoNotas,
 } from '../../types/EvaluacionesNotas';
-import type { EstadoAsignacionPeriodo } from '../../types/FinalizacionCurso';
 import { conteo, etiquetaPeriodo, porcentajePeso } from '../../utils/periodosEtiquetas';
-import FinalizacionCursoPanel from '../FinalizacionCursoPanel.vue';
 import LibretaConsulta from '../libreta/LibretaConsulta.vue';
 import ResultadosConsolidacionPanel from '../ResultadosConsolidacionPanel.vue';
 import CoberturaCompetenciasPanel from './CoberturaCompetenciasPanel.vue';
@@ -153,12 +151,6 @@ async function cargar(): Promise<void> {
   }
 }
 
-function handleEstadoCurso(estado: EstadoAsignacionPeriodo): void {
-  if (estado !== curso.value.estadoFinalizacion) {
-    void cargar();
-  }
-}
-
 watch(
   periodoId,
   () => {
@@ -272,14 +264,6 @@ watch(
             </dd>
           </div>
         </dl>
-
-        <FinalizacionCursoPanel
-          :asignacion-curso-id="curso.asignacionCursoId"
-          :periodo-academico-id="periodoId"
-          :periodo-nombre="nombrePeriodo"
-          :curso="curso"
-          @estado="handleEstadoCurso"
-        />
 
         <CoberturaCompetenciasPanel v-if="cobertura" :cobertura="cobertura" />
 

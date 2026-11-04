@@ -206,7 +206,7 @@ describe('Evaluaciones y notas', () => {
 
     const wrapper = await montar();
     expect(wrapper.text()).toContain('Listo para cerrar');
-    await boton(wrapper, 'Revisar y cerrar notas')!.trigger('click');
+    await boton(wrapper, 'Finalizar curso')!.trigger('click');
     await wrapper.get('.confirmar-cierre').trigger('click');
     await flushPromises();
 
@@ -229,7 +229,7 @@ describe('Evaluaciones y notas', () => {
 
     expect(wrapper.text()).toContain('Faltan requisitos para cerrar');
     expect(wrapper.text()).toContain('La competencia "X" no tiene entregables.');
-    expect(boton(wrapper, 'Revisar y cerrar')).toBeUndefined();
+    expect(boton(wrapper, 'Finalizar curso')).toBeUndefined();
   });
 
   it('un curso finalizado solo ofrece ver resultados', async () => {

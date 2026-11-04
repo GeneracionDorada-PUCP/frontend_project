@@ -103,15 +103,20 @@ const pendientesEstudiantes = computed(
     </div>
 
     <div class="tarjeta-curso__acciones">
-      <BaseBoton v-if="situacion === 'LISTO'" :icono="CircleCheckBig" @click="emit('cerrar')">
-        Revisar y cerrar notas
-      </BaseBoton>
       <BaseBoton
         :variante="situacion === 'LISTO' || soloConsulta ? 'secundario' : 'primario'"
         :icono="soloConsulta ? Eye : SquarePen"
         @click="emit('abrir')"
       >
         {{ textoAccion }}
+      </BaseBoton>
+      <BaseBoton
+        v-if="situacion === 'LISTO'"
+        class="tarjeta-curso__boton-cerrar"
+        :icono="CircleCheckBig"
+        @click="emit('cerrar')"
+      >
+        Finalizar curso
       </BaseBoton>
     </div>
   </article>
@@ -255,13 +260,26 @@ const pendientesEstudiantes = computed(
 }
 .tarjeta-curso__acciones {
   display: flex;
-  flex-direction: column;
+  flex-direction: row;
+  flex-wrap: wrap;
   gap: var(--espacio-sm);
-  align-items: stretch;
+  align-items: center;
+  justify-content: flex-end;
+}
+.tarjeta-curso__boton-cerrar {
+  background-color: #16a34a !important;
+  border-color: #16a34a !important;
+  color: #ffffff !important;
+  font-weight: 600;
+}
+.tarjeta-curso__boton-cerrar:hover {
+  background-color: #15803d !important;
+  border-color: #15803d !important;
 }
 @media (max-width: 720px) {
   .tarjeta-curso__acciones {
     width: 100%;
+    justify-content: stretch;
   }
 }
 </style>

@@ -211,9 +211,9 @@ const libreta: LibretaNotas = {
   observaciones: [],
 };
 
-function montarLibreta() {
+function montarLibreta(propsExtra: Record<string, unknown> = {}) {
   return mount(LibretaEstudiante, {
-    props: { libreta },
+    props: { libreta, ...propsExtra },
     global: {
       stubs: {
         LibretaDocumento: { template: '<div class="documento-stub" />' },
@@ -330,6 +330,41 @@ describe('Libreta del estudiante', () => {
     expect(useNotificacionesStore().cola.map((aviso) => aviso.mensaje)).toContain(
       'No se pudo generar el PDF de la libreta. Intente nuevamente.',
     );
+  });
+
+  it('en modo curso aísla el curso y periodo específico mostrando el desglose inline con porcentaje', async () => {
+    const wrapper = montarLibreta({
+      asignacionCursoId: 'propio',
+      periodoAcademicoId: 'p1',
+    });
+
+    expect(wrapper.find('.libreta-curso-card').exists()).toBe(true);
+    expect(wrapper.find('.libreta__tabla').exists()).toBe(false);
+    expect(wrapper.text()).toContain('Biología');
+    expect(wrapper.text()).toContain('Bimestre 1');
+    expect(wrapper.text()).toContain('Calificación del periodo:');
+    expect(wrapper.text()).toContain('Unidad 1');
+    expect(wrapper.text()).toContain('NOTA DE UNIDAD: 18.00');
+    expect(wrapper.text()).toContain('Práctica de ADN');
+    expect(wrapper.text()).toContain('Aporte: 100%');
+    expect(wrapper.text()).not.toContain('Física');
+    expect(wrapper.text()).not.toContain('Sin acceso');
+    expect(wrapper.text()).not.toContain('Ver detalle');
+  });
+
+  it('en modo curso y pestaña competencias filtra a las competencias del curso y periodo actual', async () => {
+    const wrapper = montarLibreta({
+      asignacionCursoId: 'propio',
+      periodoAcademicoId: 'p1',
+    });
+
+    await wrapper.findAll('.libreta__vista')[1]!.trigger('click');
+
+    expect(wrapper.text()).toContain('Indaga mediante métodos científicos');
+    const encabezados = wrapper.findAll('thead th').map((th) => th.text());
+    expect(encabezados).toContain('I Bimestre');
+    expect(encabezados).not.toContain('II Bimestre');
+    expect(encabezados).not.toContain('Curso y docente');
   });
 });
 

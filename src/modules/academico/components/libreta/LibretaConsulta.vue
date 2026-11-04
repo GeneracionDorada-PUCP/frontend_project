@@ -13,11 +13,14 @@ interface Props {
   anioEscolarId?: string;
   /** Limita la nómina a la sección de un curso. */
   asignacionCursoId?: string;
+  /** Periodo académico fijo cuando se consulta desde un curso en un bimestre específico. */
+  periodoAcademicoId?: string;
 }
 
 const props = withDefaults(defineProps<Props>(), {
   anioEscolarId: undefined,
   asignacionCursoId: undefined,
+  periodoAcademicoId: undefined,
 });
 
 const store = useLibretaNotasStore();
@@ -103,6 +106,8 @@ watch(anioSeleccionado, () => void cargarEstudiantes());
       :key="store.libreta.matriculaId"
       :libreta="store.libreta"
       :puede-cambiar="!unicoEstudiante"
+      :asignacion-curso-id="props.asignacionCursoId"
+      :periodo-academico-id="props.periodoAcademicoId"
       @cambiar="store.cerrarLibreta"
     />
     <template v-else>

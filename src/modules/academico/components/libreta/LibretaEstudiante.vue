@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 import {
   ArrowLeftRight,
   BadgeCheck,
@@ -21,11 +21,14 @@ import type {
   HojaLibreta,
   LibretaNotas,
   SeccionDetalleLibreta,
+  UnidadLibreta,
 } from '../../types/LibretaNotas';
 import {
   etiquetaPeriodo,
   etiquetaPeriodoRomano,
+  formatearFecha,
   nombreModalidad,
+  porcentajePeso,
 } from '../../utils/periodosEtiquetas';
 import SelectorPeriodos from '../evaluaciones/SelectorPeriodos.vue';
 import LibretaCelda from './LibretaCelda.vue';
@@ -36,6 +39,10 @@ interface Props {
   libreta: LibretaNotas;
   /** Oculta "Cambiar estudiante" cuando el usuario solo tiene un estudiante. */
   puedeCambiar?: boolean;
+  /** Limita la consulta a un curso específico cuando se accede desde la vista de curso. */
+  asignacionCursoId?: string;
+  /** Periodo académico fijo cuando se accede desde la vista de curso en un periodo específico. */
+  periodoAcademicoId?: string;
 }
 
 const ESCALA = [
@@ -53,7 +60,11 @@ const ESCALA = [
   },
 ];
 
-const props = withDefaults(defineProps<Props>(), { puedeCambiar: true });
+const props = withDefaults(defineProps<Props>(), {
+  puedeCambiar: true,
+  asignacionCursoId: undefined,
+  periodoAcademicoId: undefined,
+});
 const emit = defineEmits<{ cambiar: [] }>();
 const toast = useToast();
 
@@ -69,11 +80,87 @@ const descargando = ref(false);
 
 const totalPeriodos = computed(() => props.libreta.periodos.length);
 const periodoDetalle = ref(
+  props.periodoAcademicoId ??
   (
     props.libreta.periodos.find((periodo) => periodo.estado === 'ABIERTO') ??
     props.libreta.periodos[0]
   )?.id ?? '',
 );
+
+const modoCurso = computed(() => Boolean(props.asignacionCursoId));
+
+const cursoActual = computed<CursoLibreta | null>(() => {
+  if (props.asignacionCursoId) {
+    const cursoEncontrado = props.libreta.cursos.find(
+      (c) => c.asignacionCursoId === props.asignacionCursoId,
+    );
+    if (cursoEncontrado) {
+      return cursoEncontrado;
+    }
+  }
+  return props.libreta.cursos[0] ?? null;
+});
+
+const bimestreActual = computed(() => {
+  if (!cursoActual.value) {
+    return null;
+  }
+  const idBuscado = props.periodoAcademicoId ?? periodoDetalle.value;
+  return (
+    cursoActual.value.bimestres.find((b) => b.periodoAcademicoId === idBuscado) ??
+    cursoActual.value.bimestres[0] ??
+    null
+  );
+});
+
+const nombrePeriodoActual = computed(() => {
+  if (!bimestreActual.value) {
+    return '';
+  }
+  return etiquetaPeriodo(bimestreActual.value.orden, totalPeriodos.value);
+});
+
+const unidadesBimestre = computed<UnidadLibreta[]>(() => {
+  return bimestreActual.value?.unidades ?? [];
+});
+
+const tieneHojasBimestre = computed(() => {
+  return unidadesBimestre.value.some((u) => u.hojas.length > 0);
+});
+
+const unidadesExpandidas = ref<string[]>([]);
+
+function estaUnidadExpandida(id: string | null): boolean {
+  const clave = id ?? 'sin-unidad';
+  return unidadesExpandidas.value.includes(clave);
+}
+
+function toggleUnidad(id: string | null): void {
+  const clave = id ?? 'sin-unidad';
+  unidadesExpandidas.value = unidadesExpandidas.value.includes(clave)
+    ? unidadesExpandidas.value.filter((u) => u !== clave)
+    : [...unidadesExpandidas.value, clave];
+}
+
+watch(
+  bimestreActual,
+  (bim) => {
+    if (bim) {
+      unidadesExpandidas.value = bim.unidades.map((u) => u.id ?? 'sin-unidad');
+    }
+  },
+  { immediate: true },
+);
+
+watch(
+  () => props.periodoAcademicoId,
+  (nuevoPeriodo) => {
+    if (nuevoPeriodo) {
+      periodoDetalle.value = nuevoPeriodo;
+    }
+  },
+);
+
 const nombrePeriodoDetalle = computed(() => {
   const orden = props.libreta.periodos.find((item) => item.id === periodoDetalle.value)?.orden ?? 1;
   return etiquetaPeriodo(orden, totalPeriodos.value);
@@ -87,8 +174,31 @@ const etiquetaContenidos = computed(() =>
     ? 'Libreta de contenidos (niveles de logro)'
     : 'Libreta de contenidos (notas 0 a 20)',
 );
+
+const competenciasVisibles = computed<CompetenciaLibreta[]>(() => {
+  if (!modoCurso.value || !cursoActual.value) {
+    return props.libreta.competencias;
+  }
+  return props.libreta.competencias.filter((c) =>
+    c.cursos.includes(cursoActual.value!.curso),
+  );
+});
+
+const periodosVisibles = computed(() => {
+  if (modoCurso.value && props.periodoAcademicoId) {
+    const periodoActual = props.libreta.periodos.find((p) => p.id === props.periodoAcademicoId);
+    return periodoActual ? [periodoActual] : props.libreta.periodos;
+  }
+  return props.libreta.periodos;
+});
+
+function celdasPeriodosVisibles(competencia: CompetenciaLibreta) {
+  const ids = new Set(periodosVisibles.value.map((p) => p.id));
+  return competencia.bimestres.filter((celda) => ids.has(celda.periodoAcademicoId));
+}
+
 const competenciasCompletas = computed(
-  () => props.libreta.competencias.filter((competencia) => competencia.completo).length,
+  () => competenciasVisibles.value.filter((competencia) => competencia.completo).length,
 );
 
 /** Hojas de un curso en columnas por periodo: cada una en la columna a la que pertenece. */
@@ -140,7 +250,9 @@ const seccionesModal = computed<SeccionDetalleLibreta[]>(() => {
   if (!competencia) {
     return [];
   }
-  const hojas: HojaLibreta[] = props.libreta.cursos.flatMap((curso) =>
+  const cursosParaHojas =
+    modoCurso.value && cursoActual.value ? [cursoActual.value] : props.libreta.cursos;
+  const hojas: HojaLibreta[] = cursosParaHojas.flatMap((curso) =>
     curso.bimestres
       .filter((bimestre) => bimestre.periodoAcademicoId === periodoDetalle.value)
       .flatMap((bimestre) => bimestre.unidades.flatMap((unidad) => unidad.hojas))
@@ -162,8 +274,13 @@ const seccionesModal = computed<SeccionDetalleLibreta[]>(() => {
     : [];
 });
 
-const cursoSeleccionadoCurva = ref(props.libreta.cursos[0]?.asignacionCursoId ?? '');
+const cursoSeleccionadoCurva = ref(
+  props.asignacionCursoId ?? props.libreta.cursos[0]?.asignacionCursoId ?? '',
+);
 const cursoParaCurva = computed(() => {
+  if (modoCurso.value && cursoActual.value) {
+    return cursoActual.value;
+  }
   return (
     props.libreta.cursos.find((c) => c.asignacionCursoId === cursoSeleccionadoCurva.value) ??
     props.libreta.cursos[0] ??
@@ -338,107 +455,224 @@ async function handleDescargar(): Promise<void> {
     </nav>
 
     <section v-if="vista === 'contenidos'" class="libreta__panel" aria-label="Libreta por curso">
-      <header class="libreta__panel-cabecera">
-        <h4>Resultados por curso y {{ nombreModalidad(totalPeriodos).toLowerCase() }}</h4>
-        <p>
-          Cada resultado se calcula con los entregables del periodo según sus pesos. Si falta una
-          nota, el curso no muestra resultado.
-        </p>
-      </header>
-      <div class="libreta__tabla">
-        <table>
-          <thead>
-            <tr>
-              <th class="izquierda">Curso</th>
-              <th class="izquierda">Docente</th>
-              <th v-for="periodo in libreta.periodos" :key="periodo.id">
-                {{ etiquetaPeriodoRomano(periodo.orden, totalPeriodos) }}
-              </th>
-              <th class="columna-final">Final</th>
-              <th>Detalle</th>
-            </tr>
-          </thead>
-          <tbody>
-            <template v-for="curso in libreta.cursos" :key="curso.asignacionCursoId">
-              <tr>
-                <td class="izquierda">
-                  <button
-                    v-if="curso.detalleDisponible"
-                    class="libreta__expandir"
-                    type="button"
-                    :aria-expanded="expandidos.includes(curso.asignacionCursoId)"
-                    @click="handleExpandir(curso.asignacionCursoId)"
-                  >
-                    <ChevronDown
-                      v-if="expandidos.includes(curso.asignacionCursoId)"
-                      :size="16"
+      <!-- MODO CURSO: Solo este curso y bimestre, con desglose de padres e hijos inline -->
+      <template v-if="modoCurso && cursoActual">
+        <div class="libreta-curso-card">
+          <div class="libreta-curso-card__cabecera">
+            <div>
+              <span class="libreta-curso-card__etiqueta">{{ cursoActual.areaCurricular || 'Área curricular' }}</span>
+              <h3 class="libreta-curso-card__titulo">{{ cursoActual.curso }}</h3>
+              <p class="libreta-curso-card__docente">Docente: {{ cursoActual.docente }}</p>
+            </div>
+            <div class="libreta-curso-card__periodo-badge">
+              <span class="libreta-curso-card__periodo-nombre">{{ nombrePeriodoActual }}</span>
+              <div class="libreta-curso-card__nota-bimestre">
+                <span class="libreta-curso-card__nota-lbl">Calificación del periodo:</span>
+                <LibretaCelda
+                  v-if="bimestreActual"
+                  :estado="bimestreActual.estado"
+                  :resultado="bimestreActual.resultado"
+                />
+              </div>
+            </div>
+          </div>
+
+          <div class="libreta-desglose">
+            <div class="libreta-desglose__cabecera">
+              <h4>Unidades y entregables del periodo</h4>
+              <p>
+                Desglose de entregables que aportan a la calificación del curso en {{ nombrePeriodoActual.toLowerCase() }}.
+              </p>
+            </div>
+
+            <div v-if="!unidadesBimestre.length || !tieneHojasBimestre" class="libreta-desglose__vacio">
+              Este curso aún no tiene entregables publicados en este bimestre.
+            </div>
+
+            <div v-else class="libreta-unidades-lista">
+              <section
+                v-for="unidad in unidadesBimestre"
+                :key="unidad.id ?? 'sin-unidad'"
+                class="libreta-unidad-acordion"
+              >
+                <button
+                  type="button"
+                  class="libreta-unidad-header"
+                  :aria-expanded="estaUnidadExpandida(unidad.id)"
+                  @click="toggleUnidad(unidad.id)"
+                >
+                  <div class="libreta-unidad-header__izq">
+                    <component
+                      :is="estaUnidadExpandida(unidad.id) ? ChevronDown : ChevronRight"
+                      :size="18"
+                      class="libreta-unidad-icono"
                       aria-hidden="true"
                     />
-                    <ChevronRight v-else :size="16" aria-hidden="true" />
-                    <strong>{{ curso.curso }}</strong>
-                  </button>
-                  <strong v-else class="libreta__curso-simple">{{ curso.curso }}</strong>
-                </td>
-                <td class="izquierda libreta__docente">{{ curso.docente }}</td>
-                <td v-for="bimestre in curso.bimestres" :key="bimestre.periodoAcademicoId">
-                  <LibretaCelda :estado="bimestre.estado" :resultado="bimestre.resultado" />
-                </td>
-                <td class="columna-final">
-                  <strong>{{ curso.calificacionFinal }}</strong>
-                </td>
-                <td>
-                  <BaseBoton
-                    v-if="curso.detalleDisponible"
-                    variante="secundario"
-                    :icono="Eye"
-                    @click="handleDetalleCurso(curso)"
+                    <span class="libreta-unidad-titulo">{{ unidad.titulo }}</span>
+                    <span v-if="unidad.pesoComponente !== null" class="libreta-unidad-peso">
+                      (Peso relativo: {{ unidad.pesoComponente }})
+                    </span>
+                  </div>
+                  <div class="libreta-unidad-header__der">
+                    <span v-if="unidad.resultado" class="libreta-unidad-resultado">
+                      NOTA DE UNIDAD: <strong>{{ unidad.resultado }}</strong>
+                    </span>
+                    <span v-else class="libreta-unidad-sin-resultado">
+                      Sin nota calculada
+                    </span>
+                  </div>
+                </button>
+
+                <ul v-if="estaUnidadExpandida(unidad.id)" class="libreta-hojas-lista">
+                  <li
+                    v-for="hoja in unidad.hojas"
+                    :key="hoja.id"
+                    class="libreta-hoja-item"
                   >
-                    Ver detalle
-                  </BaseBoton>
-                  <span
-                    v-else
-                    class="libreta__bloqueado"
-                    title="Solo el docente del curso ve su detalle"
+                    <div class="libreta-hoja-item__info">
+                      <span class="libreta-hoja-item__titulo">{{ hoja.titulo }}</span>
+                      <div class="libreta-hoja-item__detalles">
+                        <span class="libreta-hoja-item__peso-relativo">
+                          Peso relativo: {{ hoja.pesoComponente }}
+                        </span>
+                        <span class="libreta-hoja-item__separador">·</span>
+                        <span class="libreta-hoja-item__peso-porcentaje">
+                          Aporte:
+                          <strong>{{ porcentajePeso(hoja.pesoComponente, unidad.hojas.map((h) => h.pesoComponente)) }}%</strong>
+                        </span>
+                        <template v-if="hoja.competencia">
+                          <span class="libreta-hoja-item__separador">·</span>
+                          <span class="libreta-hoja-item__competencia">
+                            Competencia: {{ hoja.competencia.nombre }}
+                          </span>
+                        </template>
+                        <template v-if="hoja.fechaLimite">
+                          <span class="libreta-hoja-item__separador">·</span>
+                          <span class="libreta-hoja-item__fecha">
+                            Fecha límite: {{ formatearFecha(hoja.fechaLimite) }}
+                          </span>
+                        </template>
+                      </div>
+                    </div>
+                    <div class="libreta-hoja-item__nota">
+                      <LibretaCelda :estado="hoja.estadoResultado" :resultado="hoja.resultado" />
+                      <template v-if="hoja.estadoResultado === 'VACIO'">—</template>
+                    </div>
+                  </li>
+                  <li v-if="!unidad.hojas.length" class="libreta-hoja-item--vacia">
+                    No hay hojas evaluables en esta unidad.
+                  </li>
+                </ul>
+              </section>
+            </div>
+          </div>
+        </div>
+      </template>
+
+      <!-- MODO GENERAL (Director / Apoderado): Tabla con todos los cursos y bimestres -->
+      <template v-else>
+        <header class="libreta__panel-cabecera">
+          <h4>Resultados por curso y {{ nombreModalidad(totalPeriodos).toLowerCase() }}</h4>
+          <p>
+            Cada resultado se calcula con los entregables del periodo según sus pesos. Si falta una
+            nota, el curso no muestra resultado.
+          </p>
+        </header>
+        <div class="libreta__tabla">
+          <table>
+            <thead>
+              <tr>
+                <th class="izquierda">Curso</th>
+                <th class="izquierda">Docente</th>
+                <th v-for="periodo in libreta.periodos" :key="periodo.id">
+                  {{ etiquetaPeriodoRomano(periodo.orden, totalPeriodos) }}
+                </th>
+                <th class="columna-final">Final</th>
+                <th>Detalle</th>
+              </tr>
+            </thead>
+            <tbody>
+              <template v-for="curso in libreta.cursos" :key="curso.asignacionCursoId">
+                <tr>
+                  <td class="izquierda">
+                    <button
+                      v-if="curso.detalleDisponible"
+                      class="libreta__expandir"
+                      type="button"
+                      :aria-expanded="expandidos.includes(curso.asignacionCursoId)"
+                      @click="handleExpandir(curso.asignacionCursoId)"
+                    >
+                      <ChevronDown
+                        v-if="expandidos.includes(curso.asignacionCursoId)"
+                        :size="16"
+                        aria-hidden="true"
+                      />
+                      <ChevronRight v-else :size="16" aria-hidden="true" />
+                      <strong>{{ curso.curso }}</strong>
+                    </button>
+                    <strong v-else class="libreta__curso-simple">{{ curso.curso }}</strong>
+                  </td>
+                  <td class="izquierda libreta__docente">{{ curso.docente }}</td>
+                  <td v-for="bimestre in curso.bimestres" :key="bimestre.periodoAcademicoId">
+                    <LibretaCelda :estado="bimestre.estado" :resultado="bimestre.resultado" />
+                  </td>
+                  <td class="columna-final">
+                    <strong>{{ curso.calificacionFinal }}</strong>
+                  </td>
+                  <td>
+                    <BaseBoton
+                      v-if="curso.detalleDisponible"
+                      variante="secundario"
+                      :icono="Eye"
+                      @click="handleDetalleCurso(curso)"
+                    >
+                      Ver detalle
+                    </BaseBoton>
+                    <span
+                      v-else
+                      class="libreta__bloqueado"
+                      title="Solo el docente del curso ve su detalle"
+                    >
+                      <Lock :size="14" aria-hidden="true" /> Sin acceso
+                    </span>
+                  </td>
+                </tr>
+                <template v-if="expandidos.includes(curso.asignacionCursoId)">
+                  <tr
+                    v-for="fila in filasEntregables(curso)"
+                    :key="fila.hoja.id"
+                    class="fila-entregable"
                   >
-                    <Lock :size="14" aria-hidden="true" /> Sin acceso
-                  </span>
+                    <td class="izquierda" colspan="2">
+                      <span class="fila-entregable__titulo">{{ fila.hoja.titulo }}</span>
+                      <small>{{ fila.unidad }} · Peso relativo: {{ fila.hoja.pesoComponente }}</small>
+                    </td>
+                    <td v-for="periodo in libreta.periodos" :key="periodo.id">
+                      <LibretaCelda
+                        v-if="periodo.orden === fila.orden"
+                        :estado="fila.hoja.estadoResultado"
+                        :resultado="fila.hoja.resultado"
+                      />
+                    </td>
+                    <td class="columna-final" />
+                    <td />
+                  </tr>
+                  <tr v-if="!filasEntregables(curso).length" class="fila-entregable">
+                    <td :colspan="libreta.periodos.length + 4" class="izquierda">
+                      Este curso aún no tiene entregables publicados.
+                    </td>
+                  </tr>
+                </template>
+              </template>
+              <tr v-if="!libreta.cursos.length">
+                <td :colspan="libreta.periodos.length + 4">
+                  El estudiante no tiene cursos asignados en este año.
                 </td>
               </tr>
-              <template v-if="expandidos.includes(curso.asignacionCursoId)">
-                <tr
-                  v-for="fila in filasEntregables(curso)"
-                  :key="fila.hoja.id"
-                  class="fila-entregable"
-                >
-                  <td class="izquierda" colspan="2">
-                    <span class="fila-entregable__titulo">{{ fila.hoja.titulo }}</span>
-                    <small>{{ fila.unidad }} · Peso relativo: {{ fila.hoja.pesoComponente }}</small>
-                  </td>
-                  <td v-for="periodo in libreta.periodos" :key="periodo.id">
-                    <LibretaCelda
-                      v-if="periodo.orden === fila.orden"
-                      :estado="fila.hoja.estadoResultado"
-                      :resultado="fila.hoja.resultado"
-                    />
-                  </td>
-                  <td class="columna-final" />
-                  <td />
-                </tr>
-                <tr v-if="!filasEntregables(curso).length" class="fila-entregable">
-                  <td :colspan="libreta.periodos.length + 4" class="izquierda">
-                    Este curso aún no tiene entregables publicados.
-                  </td>
-                </tr>
-              </template>
-            </template>
-            <tr v-if="!libreta.cursos.length">
-              <td :colspan="libreta.periodos.length + 4">
-                El estudiante no tiene cursos asignados en este año.
-              </td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
+            </tbody>
+          </table>
+        </div>
+      </template>
 
       <!-- Gráfico de Curva Bimestral (0 a 20) y Condición Académica -->
       <div v-if="cursoParaCurva" class="libreta-inferior-grid">
@@ -449,7 +683,7 @@ async function handleDescargar(): Promise<void> {
               <h4>Curva Bimestral por Asignatura — {{ cursoParaCurva.curso }}</h4>
               <p>Evolución del rendimiento durante los periodos evaluativos</p>
             </div>
-            <div v-if="libreta.cursos.length > 1" class="libreta-curva-selector">
+            <div v-if="!modoCurso && libreta.cursos.length > 1" class="libreta-curva-selector">
               <select v-model="cursoSeleccionadoCurva" aria-label="Seleccionar curso para la curva">
                 <option v-for="c in libreta.cursos" :key="c.asignacionCursoId" :value="c.asignacionCursoId">
                   {{ c.curso }}
@@ -572,10 +806,14 @@ async function handleDescargar(): Promise<void> {
         </section>
       </div>
 
-      <p class="libreta__nota">
+      <p v-if="!modoCurso" class="libreta__nota">
         <Info :size="15" aria-hidden="true" />
         La columna Final es un promedio referencial que aparece solo cuando todos los periodos
         tienen resultado. No es una nota anual oficial ni una decisión de promoción.
+      </p>
+      <p v-else class="libreta__nota">
+        <Info :size="15" aria-hidden="true" />
+        La calificación del periodo se calcula a partir de las hojas terminales vigentes y sus pesos relativos.
       </p>
     </section>
 
@@ -583,7 +821,7 @@ async function handleDescargar(): Promise<void> {
       <div class="libreta__resumen-competencias">
         <div class="libreta__desempeno">
           <span>Competencias completas</span>
-          <strong>{{ competenciasCompletas }} de {{ libreta.competencias.length }}</strong>
+          <strong>{{ competenciasCompletas }} de {{ competenciasVisibles.length }}</strong>
         </div>
         <ul class="libreta__escala">
           <li v-for="item in ESCALA" :key="item.nivel">
@@ -600,23 +838,23 @@ async function handleDescargar(): Promise<void> {
           <thead>
             <tr>
               <th class="izquierda">Competencia</th>
-              <th class="izquierda">Curso y docente</th>
-              <th v-for="periodo in libreta.periodos" :key="periodo.id">
+              <th v-if="!modoCurso" class="izquierda">Curso y docente</th>
+              <th v-for="periodo in periodosVisibles" :key="periodo.id">
                 {{ etiquetaPeriodoRomano(periodo.orden, totalPeriodos) }}
               </th>
               <th>Detalle</th>
             </tr>
           </thead>
           <tbody>
-            <tr v-for="competencia in libreta.competencias" :key="competencia.competenciaId">
+            <tr v-for="competencia in competenciasVisibles" :key="competencia.competenciaId">
               <td class="izquierda">
                 <strong>{{ competencia.competencia }}</strong>
               </td>
-              <td class="izquierda libreta__docente">
+              <td v-if="!modoCurso" class="izquierda libreta__docente">
                 {{ competencia.cursos.join(', ') }}
                 <small>{{ competencia.docentes.join(', ') }}</small>
               </td>
-              <td v-for="celda in competencia.bimestres" :key="celda.periodoAcademicoId">
+              <td v-for="celda in celdasPeriodosVisibles(competencia)" :key="celda.periodoAcademicoId">
                 <span
                   v-if="celda.estado === 'CALIFICADO'"
                   class="libreta__nivel"
@@ -636,9 +874,13 @@ async function handleDescargar(): Promise<void> {
                 </BaseBoton>
               </td>
             </tr>
-            <tr v-if="!libreta.competencias.length">
-              <td :colspan="libreta.periodos.length + 3">
-                Los cursos del estudiante aún no tienen competencias configuradas.
+            <tr v-if="!competenciasVisibles.length">
+              <td :colspan="periodosVisibles.length + (modoCurso ? 2 : 3)">
+                {{
+                  modoCurso
+                    ? 'Este curso aún no tiene competencias evaluables en este periodo.'
+                    : 'Los cursos del estudiante aún no tienen competencias configuradas.'
+                }}
               </td>
             </tr>
           </tbody>
@@ -657,7 +899,7 @@ async function handleDescargar(): Promise<void> {
       :descripcion="`${modalDescripcion} ${nombrePeriodoDetalle}.`"
       :secciones="seccionesModal"
     >
-      <template #filtros>
+      <template v-if="!modoCurso" #filtros>
         <SelectorPeriodos v-model="periodoDetalle" :periodos="libreta.periodos" />
       </template>
     </LibretaDetalleModal>
@@ -1004,6 +1246,254 @@ small {
   padding-bottom: 4px;
 }
 .libreta-condicion-item span {
+  color: var(--color-texto-secundario);
+}
+
+/* Modo curso específico: Desglose jerárquico inline */
+.libreta-curso-card {
+  display: grid;
+  gap: var(--espacio-lg);
+  padding: var(--espacio-lg);
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio-modal);
+  background: var(--color-superficie);
+}
+
+.libreta-curso-card__cabecera {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--espacio-md);
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: var(--espacio-md);
+  border-bottom: 1px solid var(--color-borde);
+}
+
+.libreta-curso-card__etiqueta {
+  display: inline-block;
+  font-size: var(--texto-pequeno);
+  font-weight: 600;
+  text-transform: uppercase;
+  color: var(--color-primario);
+}
+
+.libreta-curso-card__titulo {
+  margin: 2px 0 4px;
+  font-size: 20px;
+  color: var(--color-texto);
+}
+
+.libreta-curso-card__docente {
+  margin: 0;
+  font-size: var(--texto-secundario);
+  color: var(--color-texto-secundario);
+}
+
+.libreta-curso-card__periodo-badge {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+}
+
+.libreta-curso-card__periodo-nombre {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 12px;
+  border-radius: 9999px;
+  background: #eff6ff;
+  color: #1d4ed8;
+  font-size: var(--texto-pequeno);
+  font-weight: 600;
+}
+
+.libreta-curso-card__nota-bimestre {
+  display: flex;
+  align-items: center;
+  gap: var(--espacio-sm);
+}
+
+.libreta-curso-card__nota-lbl {
+  font-size: var(--texto-secundario);
+  color: var(--color-texto-secundario);
+}
+
+.libreta-desglose {
+  display: grid;
+  gap: var(--espacio-md);
+}
+
+.libreta-desglose__cabecera h4 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--color-texto);
+}
+
+.libreta-desglose__cabecera p {
+  margin: 2px 0 0;
+  font-size: var(--texto-secundario);
+  color: var(--color-texto-secundario);
+}
+
+.libreta-desglose__vacio {
+  padding: var(--espacio-xl);
+  border: 1px dashed var(--color-borde);
+  border-radius: var(--radio);
+  color: var(--color-texto-secundario);
+  font-size: var(--texto-secundario);
+  text-align: center;
+}
+
+.libreta-unidades-lista {
+  display: grid;
+  gap: var(--espacio-md);
+}
+
+.libreta-unidad-acordion {
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio);
+  overflow: hidden;
+  background: var(--color-superficie);
+}
+
+.libreta-unidad-header {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--espacio-md);
+  padding: var(--espacio-md) var(--espacio-lg);
+  border: 0;
+  background: #f8fafc;
+  cursor: pointer;
+  text-align: left;
+  transition: background 0.15s ease;
+}
+
+.libreta-unidad-header:hover {
+  background: #f1f5f9;
+}
+
+.libreta-unidad-header__izq {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--espacio-sm);
+}
+
+.libreta-unidad-icono {
+  color: var(--color-texto-secundario);
+  flex-shrink: 0;
+}
+
+.libreta-unidad-titulo {
+  font-weight: 700;
+  font-size: 14px;
+  color: var(--color-primario);
+  text-transform: uppercase;
+}
+
+.libreta-unidad-peso {
+  font-size: var(--texto-pequeno);
+  color: var(--color-texto-secundario);
+}
+
+.libreta-unidad-header__der {
+  display: flex;
+  align-items: center;
+  gap: var(--espacio-sm);
+  flex-shrink: 0;
+}
+
+.libreta-unidad-resultado {
+  font-size: var(--texto-pequeno);
+  color: var(--color-texto-secundario);
+}
+
+.libreta-unidad-resultado strong {
+  font-size: 15px;
+  color: var(--color-texto);
+  margin-left: 4px;
+}
+
+.libreta-unidad-sin-resultado {
+  font-size: var(--texto-pequeno);
+  color: var(--color-texto-secundario);
+  font-style: italic;
+}
+
+.libreta-hojas-lista {
+  display: grid;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--color-borde);
+}
+
+.libreta-hoja-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--espacio-md);
+  padding: var(--espacio-md) var(--espacio-lg);
+  border-bottom: 1px solid var(--color-borde);
+  background: var(--color-superficie);
+}
+
+.libreta-hoja-item:last-child {
+  border-bottom: 0;
+}
+
+.libreta-hoja-item__info {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.libreta-hoja-item__titulo {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--color-texto);
+}
+
+.libreta-hoja-item__detalles {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--texto-pequeno);
+  color: var(--color-texto-secundario);
+}
+
+.libreta-hoja-item__peso-porcentaje strong {
+  color: var(--color-primario);
+}
+
+.libreta-hoja-item__separador {
+  color: #cbd5e1;
+}
+
+.libreta-hoja-item__competencia {
+  color: var(--color-texto-secundario);
+}
+
+.libreta-hoja-item__fecha {
+  color: var(--color-texto-secundario);
+}
+
+.libreta-hoja-item__nota {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+}
+
+.libreta-hoja-item--vacia {
+  padding: var(--espacio-md);
+  text-align: center;
+  font-size: var(--texto-pequeno);
   color: var(--color-texto-secundario);
 }
 </style>

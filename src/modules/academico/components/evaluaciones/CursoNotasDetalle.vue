@@ -362,6 +362,7 @@ watch(
         v-else
         :anio-escolar-id="curso.anioEscolarId"
         :asignacion-curso-id="curso.asignacionCursoId"
+        :periodo-academico-id="periodoId"
       />
     </template>
   </div>

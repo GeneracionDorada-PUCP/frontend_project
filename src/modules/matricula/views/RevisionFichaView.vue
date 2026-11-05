@@ -18,6 +18,8 @@ import {
 } from '@lucide/vue';
 
 import BaseAlerta from '@/shared/components/feedback/BaseAlerta.vue';
+import BaseLoader from '@/shared/components/feedback/BaseLoader.vue';
+import BaseModal from '@/shared/components/overlays/BaseModal.vue';
 import BaseCampo from '@/shared/components/forms/BaseCampo.vue';
 import BaseBoton from '@/shared/components/forms/BaseBoton.vue';
 import BaseInput from '@/shared/components/forms/BaseInput.vue';
@@ -65,6 +67,14 @@ const intentoObservar = ref(false);
 
 // Control de visibilidad del Modal de Éxito
 const mostrarModalExito = ref(false);
+
+// Control de visibilidad del Modal de Confirmación de Aprobación
+const mostrarModalConfirmacionAprobacion = ref(false);
+const aprobacionCompletada = ref(false);
+
+// Control de visibilidad del Modal de Confirmación de Devolución/Observación
+const mostrarModalConfirmacionObservar = ref(false);
+const observacionCompletada = ref(false);
 
 const matriculaId = computed(() => String(route.params.id));
 const pendiente = computed(() => revision.value?.estado === 'PENDIENTE_VALIDACION');
@@ -166,6 +176,11 @@ async function handleAprobar(): Promise<void> {
   if (!puedeAprobar.value) {
     return;
   }
+  aprobacionCompletada.value = false;
+  mostrarModalConfirmacionAprobacion.value = true;
+}
+
+async function confirmarAprobacion(): Promise<void> {
   procesando.value = true;
   limpiarError();
   try {
@@ -177,7 +192,7 @@ async function handleAprobar(): Promise<void> {
     );
     await cargarCobros();
     exito.value = 'Ficha aprobada. Se emitió la orden de pago y la familia ya la ve en su portal.';
-    mostrarModalExito.value = true; // Abre el Pop-up flotante
+    aprobacionCompletada.value = true;
   } catch (error: unknown) {
     manejarError(error);
   } finally {
@@ -190,13 +205,18 @@ async function handleObservar(): Promise<void> {
   if (errorObservacion.value) {
     return;
   }
+  observacionCompletada.value = false;
+  mostrarModalConfirmacionObservar.value = true;
+}
+
+async function confirmarObservar(): Promise<void> {
   procesando.value = true;
   limpiarError();
   try {
     aplicarRevision(await matriculaService.observar(matriculaId.value, observacion.value.trim()));
     mostrarObservacion.value = false;
     exito.value = 'La ficha se devolvió a la familia con su observación.';
-    mostrarModalExito.value = true; // Abre el Pop-up flotante al devolver
+    observacionCompletada.value = true;
   } catch (error: unknown) {
     manejarError(error);
   } finally {
@@ -265,7 +285,7 @@ onMounted(cargar);
       <ArrowLeft aria-hidden="true" /> Volver a Solicitudes de Matrícula
     </RouterLink>
 
-    <p v-if="cargando" class="revision__nota">Cargando la ficha…</p>
+    <BaseLoader v-if="cargando" texto="Cargando la ficha..." />
     <BaseAlerta v-if="mensaje" :tipo="tipoAlerta">
       {{ mensaje }}
       <ul v-if="detalles.length > 1" class="revision__lista">
@@ -628,7 +648,7 @@ onMounted(cargar);
                 :deshabilitado="!puedeAprobar || procesando"
                 @click="handleAprobar"
               >
-                Aprobar Ficha y Emitir Orden de Pago
+                Aprobar y Emitir Órden de Pago
               </BaseBoton>
               <BaseBoton
                 v-if="!mostrarObservacion"
@@ -670,7 +690,101 @@ onMounted(cargar);
       </div>
     </template>
 
-    <!-- Modal Pop-Up de Éxito al Aprobar / Procesar Ficha -->
+    <!-- Modal de Confirmación y Estado para Aprobar y Emitir Orden de Pago -->
+    <BaseModal
+      v-model="mostrarModalConfirmacionAprobacion"
+      :titulo="procesando ? '' : (aprobacionCompletada ? 'Cambios guardados con éxito' : 'Aprobar y generar orden de pago')"
+      :persistente="procesando"
+      rol="alertdialog"
+    >
+      <div v-if="procesando" class="modal-carga">
+        <BaseLoader tamano="grande" texto="Aprobando ficha y generando orden de pago..." />
+      </div>
+
+      <div v-else-if="aprobacionCompletada" class="modal-exito-contenido">
+        <div class="modal-icono modal-icono--exito">
+          <CheckCircle2 aria-hidden="true" />
+        </div>
+        <h2 class="modal-titulo">Cambios guardados con éxito</h2>
+        <p class="modal-mensaje">
+          {{ exito }}
+        </p>
+      </div>
+
+      <template v-else>
+        <p class="modal-confirmacion-texto">
+          ¿Desea aprobar la ficha de matrícula y generar la orden de pago correspondiente para el apoderado?
+        </p>
+        <BaseAlerta v-if="mensaje" :tipo="tipoAlerta" class="modal-alerta">
+          {{ mensaje }}
+        </BaseAlerta>
+      </template>
+
+      <template #pie>
+        <template v-if="aprobacionCompletada">
+          <BaseBoton @click="irAMatricula">
+            Volver a Matrícula
+          </BaseBoton>
+        </template>
+        <template v-else-if="!procesando">
+          <BaseBoton variante="cancelar" data-autofocus @click="mostrarModalConfirmacionAprobacion = false">
+            Cancelar
+          </BaseBoton>
+          <BaseBoton @click="confirmarAprobacion">
+            Aprobar y Generar Órden
+          </BaseBoton>
+        </template>
+      </template>
+    </BaseModal>
+
+    <!-- Modal de Confirmación y Estado para Devolver Ficha con Observaciones -->
+    <BaseModal
+      v-model="mostrarModalConfirmacionObservar"
+      :titulo="procesando ? '' : (observacionCompletada ? 'Ficha devuelta con éxito' : 'Confirmar devolución de ficha')"
+      :persistente="procesando"
+      rol="alertdialog"
+    >
+      <div v-if="procesando" class="modal-carga">
+        <BaseLoader tamano="grande" texto="Devolviendo ficha a la familia..." />
+      </div>
+
+      <div v-else-if="observacionCompletada" class="modal-exito-contenido">
+        <div class="modal-icono modal-icono--exito">
+          <CheckCircle2 aria-hidden="true" />
+        </div>
+        <h2 class="modal-titulo">Ficha devuelta</h2>
+        <p class="modal-mensaje">
+          {{ exito }}
+        </p>
+      </div>
+
+      <template v-else>
+        <p class="modal-confirmacion-texto">
+          ¿Está seguro de que desea devolver la ficha de matrícula con observaciones a la familia para su corrección?
+        </p>
+        <BaseAlerta v-if="mensaje" :tipo="tipoAlerta" class="modal-alerta">
+          {{ mensaje }}
+        </BaseAlerta>
+      </template>
+
+      <template #pie>
+        <template v-if="observacionCompletada">
+          <BaseBoton @click="irAMatricula">
+            Volver a Matrícula
+          </BaseBoton>
+        </template>
+        <template v-else-if="!procesando">
+          <BaseBoton variante="cancelar" data-autofocus @click="mostrarModalConfirmacionObservar = false">
+            Cancelar
+          </BaseBoton>
+          <BaseBoton variante="eliminar" @click="confirmarObservar">
+            Sí, devolver ficha
+          </BaseBoton>
+        </template>
+      </template>
+    </BaseModal>
+
+    <!-- Modal Pop-Up de Éxito al Observar Ficha -->
     <Teleport to="body">
       <div v-if="mostrarModalExito" class="modal-overlay" role="dialog" aria-modal="true">
         <div class="modal-contenido">
@@ -1172,6 +1286,27 @@ onMounted(cargar);
   display: flex;
   justify-content: center;
   width: 100%;
+}
+
+.modal-carga {
+  padding: var(--espacio-lg) 0;
+}
+
+.modal-confirmacion-texto {
+  line-height: 1.5;
+  color: var(--color-texto);
+}
+
+.modal-alerta {
+  margin-top: var(--espacio-md);
+}
+
+.modal-exito-contenido {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: var(--espacio-md) 0;
+  text-align: center;
 }
 
 @media (max-width: 1100px) {

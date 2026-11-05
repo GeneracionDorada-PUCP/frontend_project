@@ -236,7 +236,16 @@ function cerrarYVolver(): void {
           <BaseInput v-model="formulario.apellidoMaternoApoderado" etiqueta="Apellido Materno" maxlength="100" :error="errores.apellidoMaternoApoderado" />
           <BaseInput v-model="formulario.fechaNacimientoApoderado" tipo="date" etiqueta="Fecha Nacimiento" obligatorio :error="errores.fechaNacimientoApoderado" />
           <BaseInput v-model="formulario.correoApoderado" tipo="email" etiqueta="Correo de Acceso" obligatorio maxlength="150" :error="errores.correoApoderado" />
-          <BaseInput v-model="formulario.telefonoApoderado" tipo="tel" etiqueta="Teléfono" maxlength="15" inputmode="tel" :error="errores.telefonoApoderado" />
+          <BaseInput
+            v-model="formulario.telefonoApoderado"
+            tipo="tel"
+            etiqueta="Teléfono"
+            maxlength="9"
+            inputmode="numeric"
+            pattern="^\d{9}$"
+            ayuda="Exactamente 9 dígitos numéricos"
+            :error="errores.telefonoApoderado"
+          />
           <CampoSeleccion v-model="formulario.parentesco" etiqueta="Parentesco" :opciones="OPCIONES_PARENTESCO" obligatorio :error="errores.parentesco" />
         </div>
 
@@ -304,29 +313,9 @@ function cerrarYVolver(): void {
         <div class="modal-icon-success">✓</div>
         <h2>¡Estudiante registrado exitosamente!</h2>
         <p class="modal-subtext">
-          Se asoció su apoderado correctamente y se inició el proceso de matrícula.
+          Las credenciales de acceso fueron enviadas al correo del apoderado.
         </p>
-
-        <div class="modal-credentials-box">
-          <h3>Credenciales del Apoderado</h3>
-          <div class="credential-row">
-            <span>Correo / Usuario:</span>
-            <strong>{{ credencialesGeneradas?.correo }}</strong>
-          </div>
-          <div class="credential-row">
-            <span>Contraseña temporal:</span>
-            <strong>{{ credencialesGeneradas?.contrasenaTemporal }}</strong>
-          </div>
-        </div>
-
-        <div class="modal-warning">
-          ⚠️ <strong>Importante:</strong> Copia o anota estas credenciales antes de cerrar esta ventana. No se volverán a mostrar por motivos de seguridad.
-        </div>
-
         <div class="modal-actions">
-          <button type="button" class="btn-copy" @click="copiarCredenciales">
-            {{ copiado ? '¡Copiado!' : '📋 Copiar Credenciales' }}
-          </button>
           <button type="button" class="btn-primary" @click="cerrarYVolver">
             Entendido y Volver
           </button>

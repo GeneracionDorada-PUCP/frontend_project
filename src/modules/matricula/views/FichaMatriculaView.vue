@@ -1,9 +1,11 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { ArrowLeft, Lock, Save } from '@lucide/vue';
+import { ArrowLeft, CheckCircle2, Lock, Save } from '@lucide/vue';
 
 import BaseAlerta from '@/shared/components/feedback/BaseAlerta.vue';
+import BaseLoader from '@/shared/components/feedback/BaseLoader.vue';
+import BaseModal from '@/shared/components/overlays/BaseModal.vue';
 import BaseBoton from '@/shared/components/forms/BaseBoton.vue';
 import BaseInput from '@/shared/components/forms/BaseInput.vue';
 import { useErrorApi } from '@/shared/composables/useErrorApi';
@@ -36,6 +38,8 @@ const gradoId = ref('');
 const cargando = ref(true);
 const enviando = ref(false);
 const intentoEnvio = ref(false);
+const mostrarModalConfirmacion = ref(false);
+const envioCompletado = ref(false);
 
 const esAdmision = computed(() => formulario.value?.tipo === 'ADMISION');
 const esCorreccion = computed(() => Boolean(formulario.value?.observacion));
@@ -96,7 +100,11 @@ async function handleEnviar(): Promise<void> {
   if (hayErrores.value) {
     return;
   }
+  envioCompletado.value = false;
+  mostrarModalConfirmacion.value = true;
+}
 
+async function confirmarEnvio(): Promise<void> {
   enviando.value = true;
   limpiarError();
   try {
@@ -116,7 +124,11 @@ async function handleEnviar(): Promise<void> {
       { certificado: certificado.value, documentos: documentos.value },
     );
 
-    router.push({ name: 'apoderado-matricula', query: { estudiante: estudianteId.value } });
+    envioCompletado.value = true;
+    setTimeout(() => {
+      mostrarModalConfirmacion.value = false;
+      router.push({ name: 'apoderado-matricula', query: { estudiante: estudianteId.value } });
+    }, 1500);
   } catch (error: unknown) {
     manejarError(error);
   } finally {
@@ -152,7 +164,7 @@ onMounted(cargar);
       </p>
     </header>
 
-    <p v-if="cargando" class="ficha-matricula__subtitulo">Cargando datos…</p>
+    <BaseLoader v-if="cargando" texto="Cargando datos..." />
     <BaseAlerta v-if="mensaje" :tipo="tipoAlerta">
       {{ mensaje }}
       <ul v-if="detalles.length > 1" class="ficha-matricula__lista">
@@ -260,6 +272,45 @@ onMounted(cargar);
       </div>
     </form>
   </section>
+
+  <!-- Modal de confirmación y estado de envío -->
+  <BaseModal
+    v-model="mostrarModalConfirmacion"
+    :titulo="enviando ? '' : (envioCompletado ? 'Ficha enviada con éxito' : 'Enviar ficha a revisión')"
+    :persistente="enviando || envioCompletado"
+    rol="alertdialog"
+  >
+    <div v-if="enviando" class="modal-carga">
+      <BaseLoader tamano="grande" texto="Enviando ficha de datos..." />
+    </div>
+
+    <div v-else-if="envioCompletado" class="modal-exito-contenido">
+      <div class="modal-icono-exito">
+        <CheckCircle2 aria-hidden="true" />
+      </div>
+      <p class="modal-exito-texto">
+        La ficha de datos ha sido enviada a revisión institucional correctamente. Redirigiendo al portal...
+      </p>
+    </div>
+
+    <template v-else>
+      <p class="modal-confirmacion-texto">
+        ¿Está seguro de que desea enviar la ficha de datos del estudiante para revisión institucional?
+      </p>
+      <BaseAlerta v-if="mensaje" :tipo="tipoAlerta" class="modal-alerta">
+        {{ mensaje }}
+      </BaseAlerta>
+    </template>
+
+    <template v-if="!enviando && !envioCompletado" #pie>
+      <BaseBoton variante="cancelar" data-autofocus @click="mostrarModalConfirmacion = false">
+        Cancelar
+      </BaseBoton>
+      <BaseBoton @click="confirmarEnvio">
+        Sí, enviar ficha
+      </BaseBoton>
+    </template>
+  </BaseModal>
 </template>
 
 <style scoped>
@@ -343,5 +394,49 @@ onMounted(cargar);
   flex-wrap: wrap;
   gap: var(--espacio-md);
   justify-content: flex-end;
+}
+
+.modal-carga {
+  padding: var(--espacio-lg) 0;
+}
+
+.modal-confirmacion-texto {
+  line-height: 1.5;
+  color: var(--color-texto);
+}
+
+.modal-alerta {
+  margin-top: var(--espacio-md);
+}
+
+.modal-exito-contenido {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: var(--espacio-md) 0;
+  text-align: center;
+}
+
+.modal-icono-exito {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 52px;
+  height: 52px;
+  margin-bottom: var(--espacio-md);
+  color: var(--color-exito, #16a34a);
+  background-color: color-mix(in srgb, var(--color-exito, #16a34a) 15%, transparent);
+  border-radius: 50%;
+}
+
+.modal-icono-exito svg {
+  width: 30px;
+  height: 30px;
+}
+
+.modal-exito-texto {
+  font-size: var(--texto-normal);
+  line-height: 1.5;
+  color: var(--color-texto);
 }
 </style>

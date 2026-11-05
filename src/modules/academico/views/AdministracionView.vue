@@ -186,10 +186,9 @@ onMounted(() => {
         <strong>Configuración académica</strong>
         <ResumenBloque :resumen="bloques.academica" />
       </RouterLink>
-      <article class="configuracion-card configuracion-card--deshabilitada">
+      <article class="configuracion-card" :to="{ name: 'director-configuracion-financiera' }">
         <CircleDollarSign class="configuracion-card__icono" aria-hidden="true" />
         <strong>Configuración financiera</strong>
-        <span>Próximamente</span>
       </article>
     </div>
   </section>

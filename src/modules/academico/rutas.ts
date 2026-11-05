@@ -7,7 +7,7 @@ import { rutaConfiguracionSecciones } from '@/modules/estructura-escolar/rutas';
 const ConfiguracionAcademicaView = () => import('./views/ConfiguracionAcademicaView.vue');
 const AdministracionView = () => import('./views/AdministracionView.vue');
 const CalificacionesView = () => import('./views/CalificacionesView.vue');
-
+const ConfiguracionFinancieraView = () => import('@/modules/financiero/views/ConfiguracionFinancieraView.vue');
 /**
  * Rutas privadas del módulo académico (van bajo el LayoutAutenticado). La opción
  * "Administración" del menú concentra las configuraciones institucionales del Director.
@@ -24,13 +24,6 @@ export const rutasAcademicoPrivadas: RouteRecordRaw[] = [
       menu: true,
       menuRoles: ['Director'],
       orden: 6,
-      menuHijos: [
-        {
-          titulo: 'Configuración financiera',
-          deshabilitada: true,
-          estado: 'Próximamente',
-        },
-      ],
     } satisfies MetaRuta,
     children: [
       rutaConfiguracionSecciones,
@@ -40,6 +33,18 @@ export const rutasAcademicoPrivadas: RouteRecordRaw[] = [
         component: ConfiguracionAcademicaView,
         meta: {
           titulo: 'Configuración académica',
+          roles: ['Director'],
+          menu: true,
+          menuPadre: 'director-administracion',
+          menuActivo: 'director-administracion',
+        } satisfies MetaRuta,
+      },
+      {
+        path: 'configuracion-financiera',
+        name: 'director-configuracion-financiera',
+        component: ConfiguracionFinancieraView,
+        meta: {
+          titulo: 'Configuración financiera',
           roles: ['Director'],
           menu: true,
           menuPadre: 'director-administracion',

@@ -18,7 +18,8 @@ export const TAMANO_MAXIMO_PDF_BYTES = 5 * 1024 * 1024;
 /** Cantidad máxima de PDF por carga; coincide con MAXIMO_DOCUMENTOS_POR_CARGA del backend. */
 export const MAXIMO_DOCUMENTOS = 10;
 
-const PATRON_TELEFONO = /^\+?\d{6,15}$/;
+export const PATRON_TELEFONO_PERU = /^\d{9}$/;
+const PATRON_TELEFONO = PATRON_TELEFONO_PERU;
 const PATRON_DECIMAL = /^\d+(\.\d{1,2})?$/;
 const PATRON_GRUPO_SANGUINEO = /^(A|B|AB|O)[+-]$/i;
 /** Letras (con tildes y ñ), espacios, apóstrofo y guion: "María José", "D'Angelo", "Pérez-Ruiz". */
@@ -38,7 +39,7 @@ export const OPCIONES_GRUPO_SANGUINEO = [
   { valor: 'AB-', texto: 'AB-' },
 ];
 
-function telefono(mensaje = 'Ingrese solo dígitos (de 6 a 15), por ejemplo 987654321.'): Regla {
+function telefono(mensaje = 'Ingrese un número de teléfono válido de 9 dígitos.'): Regla {
   return (valor) => (valor === '' || PATRON_TELEFONO.test(valor.trim()) ? undefined : mensaje);
 }
 

@@ -4,6 +4,7 @@ import { useRoute, useRouter } from 'vue-router';
 import { ArrowRight, CircleCheck, Receipt } from '@lucide/vue';
 
 import BaseAlerta from '@/shared/components/feedback/BaseAlerta.vue';
+import BaseLoader from '@/shared/components/feedback/BaseLoader.vue';
 import BaseBoton from '@/shared/components/forms/BaseBoton.vue';
 import { useErrorApi } from '@/shared/composables/useErrorApi';
 import SelectorRepresentado, {
@@ -102,7 +103,7 @@ onMounted(cargar);
     <h1 class="matricula-familia__titulo">MATRÍCULA {{ datos?.anio ?? '' }}</h1>
 
     <BaseAlerta v-if="mensaje" :tipo="tipoAlerta">{{ mensaje }}</BaseAlerta>
-    <p v-if="cargando" class="matricula-familia__nota">Cargando información…</p>
+    <BaseLoader v-if="cargando" />
 
     <template v-else-if="datos">
       <BaseAlerta v-if="datos.representados.length === 0" tipo="info">

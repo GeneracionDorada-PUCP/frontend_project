@@ -19,6 +19,7 @@ import {
 import BaseBoton from '@/shared/components/forms/BaseBoton.vue';
 
 import BaseAlerta from '@/shared/components/feedback/BaseAlerta.vue';
+import BaseLoader from '@/shared/components/feedback/BaseLoader.vue';
 import { useErrorApi } from '@/shared/composables/useErrorApi';
 import CampoSeleccion, {
   type OpcionSeleccion,
@@ -248,9 +249,9 @@ onMounted(cargarTodo);
     </header>
 
     <BaseAlerta v-if="mensaje" :tipo="tipoAlerta">{{ mensaje }}</BaseAlerta>
-    <p v-if="cargando" class="gestion__nota">Cargando el proceso de matrícula…</p>
+    <BaseLoader v-if="cargando" texto="Cargando información..." />
 
-    <template v-if="resumen">
+    <template v-if="!cargando && resumen">
       <div class="gestion__indicadores">
         <article class="indicador indicador--urgente">
           <header>

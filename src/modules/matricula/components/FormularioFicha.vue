@@ -66,9 +66,10 @@ const pideCertificado = computed(
         tipo="tel"
         etiqueta="Teléfono principal de contacto"
         obligatorio
-        maxlength="15"
-        inputmode="tel"
-        ayuda="Número principal para comunicaciones y notificaciones"
+        maxlength="9"
+        inputmode="numeric"
+        pattern="^\d{9}$"
+        ayuda="Ingrese exactamente 9 dígitos numéricos"
         :error="errores.telefonoContacto"
       />
     </div>
@@ -106,8 +107,10 @@ const pideCertificado = computed(
           tipo="tel"
           etiqueta="Teléfono de emergencia"
           obligatorio
-          maxlength="15"
-          inputmode="tel"
+          maxlength="9"
+          inputmode="numeric"
+          pattern="^\d{9}$"
+          ayuda="Ingrese exactamente 9 dígitos numéricos"
           :error="errores.emergenciaTelefono"
         />
       </div>

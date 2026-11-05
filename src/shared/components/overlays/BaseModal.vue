@@ -5,7 +5,7 @@ import { X } from '@lucide/vue';
 import { useDialogoModal } from '@/shared/composables/useDialogoModal';
 
 interface Props {
-  titulo: string;
+  titulo?: string;
   tamano?: 'estandar' | 'amplio' | 'tutoria';
   /** No se cierra con Esc, con la X ni con un clic en el fondo: solo con los botones del pie. */
   persistente?: boolean;
@@ -13,6 +13,7 @@ interface Props {
 }
 
 const props = withDefaults(defineProps<Props>(), {
+  titulo: '',
   tamano: 'estandar',
   persistente: false,
   rol: 'dialog',
@@ -63,8 +64,9 @@ function handleClicFondo(): void {
         tabindex="-1"
         @keydown="handleTeclas"
       >
-        <header class="base-modal__cabecera">
-          <h2 :id="idTitulo" class="base-modal__titulo">{{ titulo }}</h2>
+        <header v-if="titulo || !persistente" class="base-modal__cabecera">
+          <h2 v-if="titulo" :id="idTitulo" class="base-modal__titulo">{{ titulo }}</h2>
+          <span v-else />
           <button
             v-if="!persistente"
             type="button"

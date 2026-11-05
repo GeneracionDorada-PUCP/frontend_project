@@ -4,6 +4,7 @@ import { useRoute, useRouter } from 'vue-router';
 import { ArrowLeft, CreditCard, Lock, ShieldCheck } from '@lucide/vue';
 
 import BaseAlerta from '@/shared/components/feedback/BaseAlerta.vue';
+import BaseLoader from '@/shared/components/feedback/BaseLoader.vue';
 import BaseBoton from '@/shared/components/forms/BaseBoton.vue';
 import { useErrorApi } from '@/shared/composables/useErrorApi';
 import { pagoService } from '@/modules/financiero/services/pagoService';
@@ -80,7 +81,7 @@ onMounted(async () => {
     </header>
 
     <BaseAlerta v-if="mensaje" :tipo="tipoAlerta">{{ mensaje }}</BaseAlerta>
-    <p v-if="cargando" class="realizar-pago__subtitulo">Cargando…</p>
+    <BaseLoader v-if="cargando" />
 
     <BaseAlerta
       v-if="confirmadaSinPago"

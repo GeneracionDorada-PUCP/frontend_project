@@ -24,9 +24,7 @@ import type {
 import {
   etiquetaPeriodo,
   etiquetaPeriodoRomano,
-  formatearFecha,
   nombreModalidad,
-  porcentajePeso,
 } from '../../utils/periodosEtiquetas';
 import SelectorPeriodos from '../evaluaciones/SelectorPeriodos.vue';
 import LibretaCelda from './LibretaCelda.vue';
@@ -342,6 +340,8 @@ const condicionClase = computed(() => {
   return 'libreta-condicion--en-curso';
 });
 
+// La descarga de la libreta está deshabilitada en la vista; la función se conserva hasta reactivarla.
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
 async function handleDescargar(): Promise<void> {
   if (!documento.value || descargando.value) {
     return;

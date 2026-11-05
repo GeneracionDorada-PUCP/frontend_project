@@ -60,8 +60,9 @@ describe('Detalle jerárquico: encabezado, ruta y contexto', () => {
       expect(wrapper.get('dialog').attributes('aria-labelledby')).toBe(
         wrapper.get('h2').attributes('id'),
       );
-      if (niveles > 1)
-        expect(wrapper.get('[aria-current="page"]').text()).toBe(ruta[niveles - 1]!.nombre);
+      const actual =
+        niveles > 1 ? wrapper.get('[aria-current="page"]').text() : ruta[niveles - 1]!.nombre;
+      expect(actual).toBe(ruta[niveles - 1]!.nombre);
       expect(wrapper.findAll('nav li')).toHaveLength(niveles > 1 ? niveles : 0);
       expect(wrapper.text()).toContain(`Nivel ${niveles}`);
       expect(wrapper.text()).toContain('Borrador');

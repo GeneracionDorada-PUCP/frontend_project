@@ -19,7 +19,7 @@ interface Props {
   nivel?: number;
 }
 
-const props = withDefaults(defineProps<Props>(), {
+withDefaults(defineProps<Props>(), {
   nivel: 0,
 });
 

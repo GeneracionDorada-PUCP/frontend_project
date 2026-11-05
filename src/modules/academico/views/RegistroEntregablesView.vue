@@ -19,7 +19,6 @@ import {
   Microscope,
   Plus,
   Scale,
-  SlidersHorizontal,
   Users,
 } from '@lucide/vue';
 
@@ -28,7 +27,6 @@ import PageHeader from '@/shared/components/layout/PageHeader.vue';
 import BaseInput from '@/shared/components/forms/BaseInput.vue';
 import BaseAlerta from '@/shared/components/feedback/BaseAlerta.vue';
 import BaseEstadoVacio from '@/shared/components/feedback/BaseEstadoVacio.vue';
-import BaseBadgeEstado from '@/shared/components/data/BaseBadgeEstado.vue';
 import EntregableResumenPonderaciones from '../components/entregables/EntregableResumenPonderaciones.vue';
 import EntregableConfirmacion from '../components/entregables/EntregableConfirmacion.vue';
 import EntregableDetalle from '../components/entregables/EntregableDetalle.vue';
@@ -235,7 +233,6 @@ interface GrupoUnidadCompetencia {
 function agruparEntregablesPorUnidad(
   entregablesComp: Entregable[],
 ): GrupoUnidadCompetencia[] {
-  const totalPeso = entregablesComp.reduce((acc, curr) => acc + (curr.peso || 0), 0);
   const gruposMap = new Map<string, { unidadNombre: string; items: ItemEntregableCompetencia[] }>();
 
   for (const ent of entregablesComp) {

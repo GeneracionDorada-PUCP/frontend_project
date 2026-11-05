@@ -1,14 +1,6 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue';
-import {
-  BookOpen,
-  Check,
-  GraduationCap,
-  LoaderCircle,
-  Save,
-  User,
-  Users,
-} from '@lucide/vue';
+import { computed, ref, watch } from 'vue';
+import { Check, LoaderCircle, Save } from '@lucide/vue';
 
 import BaseAlerta from '@/shared/components/feedback/BaseAlerta.vue';
 import BaseBoton from '@/shared/components/forms/BaseBoton.vue';

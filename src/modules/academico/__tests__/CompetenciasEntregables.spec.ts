@@ -30,8 +30,8 @@ const competenciasPrueba: CompetenciaCurso[] = [
 describe('AC-H09 y AC-H10: Asociación de competencias a entregables', () => {
   beforeEach(() => {
     vi.restoreAllMocks();
-    HTMLDialogElement.prototype.showModal = vi.fn();
-    HTMLDialogElement.prototype.close = vi.fn();
+    HTMLDialogElement.prototype.showModal = vi.fn<() => void>();
+    HTMLDialogElement.prototype.close = vi.fn<() => void>();
   });
 
   describe('EntregableFormulario con competencias', () => {

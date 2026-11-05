@@ -75,8 +75,10 @@ describe('Secciones anuales: contexto y consistencia', () => {
     await store.seleccionarAnio(ANIO_ACTIVO);
     await expect(
       store.crear({ nombre: 'B', aforo: 20, gradoId: GRADO_UNO, anioEscolarId: ANIO_FUTURO }),
-    ).rejects.toThrow();
-    await expect(store.editar('otra-seccion', { nombre: 'B' })).rejects.toThrow();
+    ).rejects.toThrow('El año o el grado seleccionado ya no está disponible.');
+    await expect(store.editar('otra-seccion', { nombre: 'B' })).rejects.toThrow(
+      'La sección ya no está disponible en el año seleccionado.',
+    );
     expect(api.post).not.toHaveBeenCalled();
     expect(api.patch).not.toHaveBeenCalled();
   });

@@ -2,7 +2,6 @@ import { flushPromises, mount } from '@vue/test-utils';
 import { createPinia, setActivePinia } from 'pinia';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { useNotificacionesStore } from '@/shared/stores/useNotificacionesStore';
 import LibretaConsulta from '../components/libreta/LibretaConsulta.vue';
 import LibretaEstudiante from '../components/libreta/LibretaEstudiante.vue';
 import { libretaNotasService } from '../services/libretaNotasService';

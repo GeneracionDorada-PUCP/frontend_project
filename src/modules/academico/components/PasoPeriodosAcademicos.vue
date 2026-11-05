@@ -26,7 +26,7 @@ const props = withDefaults(
 );
 const emit = defineEmits<{ anterior: []; siguiente: [] }>();
 const configuracionStore = useConfiguracionAcademicaStore();
-const { mensaje, tipoAlerta, manejarError, limpiarError } = useErrorApi();
+const { mensaje, tipoAlerta, limpiarError } = useErrorApi();
 const periodos = ref<PeriodoAcademicoConfiguracion[]>([]);
 const editando = ref<number | null>(null);
 const nombres = computed(

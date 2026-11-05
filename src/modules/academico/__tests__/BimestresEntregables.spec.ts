@@ -15,8 +15,8 @@ const montados: VueWrapper[] = [];
 beforeEach(() => {
   vi.restoreAllMocks();
   setActivePinia(createPinia());
-  HTMLDialogElement.prototype.showModal = vi.fn();
-  HTMLDialogElement.prototype.close = vi.fn();
+  HTMLDialogElement.prototype.showModal = vi.fn<() => void>();
+  HTMLDialogElement.prototype.close = vi.fn<() => void>();
   api = instalarApiEntregablesPrueba();
 });
 
@@ -263,8 +263,7 @@ describe('Integración de los cuatro bimestres en Registro de Entregables (A2)',
     expect(wrapper.text()).toContain('modo de solo lectura');
 
     const btnCrear = wrapper.find('.btn-crear-entregable button, .acciones-listado button');
-    if (btnCrear.exists()) {
-      expect(btnCrear.attributes('disabled')).toBeDefined();
-    }
+    const deshabilitado = btnCrear.exists() ? btnCrear.attributes('disabled') : '';
+    expect(deshabilitado).toBeDefined();
   });
 });

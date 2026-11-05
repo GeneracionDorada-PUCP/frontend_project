@@ -93,7 +93,7 @@ export function instalarApiSecciones() {
       };
     }
     if (url === '/matriculas/secciones-vacantes' || url === '/horarios/secciones') {
-      const anioId = (config?.params as { anioEscolarId: string }).anioEscolarId;
+      const anioId = (config?.params as { anioEscolarId: string } | undefined)?.anioEscolarId;
       const lista = registros.filter((s) => s.anioEscolarId === anioId);
       return {
         data: lista.map((s) =>

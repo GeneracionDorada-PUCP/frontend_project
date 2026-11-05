@@ -75,10 +75,13 @@ describe('Acceso real a CF-H07', () => {
       expect(
         router.getRoutes().find((r) => r.name === 'director-configuracion-secciones')?.meta.menu,
       ).toBe(true);
+      const rutaAntes = router.currentRoute.value.name;
       if (rol === 'Administrador') {
         await router.push({ name: 'director-configuracion-academica' });
-        expect(router.currentRoute.value.name).toBe('no-autorizado');
       }
+      expect(router.currentRoute.value.name).toBe(
+        rol === 'Administrador' ? 'no-autorizado' : rutaAntes,
+      );
     },
   );
 

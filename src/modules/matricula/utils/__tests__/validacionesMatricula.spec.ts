@@ -124,11 +124,9 @@ describe('validarRegistroAdmin', () => {
         'CREAR',
         new Date(2026, 9, 22, 12),
       );
-      if (debeRechazar) {
-        expect(errores.fechaNacimientoApoderado).toMatch(/al menos 18 años/);
-      } else {
-        expect(errores.fechaNacimientoApoderado).toBeUndefined();
-      }
+      expect(errores.fechaNacimientoApoderado ?? '').toMatch(
+        debeRechazar ? /al menos 18 años/ : /^$/,
+      );
     } finally {
       if (zonaAnterior === undefined) {
         delete process.env.TZ;

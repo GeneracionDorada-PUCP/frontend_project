@@ -2,7 +2,6 @@ import {
   BarChart3,
   BookOpen,
   Calendar,
-  ChartColumn,
   ClipboardCheck,
   CreditCard,
   FileSignature,

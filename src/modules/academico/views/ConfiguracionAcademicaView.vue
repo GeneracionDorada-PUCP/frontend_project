@@ -14,7 +14,6 @@ import PasoComponentes from '@/modules/estructura-escolar/components/PasoCompone
 import BaseAlerta from '@/shared/components/feedback/BaseAlerta.vue';
 import { useErrorApi } from '@/shared/composables/useErrorApi';
 import BaseBoton from '@/shared/components/forms/BaseBoton.vue';
-import { usePermisos } from '@/shared/composables/usePermisos';
 
 const PASOS: PasoAsistente[] = [
   { numero: 1, titulo: 'Evaluación y equivalencias' },

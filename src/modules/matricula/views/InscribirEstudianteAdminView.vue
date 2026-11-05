@@ -43,7 +43,6 @@ const apoderadoSeleccionado = ref<{
 // Modal de Credenciales
 const mostrarModal = ref(false);
 const credencialesGeneradas = ref<{ correo: string; contrasenaTemporal: string } | null>(null);
-const copiado = ref(false);
 
 const formulario = ref<DatosRegistroEstudianteAdmin & { modoApoderado?: string; apoderadoId?: string }>({
   dniEstudiante: '',
@@ -159,14 +158,6 @@ async function handleSubmit(): Promise<void> {
   } finally {
     cargando.value = false;
   }
-}
-
-function copiarCredenciales(): void {
-  if (!credencialesGeneradas.value) return;
-  const texto = `Usuario: ${credencialesGeneradas.value.correo}\nContraseña: ${credencialesGeneradas.value.contrasenaTemporal}`;
-  navigator.clipboard.writeText(texto);
-  copiado.value = true;
-  setTimeout(() => (copiado.value = false), 2000);
 }
 
 function cerrarYVolver(): void {

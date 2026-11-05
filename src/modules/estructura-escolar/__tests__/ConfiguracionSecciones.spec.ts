@@ -76,7 +76,7 @@ async function elegirAnio(wrapper: VueWrapper, anio: string) {
 }
 
 describe('CF-H07: integración HTTP aislada', () => {
-  it.skip('consulta por año, muestra totales reales y crea una sección que sigue disponible tras recargar', async () => {
+  it('consulta por año, muestra totales reales y crea una sección que sigue disponible tras recargar', async () => {
     const { wrapper, store } = await abrir();
     expect(api.get).toHaveBeenCalledWith('/seccion-grado-anio', {
       params: { anioEscolarId: ANIO_ACTIVO },

@@ -262,19 +262,13 @@ describe('Libreta del estudiante', () => {
     expect(wrapper.text()).toContain('No es una nota anual oficial ni una decisión de promoción');
   });
 
-  it('muestra los entregables de un curso en la columna de su bimestre', async () => {
+  it('muestra solo los cursos; el desglose se consulta mediante Ver detalle', () => {
     const wrapper = montarLibreta();
 
-    await wrapper.get('.libreta__expandir').trigger('click');
-
-    const filas = wrapper.findAll('.fila-entregable');
-    expect(filas).toHaveLength(2);
-    const adn = filas[0]!.findAll('td').map((td) => td.text());
-    expect(adn[0]).toContain('Práctica de ADN');
-    expect(adn[1]).toBe('18.00');
-    expect(adn[2]).toBe('');
-    const informe = filas[1]!.findAll('td').map((td) => td.text());
-    expect(informe[2]).toBe('Pendiente');
+    expect(wrapper.find('.fila-entregable').exists()).toBe(false);
+    expect(wrapper.text()).not.toContain('Práctica de ADN');
+    expect(wrapper.text()).not.toContain('Informe');
+    expect(filaDe(wrapper, 'Biología').text()).toContain('Ver detalle');
   });
 
   it('bloquea el detalle de los cursos a los que el usuario no tiene acceso', () => {
@@ -283,7 +277,7 @@ describe('Libreta del estudiante', () => {
     const fisica = filaDe(wrapper, 'Física');
     expect(fisica.text()).toContain('Sin acceso');
     expect(fisica.text()).not.toContain('Ver detalle');
-    expect(fisica.find('.libreta__expandir').exists()).toBe(false);
+    expect(wrapper.find('.libreta__expandir').exists()).toBe(false);
   });
 
   it('en competencias muestra el nivel oficial, exonerado y pendiente sin inventar valores', async () => {
@@ -302,34 +296,15 @@ describe('Libreta del estudiante', () => {
     expect(wrapper.text()).toContain('Logro destacado');
   });
 
-  it('descarga la libreta como PDF con el nombre del estudiante y el año', async () => {
+  it('mantiene deshabilitada la descarga de libreta', async () => {
     const wrapper = montarLibreta();
 
-    await wrapper
+    const botonDescargar = wrapper
       .findAll('button')
-      .find((b) => b.text().includes('Descargar libreta'))!
-      .trigger('click');
-    await flushPromises();
+      .find((b) => b.text().includes('Descargar libreta'))!;
 
-    expect(pdf.set).toHaveBeenCalledWith(
-      expect.objectContaining({ filename: 'libreta-EST-1-2026.pdf' }),
-    );
-    expect(pdf.save).toHaveBeenCalledOnce();
-  });
-
-  it('avisa si no se pudo generar el PDF', async () => {
-    pdf.save.mockRejectedValueOnce(new Error('falló'));
-    const wrapper = montarLibreta();
-
-    await wrapper
-      .findAll('button')
-      .find((b) => b.text().includes('Descargar libreta'))!
-      .trigger('click');
-    await flushPromises();
-
-    expect(useNotificacionesStore().cola.map((aviso) => aviso.mensaje)).toContain(
-      'No se pudo generar el PDF de la libreta. Intente nuevamente.',
-    );
+    expect(botonDescargar.attributes('disabled')).toBeDefined();
+    expect(pdf.save).not.toHaveBeenCalled();
   });
 
   it('en modo curso aísla el curso y periodo específico mostrando el desglose inline con porcentaje', async () => {

@@ -3,8 +3,6 @@ import { computed, ref, watch } from 'vue';
 import {
   ArrowLeftRight,
   BadgeCheck,
-  ChevronDown,
-  ChevronRight,
   Download,
   Eye,
   Info,
@@ -70,7 +68,6 @@ const emit = defineEmits<{ cambiar: [] }>();
 const toast = useToast();
 
 const vista = ref<'contenidos' | 'competencias'>('contenidos');
-const expandidos = ref<string[]>([]);
 const modalAbierto = ref(false);
 const modalTitulo = ref('');
 const modalDescripcion = ref('');
@@ -186,25 +183,6 @@ function celdasPeriodosVisibles(competencia: CompetenciaLibreta) {
 const competenciasCompletas = computed(
   () => competenciasVisibles.value.filter((competencia) => competencia.completo).length,
 );
-
-/** Hojas de un curso en columnas por periodo: cada una en la columna a la que pertenece. */
-function filasEntregables(curso: CursoLibreta) {
-  return curso.bimestres.flatMap((bimestre) =>
-    bimestre.unidades.flatMap((unidad) =>
-      obtenerTodasLasHojas(unidad).map((hoja) => ({
-        hoja,
-        orden: bimestre.orden,
-        unidad: unidad.titulo,
-      })),
-    ),
-  );
-}
-
-function handleExpandir(asignacionCursoId: string): void {
-  expandidos.value = expandidos.value.includes(asignacionCursoId)
-    ? expandidos.value.filter((id) => id !== asignacionCursoId)
-    : [...expandidos.value, asignacionCursoId];
-}
 
 function handleDetalleCurso(curso: CursoLibreta): void {
   modalCompetencia.value = null;
@@ -413,7 +391,7 @@ async function handleDescargar(): Promise<void> {
         >
           Cambiar estudiante
         </BaseBoton>
-        <BaseBoton :icono="Download" :cargando="descargando" @click="handleDescargar">
+        <BaseBoton :icono="Download" :deshabilitado="true">
           Descargar libreta
         </BaseBoton>
       </div>
@@ -516,22 +494,7 @@ async function handleDescargar(): Promise<void> {
               <template v-for="curso in libreta.cursos" :key="curso.asignacionCursoId">
                 <tr>
                   <td class="izquierda">
-                    <button
-                      v-if="curso.detalleDisponible"
-                      class="libreta__expandir"
-                      type="button"
-                      :aria-expanded="expandidos.includes(curso.asignacionCursoId)"
-                      @click="handleExpandir(curso.asignacionCursoId)"
-                    >
-                      <ChevronDown
-                        v-if="expandidos.includes(curso.asignacionCursoId)"
-                        :size="16"
-                        aria-hidden="true"
-                      />
-                      <ChevronRight v-else :size="16" aria-hidden="true" />
-                      <strong>{{ curso.curso }}</strong>
-                    </button>
-                    <strong v-else class="libreta__curso-simple">{{ curso.curso }}</strong>
+                    <strong class="libreta__curso-simple">{{ curso.curso }}</strong>
                   </td>
                   <td class="izquierda libreta__docente">{{ curso.docente }}</td>
                   <td v-for="bimestre in curso.bimestres" :key="bimestre.periodoAcademicoId">
@@ -558,32 +521,6 @@ async function handleDescargar(): Promise<void> {
                     </span>
                   </td>
                 </tr>
-                <template v-if="expandidos.includes(curso.asignacionCursoId)">
-                  <tr
-                    v-for="fila in filasEntregables(curso)"
-                    :key="fila.hoja.id"
-                    class="fila-entregable"
-                  >
-                    <td class="izquierda" colspan="2">
-                      <span class="fila-entregable__titulo">{{ fila.hoja.titulo }}</span>
-                      <small>{{ fila.unidad }} · Peso relativo: {{ fila.hoja.pesoComponente }}</small>
-                    </td>
-                    <td v-for="periodo in libreta.periodos" :key="periodo.id">
-                      <LibretaCelda
-                        v-if="periodo.orden === fila.orden"
-                        :estado="fila.hoja.estadoResultado"
-                        :resultado="fila.hoja.resultado"
-                      />
-                    </td>
-                    <td class="columna-final" />
-                    <td />
-                  </tr>
-                  <tr v-if="!filasEntregables(curso).length" class="fila-entregable">
-                    <td :colspan="libreta.periodos.length + 4" class="izquierda">
-                      Este curso aún no tiene entregables publicados.
-                    </td>
-                  </tr>
-                </template>
               </template>
               <tr v-if="!libreta.cursos.length">
                 <td :colspan="libreta.periodos.length + 4">
@@ -959,17 +896,6 @@ small {
   background: #eff6ff;
   color: var(--color-primario);
 }
-.libreta__expandir {
-  display: inline-flex;
-  gap: var(--espacio-xs);
-  align-items: center;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: inherit;
-  font-size: inherit;
-  cursor: pointer;
-}
 .libreta__curso-simple {
   padding-left: 20px;
 }
@@ -982,15 +908,6 @@ small {
   align-items: center;
   color: var(--color-texto-secundario);
   font-size: var(--texto-pequeno);
-}
-.fila-entregable td {
-  background: #f8fafc;
-}
-.fila-entregable__titulo {
-  padding-left: 20px;
-}
-.fila-entregable small {
-  padding-left: 20px;
 }
 .libreta__nota {
   display: flex;

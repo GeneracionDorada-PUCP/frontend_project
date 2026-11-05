@@ -8,7 +8,6 @@ import { armadoHorariosService } from '@/modules/horarios/services/armadoHorario
 import { useArmadoHorarioStore } from '@/modules/horarios/stores/armadoHorarioStore';
 import SeccionesHorarioView from '@/modules/horarios/views/SeccionesHorarioView.vue';
 import type { SeccionConEstadoHorario } from '@/modules/horarios/types/Horario';
-import { configurarPermisos } from '@/shared/composables/usePermisos';
 
 vi.mock('@/modules/estructura-escolar/services/estructuraEscolarService');
 vi.mock('@/modules/horarios/services/armadoHorariosService');
@@ -35,8 +34,7 @@ function fila(
 
 const montados: VueWrapper[] = [];
 
-async function montar(roles: string[] = ['Administrador'], query: Record<string, string> = {}) {
-  configurarPermisos({ obtenerRoles: () => roles });
+async function montar(query: Record<string, string> = {}) {
   const pinia = createPinia();
   setActivePinia(pinia);
   const router = createRouter({
@@ -122,6 +120,12 @@ describe('SeccionesHorarioView', () => {
     expect(migas.map((m) => m.text())).toEqual(['Inicio', 'Horarios']);
     expect(migas[0]?.find('a').exists()).toBe(true);
     expect(wrapper.find('[aria-current="page"]').text()).toBe('Horarios');
+  });
+
+  it('no ofrece configurar la jornada: la configura el Director desde su Administración', async () => {
+    const { wrapper } = await montar();
+
+    expect(wrapper.text()).not.toContain('Configurar jornada');
   });
 
   it('solo el año académico es obligatorio', async () => {
@@ -287,16 +291,6 @@ describe('SeccionesHorarioView', () => {
     expect(acciones).toEqual(['Armar horario', 'Continuar armado', 'Ver horario']);
   });
 
-  it('el Director solo puede ver los horarios', async () => {
-    const { wrapper } = await montar(['Director']);
-    await elegir(wrapper, 0, '2026');
-    await buscar(wrapper);
-
-    const acciones = wrapper.findAll('tbody button').map((b) => b.text());
-
-    expect(acciones).toEqual(['Ver', 'Ver horario', 'Ver horario']);
-  });
-
   it('abre el horario de la sección elegida', async () => {
     const { wrapper, router } = await montar();
     await elegir(wrapper, 0, '2026');
@@ -310,7 +304,7 @@ describe('SeccionesHorarioView', () => {
   });
 
   it('al volver desde un horario con el año en la ruta, busca solo', async () => {
-    const { wrapper } = await montar(['Administrador'], { anio: 'a1' });
+    const { wrapper } = await montar({ anio: 'a1' });
 
     expect(armadoHorariosService.listarSecciones).toHaveBeenCalledWith('a1', undefined);
     expect(wrapper.findAll('tbody tr')).toHaveLength(3);

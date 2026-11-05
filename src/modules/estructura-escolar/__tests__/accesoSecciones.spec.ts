@@ -10,7 +10,7 @@ beforeEach(() => {
 afterEach(() => localStorage.clear());
 
 describe('Acceso real a CF-H07', () => {
-  it('expone el panel de Administración solo al Director y comparte Horarios con el Administrador', async () => {
+  it('expone el panel de Administración y la configuración del horario solo al Director, y los horarios solo al Administrador', async () => {
     const auth = useAuthStore();
     auth.usuario = {
       id: 'director-prueba',
@@ -28,11 +28,18 @@ describe('Acceso real a CF-H07', () => {
 
     await router.push({ name: 'director-configuracion-horario' });
     expect(router.currentRoute.value.name).toBe('director-configuracion-horario');
+    await router.push({ name: 'admin-horarios' });
+    expect(router.currentRoute.value.name).toBe('no-autorizado');
+    await router.push({ name: 'admin-horario-seccion', params: { seccionId: 's1' } });
+    expect(router.currentRoute.value.name).toBe('no-autorizado');
 
     auth.usuario.roles = ['Administrador'];
-    await router.push({ name: 'admin-configuracion-horario' });
-    expect(router.currentRoute.value.name).toBe('admin-configuracion-horario');
+    await router.push({ name: 'admin-horarios' });
+    expect(router.currentRoute.value.name).toBe('admin-horarios');
+    expect(router.hasRoute('admin-configuracion-horario')).toBe(false);
     await router.push({ name: 'director-configuracion-academica' });
+    expect(router.currentRoute.value.name).toBe('no-autorizado');
+    await router.push({ name: 'director-configuracion-horario' });
     expect(router.currentRoute.value.name).toBe('no-autorizado');
     await router.push({ name: 'director-administracion' });
     expect(router.currentRoute.value.name).toBe('no-autorizado');

@@ -1,11 +1,12 @@
 <script setup lang="ts">
-import { computed, defineComponent, h, onMounted, ref, type PropType } from 'vue';
+import { computed, defineComponent, h, ref, watch, type PropType } from 'vue';
 import { CalendarCog, CircleDollarSign, GraduationCap, Layers } from '@lucide/vue';
 import { useRoute } from 'vue-router';
 
 import { configuracionEvaluacionService } from '@/modules/academico/services/configuracionEvaluacionService';
 import { estructuraEscolarService } from '@/modules/estructura-escolar/services/estructuraEscolarService';
 import { configuracionHorarioService } from '@/modules/horarios/services/configuracionHorarioService';
+import { configuracionFinancieraService } from '@/modules/financiero/services/configuracionFinancieraService';
 import type { AnioEscolar } from '@/modules/estructura-escolar/types/EstructuraEscolar';
 import { obtenerCodigoError } from '@/shared/api/errores';
 import BaseAlerta from '@/shared/components/feedback/BaseAlerta.vue';
@@ -22,6 +23,7 @@ interface BloquesResumen {
   secciones: BloqueResumen;
   horarios: BloqueResumen;
   academica: BloqueResumen;
+  financiera: BloqueResumen;
 }
 
 const ResumenBloque = defineComponent({
@@ -49,6 +51,7 @@ const bloques = ref<BloquesResumen>({
   secciones: { estado: 'cargando', detalle: 'Consultando secciones…' },
   horarios: { estado: 'cargando', detalle: 'Consultando jornada…' },
   academica: { estado: 'cargando', detalle: 'Consultando configuración académica…' },
+  financiera: { estado: 'cargando', detalle: 'Consultando configuración financiera…' },
 });
 
 const tituloAnio = computed(() => (anioActivo.value ? `Año escolar ${anioActivo.value.anio}` : ''));
@@ -121,6 +124,28 @@ async function cargarAcademica(id: string): Promise<void> {
   }
 }
 
+async function cargarFinanciera(id: string): Promise<void> {
+  try {
+    const configuracion = await configuracionFinancieraService.obtenerConfiguracionFinanciera(id);
+    bloques.value.financiera = configuracion.configurado
+      ? {
+          estado: 'disponible',
+          detalle: 'Información disponible',
+          datos: [
+            `Matrícula S/ ${(configuracion.montoMatricula ?? 0).toFixed(2)}`,
+            `Pensión S/ ${(configuracion.montoPension ?? 0).toFixed(2)} × ${configuracion.numeroPensiones ?? 0}`,
+            configuracion.puedeEditar ? 'Configuración editable' : 'Configuración en solo lectura',
+          ],
+        }
+      : { estado: 'sin-configurar', detalle: 'La configuración financiera está pendiente.' };
+  } catch {
+    bloques.value.financiera = {
+      estado: 'error',
+      detalle: 'No se pudo consultar la configuración financiera.',
+    };
+  }
+}
+
 async function cargarResumen(): Promise<void> {
   cargando.value = true;
   errorGeneral.value = '';
@@ -145,6 +170,7 @@ async function cargarResumen(): Promise<void> {
       cargarSecciones(activo.id),
       cargarHorarios(activo.id),
       cargarAcademica(activo.id),
+      cargarFinanciera(activo.id),
     ]);
   } catch {
     errorGeneral.value = 'No se pudo consultar el año escolar ACTIVO.';
@@ -153,9 +179,15 @@ async function cargarResumen(): Promise<void> {
   }
 }
 
-onMounted(() => {
-  if (esPanel.value) void cargarResumen();
-});
+// La vista es la ruta padre de las configuraciones: sigue montada al entrar a una ruta hija, así que
+// el resumen se pide cada vez que la ruta pasa a ser el panel y no solo al montar.
+watch(
+  esPanel,
+  (visible) => {
+    if (visible) void cargarResumen();
+  },
+  { immediate: true },
+);
 </script>
 
 <template>
@@ -186,10 +218,11 @@ onMounted(() => {
         <strong>Configuración académica</strong>
         <ResumenBloque :resumen="bloques.academica" />
       </RouterLink>
-      <article class="configuracion-card" :to="{ name: 'director-configuracion-financiera' }">
+      <RouterLink class="configuracion-card" :to="{ name: 'director-configuracion-financiera' }">
         <CircleDollarSign class="configuracion-card__icono" aria-hidden="true" />
         <strong>Configuración financiera</strong>
-      </article>
+        <ResumenBloque :resumen="bloques.financiera" />
+      </RouterLink>
     </div>
   </section>
   <RouterView v-else />

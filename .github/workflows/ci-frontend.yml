@@ -23,8 +23,13 @@ jobs:
       - name: Instalar dependencias
         run: npm ci
 
-      - name: Correr Linter
-        run: npm run lint
+      # Sin --fix: en el CI el lint solo comprueba. Con --fix corregiría los archivos dentro del
+      # servidor del CI y el paso saldría en verde aunque el repositorio siga con el error.
+      - name: Correr Linter (Oxlint)
+        run: npx oxlint .
+
+      - name: Correr Linter (ESLint)
+        run: npx eslint .
 
       - name: Correr Tests (Vitest)
         run: npm run test:unit

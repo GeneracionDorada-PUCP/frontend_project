@@ -57,8 +57,12 @@ const bloques = ref<BloquesResumen>({
 const tituloAnio = computed(() => (anioActivo.value ? `Año escolar ${anioActivo.value.anio}` : ''));
 
 function esNoConfigurado(error: unknown): boolean {
-  if (obtenerCodigoError(error) === 'JORNADA_NO_CONFIGURADA') return true;
-  if (typeof error !== 'object' || error === null || !('response' in error)) return false;
+  if (obtenerCodigoError(error) === 'JORNADA_NO_CONFIGURADA') {
+    return true;
+  }
+  if (typeof error !== 'object' || error === null || !('response' in error)) {
+    return false;
+  }
   return (error as { response?: { status?: number } }).response?.status === 404;
 }
 
@@ -162,7 +166,9 @@ async function cargarResumen(): Promise<void> {
       return;
     }
     const activo = activos[0];
-    if (!activo) return;
+    if (!activo) {
+      return;
+    }
     anioActivo.value = activo;
     cargando.value = false;
     // Las tarjetas se actualizan de forma independiente: una consulta lenta no bloquea el panel.
@@ -184,7 +190,9 @@ async function cargarResumen(): Promise<void> {
 watch(
   esPanel,
   (visible) => {
-    if (visible) void cargarResumen();
+    if (visible) {
+      void cargarResumen();
+    }
   },
   { immediate: true },
 );

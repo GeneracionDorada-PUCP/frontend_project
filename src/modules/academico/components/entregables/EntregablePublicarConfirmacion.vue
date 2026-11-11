@@ -30,19 +30,27 @@ const permitido = computed(
 watch(
   () => props.guardando,
   (guardando, anterior) => {
-    if (anterior && !guardando) enviada.value = false;
+    if (anterior && !guardando) {
+      enviada.value = false;
+    }
   },
 );
 function confirmar(): void {
-  if (!permitido.value) return;
+  if (!permitido.value) {
+    return;
+  }
   enviada.value = true;
   emit('confirmar');
 }
 function cancelar(): void {
-  if (!props.guardando) emit('cancelar');
+  if (!props.guardando) {
+    emit('cancelar');
+  }
 }
 function navegar(entregable: Entregable): void {
-  if (!props.guardando) emit('navegar', entregable);
+  if (!props.guardando) {
+    emit('navegar', entregable);
+  }
 }
 </script>
 

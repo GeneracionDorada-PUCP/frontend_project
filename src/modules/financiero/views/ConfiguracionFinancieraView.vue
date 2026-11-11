@@ -569,7 +569,9 @@ function handleEditar(): void {
 
 
 function handleCancelar(): void {
-  if (!configuracion.value) return;
+  if (!configuracion.value) {
+    return;
+  }
 
   formulario.value = prepararFormulario(configuracion.value);
 
@@ -618,7 +620,9 @@ async function handleGuardar(): Promise<void> {
     `¿Deseas guardar la configuración financiera del año ${anio}?`,
   );
 
-  if (!confirmado) return;
+  if (!confirmado) {
+    return;
+  }
 
   const datos: GuardarConfiguracionFinanciera = {
     montoMatricula: Number(

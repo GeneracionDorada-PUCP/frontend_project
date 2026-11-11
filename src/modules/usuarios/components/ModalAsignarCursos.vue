@@ -49,7 +49,9 @@ const cargando = ref(false);
 const guardando = ref(false);
 
 const nombreCompleto = computed(() => {
-  if (!props.docente) return '';
+  if (!props.docente) {
+    return '';
+  }
   const { nombres, apellidoPaterno, apellidoMaterno } = props.docente.persona;
   return `${nombres} ${apellidoPaterno} ${apellidoMaterno || ''}`.trim();
 });
@@ -57,8 +59,12 @@ const nombreCompleto = computed(() => {
 const cursosFiltrados = computed(() => {
   const query = busqueda.value.toLowerCase().trim();
   return cursos.value.filter((c) => {
-    if (areaSeleccionada.value && c.areaCurricular?.id !== areaSeleccionada.value) return false;
-    if (!query) return true;
+    if (areaSeleccionada.value && c.areaCurricular?.id !== areaSeleccionada.value) {
+      return false;
+    }
+    if (!query) {
+      return true;
+    }
     return (
       c.nombre.toLowerCase().includes(query) ||
       c.codigo.toLowerCase().includes(query) ||
@@ -86,7 +92,9 @@ async function cargarAnios(): Promise<void> {
   const data = await usuariosService.listarAniosEscolares();
   anios.value = data;
   const activo = data.find((a) => a.activo === 'ACTIVO') ?? data[0];
-  if (activo) anioSeleccionadoId.value = activo.id;
+  if (activo) {
+    anioSeleccionadoId.value = activo.id;
+  }
 }
 
 async function cargarCursos(): Promise<void> {
@@ -129,7 +137,9 @@ watch(
     if (abierto) {
       limpiarError();
       inicializarSeleccion();
-      if (anios.value.length === 0) await cargarAnios();
+      if (anios.value.length === 0) {
+        await cargarAnios();
+      }
       await cargarCursos();
     }
   },
@@ -137,7 +147,9 @@ watch(
 );
 
 watch(anioSeleccionadoId, async (nuevo, anterior) => {
-  if (props.abierto && nuevo && nuevo !== anterior) await cargarCursos();
+  if (props.abierto && nuevo && nuevo !== anterior) {
+    await cargarCursos();
+  }
 });
 
 function toggleCurso(id: string): void {
@@ -161,7 +173,9 @@ function deseleccionarTodos(): void {
 }
 
 async function guardar(): Promise<void> {
-  if (!props.docente) return;
+  if (!props.docente) {
+    return;
+  }
   guardando.value = true;
   limpiarError();
 

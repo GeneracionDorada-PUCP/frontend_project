@@ -45,9 +45,15 @@ const tarjetas = computed(() =>
 
 function formatearHojas(hojas: { titulo: string }[]): string {
   const titulos = hojas.map((h) => h.titulo);
-  if (titulos.length === 0) return '';
-  if (titulos.length === 1) return titulos[0] ?? '';
-  if (titulos.length === 2) return `${titulos[0]} y ${titulos[1]}`;
+  if (titulos.length === 0) {
+    return '';
+  }
+  if (titulos.length === 1) {
+    return titulos[0] ?? '';
+  }
+  if (titulos.length === 2) {
+    return `${titulos[0]} y ${titulos[1]}`;
+  }
   return `${titulos.slice(0, -1).join(', ')} y ${titulos[titulos.length - 1]}`;
 }
 </script>

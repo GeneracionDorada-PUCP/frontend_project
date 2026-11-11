@@ -65,7 +65,9 @@ beforeEach(() => {
     if ((payload as { estado?: string }).estado === 'HABILITADO') {
       const id = decodeURIComponent(url.split('/').pop()!);
       const actual = api.registros.find((e) => e.id === id)!;
-      if (actual.estado !== 'BORRADOR') throw errorHttp(409, 'Estado inválido');
+      if (actual.estado !== 'BORRADOR') {
+        throw errorHttp(409, 'Estado inválido');
+      }
       actual.estado = 'HABILITADO';
       return { data: structuredClone(actual) };
     }
@@ -78,7 +80,9 @@ afterEach(() => {
 });
 function boton(wrapper: Pick<VueWrapper, 'findAll'>, nombre: string) {
   const b = wrapper.findAll('button').find((e) => e.text() === nombre);
-  if (!b) throw new Error(`Botón ausente: ${nombre}`);
+  if (!b) {
+    throw new Error(`Botón ausente: ${nombre}`);
+  }
   return b;
 }
 async function abrir() {
@@ -332,8 +336,11 @@ describe('3E: publicación con contrato compatible simulado', () => {
     'bloquea publicación si cambia %s',
     async (caso) => {
       const { store } = await abrir();
-      if (caso === 'sin-autorizacion') api.asignaciones.splice(0);
-      else api.asignaciones[0]!.anioEscolar.estado = 'CERRADO';
+      if (caso === 'sin-autorizacion') {
+        api.asignaciones.splice(0);
+      } else {
+        api.asignaciones[0]!.anioEscolar.estado = 'CERRADO';
+      }
       expect(await store.publicar('raiz')).toBe(false);
       expect(api.patch).not.toHaveBeenCalled();
       expect(store.mensajeError).toBeTruthy();

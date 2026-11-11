@@ -48,7 +48,9 @@ export const useConfiguracionAcademicaStore = defineStore('configuracionAcademic
   );
 
   async function cargarPeriodos(anioId: string): Promise<void> {
-    if (Object.prototype.hasOwnProperty.call(periodosPorAnio.value, anioId)) return;
+    if (Object.prototype.hasOwnProperty.call(periodosPorAnio.value, anioId)) {
+      return;
+    }
     periodosPorAnio.value[anioId] = await periodosConfiguracionService.listar(anioId);
   }
 

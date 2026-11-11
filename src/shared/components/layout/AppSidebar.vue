@@ -36,8 +36,12 @@ function grupoExpandido(opcion: (typeof opciones.value)[number]): boolean {
 
 function alternarGrupo(nombre: string): void {
   const nuevos = new Set(gruposCerrados.value);
-  if (nuevos.has(nombre)) nuevos.delete(nombre);
-  else nuevos.add(nombre);
+  if (nuevos.has(nombre)) {
+    nuevos.delete(nombre);
+  }
+  else {
+    nuevos.add(nombre);
+  }
   gruposCerrados.value = nuevos;
 }
 

@@ -215,7 +215,9 @@ describe('Interacción del árbol', () => {
   it('expande cinco niveles y permite abrir el detalle del descendiente', async () => {
     const registros = Array.from({ length: 5 }, (_, i) => nodo(`n${i}`, i ? `n${i - 1}` : null));
     const wrapper = montar(registros);
-    for (let i = 0; i < 4; i++) await wrapper.get(`[aria-label="Expandir n${i}"]`).trigger('click');
+    for (let i = 0; i < 4; i++) {
+      await wrapper.get(`[aria-label="Expandir n${i}"]`).trigger('click');
+    }
     expect(wrapper.findAll('[role="treeitem"]')).toHaveLength(5);
     const hoja = wrapper.get('[data-nodo-id="n4"]');
     expect(hoja.attributes('aria-level')).toBe('5');
@@ -231,8 +233,9 @@ describe('Interacción del árbol', () => {
       nodo('b'),
       nodo('b1', 'b'),
     ]);
-    for (const id of ['a', 'a1', 'b'])
+    for (const id of ['a', 'a1', 'b']) {
       await wrapper.get(`[aria-label="Expandir ${id}"]`).trigger('click');
+    }
     expect(wrapper.findAll('[role="treeitem"]')).toHaveLength(5);
     await wrapper.get('[aria-label="Contraer a"]').trigger('click');
     expect(wrapper.find('[data-nodo-id="a2"]').exists()).toBe(false);

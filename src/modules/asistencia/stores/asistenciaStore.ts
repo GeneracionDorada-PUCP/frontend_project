@@ -49,11 +49,21 @@ export const useAsistenciaStore = defineStore('asistencia', () => {
       return null;
     }
     const { tipoDia, registroExiste } = dia.value;
-    if (tipoDia === 'FUERA_DEL_ANIO') return 'fueraDelAnio';
-    if (tipoDia === 'SIN_CLASES') return 'sinClases';
-    if (tipoDia === 'FUTURO') return 'futuro';
-    if (tipoDia === 'PASADO') return registroExiste ? 'consulta' : 'sinRegistro';
-    if (!registroExiste) return 'pendiente';
+    if (tipoDia === 'FUERA_DEL_ANIO') {
+      return 'fueraDelAnio';
+    }
+    if (tipoDia === 'SIN_CLASES') {
+      return 'sinClases';
+    }
+    if (tipoDia === 'FUTURO') {
+      return 'futuro';
+    }
+    if (tipoDia === 'PASADO') {
+      return registroExiste ? 'consulta' : 'sinRegistro';
+    }
+    if (!registroExiste) {
+      return 'pendiente';
+    }
     return editando.value ? 'editando' : 'registrado';
   });
 
@@ -85,7 +95,9 @@ export const useAsistenciaStore = defineStore('asistencia', () => {
     const resultado: CambioEntrada[] = [];
     for (const alumno of dia.value?.alumnos ?? []) {
       const actual = borrador.value[alumno.matriculaId];
-      if (!actual) continue;
+      if (!actual) {
+        continue;
+      }
       const cambio: CambioEntrada = { matriculaId: alumno.matriculaId };
       if (actual.estado && actual.estado !== alumno.registro?.estado) {
         cambio.estado = actual.estado;
@@ -106,8 +118,12 @@ export const useAsistenciaStore = defineStore('asistencia', () => {
     // Una sección sin alumnos no tiene nada que registrar.
     const completo =
       alumnos.length > 0 && alumnos.every((a) => borrador.value[a.matriculaId]?.estado);
-    if (modo.value === 'pendiente') return completo;
-    if (modo.value === 'editando') return completo && cambios.value.length > 0;
+    if (modo.value === 'pendiente') {
+      return completo;
+    }
+    if (modo.value === 'editando') {
+      return completo && cambios.value.length > 0;
+    }
     return false;
   });
 
@@ -155,7 +171,9 @@ export const useAsistenciaStore = defineStore('asistencia', () => {
 
   /** Solo rellena el borrador; nada se envía hasta guardar. */
   function marcarTodosPresente(): void {
-    if (!admiteMarcar.value) return;
+    if (!admiteMarcar.value) {
+      return;
+    }
     for (const entrada of Object.values(borrador.value)) {
       entrada.estado = 'PRESENTE';
     }
@@ -182,7 +200,9 @@ export const useAsistenciaStore = defineStore('asistencia', () => {
    * Si mientras guardaba se pidió otra fecha, el guardado se completa pero su respuesta se descarta.
    */
   async function guardar(): Promise<void> {
-    if (guardando.value || !puedeGuardar.value || !dia.value) return;
+    if (guardando.value || !puedeGuardar.value || !dia.value) {
+      return;
+    }
     const registros: RegistroEntrada[] = [];
     for (const alumno of dia.value.alumnos) {
       const entrada = borrador.value[alumno.matriculaId];

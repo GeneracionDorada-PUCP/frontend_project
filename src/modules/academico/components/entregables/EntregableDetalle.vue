@@ -63,7 +63,9 @@ const hijosDirectos = computed(() =>
 );
 const tipo = computed(() => (hijosDirectos.value.length ? 'Entregable padre' : 'Entregable hoja'));
 const fechaVisible = computed(() => {
-  if (!props.entregable.fechaLimite) return 'Sin fecha límite';
+  if (!props.entregable.fechaLimite) {
+    return 'Sin fecha límite';
+  }
   const [anio, mes, dia] = props.entregable.fechaLimite.slice(0, 10).split('-');
   return `${dia}/${mes}/${anio}`;
 });
@@ -71,7 +73,9 @@ watch(
   () => props.entregable.id,
   () => {
     tituloNodo.value?.focus();
-    if (contenido.value) contenido.value.scrollTop = 0;
+    if (contenido.value) {
+      contenido.value.scrollTop = 0;
+    }
   },
   { flush: 'post' },
 );

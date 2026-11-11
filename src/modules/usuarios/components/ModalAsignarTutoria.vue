@@ -56,7 +56,9 @@ const busqueda = ref('');
 const gradoSeleccionadoId = ref('');
 
 const nombreCompleto = computed(() => {
-  if (!props.docente) return '';
+  if (!props.docente) {
+    return '';
+  }
   const { nombres, apellidoPaterno, apellidoMaterno } = props.docente.persona;
   return `${nombres} ${apellidoPaterno} ${apellidoMaterno || ''}`.trim();
 });
@@ -106,7 +108,9 @@ async function cargarAnios(): Promise<void> {
 }
 
 async function cargarTutoriaYSecciones(): Promise<void> {
-  if (!props.docente || !anioSeleccionadoId.value) return;
+  if (!props.docente || !anioSeleccionadoId.value) {
+    return;
+  }
   cargandoSecciones.value = true;
   limpiarError();
   seccionSeleccionadaId.value = '';
@@ -158,7 +162,9 @@ watch(
 );
 
 async function asignar(): Promise<void> {
-  if (!props.docente || !seccionSeleccionadaId.value) return;
+  if (!props.docente || !seccionSeleccionadaId.value) {
+    return;
+  }
   guardando.value = true;
   limpiarError();
 
@@ -186,9 +192,13 @@ async function asignar(): Promise<void> {
 }
 
 async function removerTutoria(): Promise<void> {
-  if (!tutoriaActual.value) return;
+  if (!tutoriaActual.value) {
+    return;
+  }
   const seccionId = tutoriaActual.value.seccionId || tutoriaActual.value.id;
-  if (!seccionId) return;
+  if (!seccionId) {
+    return;
+  }
 
   guardando.value = true;
   limpiarError();

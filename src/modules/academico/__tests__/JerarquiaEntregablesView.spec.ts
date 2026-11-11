@@ -16,7 +16,7 @@ beforeEach(() => {
   HTMLDialogElement.prototype.showModal = vi.fn<() => void>();
   HTMLDialogElement.prototype.close = vi.fn<() => void>();
   api = instalarApiEntregablesPrueba();
-  for (let i = 0; i < 5; i++)
+  for (let i = 0; i < 5; i++) {
     api.registros.push({
       id: `n${i}`,
       entregablePadreId: i ? `n${i - 1}` : null,
@@ -28,6 +28,7 @@ beforeEach(() => {
       pesoComponente: i ? 9 : 2,
       estado: 'BORRADOR',
     });
+  }
   api.registros.push({
     ...api.registros[0]!,
     id: 'otra',
@@ -90,8 +91,9 @@ describe('Visualización jerárquica de AC09', () => {
 
   it('confirma la eliminación de la fila correcta y vuelve al padre sin borrar sus otras ramas', async () => {
     const vista = await abrir();
-    for (let i = 0; i < 3; i++)
+    for (let i = 0; i < 3; i++) {
       await vista.get(`[aria-label="Expandir Nivel ${i + 1}"]`).trigger('click');
+    }
     await vista
       .get('[data-nodo-id="n3"]')
       .findAll('button')
@@ -129,9 +131,13 @@ describe('Visualización jerárquica de AC09', () => {
   it.each(['HABILITADO', 'CERRADO', 'ANCESTRO_PUBLICADO', 'PERIODO_CERRADO'] as const)(
     'bloquea las acciones del hijo %s sin impedir su visualización',
     async (caso) => {
-      if (caso === 'ANCESTRO_PUBLICADO') api.registros[0]!.estado = 'HABILITADO';
-      else if (caso === 'PERIODO_CERRADO') api.periodos[0]!.estado = 'CERRADO';
-      else api.registros[1]!.estado = caso;
+      if (caso === 'ANCESTRO_PUBLICADO') {
+        api.registros[0]!.estado = 'HABILITADO';
+      } else if (caso === 'PERIODO_CERRADO') {
+        api.periodos[0]!.estado = 'CERRADO';
+      } else {
+        api.registros[1]!.estado = caso;
+      }
       const vista = await abrir();
       await vista
         .get('[data-nodo-id="n0"]')
@@ -156,8 +162,9 @@ describe('Visualización jerárquica de AC09', () => {
 
   it('abre el detalle del quinto nivel y navega al padre, a la raíz y a sus hijos sin cambiar rutas', async () => {
     const vista = await abrir();
-    for (let i = 0; i < 4; i++)
+    for (let i = 0; i < 4; i++) {
       await vista.get(`[aria-label="Expandir Nivel ${i + 1}"]`).trigger('click');
+    }
     await vista.get('[data-nodo-id="n4"]').get('button').trigger('click');
     let detalle = vista.getComponent(EntregableDetalle);
     expect(detalle.props('ruta')).toHaveLength(5);

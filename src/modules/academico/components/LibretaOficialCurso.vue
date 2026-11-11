@@ -146,7 +146,9 @@ interface CompetenciaColumna {
 }
 
 const competencias = computed<CompetenciaColumna[]>(() => {
-  if (!consolidacion.value) return [];
+  if (!consolidacion.value) {
+    return [];
+  }
   const map = new Map<string, string>();
   for (const item of consolidacion.value.resultados) {
     if (!map.has(item.competenciaId)) {
@@ -163,7 +165,9 @@ interface FilaEstudianteCompetencia {
 }
 
 const filasEstudiantesCompetencias = computed<FilaEstudianteCompetencia[]>(() => {
-  if (!consolidacion.value) return [];
+  if (!consolidacion.value) {
+    return [];
+  }
   const agrupado = new Map<string, FilaEstudianteCompetencia>();
 
   for (const item of consolidacion.value.resultados) {
@@ -184,7 +188,9 @@ const filasEstudiantesCompetencias = computed<FilaEstudianteCompetencia[]>(() =>
     a.estudiante.localeCompare(b.estudiante, 'es'),
   );
 
-  if (!termino) return listado;
+  if (!termino) {
+    return listado;
+  }
   return listado.filter((fila) => fila.estudiante.toLocaleLowerCase().includes(termino));
 });
 
@@ -205,12 +211,16 @@ export interface EstudianteContenido {
 }
 
 function formatNota(val: number | null | undefined): string {
-  if (val === null || val === undefined || isNaN(val)) return '—';
+  if (val === null || val === undefined || isNaN(val)) {
+    return '—';
+  }
   return val % 1 === 0 ? String(val) : val.toFixed(1);
 }
 
 function convertirNivelANumero(nivel?: string | null): number {
-  if (!nivel) return 14;
+  if (!nivel) {
+    return 14;
+  }
   switch (nivel.toUpperCase()) {
     case 'AD':
       return 19;
@@ -251,7 +261,9 @@ function obtenerIniciales(nombre: string): string {
 }
 
 const estudiantesContenido = computed<EstudianteContenido[]>(() => {
-  if (!consolidacion.value) return [];
+  if (!consolidacion.value) {
+    return [];
+  }
   const agrupado = new Map<string, ResultadoConsolidacionItem[]>();
 
   for (const item of consolidacion.value.resultados) {
@@ -276,7 +288,9 @@ const estudiantesContenido = computed<EstudianteContenido[]>(() => {
     let validos = 0;
 
     for (const r of resList) {
-      if (r.estado === 'EXONERADO_SIN_NOTA') continue;
+      if (r.estado === 'EXONERADO_SIN_NOTA') {
+        continue;
+      }
       if (r.promedioExacto || r.promedioMostrado) {
         const val = parseFloat(r.promedioExacto ?? r.promedioMostrado ?? '0');
         if (!isNaN(val)) {
@@ -348,7 +362,9 @@ const promedioAula = computed<string>(() => {
   const activos = estudiantesContenido.value.filter(
     (e) => !e.esExoneradoTotal && e.promedioFinal !== '—',
   );
-  if (!activos.length) return '—';
+  if (!activos.length) {
+    return '—';
+  }
   const sum = activos.reduce((acc, curr) => acc + parseFloat(curr.promedioFinal), 0);
   return (sum / activos.length).toFixed(1);
 });
@@ -356,7 +372,9 @@ const promedioAula = computed<string>(() => {
 // Paginación de estudiantes en Level 1
 const estudiantesContenidoFiltrados = computed(() => {
   const q = busqueda.value.trim().toLowerCase();
-  if (!q) return estudiantesContenido.value;
+  if (!q) {
+    return estudiantesContenido.value;
+  }
   return estudiantesContenido.value.filter(
     (e) =>
       e.nombreFormateado.toLowerCase().includes(q) ||
@@ -376,11 +394,15 @@ const estudiantesPaginados = computed(() => {
 });
 
 function paginaAnterior(): void {
-  if (paginaActual.value > 1) paginaActual.value--;
+  if (paginaActual.value > 1) {
+    paginaActual.value--;
+  }
 }
 
 function paginaSiguiente(): void {
-  if (paginaActual.value < totalPaginas.value) paginaActual.value++;
+  if (paginaActual.value < totalPaginas.value) {
+    paginaActual.value++;
+  }
 }
 
 // Navegación de vistas en "Libreta de contenidos"
@@ -394,13 +416,17 @@ function volverALista(): void {
 
 // Level 3: Modal de Desglose
 async function cargarCalificacionesEntregables(): Promise<void> {
-  if (!estudianteSeleccionado.value || !entregablesCurso.value.length) return;
+  if (!estudianteSeleccionado.value || !entregablesCurso.value.length) {
+    return;
+  }
   const leafEntregables = entregablesCurso.value.filter((e) => {
     return !entregablesCurso.value.some((otro) => otro.entregablePadreId === e.id);
   });
 
   const promesas = leafEntregables.map(async (leaf) => {
-    if (notasEstudiantePorEntregable.value[leaf.id] !== undefined) return;
+    if (notasEstudiantePorEntregable.value[leaf.id] !== undefined) {
+      return;
+    }
     try {
       const detalle = await calificacionesService.obtener(leaf.id);
       const est = detalle.estudiantes.find(
@@ -429,7 +455,9 @@ function cambiarBimestreModal(b: number): void {
 
 // Verificación de si el curso ha concluido los 4 periodos con notas válidas
 const esCursoCompleto = computed<boolean>(() => {
-  if (!estudianteSeleccionado.value) return false;
+  if (!estudianteSeleccionado.value) {
+    return false;
+  }
   const b = estudianteSeleccionado.value.bimestres;
   return b.every((nota) => nota !== null && !isNaN(nota));
 });
@@ -461,7 +489,9 @@ interface PuntoCurva {
 }
 
 const puntosCurvaSvg = computed<PuntoCurva[]>(() => {
-  if (!estudianteSeleccionado.value) return [];
+  if (!estudianteSeleccionado.value) {
+    return [];
+  }
   const bimestres = estudianteSeleccionado.value.bimestres;
   const nombres = ['Bimestre I', 'Bimestre II', 'Bimestre III', 'Bimestre IV'];
   const minX = 80;
@@ -474,7 +504,9 @@ const puntosCurvaSvg = computed<PuntoCurva[]>(() => {
 
   const puntos: PuntoCurva[] = [];
   bimestres.forEach((nota, idx) => {
-    if (nota === null || isNaN(nota)) return;
+    if (nota === null || isNaN(nota)) {
+      return;
+    }
     const clamped = Math.max(0, Math.min(20, nota));
     const factor = clamped / 20;
     const y = maxY - factor * (maxY - minY);
@@ -516,9 +548,13 @@ const fechaEmisionFormateada = computed(() => {
 
 // Cálculo y Construcción Recursiva del Árbol de Desglose Pedagógico (Padres e Hijos)
 function calcularPesoPorcentaje(pesoNominal: number, sumaPesos: number): string {
-  if (sumaPesos <= 0) return '0 %';
+  if (sumaPesos <= 0) {
+    return '0 %';
+  }
   const pct = (pesoNominal / sumaPesos) * 100;
-  if (pct % 1 === 0) return `${pct} %`;
+  if (pct % 1 === 0) {
+    return `${pct} %`;
+  }
   return `${pct.toFixed(1)} %`;
 }
 
@@ -828,7 +864,9 @@ function mostrarValorNota(
   item: ResultadoConsolidacionItem | undefined,
   tipoRegistro: 'CUANTITATIVO' | 'CUALITATIVO',
 ): string {
-  if (!item) return '—';
+  if (!item) {
+    return '—';
+  }
   if (tipoRegistro === 'CUANTITATIVO') {
     return item.promedioMostrado ?? item.promedioExacto ?? '—';
   }

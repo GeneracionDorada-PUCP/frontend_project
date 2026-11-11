@@ -92,12 +92,18 @@ const tutor = computed<ValorSelect>({
   },
 });
 function cerrar(): void {
-  if (!props.guardando) emit('cerrar');
+  if (!props.guardando) {
+    emit('cerrar');
+  }
 }
 function guardar(): void {
-  if (props.guardando) return;
+  if (props.guardando) {
+    return;
+  }
   intento.value = true;
-  if (Object.keys(errores.value).length) return;
+  if (Object.keys(errores.value).length) {
+    return;
+  }
   emit('guardar', { ...datos.value, nombre: datos.value.nombre.trim() });
 }
 </script>

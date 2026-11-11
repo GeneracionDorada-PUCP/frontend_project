@@ -61,7 +61,9 @@ async function abrir() {
 }
 function boton(wrapper: Pick<VueWrapper, 'findAll'>, texto: string) {
   const encontrado = wrapper.findAll('button').find((item) => item.text() === texto);
-  if (!encontrado) throw new Error(`No se encontró el botón ${texto}`);
+  if (!encontrado) {
+    throw new Error(`No se encontró el botón ${texto}`);
+  }
   return encontrado;
 }
 async function editar(wrapper: VueWrapper) {

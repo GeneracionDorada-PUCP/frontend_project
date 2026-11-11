@@ -59,11 +59,15 @@ onMounted(() => dialogo.value?.showModal());
 onBeforeUnmount(() => dialogo.value?.close());
 
 function cancelar(): void {
-  if (!props.guardando) emit('cancelar');
+  if (!props.guardando) {
+    emit('cancelar');
+  }
 }
 
 function guardar(): void {
-  if (!puedeGuardar.value) return;
+  if (!puedeGuardar.value) {
+    return;
+  }
   if (!confirmando.value) {
     confirmando.value = true;
     return;

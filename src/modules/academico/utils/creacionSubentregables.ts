@@ -17,11 +17,14 @@ export function restriccionCrearSubentregable(
   ) {
     return 'El padre no está disponible en el curso y periodo seleccionados.';
   }
-  if (contexto.estadoPeriodo !== 'ABIERTO' && contexto.estadoPeriodo !== 'POR_ABRIR')
+  if (contexto.estadoPeriodo !== 'ABIERTO' && contexto.estadoPeriodo !== 'POR_ABRIR') {
     return 'Solo se pueden agregar subentregables en un periodo abierto o por abrir.';
-  if (padre.estado !== 'BORRADOR')
+  }
+  if (padre.estado !== 'BORRADOR') {
     return 'Solo se pueden agregar subentregables a un padre en Borrador.';
-  if (padre.competenciaId === undefined)
+  }
+  if (padre.competenciaId === undefined) {
     return 'No se pudo verificar la competencia del padre. Actualiza el listado antes de continuar.';
+  }
   return null;
 }

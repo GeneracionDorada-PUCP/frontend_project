@@ -278,16 +278,22 @@ const marcadoresEjeX = computed(() => {
 });
 
 const puntosCurvaSvg = computed<PuntoCurva[]>(() => {
-  if (!cursoParaCurva.value) return [];
+  if (!cursoParaCurva.value) {
+    return [];
+  }
   const xs = [90, 203, 316, 430];
   const minY = 30; // 20
   const maxY = 190; // 0
   const puntos: PuntoCurva[] = [];
 
   cursoParaCurva.value.bimestres.forEach((bim, idx) => {
-    if (bim.estado !== 'CALIFICADO' || bim.resultado === null) return;
+    if (bim.estado !== 'CALIFICADO' || bim.resultado === null) {
+      return;
+    }
     const num = Number(bim.resultado);
-    if (isNaN(num)) return;
+    if (isNaN(num)) {
+      return;
+    }
     const clamped = Math.max(0, Math.min(20, num));
     const factor = clamped / 20;
     const y = maxY - factor * (maxY - minY);
@@ -308,7 +314,9 @@ const polilineaCurvaPuntos = computed(() =>
 );
 
 const todosBimestresEvaluados = computed(() => {
-  if (!cursoParaCurva.value) return false;
+  if (!cursoParaCurva.value) {
+    return false;
+  }
   return (
     cursoParaCurva.value.bimestres.length === 4 &&
     cursoParaCurva.value.bimestres.every((b) => b.estado === 'CALIFICADO' && b.resultado !== null)
@@ -316,13 +324,19 @@ const todosBimestresEvaluados = computed(() => {
 });
 
 const esExoneradoCurso = computed(() => {
-  if (!cursoParaCurva.value) return false;
+  if (!cursoParaCurva.value) {
+    return false;
+  }
   return cursoParaCurva.value.bimestres.some((b) => b.estado === 'EXONERADO');
 });
 
 const condicionTexto = computed(() => {
-  if (esExoneradoCurso.value) return 'EXONERADO';
-  if (!todosBimestresEvaluados.value) return 'Evaluación en curso';
+  if (esExoneradoCurso.value) {
+    return 'EXONERADO';
+  }
+  if (!todosBimestresEvaluados.value) {
+    return 'Evaluación en curso';
+  }
   const numFinal = Number(cursoParaCurva.value?.calificacionFinal);
   if (!isNaN(numFinal)) {
     return numFinal >= 11 ? 'Aprobado' : 'Desaprobado';
@@ -331,8 +345,12 @@ const condicionTexto = computed(() => {
 });
 
 const condicionClase = computed(() => {
-  if (esExoneradoCurso.value) return 'libreta-condicion--exonerado';
-  if (!todosBimestresEvaluados.value) return 'libreta-condicion--en-curso';
+  if (esExoneradoCurso.value) {
+    return 'libreta-condicion--exonerado';
+  }
+  if (!todosBimestresEvaluados.value) {
+    return 'libreta-condicion--en-curso';
+  }
   const numFinal = Number(cursoParaCurva.value?.calificacionFinal);
   if (!isNaN(numFinal)) {
     return numFinal >= 11 ? 'libreta-condicion--aprobado' : 'libreta-condicion--desaprobado';

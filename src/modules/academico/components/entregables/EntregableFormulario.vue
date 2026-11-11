@@ -64,7 +64,9 @@ onBeforeUnmount(() => {
 });
 
 function handleCancelar(): void {
-  if (props.guardando) return;
+  if (props.guardando) {
+    return;
+  }
   if (props.modo === 'editar') {
     emit('cancelar', {
       nombre: nombre.value,
@@ -73,11 +75,15 @@ function handleCancelar(): void {
       peso: props.valoresIniciales?.peso ?? 1,
       competenciaId: props.esHoja ? (competenciaId.value || null) : null,
     });
-  } else emit('cancelar');
+  } else {
+    emit('cancelar');
+  }
 }
 
 function handleContinuar(): void {
-  if (props.guardando) return;
+  if (props.guardando) {
+    return;
+  }
   errorFormulario.value = null;
 
   if (!nombre.value.trim()) {

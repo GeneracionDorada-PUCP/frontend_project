@@ -52,7 +52,9 @@ afterEach(() => {
 });
 function boton(wrapper: Pick<VueWrapper, 'findAll'>, texto: string) {
   const encontrado = wrapper.findAll('button').find((b) => b.text() === texto);
-  if (!encontrado) throw new Error(`No se encontró ${texto}`);
+  if (!encontrado) {
+    throw new Error(`No se encontró ${texto}`);
+  }
   return encontrado;
 }
 async function abrir() {
@@ -202,16 +204,18 @@ describe('Persistencia y jerarquía', () => {
 
   it.each([4, 5])('crea el nivel %s + 1 sin imponer un máximo de cinco', async (niveles) => {
     api.registros.length = 0;
-    for (let i = 0; i < niveles; i++)
+    for (let i = 0; i < niveles; i++) {
       api.registros.push({
         ...padreOriginal,
         id: `n${i}`,
         titulo: `Nodo ${i}`,
         entregablePadreId: i ? `n${i - 1}` : null,
       });
+    }
     const { wrapper, store } = await abrir();
-    for (let i = 0; i < niveles - 1; i++)
+    for (let i = 0; i < niveles - 1; i++) {
       await wrapper.get(`[aria-label="Expandir Nodo ${i}"]`).trigger('click');
+    }
     const confirmacion = await revisarHijo(wrapper, `n${niveles - 1}`);
     expect(confirmacion.props('padre')?.nivelHijo).toBe(niveles + 1);
     await boton(confirmacion, 'Guardar borrador').trigger('click');

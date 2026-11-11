@@ -37,7 +37,9 @@ const mapear = (r: Registro) => ({
   competenciaId: r.competencia_id,
 });
 new Function('require', 'exports', codigo)((id: string) => {
-  if (id === '@nestjs/common' || id === '@prisma/client') return requireBackend(id);
+  if (id === '@nestjs/common' || id === '@prisma/client') {
+    return requireBackend(id);
+  }
   if (id === './transaccion-entregables.js') {
     const resultado: Record<string, unknown> = {};
     const helper = ts.transpileModule(
@@ -52,11 +54,18 @@ new Function('require', 'exports', codigo)((id: string) => {
     new Function('require', 'exports', helper)(requireBackend, resultado);
     return resultado;
   }
-  if (id.endsWith('/entregable.entity.js')) return { EntregableEntity: { fromPrisma: mapear } };
-  if (id.endsWith('/resumen-ponderacion.entity.js')) return { ResumenPonderacionEntity: class {} };
-  if (id.endsWith('/entregable.types.js')) return { estado_entregable: estados };
-  if (id.endsWith('/roles.constants.js'))
+  if (id.endsWith('/entregable.entity.js')) {
+    return { EntregableEntity: { fromPrisma: mapear } };
+  }
+  if (id.endsWith('/resumen-ponderacion.entity.js')) {
+    return { ResumenPonderacionEntity: class {} };
+  }
+  if (id.endsWith('/entregable.types.js')) {
+    return { estado_entregable: estados };
+  }
+  if (id.endsWith('/roles.constants.js')) {
     return { Rol: { DIRECTOR: 'Director', ADMINISTRADOR: 'Administrador', DOCENTE: 'Docente' } };
+  }
   throw new Error(`Importación de auditoría no permitida: ${id}`);
 }, exportsServicio);
 const ClaseServicio = exportsServicio.EntregablesService as new (prisma: unknown) => Servicio;
@@ -118,8 +127,9 @@ function escenario(estado = 'BORRADOR') {
       findMany: vi.fn<(args: { where: Registro }) => Promise<Registro[]>>(async ({ where }) =>
         registros.filter((r) =>
           Object.entries(where).every(([campo, valor]) => {
-            if (valor && typeof valor === 'object' && 'in' in valor)
+            if (valor && typeof valor === 'object' && 'in' in valor) {
               return (valor.in as unknown[]).includes(r[campo]);
+            }
             return r[campo] === valor;
           }),
         ),
@@ -136,9 +146,10 @@ function escenario(estado = 'BORRADOR') {
         async ({ where, data }) => {
           const r = registros.find((e) => e.id === where.id)!;
           Object.assign(r, data);
-          if (data.entregable)
+          if (data.entregable) {
             r.entregable_padre_id =
               (data.entregable as { connect?: { id: string } }).connect?.id ?? null;
+          }
           return { ...r };
         },
       ),

@@ -79,7 +79,9 @@ watch(
         if (anios.value.length === 0) {
           anios.value = await usuariosService.listarAniosEscolares();
           const activo = anios.value.find((a) => a.activo === 'ACTIVO') ?? anios.value[0];
-          if (activo) anioSeleccionadoId.value = activo.id;
+          if (activo) {
+            anioSeleccionadoId.value = activo.id;
+          }
         }
         const [resTutorias, resAsignaciones, cursosVigentes] = await Promise.all([
           usuariosService.obtenerTutoriasDocente(docente.value.id, anioSeleccionadoId.value || undefined),
@@ -104,7 +106,9 @@ watch(
 );
 
 watch(anioSeleccionadoId, async (nuevo, anterior) => {
-  if (!props.abierto || !docente.value || !nuevo || nuevo === anterior) return;
+  if (!props.abierto || !docente.value || !nuevo || nuevo === anterior) {
+    return;
+  }
   cargandoExtras.value = true;
   try {
     const [resTutorias, resAsignaciones, cursosVigentes] = await Promise.all([
@@ -121,14 +125,18 @@ watch(anioSeleccionadoId, async (nuevo, anterior) => {
 });
 
 const iniciales = computed(() => {
-  if (!props.persona) return '';
+  if (!props.persona) {
+    return '';
+  }
   const nom = props.persona.persona.nombres || '';
   const ape = props.persona.persona.apellidoPaterno || '';
   return `${nom.charAt(0)}${ape.charAt(0)}`.toUpperCase();
 });
 
 const listaCursosDocente = computed(() => {
-  if (!docente.value) return [];
+  if (!docente.value) {
+    return [];
+  }
   if (docente.value.componentesCurriculares && docente.value.componentesCurriculares.length > 0) {
     return docente.value.componentesCurriculares.filter((c) => !componentesVigentesIds.value || componentesVigentesIds.value.has(c.id)).map((c) => ({
       id: c.id,
@@ -149,7 +157,9 @@ const listaCursosDocente = computed(() => {
 });
 
 const listaApoderadosEstudiante = computed(() => {
-  if (!estudiante.value) return [];
+  if (!estudiante.value) {
+    return [];
+  }
   if (estudiante.value.apoderados && estudiante.value.apoderados.length > 0) {
     return estudiante.value.apoderados.map((a) => ({
       id: a.id,
@@ -174,7 +184,9 @@ const listaApoderadosEstudiante = computed(() => {
 });
 
 const listaEstudiantesApoderado = computed(() => {
-  if (!apoderado.value) return [];
+  if (!apoderado.value) {
+    return [];
+  }
   if (apoderado.value.estudiantes && apoderado.value.estudiantes.length > 0) {
     return apoderado.value.estudiantes.map((e) => ({
       id: e.id,

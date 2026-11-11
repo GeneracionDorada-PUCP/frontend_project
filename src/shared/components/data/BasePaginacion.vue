@@ -28,7 +28,9 @@ const paginas = computed(() => {
           .sort((a, b) => a - b);
   const resultado: Array<number | '…'> = [];
   numeros.forEach((n, i) => {
-    if (i > 0 && n > numeros[i - 1]! + 1) resultado.push('…');
+    if (i > 0 && n > numeros[i - 1]! + 1) {
+      resultado.push('…');
+    }
     resultado.push(n);
   });
   return resultado;

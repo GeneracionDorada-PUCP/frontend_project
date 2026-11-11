@@ -62,7 +62,9 @@ async function cargar(): Promise<void> {
 }
 
 async function guardar(): Promise<void> {
-  if (!resultado.value?.completo || props.periodoEstado !== 'ABIERTO' || guardando.value) return;
+  if (!resultado.value?.completo || props.periodoEstado !== 'ABIERTO' || guardando.value) {
+    return;
+  }
   guardando.value = true;
   guardado.value = '';
   limpiarError();

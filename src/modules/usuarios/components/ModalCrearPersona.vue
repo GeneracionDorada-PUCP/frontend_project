@@ -101,12 +101,16 @@ const personaExistente = ref<PersonaEncontradaDni | null>(null);
 const buscandoDni = ref(false);
 
 const yaTieneRolSeleccionado = computed(() => {
-  if (!personaExistente.value) return false;
+  if (!personaExistente.value) {
+    return false;
+  }
   return personaExistente.value.roles.includes(tipoSeleccionado.value);
 });
 
 const rolesActualesTexto = computed(() => {
-  if (!personaExistente.value) return '';
+  if (!personaExistente.value) {
+    return '';
+  }
   return personaExistente.value.roles
     .map((r) => (r === 'docente' ? 'Docente' : r === 'apoderado' ? 'Apoderado' : 'Estudiante'))
     .join(', ');
@@ -120,8 +124,12 @@ watch(dni, async (nuevoDni) => {
       const encontrada = await usuariosService.buscarPersonaPorDni(dniLimpio);
       if (encontrada) {
         personaExistente.value = encontrada;
-        if (!nombres.value) nombres.value = encontrada.nombres;
-        if (!apellidoPaterno.value) apellidoPaterno.value = encontrada.apellido_paterno;
+        if (!nombres.value) {
+          nombres.value = encontrada.nombres;
+        }
+        if (!apellidoPaterno.value) {
+          apellidoPaterno.value = encontrada.apellido_paterno;
+        }
         if (!apellidoMaterno.value && encontrada.apellido_materno) {
           apellidoMaterno.value = encontrada.apellido_materno;
         }

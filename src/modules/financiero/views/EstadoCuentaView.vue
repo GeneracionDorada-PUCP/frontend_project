@@ -136,7 +136,9 @@ async function cargarCuenta(): Promise<void> {
 
 
 watch(estudianteId, (id, anterior) => {
-  if (!id) return;
+  if (!id) {
+    return;
+  }
 
   if (anterior && anterior !== id) {
     // Cada estudiante tiene sus propios periodos.

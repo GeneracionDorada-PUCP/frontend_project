@@ -67,8 +67,12 @@ function dateOnly(value: string): Date {
 function estadoFecha(periodo: PeriodoAcademicoConfiguracion): string {
   const inicio = dateOnly(periodo.fechaInicio);
   const fin = dateOnly(periodo.fechaFin);
-  if (hoy < inicio) return 'Programado';
-  if (hoy <= fin) return 'En curso';
+  if (hoy < inicio) {
+    return 'Programado';
+  }
+  if (hoy <= fin) {
+    return 'En curso';
+  }
   return 'Finalizado';
 }
 function cargarDesdeStore(): void {
@@ -88,7 +92,9 @@ function cargarDesdeStore(): void {
 }
 function continuar(): void {
   limpiarError();
-  if (!fechasValidas.value) return;
+  if (!fechasValidas.value) {
+    return;
+  }
   configuracionStore.guardarBorradorPeriodos(props.anioEscolarId, periodos.value);
   editando.value = null;
   emit('siguiente');

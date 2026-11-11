@@ -68,7 +68,9 @@ const nombrePeriodo = computed(() => ({ BIMESTRE: 'Bimestre', TRIMESTRE: 'Trimes
 const periodosVista = computed(() => {
   const anioId = store.anioSeleccionadoId;
   const borrador = anioId ? store.borradoresPeriodosPorAnio[anioId] : undefined;
-  if (borrador) return borrador;
+  if (borrador) {
+    return borrador;
+  }
   const existentes = anioId ? store.periodosPorAnio[anioId] ?? [] : [];
   if (existentes.length > 0) {
     return existentes.map(({ orden, fechaInicio, fechaFin }) => ({
@@ -76,7 +78,9 @@ const periodosVista = computed(() => {
     }));
   }
   const anio = store.anioSeleccionado;
-  if (!anio) return [];
+  if (!anio) {
+    return [];
+  }
   return crearPeriodosSugeridos(
     anio.fechaInicio ?? `${anio.anio}-03-01`,
     anio.fechaFin ?? `${anio.anio}-12-20`,
@@ -95,7 +99,9 @@ function prepararContinuar(): boolean {
     return false;
   }
   const anioId = store.anioSeleccionadoId;
-  if (!anioId) return false;
+  if (!anioId) {
+    return false;
+  }
   store.guardarBorradorRegimen(anioId, {
     tipoRegistro: regimen.value,
     equivalencias: esCuantitativo.value ? filasARangos(filas.value) : undefined,
@@ -104,12 +110,16 @@ function prepararContinuar(): boolean {
 }
 
 function handleContinuar(): void {
-  if (prepararContinuar()) emit('siguiente');
+  if (prepararContinuar()) {
+    emit('siguiente');
+  }
 }
 
 watch([regimen, filas], () => {
   const anioId = store.anioSeleccionadoId;
-  if (!anioId || regimen.value === null || !puedeGuardar.value) return;
+  if (!anioId || regimen.value === null || !puedeGuardar.value) {
+    return;
+  }
   store.guardarBorradorRegimen(anioId, {
     tipoRegistro: regimen.value,
     equivalencias: esCuantitativo.value ? filasARangos(filas.value) : undefined,

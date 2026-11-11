@@ -132,7 +132,9 @@ const docentesFiltrados = computed(() => {
   }
 
   const query = busqueda.value.toLowerCase().trim();
-  if (!query) return lista;
+  if (!query) {
+    return lista;
+  }
 
   return lista.filter((d) => {
     const nombres =
@@ -151,10 +153,16 @@ const docentesFiltrados = computed(() => {
 
 const estudiantesFiltrados = computed(() => {
   let lista = estudiantes.value;
-  if (filtroEstadoDocente.value === 'activos') lista = lista.filter((e) => e.activo !== false);
-  if (filtroEstadoDocente.value === 'inactivos') lista = lista.filter((e) => e.activo === false);
+  if (filtroEstadoDocente.value === 'activos') {
+    lista = lista.filter((e) => e.activo !== false);
+  }
+  if (filtroEstadoDocente.value === 'inactivos') {
+    lista = lista.filter((e) => e.activo === false);
+  }
   const query = busqueda.value.toLowerCase().trim();
-  if (!query) return lista;
+  if (!query) {
+    return lista;
+  }
 
   return lista.filter((e) => {
     const nombres =
@@ -173,10 +181,16 @@ const estudiantesFiltrados = computed(() => {
 
 const apoderadosFiltrados = computed(() => {
   let lista = apoderados.value;
-  if (filtroEstadoDocente.value === 'activos') lista = lista.filter((a) => a.activo !== false);
-  if (filtroEstadoDocente.value === 'inactivos') lista = lista.filter((a) => a.activo === false);
+  if (filtroEstadoDocente.value === 'activos') {
+    lista = lista.filter((a) => a.activo !== false);
+  }
+  if (filtroEstadoDocente.value === 'inactivos') {
+    lista = lista.filter((a) => a.activo === false);
+  }
   const query = busqueda.value.toLowerCase().trim();
-  if (!query) return lista;
+  if (!query) {
+    return lista;
+  }
 
   return lista.filter((a) => {
     const nombres =
@@ -194,8 +208,12 @@ const apoderadosFiltrados = computed(() => {
 });
 
 const conteoFiltrado = computed(() => {
-  if (tabActivo.value === 'docente') return docentesFiltrados.value.length;
-  if (tabActivo.value === 'estudiante') return estudiantesFiltrados.value.length;
+  if (tabActivo.value === 'docente') {
+    return docentesFiltrados.value.length;
+  }
+  if (tabActivo.value === 'estudiante') {
+    return estudiantesFiltrados.value.length;
+  }
   return apoderadosFiltrados.value.length;
 });
 
@@ -213,7 +231,9 @@ watch([busqueda, filtroEstadoDocente, tabActivo], () => {
 });
 
 watch([filtroAnioDocente, filtroComponenteDocente], async ([anio, componente], [anioAnterior]) => {
-  if (tabActivo.value !== 'docente' || (anio === anioAnterior && componente === undefined)) return;
+  if (tabActivo.value !== 'docente' || (anio === anioAnterior && componente === undefined)) {
+    return;
+  }
   pagina.value = 1;
   if (anio && anio !== anioAnterior) {
     componentesDocente.value = await usuariosService.listarCursosPorAnio(anio);

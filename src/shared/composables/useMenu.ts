@@ -42,7 +42,9 @@ export function useMenu(roles: MaybeRefOrGetter<readonly string[]>): ComputedRef
         const hijosDeRutas = rutasAccesibles
           .filter((hija) => obtenerMetaRuta(hija).menuPadre === ruta.name)
           .flatMap((hija) => {
-            if (hija.name === undefined) return [];
+            if (hija.name === undefined) {
+              return [];
+            }
             const metaHija = obtenerMetaRuta(hija);
             return [
               {

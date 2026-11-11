@@ -72,7 +72,9 @@ const pestanaActiva = ref<PestanaModulo>('entregables');
 
 const nombreDocente = computed(() => {
   const u = authStore.usuario;
-  if (!u) return 'Prof. Docente Asignado';
+  if (!u) {
+    return 'Prof. Docente Asignado';
+  }
   const primerNombre = u.nombres ? u.nombres.split(' ')[0] : '';
   const apellido = u.apellidoPaterno || u.apellidoMaterno || '';
   const completo = [primerNombre, apellido].filter(Boolean).join(' ');
@@ -153,7 +155,9 @@ function handleCerrarDetalle(): void {
 
 const cursoSeleccionado = computed(() => {
   const curso = asignacion.value;
-  if (!curso) return null;
+  if (!curso) {
+    return null;
+  }
   return {
     ...curso,
     periodoAcademicoId: periodoSeleccionado.value?.id ?? '',
@@ -195,9 +199,13 @@ const participacionEnPadre = computed(() => {
   const vistos = new Set<string>();
   while (pendientes.length) {
     const item = pendientes.pop()!;
-    if (vistos.has(item.id)) continue;
+    if (vistos.has(item.id)) {
+      continue;
+    }
     vistos.add(item.id);
-    if (item.id === entregableSeleccionadoId.value) return item.porcentajeEnPadre;
+    if (item.id === entregableSeleccionadoId.value) {
+      return item.porcentajeEnPadre;
+    }
     pendientes.push(...(item.subEntregables ?? []));
   }
   return null;
@@ -325,7 +333,9 @@ const motivoContratoSeleccionado = computed(() =>
 );
 
 function puedePublicarEntregable(id: string): boolean {
-  if (cargando.value) return false;
+  if (cargando.value) {
+    return false;
+  }
   const elegibilidad = evaluarPublicacion(entregables.value, id, contextoPublicacion.value);
   return (
     elegibilidad.elegible &&
@@ -334,27 +344,35 @@ function puedePublicarEntregable(id: string): boolean {
 }
 function handlePublicar(entregable?: Entregable): void {
   const id = entregable?.id ?? entregableSeleccionadoId.value;
-  if (!id || !puedePublicarEntregable(id)) return;
+  if (!id || !puedePublicarEntregable(id)) {
+    return;
+  }
   retornoPublicacionId.value = entregableSeleccionadoId.value;
   publicacionId.value = id;
   entregableSeleccionadoId.value = null;
   entregablesStore.mensajeError = null;
 }
 function handleCancelarPublicacion(): void {
-  if (cargando.value) return;
+  if (cargando.value) {
+    return;
+  }
   entregableSeleccionadoId.value = retornoPublicacionId.value;
   retornoPublicacionId.value = null;
   publicacionId.value = null;
 }
 function handleNavegarPublicacion(entregable: Entregable): void {
-  if (cargando.value) return;
+  if (cargando.value) {
+    return;
+  }
   publicacionId.value = null;
   retornoPublicacionId.value = null;
   handleVerDetalle(entregable);
 }
 async function handleConfirmarPublicacion(): Promise<void> {
   const actual = entregableAPublicar.value;
-  if (!actual || cargando.value || !elegibilidadConfirmacion.value.elegible) return;
+  if (!actual || cargando.value || !elegibilidadConfirmacion.value.elegible) {
+    return;
+  }
   const confirmado = await entregablesStore.publicar(actual.id);
   if (
     confirmado &&
@@ -380,7 +398,9 @@ const puedeAgregarHijo = computed(
 
 function handleAgregarSubentregable(): void {
   const padre = nodoSeleccionado.value;
-  if (!padre || !puedeAgregarHijo.value) return;
+  if (!padre || !puedeAgregarHijo.value) {
+    return;
+  }
   padreCreacion.value = {
     id: padre.entregable.id,
     nombre: padre.entregable.nombre,
@@ -398,7 +418,9 @@ const entregableEnEdicion = computed(() =>
 );
 const rutaEdicion = computed(() => obtenerRutaEntregable(jerarquia.value, edicionId.value ?? ''));
 const esHojaEdicion = computed(() => {
-  if (!edicionId.value) return true;
+  if (!edicionId.value) {
+    return true;
+  }
   const nodo = jerarquia.value.porId.get(edicionId.value);
   return (nodo?.hijos.length ?? 0) === 0;
 });
@@ -416,16 +438,24 @@ function puedeModificarHijo(hijo: Entregable): boolean {
   return actual?.entregablePadreId === entregableSeleccionadoId.value && puedeModificarNodo(actual);
 }
 function handleEditarHijo(hijo: Entregable): void {
-  if (!puedeModificarHijo(hijo)) return;
+  if (!puedeModificarHijo(hijo)) {
+    return;
+  }
   const padreId = entregableSeleccionadoId.value;
   handleEditar(hijo);
-  if (edicionId.value === hijo.id) retornoEdicionId.value = padreId;
+  if (edicionId.value === hijo.id) {
+    retornoEdicionId.value = padreId;
+  }
 }
 function handleEliminarHijo(hijo: Entregable): void {
-  if (!puedeModificarHijo(hijo)) return;
+  if (!puedeModificarHijo(hijo)) {
+    return;
+  }
   const padreId = entregableSeleccionadoId.value;
   handleEliminar(hijo);
-  if (eliminacionId.value === hijo.id) retornoEliminacionId.value = padreId;
+  if (eliminacionId.value === hijo.id) {
+    retornoEliminacionId.value = padreId;
+  }
 }
 const valoresEdicion = computed<DatosFormularioEntregable | null>(() => {
   const item = entregableEnEdicion.value;
@@ -440,8 +470,12 @@ const rutaEliminacion = computed(() =>
 
 function handleEliminar(entregable: Entregable): void {
   const actual = jerarquia.value.porId.get(entregable.id)?.entregable;
-  if (cargando.value || !puedeEditarPeriodo.value || actual?.estado !== 'BORRADOR') return;
-  if (restriccionModificarEstructura(entregables.value, actual.id)) return;
+  if (cargando.value || !puedeEditarPeriodo.value || actual?.estado !== 'BORRADOR') {
+    return;
+  }
+  if (restriccionModificarEstructura(entregables.value, actual.id)) {
+    return;
+  }
   retornoEliminacionId.value = entregableSeleccionadoId.value === actual.id ? actual.id : null;
   entregablesStore.mensajeError = null;
   entregableSeleccionadoId.value = null;
@@ -449,8 +483,12 @@ function handleEliminar(entregable: Entregable): void {
 }
 
 function handleCancelarEliminacion(): void {
-  if (cargando.value) return;
-  if (retornoEliminacionId.value) entregableSeleccionadoId.value = retornoEliminacionId.value;
+  if (cargando.value) {
+    return;
+  }
+  if (retornoEliminacionId.value) {
+    entregableSeleccionadoId.value = retornoEliminacionId.value;
+  }
   retornoEliminacionId.value = null;
   eliminacionId.value = null;
   entregablesStore.mensajeError = null;
@@ -458,8 +496,9 @@ function handleCancelarEliminacion(): void {
 
 async function handleConfirmarEliminacion(): Promise<void> {
   const actual = entregableAEliminar.value;
-  if (!actual || actual.estado !== 'BORRADOR' || cargando.value || !puedeEditarPeriodo.value)
+  if (!actual || actual.estado !== 'BORRADOR' || cargando.value || !puedeEditarPeriodo.value) {
     return;
+  }
   const eliminado = await entregablesStore.eliminar(actual.id);
   if (
     eliminado &&
@@ -479,8 +518,12 @@ async function handleConfirmarEliminacion(): Promise<void> {
 
 function handleEditar(entregable: Entregable): void {
   const actual = jerarquia.value.porId.get(entregable.id)?.entregable;
-  if (cargando.value || !puedeEditarPeriodo.value || actual?.estado !== 'BORRADOR') return;
-  if (restriccionModificarEstructura(entregables.value, actual.id)) return;
+  if (cargando.value || !puedeEditarPeriodo.value || actual?.estado !== 'BORRADOR') {
+    return;
+  }
+  if (restriccionModificarEstructura(entregables.value, actual.id)) {
+    return;
+  }
   retornoEdicionId.value = entregableSeleccionadoId.value === actual.id ? actual.id : null;
   entregablesStore.mensajeError = null;
   entregableSeleccionadoId.value = null;
@@ -488,9 +531,15 @@ function handleEditar(entregable: Entregable): void {
 }
 
 function handleCancelarEdicion(datos?: DatosFormularioEntregable): void {
-  if (cargando.value) return;
-  if (edicionId.value && datos) edicionesPendientes.value[edicionId.value] = { ...datos };
-  if (retornoEdicionId.value) entregableSeleccionadoId.value = retornoEdicionId.value;
+  if (cargando.value) {
+    return;
+  }
+  if (edicionId.value && datos) {
+    edicionesPendientes.value[edicionId.value] = { ...datos };
+  }
+  if (retornoEdicionId.value) {
+    entregableSeleccionadoId.value = retornoEdicionId.value;
+  }
   retornoEdicionId.value = null;
   edicionId.value = null;
   entregablesStore.mensajeError = null;
@@ -498,8 +547,9 @@ function handleCancelarEdicion(datos?: DatosFormularioEntregable): void {
 
 async function handleGuardarEdicion(datos: EditarEntregablePayload): Promise<void> {
   const actual = entregableEnEdicion.value;
-  if (!actual || actual.estado !== 'BORRADOR' || cargando.value || !puedeEditarPeriodo.value)
+  if (!actual || actual.estado !== 'BORRADOR' || cargando.value || !puedeEditarPeriodo.value) {
     return;
+  }
   const guardado = await entregablesStore.editar(actual.id, datos);
   if (
     guardado &&
@@ -509,7 +559,9 @@ async function handleGuardarEdicion(datos: EditarEntregablePayload): Promise<voi
   ) {
     delete edicionesPendientes.value[actual.id];
     edicionId.value = null;
-    if (retornoEdicionId.value) entregableSeleccionadoId.value = retornoEdicionId.value;
+    if (retornoEdicionId.value) {
+      entregableSeleccionadoId.value = retornoEdicionId.value;
+    }
     retornoEdicionId.value = null;
   }
 }
@@ -550,9 +602,13 @@ watch(
     limpiarError();
     try {
       const cursos = await entregablesService.listarCursos();
-      if (!vigente) return;
+      if (!vigente) {
+        return;
+      }
       const curso = cursos.find((c) => c.id === String(id ?? ''));
-      if (!curso) return;
+      if (!curso) {
+        return;
+      }
       asignacion.value = curso;
       try {
         competencias.value = await entregablesService.listarCompetencias(curso.id);
@@ -564,7 +620,9 @@ watch(
       } catch {
         periodosAnio.value = [];
       }
-      if (!vigente) return;
+      if (!vigente) {
+        return;
+      }
 
       const queryPeriodoId =
         typeof route.query.periodoId === 'string' ? route.query.periodoId : null;
@@ -582,7 +640,9 @@ watch(
         curso.estadoAnioEscolar ?? '',
         periodoIdInicial || undefined,
       );
-      if (!vigente) return;
+      if (!vigente) {
+        return;
+      }
       let finalizado = false;
       try {
         const estadoAsignacion = await finalizacionCursoService.consultarEstado(
@@ -593,25 +653,37 @@ watch(
       } catch {
         finalizado = false;
       }
-      if (!vigente) return;
+      if (!vigente) {
+        return;
+      }
       cursoFinalizadoEnPeriodo.value = finalizado;
       contextoPeriodo.value = contexto;
     } catch (error) {
       if (vigente) {
-        if (error instanceof ErrorContextoPeriodo) errorContexto.value = error.message;
-        else manejarError(error);
+        if (error instanceof ErrorContextoPeriodo) {
+          errorContexto.value = error.message;
+        }
+        else {
+          manejarError(error);
+        }
       }
     } finally {
-      if (vigente) cargandoContexto.value = false;
+      if (vigente) {
+        cargandoContexto.value = false;
+      }
     }
   },
   { immediate: true },
 );
 
 async function handleSeleccionarPeriodo(idPeriodo: string): Promise<void> {
-  if (cargando.value || periodoSeleccionadoId.value === idPeriodo) return;
+  if (cargando.value || periodoSeleccionadoId.value === idPeriodo) {
+    return;
+  }
   const curso = asignacion.value;
-  if (!curso) return;
+  if (!curso) {
+    return;
+  }
 
   cerrarModales();
   periodoSeleccionadoId.value = idPeriodo;
@@ -637,22 +709,30 @@ async function handleSeleccionarPeriodo(idPeriodo: string): Promise<void> {
     cursoFinalizadoEnPeriodo.value = finalizado;
     contextoPeriodo.value = contexto;
   } catch (error) {
-    if (error instanceof ErrorContextoPeriodo) errorContexto.value = error.message;
-    else manejarError(error);
+    if (error instanceof ErrorContextoPeriodo) {
+      errorContexto.value = error.message;
+    }
+    else {
+      manejarError(error);
+    }
   } finally {
     cargandoContexto.value = false;
   }
 }
 
 function handleAbrirPonderaciones(): void {
-  if (cargando.value || !puedeEditarPeriodo.value || entregablesRaiz.value.length === 0) return;
+  if (cargando.value || !puedeEditarPeriodo.value || entregablesRaiz.value.length === 0) {
+    return;
+  }
   entregablesStore.mensajeError = null;
   ponderacionesAbiertas.value = true;
 }
 
 async function handleGuardarPonderaciones(ponderaciones: PonderacionEntregable[]): Promise<void> {
   const curso = cursoSeleccionado.value;
-  if (!curso || !puedeEditarPeriodo.value || cargando.value) return;
+  if (!curso || !puedeEditarPeriodo.value || cargando.value) {
+    return;
+  }
   const periodoAcademicoId = curso.periodoAcademicoId;
   const guardado = await entregablesStore.reponderar({
     asignacionCursoId: curso.id,
@@ -663,8 +743,9 @@ async function handleGuardarPonderaciones(ponderaciones: PonderacionEntregable[]
     guardado &&
     cursoSeleccionado.value?.id === curso.id &&
     periodoId.value === periodoAcademicoId
-  )
+  ) {
     ponderacionesAbiertas.value = false;
+  }
 }
 
 watch(
@@ -683,7 +764,9 @@ watch(
 );
 
 function handleMostrarFormulario(): void {
-  if (cargando.value || !puedeEditarPeriodo.value) return;
+  if (cargando.value || !puedeEditarPeriodo.value) {
+    return;
+  }
   entregablesStore.mensajeError = null;
   borrador.value = null;
   padreCreacion.value = null;
@@ -700,8 +783,12 @@ function handleVolverEditar(): void {
 }
 
 function handleCancelar(): void {
-  if (cargando.value) return;
-  if (padreCreacion.value) entregableSeleccionadoId.value = padreCreacion.value.id;
+  if (cargando.value) {
+    return;
+  }
+  if (padreCreacion.value) {
+    entregableSeleccionadoId.value = padreCreacion.value.id;
+  }
   pasoRegistro.value = 'cerrado';
   borrador.value = null;
   padreCreacion.value = null;

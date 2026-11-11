@@ -37,10 +37,11 @@ export const entregablesApiService = {
       data.id !== id ||
       data.estado !== 'HABILITADO' ||
       (data.fechaEliminacion !== null && data.fechaEliminacion !== undefined)
-    )
+    ) {
       throw new Error(
         'El servidor no confirmó la publicación. Actualiza el listado antes de continuar.',
       );
+    }
     return mapearEntregableApi(data);
   },
   async listarAsignaciones(
@@ -95,8 +96,9 @@ export const entregablesApiService = {
 
   async obtener(id: string): Promise<Entregable> {
     const { data } = await http.get<EntregableApiDto>(`/entregable/${encodeURIComponent(id)}`);
-    if (data.id !== id || (data.fechaEliminacion !== null && data.fechaEliminacion !== undefined))
+    if (data.id !== id || (data.fechaEliminacion !== null && data.fechaEliminacion !== undefined)) {
       throw new Error('El entregable padre no está disponible.');
+    }
     return mapearEntregableApi(data);
   },
 

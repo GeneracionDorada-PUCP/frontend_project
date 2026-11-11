@@ -28,13 +28,14 @@ import type { ValidacionFinalizacion } from '../../types/FinalizacionCurso';
 import { conteo, etiquetaPeriodo, porcentajePeso } from '../../utils/periodosEtiquetas';
 import LibretaConsulta from '../libreta/LibretaConsulta.vue';
 import ResultadosConsolidacionPanel from '../ResultadosConsolidacionPanel.vue';
-import ArbolEntregablesNotas, { type GrupoEntregables } from './ArbolEntregablesNotas.vue';
+import ArbolEntregablesNotas from './ArbolEntregablesNotas.vue';
 import CoberturaCompetenciasPanel from './CoberturaCompetenciasPanel.vue';
 import ConfirmarCierreCursoModal from './ConfirmarCierreCursoModal.vue';
 import ModalCalculoPadre from './ModalCalculoPadre.vue';
 import ModalRevisionContenidos from './ModalRevisionContenidos.vue';
 import RegistroNotasEntregable from './RegistroNotasEntregable.vue';
 import TarjetaEntregableNotas from './TarjetaEntregableNotas.vue';
+import type { ItemArbolEntregable } from '../../types/CalculoPadre';
 
 interface Props {
   /** Curso con el que se entra; el bimestre puede cambiarse dentro de la pantalla. */
@@ -160,35 +161,66 @@ const aviso = computed(() => {
   return null;
 });
 
-/** Hojas agrupadas por su unidad; las sueltas se muestran al final, sin inventar una unidad. */
-const grupos = computed(() => {
-  const mapa = new Map<
-    string,
-    { id: string; titulo: string; peso: number | null; hojas: HojaCursoNotas[] }
-  >();
+/**
+ * Árbol jerárquico de entregables del bimestre.
+ * Los padres de Nivel 1 y las hojas raíz independientes se estructuran directamente en la raíz del curso,
+ * calculando su ponderación normalizada respecto al total del curso (sin agrupadores ficticios).
+ */
+const itemsArbol = computed<ItemArbolEntregable[]>(() => {
+  const mapaPadres = new Map<string, ItemArbolEntregable>();
+  const lista: ItemArbolEntregable[] = [];
+
   for (const hoja of hojas.value) {
-    const id = hoja.unidad?.id ?? 'sin-unidad';
-    const grupo = mapa.get(id) ?? {
-      id,
-      titulo: hoja.unidad?.titulo ?? 'Entregables sin unidad',
-      peso: hoja.unidad?.pesoComponente ?? null,
-      hojas: [],
-    };
-    grupo.hojas.push(hoja);
-    mapa.set(id, grupo);
+    if (hoja.unidad) {
+      const padreId = hoja.unidad.id;
+      let padre = mapaPadres.get(padreId);
+      if (!padre) {
+        padre = {
+          tipo: 'PADRE',
+          id: padreId,
+          titulo: hoja.unidad.titulo,
+          peso: hoja.unidad.pesoComponente,
+          pesoCursoPorcentaje: 0,
+          competenciaNombre: hoja.competencia?.nombre ?? null,
+          hijos: [],
+          total: 0,
+          calificados: 0,
+          porcentaje: 0,
+        };
+        mapaPadres.set(padreId, padre);
+        lista.push(padre);
+      }
+      padre.hijos!.push(hoja);
+      padre.total += hoja.total;
+      padre.calificados += hoja.calificados;
+      padre.porcentaje = padre.total ? Math.floor((padre.calificados * 100) / padre.total) : 0;
+      if (!padre.competenciaNombre && hoja.competencia?.nombre) {
+        padre.competenciaNombre = hoja.competencia.nombre;
+      }
+    } else {
+      lista.push({
+        tipo: 'HOJA_RAIZ',
+        id: hoja.id,
+        titulo: hoja.titulo,
+        descripcion: hoja.descripcion,
+        peso: hoja.pesoComponente,
+        pesoCursoPorcentaje: 0,
+        competenciaNombre: hoja.competencia?.nombre ?? null,
+        total: hoja.total,
+        calificados: hoja.calificados,
+        porcentaje: hoja.total ? Math.floor((hoja.calificados * 100) / hoja.total) : 0,
+        hoja,
+      });
+    }
   }
-  return [...mapa.values()]
-    .sort((a, b) => Number(a.id === 'sin-unidad') - Number(b.id === 'sin-unidad'))
-    .map((grupo) => {
-      const total = grupo.hojas.reduce((suma, hoja) => suma + hoja.total, 0);
-      const calificados = grupo.hojas.reduce((suma, hoja) => suma + hoja.calificados, 0);
-      return {
-        ...grupo,
-        total,
-        calificados,
-        porcentaje: total ? Math.floor((calificados * 100) / total) : 0,
-      };
-    });
+
+  // Normalizar ponderaciones de todos los elementos de Nivel 1 respecto a la suma del curso
+  const pesosRaiz = lista.map((item) => item.peso);
+  for (const item of lista) {
+    item.pesoCursoPorcentaje = porcentajePeso(item.peso, pesosRaiz);
+  }
+
+  return lista;
 });
 
 async function cargar(): Promise<void> {
@@ -374,7 +406,7 @@ watch(
 
           <ArbolEntregablesNotas
             v-else
-            :grupos="grupos"
+            :items="itemsArbol"
             :hojas="hojas"
             :curso-editable="cursoEditable"
             :total-estudiantes="curso.estudiantes"

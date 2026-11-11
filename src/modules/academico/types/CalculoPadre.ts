@@ -4,6 +4,26 @@
  * @date 11/11/2026
  */
 
+import type { HojaCursoNotas } from './EvaluacionesNotas';
+
+export type TipoItemArbol = 'PADRE' | 'HOJA_RAIZ';
+
+/** Elemento de nivel 1 en el árbol de entregables del curso (padre o terminal raíz). */
+export interface ItemArbolEntregable {
+  tipo: TipoItemArbol;
+  id: string;
+  titulo: string;
+  descripcion?: string | null;
+  peso: number;
+  pesoCursoPorcentaje: number;
+  competenciaNombre?: string | null;
+  hijos?: HojaCursoNotas[];
+  total: number;
+  calificados: number;
+  porcentaje: number;
+  hoja?: HojaCursoNotas;
+}
+
 export interface NodoArbolEntregable {
   id: string;
   titulo: string;
@@ -23,6 +43,30 @@ export interface NodoArbolEntregable {
   exonerados: number;
   porcentajeAvance: number;
   hijos: NodoArbolEntregable[];
+}
+
+export interface ComponenteDesglose {
+  hojaId: string;
+  hojaTitulo: string;
+  peso: number;
+  nota: number | null;
+  nivel: string | null;
+  exonerado: boolean;
+  motivoExoneracion: string | null;
+  subtotal: number | null;
+}
+
+export interface DetalleCalculoPadre {
+  componentes: ComponenteDesglose[];
+  sumaPesosParticipantes: number;
+  sumaPonderada: number;
+  divisor: number;
+  promedio: number | null;
+  promedioOrdinal?: number;
+  nivelLogro: string | null;
+  tipoRegistro: 'CUANTITATIVO' | 'CUALITATIVO';
+  hojasPendientes: string[];
+  todasExoneradas: boolean;
 }
 
 export interface NotaHijoEstudiante {
@@ -47,6 +91,7 @@ export interface EstudianteConsolidacionPadre {
   nivelLogro: string | null;
   desgloseFormula: string;
   hojasPendientes: string[];
+  detalleCalculo?: DetalleCalculoPadre;
 }
 
 export interface ColumnaHijoPadre {

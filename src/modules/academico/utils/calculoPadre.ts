@@ -8,6 +8,7 @@
  */
 
 import type {
+  ComponenteDesglose,
   EstudianteConsolidacionPadre,
   NotaHijoEstudiante,
 } from '../types/CalculoPadre';
@@ -17,13 +18,6 @@ const ORDINALES_CUALITATIVOS: Record<string, number> = {
   B: 1,
   A: 2,
   AD: 3,
-};
-
-const NIVELES_ORDINALES: Record<number, string> = {
-  0: 'C',
-  1: 'B',
-  2: 'A',
-  3: 'AD',
 };
 
 /**
@@ -95,6 +89,26 @@ export function consolidarEstudiantePadre(
       nivelLogro: null,
       desgloseFormula: 'Todas las hojas participantes están cubiertas por exoneración autorizada.',
       hojasPendientes: [],
+      detalleCalculo: {
+        componentes: lista.map((item) => ({
+          hojaId: item.hojaId,
+          hojaTitulo: item.hojaTitulo,
+          peso: item.peso,
+          nota: null,
+          nivel: null,
+          exonerado: true,
+          motivoExoneracion: item.motivoExoneracion,
+          subtotal: null,
+        })),
+        sumaPesosParticipantes: 0,
+        sumaPonderada: 0,
+        divisor: 0,
+        promedio: null,
+        nivelLogro: null,
+        tipoRegistro,
+        hojasPendientes: [],
+        todasExoneradas: true,
+      },
     };
   }
 
@@ -111,6 +125,26 @@ export function consolidarEstudiantePadre(
       nivelLogro: null,
       desgloseFormula: `Pendiente de calificación en: ${hojasPendientes.join(', ')}`,
       hojasPendientes,
+      detalleCalculo: {
+        componentes: lista.map((item) => ({
+          hojaId: item.hojaId,
+          hojaTitulo: item.hojaTitulo,
+          peso: item.peso,
+          nota: item.nota,
+          nivel: item.nivel,
+          exonerado: item.exonerado,
+          motivoExoneracion: item.motivoExoneracion,
+          subtotal: item.nota !== null ? item.nota * item.peso : null,
+        })),
+        sumaPesosParticipantes: 0,
+        sumaPonderada: 0,
+        divisor: 0,
+        promedio: null,
+        nivelLogro: null,
+        tipoRegistro,
+        hojasPendientes,
+        todasExoneradas: false,
+      },
     };
   }
 
@@ -136,14 +170,39 @@ export function consolidarEstudiantePadre(
 
   if (tipoRegistro === 'CUALITATIVO') {
     const terminos: string[] = [];
+    const componentes: ComponenteDesglose[] = [];
     let sumaPonderadaOrdinal = 0;
 
-    for (const item of participantes) {
+    for (const item of lista) {
+      if (item.exonerado) {
+        componentes.push({
+          hojaId: item.hojaId,
+          hojaTitulo: item.hojaTitulo,
+          peso: item.peso,
+          nota: null,
+          nivel: null,
+          exonerado: true,
+          motivoExoneracion: item.motivoExoneracion,
+          subtotal: null,
+        });
+        continue;
+      }
       const nivel = (item.nivel ?? '').toUpperCase();
       const ordinal = ORDINALES_CUALITATIVOS[nivel] ?? 0;
       const peso = sumaPesos > 0 ? item.peso : 1;
-      sumaPonderadaOrdinal += ordinal * peso;
+      const subtotal = ordinal * peso;
+      sumaPonderadaOrdinal += subtotal;
       terminos.push(`(${nivel}:${ordinal} × ${peso})`);
+      componentes.push({
+        hojaId: item.hojaId,
+        hojaTitulo: item.hojaTitulo,
+        peso,
+        nota: ordinal,
+        nivel,
+        exonerado: false,
+        motivoExoneracion: null,
+        subtotal,
+      });
     }
 
     const promedioOrdinal = sumaPonderadaOrdinal / factorDivisor;
@@ -161,18 +220,55 @@ export function consolidarEstudiantePadre(
       nivelLogro: nivelFinal,
       desgloseFormula: desglose,
       hojasPendientes: [],
+      detalleCalculo: {
+        componentes,
+        sumaPesosParticipantes: sumaPesos,
+        sumaPonderada: sumaPonderadaOrdinal,
+        divisor: factorDivisor,
+        promedio: Number(promedioOrdinal.toFixed(2)),
+        promedioOrdinal,
+        nivelLogro: nivelFinal,
+        tipoRegistro: 'CUALITATIVO',
+        hojasPendientes: [],
+        todasExoneradas: false,
+      },
     };
   }
 
   // Régimen CUANTITATIVO
   const terminos: string[] = [];
+  const componentes: ComponenteDesglose[] = [];
   let sumaPonderada = 0;
 
-  for (const item of participantes) {
+  for (const item of lista) {
+    if (item.exonerado) {
+      componentes.push({
+        hojaId: item.hojaId,
+        hojaTitulo: item.hojaTitulo,
+        peso: item.peso,
+        nota: null,
+        nivel: null,
+        exonerado: true,
+        motivoExoneracion: item.motivoExoneracion,
+        subtotal: null,
+      });
+      continue;
+    }
     const valorNota = item.nota ?? 0;
     const peso = sumaPesos > 0 ? item.peso : 1;
+    const subtotal = Number((valorNota * peso).toFixed(2));
     sumaPonderada += valorNota * peso;
     terminos.push(`(${valorNota.toFixed(2)} × ${peso})`);
+    componentes.push({
+      hojaId: item.hojaId,
+      hojaTitulo: item.hojaTitulo,
+      peso,
+      nota: valorNota,
+      nivel: null,
+      exonerado: false,
+      motivoExoneracion: null,
+      subtotal,
+    });
   }
 
   const promedio = Number((sumaPonderada / factorDivisor).toFixed(2));
@@ -190,5 +286,16 @@ export function consolidarEstudiantePadre(
     nivelLogro,
     desgloseFormula: desglose,
     hojasPendientes: [],
+    detalleCalculo: {
+      componentes,
+      sumaPesosParticipantes: sumaPesos,
+      sumaPonderada: Number(sumaPonderada.toFixed(2)),
+      divisor: factorDivisor,
+      promedio,
+      nivelLogro,
+      tipoRegistro: 'CUANTITATIVO',
+      hojasPendientes: [],
+      todasExoneradas: false,
+    },
   };
 }

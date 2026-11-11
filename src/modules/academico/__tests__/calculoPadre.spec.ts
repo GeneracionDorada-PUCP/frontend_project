@@ -212,3 +212,4 @@ describe('Cálculo ponderado jerárquico de entregables padre (AC-H16)', () => {
     expect(equivalenciaCNEB(0)).toBe('C');
   });
 });
+

@@ -490,3 +490,4 @@ function handleProcederFinalizacion(): void {
   border-top: 1px solid var(--color-borde);
 }
 </style>
+

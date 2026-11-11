@@ -162,7 +162,7 @@ describe('ModalCalculoPadre (AC-H16 UX Pág. 11)', () => {
 
     expect(wrapper.text()).toContain('Nota metodológica institucional:');
     expect(wrapper.text()).toContain(
-      'El resultado del entregable padre es una consolidación automática y ponderada',
+      'El resultado del entregable padre es una consolidación ponderada de sus evaluaciones hijas',
     );
     expect(wrapper.text()).toContain('Fórmula Institucional de Consolidación Ponderada');
     expect(wrapper.text()).toContain(
@@ -182,6 +182,32 @@ describe('ModalCalculoPadre (AC-H16 UX Pág. 11)', () => {
     // Diana Benítez: tiene H2 pendiente -> Estado PENDIENTE, promedio '—'
     expect(wrapper.text()).toContain('Benítez Ramos, Diana');
     expect(wrapper.text()).toContain('PENDIENTE');
+  });
+
+  it('despliega y contrae la auditoría aritmética al presionar el botón Ver cálculo', async () => {
+    const wrapper = montarModal();
+    await flushPromises();
+
+    // Inicialmente no hay filas de desglose expandidas
+    expect(wrapper.find('.calculo-padre__fila-desglose').exists()).toBe(false);
+
+    // Click en "Ver cálculo" del primer estudiante (Carlos Alvarado)
+    const botonDesglose = wrapper.findAll('.calculo-padre__btn-desglose')[0]!;
+    expect(botonDesglose.text()).toContain('Ver cálculo');
+    await botonDesglose.trigger('click');
+
+    // Ahora existe la fila de desglose con la tarjeta de auditoría
+    expect(wrapper.find('.calculo-padre__fila-desglose').exists()).toBe(true);
+    expect(wrapper.find('.calculo-padre__tarjeta-desglose').text()).toContain(
+      'Auditoría aritmética — Alvarado Gómez, Carlos',
+    );
+    expect(wrapper.text()).toContain('Ponderación por componente evaluable:');
+    expect(wrapper.text()).toContain('∑ Aportes = 1780.00');
+    expect(wrapper.text()).toContain('∑ Pesos participantes = 100');
+
+    // Click nuevamente para contraer
+    await botonDesglose.trigger('click');
+    expect(wrapper.find('.calculo-padre__fila-desglose').exists()).toBe(false);
   });
 
   it('filtra estudiantes por búsqueda', async () => {

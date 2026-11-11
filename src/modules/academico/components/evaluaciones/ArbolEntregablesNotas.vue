@@ -1,8 +1,10 @@
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, ref, watch } from 'vue';
 import {
   Award,
   Calculator,
+  ChevronDown,
+  ChevronRight,
   Eye,
   FileText,
   FolderOpen,
@@ -10,6 +12,7 @@ import {
 } from '@lucide/vue';
 
 import BaseBoton from '@/shared/components/forms/BaseBoton.vue';
+import type { ItemArbolEntregable } from '../../types/CalculoPadre';
 import type { HojaCursoNotas } from '../../types/EvaluacionesNotas';
 import { porcentajePeso } from '../../utils/periodosEtiquetas';
 
@@ -24,8 +27,9 @@ export interface GrupoEntregables {
 }
 
 interface Props {
-  grupos: GrupoEntregables[];
-  hojas: HojaCursoNotas[];
+  items?: ItemArbolEntregable[];
+  grupos?: GrupoEntregables[];
+  hojas?: HojaCursoNotas[];
   cursoEditable: boolean;
   totalEstudiantes: number;
 }
@@ -45,21 +49,85 @@ const emit = defineEmits<{
   ];
 }>();
 
-const pesosGrupos = computed(() =>
-  props.grupos.map((g) => g.peso ?? 0),
+/** Conjunto de IDs de entregables padre expandidos */
+const expandidos = ref<Set<string>>(new Set());
+
+/** Normalización de elementos raíz del árbol */
+const elementos = computed<ItemArbolEntregable[]>(() => {
+  if (props.items && props.items.length > 0) {
+    return props.items;
+  }
+  // Retrocompatibilidad con grupos si se proporciona grupos directamente
+  if (props.grupos && props.grupos.length > 0) {
+    const lista: ItemArbolEntregable[] = [];
+    for (const g of props.grupos) {
+      if (g.id === 'sin-unidad') {
+        for (const h of g.hojas) {
+          lista.push({
+            tipo: 'HOJA_RAIZ',
+            id: h.id,
+            titulo: h.titulo,
+            descripcion: h.descripcion,
+            peso: h.pesoComponente,
+            pesoCursoPorcentaje: 0,
+            competenciaNombre: h.competencia?.nombre ?? null,
+            total: h.total,
+            calificados: h.calificados,
+            porcentaje: h.total ? Math.floor((h.calificados * 100) / h.total) : 0,
+            hoja: h,
+          });
+        }
+      } else {
+        lista.push({
+          tipo: 'PADRE',
+          id: g.id,
+          titulo: g.titulo,
+          peso: g.peso ?? 0,
+          pesoCursoPorcentaje: 0,
+          competenciaNombre: g.hojas[0]?.competencia?.nombre ?? null,
+          hijos: g.hojas,
+          total: g.total,
+          calificados: g.calificados,
+          porcentaje: g.porcentaje,
+        });
+      }
+    }
+    const pesos = lista.map((i) => i.peso);
+    for (const item of lista) {
+      item.pesoCursoPorcentaje = porcentajePeso(item.peso, pesos);
+    }
+    return lista;
+  }
+  return [];
+});
+
+// Inicializar todos los padres como expandidos por defecto
+watch(
+  elementos,
+  (lista) => {
+    for (const item of lista) {
+      if (item.tipo === 'PADRE') {
+        expandidos.value.add(item.id);
+      }
+    }
+  },
+  { immediate: true },
 );
 
-function pesoGrupoPorcentaje(peso: number | null): number {
-  if (peso === null) {
-    return 0;
+function togglePadre(id: string): void {
+  const nuevo = new Set(expandidos.value);
+  if (nuevo.has(id)) {
+    nuevo.delete(id);
+  } else {
+    nuevo.add(id);
   }
-  return porcentajePeso(peso, pesosGrupos.value);
+  expandidos.value = nuevo;
 }
 
-function pesoHojaPorcentaje(hoja: HojaCursoNotas, grupo: GrupoEntregables): number {
+function pesoHijoPorcentaje(hijo: HojaCursoNotas, hijosPadre: HojaCursoNotas[]): number {
   return porcentajePeso(
-    hoja.pesoComponente,
-    grupo.hojas.map((h) => h.pesoComponente),
+    hijo.pesoComponente,
+    hijosPadre.map((h) => h.pesoComponente),
   );
 }
 
@@ -79,17 +147,17 @@ function estadoEvaluacion(calificados: number, total: number): {
   return { texto: 'Pendiente', clase: 'pendiente' };
 }
 
-function handleVerCalculoPadre(grupo: GrupoEntregables): void {
+function handleVerCalculoPadre(item: ItemArbolEntregable): void {
   emit(
     'verCalculoPadre',
     {
-      id: grupo.id,
-      titulo: grupo.titulo,
-      peso: grupo.peso ?? 0,
-      competenciaNombre: grupo.hojas[0]?.competencia?.nombre ?? null,
+      id: item.id,
+      titulo: item.titulo,
+      peso: item.peso,
+      competenciaNombre: item.competenciaNombre ?? null,
       nivel: 1,
     },
-    grupo.hojas,
+    item.hijos ?? [],
   );
 }
 </script>
@@ -104,7 +172,7 @@ function handleVerCalculoPadre(grupo: GrupoEntregables): void {
               Entregable / Estructura
             </th>
             <th scope="col" class="arbol-entregables__col-tipo">Tipo y Jerarquía</th>
-            <th scope="col" class="arbol-entregables__col-peso">Ponderación</th>
+            <th scope="col" class="arbol-entregables__col-peso">Ponderación Curso</th>
             <th scope="col" class="arbol-entregables__col-competencia">Competencia Asociada</th>
             <th scope="col" class="arbol-entregables__col-estado">Estado Evaluación</th>
             <th scope="col" class="arbol-entregables__col-avance">Avance Notas</th>
@@ -112,170 +180,263 @@ function handleVerCalculoPadre(grupo: GrupoEntregables): void {
           </tr>
         </thead>
         <tbody>
-          <template v-for="grupo in grupos" :key="grupo.id">
-            <!-- Fila del Entregable Padre (Unidad / Agrupador) -->
-            <tr class="arbol-entregables__fila arbol-entregables__fila--padre grupo">
-              <td class="arbol-entregables__col-estructura">
-                <div class="arbol-entregables__celda-nombre">
-                  <span class="arbol-entregables__icono arbol-entregables__icono--padre">
-                    <FolderOpen :size="18" aria-hidden="true" />
-                  </span>
-                  <div>
-                    <h4 class="arbol-entregables__titulo-padre">{{ grupo.titulo }}</h4>
-                    <small class="arbol-entregables__subtexto">
-                      {{ grupo.hojas.length }}
-                      {{ grupo.hojas.length === 1 ? 'hoja evaluable' : 'hojas evaluables' }}
-                    </small>
-                  </div>
-                </div>
-              </td>
-
-              <td class="arbol-entregables__col-tipo">
-                <span class="arbol-entregables__badge arbol-entregables__badge--padre">
-                  Padre (Nivel 1)
-                </span>
-              </td>
-
-              <td class="arbol-entregables__col-peso">
-                <span v-if="grupo.peso !== null" class="arbol-entregables__peso-texto">
-                  <strong>{{ grupo.peso }} pts</strong>
-                  <small>({{ pesoGrupoPorcentaje(grupo.peso) }}%)</small>
-                </span>
-                <span v-else class="texto-apagado">—</span>
-              </td>
-
-              <td class="arbol-entregables__col-competencia">
-                <span
-                  v-if="grupo.hojas[0]?.competencia"
-                  class="arbol-entregables__tag-competencia"
-                  :title="grupo.hojas[0].competencia.nombre"
-                >
-                  <Award :size="13" aria-hidden="true" />
-                  {{ grupo.hojas[0].competencia.nombre }}
-                </span>
-                <span v-else class="texto-apagado">Sin competencia directa</span>
-              </td>
-
-              <td class="arbol-entregables__col-estado">
-                <span
-                  class="arbol-entregables__badge-estado"
-                  :class="`arbol-entregables__badge-estado--${estadoEvaluacion(grupo.calificados, grupo.total).clase}`"
-                >
-                  <span class="arbol-entregables__punto-estado" aria-hidden="true" />
-                  {{ estadoEvaluacion(grupo.calificados, grupo.total).texto }}
-                </span>
-              </td>
-
-              <td class="arbol-entregables__col-avance">
-                <div class="arbol-entregables__avance-box">
-                  <div class="arbol-entregables__avance-datos">
-                    <span>{{ grupo.calificados }} de {{ grupo.total }} calificados</span>
-                    <strong>{{ grupo.porcentaje }}%</strong>
-                  </div>
-                  <div class="arbol-entregables__barra" aria-hidden="true">
-                    <span :style="{ width: `${grupo.porcentaje}%` }" />
-                  </div>
-                </div>
-              </td>
-
-              <td class="arbol-entregables__col-acciones">
-                <button
-                  type="button"
-                  class="arbol-entregables__btn-padre"
-                  :title="`Ver cálculo consolidado del padre: ${grupo.titulo}`"
-                  @click="handleVerCalculoPadre(grupo)"
-                >
-                  <Calculator :size="15" aria-hidden="true" />
-                  <span>Ver cálculo del padre</span>
-                </button>
-              </td>
-            </tr>
-
-            <!-- Filas de las Hojas Terminales descendientes -->
-            <tr
-              v-for="hoja in grupo.hojas"
-              :key="hoja.id"
-              class="arbol-entregables__fila arbol-entregables__fila--hoja hoja"
-            >
-              <td class="arbol-entregables__col-estructura">
-                <div class="arbol-entregables__celda-nombre arbol-entregables__celda-nombre--hoja">
-                  <span class="arbol-entregables__guia-arbol" aria-hidden="true">└─</span>
-                  <span class="arbol-entregables__icono arbol-entregables__icono--hoja">
-                    <FileText :size="16" aria-hidden="true" />
-                  </span>
-                  <div>
-                    <span class="arbol-entregables__titulo-hoja">{{ hoja.titulo }}</span>
-                    <small v-if="hoja.descripcion" class="arbol-entregables__subtexto">
-                      {{ hoja.descripcion }}
-                    </small>
-                  </div>
-                </div>
-              </td>
-
-              <td class="arbol-entregables__col-tipo">
-                <span class="arbol-entregables__badge arbol-entregables__badge--hoja">
-                  Hoja terminal
-                </span>
-              </td>
-
-              <td class="arbol-entregables__col-peso">
-                <span class="arbol-entregables__peso-texto">
-                  <strong>{{ hoja.pesoComponente }} pts</strong>
-                  <small>({{ pesoHojaPorcentaje(hoja, grupo) }}%)</small>
-                </span>
-              </td>
-
-              <td class="arbol-entregables__col-competencia">
-                <span
-                  v-if="hoja.competencia"
-                  class="arbol-entregables__tag-competencia"
-                  :title="hoja.competencia.nombre"
-                >
-                  <Award :size="13" aria-hidden="true" />
-                  {{ hoja.competencia.nombre }}
-                </span>
-                <span v-else class="texto-apagado">Sin competencia directa</span>
-              </td>
-
-              <td class="arbol-entregables__col-estado">
-                <span
-                  class="arbol-entregables__badge-estado"
-                  :class="`arbol-entregables__badge-estado--${estadoEvaluacion(hoja.calificados, hoja.total).clase}`"
-                >
-                  <span class="arbol-entregables__punto-estado" aria-hidden="true" />
-                  {{ estadoEvaluacion(hoja.calificados, hoja.total).texto }}
-                </span>
-              </td>
-
-              <td class="arbol-entregables__col-avance">
-                <div class="arbol-entregables__avance-box">
-                  <div class="arbol-entregables__avance-datos">
-                    <span>{{ hoja.calificados }} de {{ hoja.total }} calificados</span>
-                    <strong
-                      >{{ hoja.total ? Math.floor((hoja.calificados * 100) / hoja.total) : 0 }}%</strong
+          <template v-for="item in elementos" :key="item.id">
+            <!-- CASO 1: Entregable Padre (Nivel 1) con descendientes evaluables -->
+            <template v-if="item.tipo === 'PADRE'">
+              <tr class="arbol-entregables__fila arbol-entregables__fila--padre grupo">
+                <td class="arbol-entregables__col-estructura">
+                  <div class="arbol-entregables__celda-nombre">
+                    <button
+                      type="button"
+                      class="arbol-entregables__btn-toggle"
+                      :aria-expanded="expandidos.has(item.id)"
+                      :title="expandidos.has(item.id) ? 'Colapsar desglose' : 'Expandir desglose'"
+                      @click="togglePadre(item.id)"
                     >
+                      <ChevronDown v-if="expandidos.has(item.id)" :size="16" aria-hidden="true" />
+                      <ChevronRight v-else :size="16" aria-hidden="true" />
+                    </button>
+                    <span class="arbol-entregables__icono arbol-entregables__icono--padre">
+                      <FolderOpen :size="18" aria-hidden="true" />
+                    </span>
+                    <div class="arbol-entregables__textos">
+                      <h4 class="arbol-entregables__titulo-padre">{{ item.titulo }}</h4>
+                      <small class="arbol-entregables__subtexto">
+                        {{ item.hijos?.length ?? 0 }}
+                        {{ (item.hijos?.length ?? 0) === 1 ? 'hoja evaluable' : 'hojas evaluables' }}
+                      </small>
+                    </div>
                   </div>
-                  <div class="arbol-entregables__barra" aria-hidden="true">
-                    <span
-                      :style="{
-                        width: `${hoja.total ? Math.floor((hoja.calificados * 100) / hoja.total) : 0}%`,
-                      }"
-                    />
-                  </div>
-                </div>
-              </td>
+                </td>
 
-              <td class="arbol-entregables__col-acciones">
-                <BaseBoton
-                  tamano="pequeno"
-                  :variante="cursoEditable && hoja.estado !== 'CERRADO' ? 'primario' : 'secundario'"
-                  :icono="cursoEditable && hoja.estado !== 'CERRADO' ? SquarePen : Eye"
-                  @click="emit('abrirHoja', hoja.id)"
+                <td class="arbol-entregables__col-tipo">
+                  <span class="arbol-entregables__badge arbol-entregables__badge--padre">
+                    Padre (Nivel 1)
+                  </span>
+                </td>
+
+                <td class="arbol-entregables__col-peso">
+                  <span class="arbol-entregables__peso-texto">
+                    <strong>{{ item.peso }} pts</strong>
+                    <small>({{ item.pesoCursoPorcentaje }}%)</small>
+                  </span>
+                </td>
+
+                <td class="arbol-entregables__col-competencia">
+                  <span
+                    v-if="item.competenciaNombre"
+                    class="arbol-entregables__tag-competencia"
+                    :title="item.competenciaNombre"
+                  >
+                    <Award :size="13" aria-hidden="true" />
+                    {{ item.competenciaNombre }}
+                  </span>
+                  <span v-else class="texto-apagado">Sin competencia directa</span>
+                </td>
+
+                <td class="arbol-entregables__col-estado">
+                  <span
+                    class="arbol-entregables__badge-estado"
+                    :class="`arbol-entregables__badge-estado--${estadoEvaluacion(item.calificados, item.total).clase}`"
+                  >
+                    <span class="arbol-entregables__punto-estado" aria-hidden="true" />
+                    {{ estadoEvaluacion(item.calificados, item.total).texto }}
+                  </span>
+                </td>
+
+                <td class="arbol-entregables__col-avance">
+                  <div class="arbol-entregables__avance-box">
+                    <div class="arbol-entregables__avance-datos">
+                      <span>{{ item.calificados }} de {{ item.total }} calificados</span>
+                      <strong>{{ item.porcentaje }}%</strong>
+                    </div>
+                    <div class="arbol-entregables__barra" aria-hidden="true">
+                      <span :style="{ width: `${item.porcentaje}%` }" />
+                    </div>
+                  </div>
+                </td>
+
+                <td class="arbol-entregables__col-acciones">
+                  <button
+                    type="button"
+                    class="arbol-entregables__btn-padre"
+                    :title="`Ver cálculo consolidado del padre: ${item.titulo}`"
+                    @click="handleVerCalculoPadre(item)"
+                  >
+                    <Calculator :size="15" aria-hidden="true" />
+                    <span>Ver cálculo del padre</span>
+                  </button>
+                </td>
+              </tr>
+
+              <!-- Hojas descendientes del padre (visibles cuando está expandido) -->
+              <template v-if="expandidos.has(item.id)">
+                <tr
+                  v-for="hijo in item.hijos"
+                  :key="hijo.id"
+                  class="arbol-entregables__fila arbol-entregables__fila--hoja arbol-entregables__fila--hijo hoja"
                 >
-                  {{ cursoEditable && hoja.estado !== 'CERRADO' ? 'Registrar notas' : 'Consultar notas' }}
-                </BaseBoton>
-              </td>
-            </tr>
+                  <td class="arbol-entregables__col-estructura">
+                    <div class="arbol-entregables__celda-nombre arbol-entregables__celda-nombre--hijo">
+                      <span class="arbol-entregables__guia-arbol" aria-hidden="true">└─</span>
+                      <span class="arbol-entregables__icono arbol-entregables__icono--hoja">
+                        <FileText :size="16" aria-hidden="true" />
+                      </span>
+                      <div class="arbol-entregables__textos">
+                        <span class="arbol-entregables__titulo-hoja">{{ hijo.titulo }}</span>
+                        <small v-if="hijo.descripcion" class="arbol-entregables__subtexto">
+                          {{ hijo.descripcion }}
+                        </small>
+                      </div>
+                    </div>
+                  </td>
+
+                  <td class="arbol-entregables__col-tipo">
+                    <span class="arbol-entregables__badge arbol-entregables__badge--hoja">
+                      Hoja terminal
+                    </span>
+                  </td>
+
+                  <td class="arbol-entregables__col-peso">
+                    <span class="arbol-entregables__peso-texto">
+                      <strong>{{ hijo.pesoComponente }} pts</strong>
+                      <small>({{ pesoHijoPorcentaje(hijo, item.hijos ?? []) }}% del padre)</small>
+                    </span>
+                  </td>
+
+                  <td class="arbol-entregables__col-competencia">
+                    <span
+                      v-if="hijo.competencia"
+                      class="arbol-entregables__tag-competencia"
+                      :title="hijo.competencia.nombre"
+                    >
+                      <Award :size="13" aria-hidden="true" />
+                      {{ hijo.competencia.nombre }}
+                    </span>
+                    <span v-else class="texto-apagado">Sin competencia directa</span>
+                  </td>
+
+                  <td class="arbol-entregables__col-estado">
+                    <span
+                      class="arbol-entregables__badge-estado"
+                      :class="`arbol-entregables__badge-estado--${estadoEvaluacion(hijo.calificados, hijo.total).clase}`"
+                    >
+                      <span class="arbol-entregables__punto-estado" aria-hidden="true" />
+                      {{ estadoEvaluacion(hijo.calificados, hijo.total).texto }}
+                    </span>
+                  </td>
+
+                  <td class="arbol-entregables__col-avance">
+                    <div class="arbol-entregables__avance-box">
+                      <div class="arbol-entregables__avance-datos">
+                        <span>{{ hijo.calificados }} de {{ hijo.total }} calificados</span>
+                        <strong
+                          >{{ hijo.total ? Math.floor((hijo.calificados * 100) / hijo.total) : 0 }}%</strong
+                        >
+                      </div>
+                      <div class="arbol-entregables__barra" aria-hidden="true">
+                        <span
+                          :style="{
+                            width: `${hijo.total ? Math.floor((hijo.calificados * 100) / hijo.total) : 0}%`,
+                          }"
+                        />
+                      </div>
+                    </div>
+                  </td>
+
+                  <td class="arbol-entregables__col-acciones">
+                    <BaseBoton
+                      tamano="pequeno"
+                      :variante="cursoEditable && hijo.estado !== 'CERRADO' ? 'primario' : 'secundario'"
+                      :icono="cursoEditable && hijo.estado !== 'CERRADO' ? SquarePen : Eye"
+                      @click="emit('abrirHoja', hijo.id)"
+                    >
+                      {{ cursoEditable && hijo.estado !== 'CERRADO' ? 'Registrar notas' : 'Consultar notas' }}
+                    </BaseBoton>
+                  </td>
+                </tr>
+              </template>
+            </template>
+
+            <!-- CASO 2: Hoja terminal directa en la raíz del curso (Nivel 1) -->
+            <template v-else>
+              <tr class="arbol-entregables__fila arbol-entregables__fila--hoja arbol-entregables__fila--raiz hoja">
+                <td class="arbol-entregables__col-estructura">
+                  <div class="arbol-entregables__celda-nombre">
+                    <span class="arbol-entregables__espacio-toggle" aria-hidden="true" />
+                    <span class="arbol-entregables__icono arbol-entregables__icono--hoja">
+                      <FileText :size="16" aria-hidden="true" />
+                    </span>
+                    <div class="arbol-entregables__textos">
+                      <span class="arbol-entregables__titulo-hoja arbol-entregables__titulo-hoja--raiz">
+                        {{ item.titulo }}
+                      </span>
+                      <small v-if="item.descripcion" class="arbol-entregables__subtexto">
+                        {{ item.descripcion }}
+                      </small>
+                    </div>
+                  </div>
+                </td>
+
+                <td class="arbol-entregables__col-tipo">
+                  <span class="arbol-entregables__badge arbol-entregables__badge--hoja">
+                    Hoja terminal
+                  </span>
+                </td>
+
+                <td class="arbol-entregables__col-peso">
+                  <span class="arbol-entregables__peso-texto">
+                    <strong>{{ item.peso }} pts</strong>
+                    <small>({{ item.pesoCursoPorcentaje }}%)</small>
+                  </span>
+                </td>
+
+                <td class="arbol-entregables__col-competencia">
+                  <span
+                    v-if="item.competenciaNombre"
+                    class="arbol-entregables__tag-competencia"
+                    :title="item.competenciaNombre"
+                  >
+                    <Award :size="13" aria-hidden="true" />
+                    {{ item.competenciaNombre }}
+                  </span>
+                  <span v-else class="texto-apagado">Sin competencia directa</span>
+                </td>
+
+                <td class="arbol-entregables__col-estado">
+                  <span
+                    class="arbol-entregables__badge-estado"
+                    :class="`arbol-entregables__badge-estado--${estadoEvaluacion(item.calificados, item.total).clase}`"
+                  >
+                    <span class="arbol-entregables__punto-estado" aria-hidden="true" />
+                    {{ estadoEvaluacion(item.calificados, item.total).texto }}
+                  </span>
+                </td>
+
+                <td class="arbol-entregables__col-avance">
+                  <div class="arbol-entregables__avance-box">
+                    <div class="arbol-entregables__avance-datos">
+                      <span>{{ item.calificados }} de {{ item.total }} calificados</span>
+                      <strong>{{ item.porcentaje }}%</strong>
+                    </div>
+                    <div class="arbol-entregables__barra" aria-hidden="true">
+                      <span :style="{ width: `${item.porcentaje}%` }" />
+                    </div>
+                  </div>
+                </td>
+
+                <td class="arbol-entregables__col-acciones">
+                  <BaseBoton
+                    tamano="pequeno"
+                    :variante="cursoEditable && item.hoja?.estado !== 'CERRADO' ? 'primario' : 'secundario'"
+                    :icono="cursoEditable && item.hoja?.estado !== 'CERRADO' ? SquarePen : Eye"
+                    @click="emit('abrirHoja', item.id)"
+                  >
+                    {{ cursoEditable && item.hoja?.estado !== 'CERRADO' ? 'Registrar notas' : 'Consultar notas' }}
+                  </BaseBoton>
+                </td>
+              </tr>
+            </template>
           </template>
         </tbody>
       </table>
@@ -323,11 +484,23 @@ function handleVerCalculoPadre(grupo: GrupoEntregables): void {
   font-weight: 600;
 }
 
+.arbol-entregables__fila--padre:hover {
+  background: #f1f5f9;
+}
+
 .arbol-entregables__fila--hoja {
   background: #ffffff;
 }
 
-.arbol-entregables__fila--hoja:hover {
+.arbol-entregables__fila--hijo {
+  background: #fafbfc;
+}
+
+.arbol-entregables__fila--hijo:hover {
+  background: #f1f5f9;
+}
+
+.arbol-entregables__fila--raiz:hover {
   background: #fdfdfe;
 }
 
@@ -335,17 +508,46 @@ function handleVerCalculoPadre(grupo: GrupoEntregables): void {
   display: flex;
   align-items: center;
   gap: 10px;
-  min-width: 220px;
+  min-width: 240px;
 }
 
-.arbol-entregables__celda-nombre--hoja {
-  padding-left: 20px;
+.arbol-entregables__celda-nombre--hijo {
+  padding-left: 18px;
+}
+
+.arbol-entregables__btn-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 1px solid var(--color-borde);
+  border-radius: 4px;
+  background: #ffffff;
+  color: #475569;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  flex-shrink: 0;
+}
+
+.arbol-entregables__btn-toggle:hover {
+  background: var(--color-primario-suave);
+  border-color: var(--color-primario);
+  color: var(--color-primario);
+}
+
+.arbol-entregables__espacio-toggle {
+  width: 22px;
+  height: 22px;
+  flex-shrink: 0;
 }
 
 .arbol-entregables__guia-arbol {
   color: #94a3b8;
   font-family: monospace;
   font-size: 14px;
+  flex-shrink: 0;
 }
 
 .arbol-entregables__icono {
@@ -367,8 +569,13 @@ function handleVerCalculoPadre(grupo: GrupoEntregables): void {
   color: #64748b;
 }
 
+.arbol-entregables__textos {
+  display: grid;
+  gap: 2px;
+}
+
 .arbol-entregables__titulo-padre {
-  display: block;
+  margin: 0;
   font-size: 14px;
   color: #0f172a;
 }
@@ -377,6 +584,11 @@ function handleVerCalculoPadre(grupo: GrupoEntregables): void {
   display: block;
   font-size: 13.5px;
   color: #1e293b;
+}
+
+.arbol-entregables__titulo-hoja--raiz {
+  font-weight: 600;
+  color: #0f172a;
 }
 
 .arbol-entregables__subtexto {

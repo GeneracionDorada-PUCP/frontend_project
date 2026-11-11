@@ -126,4 +126,83 @@ describe('ArbolEntregablesNotas (AC-H16 UX)', () => {
     const filasHojas = wrapper.findAll('.arbol-entregables__fila--hoja');
     expect(filasHojas[0]!.find('button').text()).toContain('Consultar notas');
   });
+
+  it('renderiza items normalizados (padres e hijas raíz) y permite colapsar/expandir el padre', async () => {
+    const itemsMock = [
+      {
+        tipo: 'PADRE' as const,
+        id: 'padre4',
+        titulo: 'Cuarta evaluación',
+        peso: 1,
+        pesoCursoPorcentaje: 20,
+        competenciaNombre: null,
+        hijos: [
+          {
+            id: 'hijo4_1',
+            titulo: 'Cuarta evaluacion P1',
+            descripcion: 'D1',
+            estado: 'HABILITADO' as const,
+            fechaLimite: null,
+            pesoComponente: 1,
+            unidad: { id: 'padre4', titulo: 'Cuarta evaluación', pesoComponente: 1 },
+            competencia: null,
+            total: 2,
+            calificados: 2,
+            exonerados: 0,
+            pendientes: 0,
+            noVerificables: 0,
+          },
+        ],
+        total: 2,
+        calificados: 2,
+        porcentaje: 100,
+      },
+      {
+        tipo: 'HOJA_RAIZ' as const,
+        id: 'hoja1',
+        titulo: 'Primera evaluacion',
+        descripcion: 'A',
+        peso: 1,
+        pesoCursoPorcentaje: 20,
+        competenciaNombre: null,
+        total: 2,
+        calificados: 2,
+        porcentaje: 100,
+      },
+    ];
+
+    const wrapper = mount(ArbolEntregablesNotas, {
+      props: {
+        items: itemsMock,
+        cursoEditable: true,
+        totalEstudiantes: 2,
+      },
+    });
+
+    // Debe mostrar la fila del padre con 20%
+    const filaPadre = wrapper.find('.arbol-entregables__fila--padre');
+    expect(filaPadre.text()).toContain('Cuarta evaluación');
+    expect(filaPadre.text()).toContain('20%');
+
+    // Debe mostrar la hoja raíz directamente al nivel 1 con 20%
+    const filaRaiz = wrapper.find('.arbol-entregables__fila--raiz');
+    expect(filaRaiz.text()).toContain('Primera evaluacion');
+    expect(filaRaiz.text()).toContain('20%');
+
+    // Inicialmente el hijo del padre está visible (expandido por defecto)
+    expect(wrapper.find('.arbol-entregables__fila--hijo').exists()).toBe(true);
+    expect(wrapper.find('.arbol-entregables__fila--hijo').text()).toContain('Cuarta evaluacion P1');
+
+    // Click en el toggle para colapsar
+    const botonToggle = wrapper.find('.arbol-entregables__btn-toggle');
+    await botonToggle.trigger('click');
+
+    // Ahora la fila del hijo está colapsada
+    expect(wrapper.find('.arbol-entregables__fila--hijo').exists()).toBe(false);
+
+    // Click de nuevo para volver a expandir
+    await botonToggle.trigger('click');
+    expect(wrapper.find('.arbol-entregables__fila--hijo').exists()).toBe(true);
+  });
 });
+

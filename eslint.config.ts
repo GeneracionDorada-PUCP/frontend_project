@@ -26,6 +26,23 @@ export default defineConfigWithVueTs(
     files: ['src/**/__tests__/*'],
   },
 
+  // Reglas de componentes Vue del Estándar de Programación (en aviso mientras se corrigen).
+  {
+    name: 'estandar/vue',
+    files: ['src/**/*.vue'],
+    rules: {
+      'vue/block-lang': ['warn', { script: { lang: 'ts' } }],
+      'vue/component-api-style': ['warn', ['script-setup']],
+      'vue/block-order': ['warn', { order: ['script', 'template', 'style'] }],
+      'vue/define-props-declaration': ['warn', 'type-based'],
+      'vue/define-emits-declaration': ['warn', 'type-based'],
+      'vue/v-on-event-hyphenation': ['error', 'always'],
+      'vue/attribute-hyphenation': ['warn', 'always'],
+      'vue/component-name-in-template-casing': ['warn', 'PascalCase'],
+      'vue/require-explicit-emits': 'warn',
+    },
+  },
+
   ...pluginOxlint.buildFromOxlintConfigFile('.oxlintrc.json'),
 
   skipFormatting,

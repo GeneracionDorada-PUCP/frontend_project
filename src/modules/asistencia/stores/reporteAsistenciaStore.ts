@@ -14,7 +14,9 @@ export const useReporteAsistenciaStore = defineStore('reporteAsistencia', () => 
 
   /** Periodo que muestra el reporte; `null` mientras no haya cargado o si ningún periodo ha empezado. */
   const periodoElegidoId = computed(() => reporte.value?.periodo?.id ?? null);
-  const hayDatos = computed(() => reporte.value?.periodo != null);
+  const hayDatos = computed(
+    () => reporte.value?.periodo !== null && reporte.value?.periodo !== undefined,
+  );
 
   /** Sin `periodoId` el servidor elige el periodo en curso; `ID_PERIODO_ANIO` acumula todo el año. */
   async function cargar(periodoId?: string): Promise<void> {

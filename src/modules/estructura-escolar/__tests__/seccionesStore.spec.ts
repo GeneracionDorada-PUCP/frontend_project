@@ -55,8 +55,9 @@ describe('Secciones anuales: contexto y consistencia', () => {
       if (
         url === '/seccion-grado-anio' &&
         (config?.params as { anioEscolarId?: string } | undefined)?.anioEscolarId === ANIO_ACTIVO
-      )
+      ) {
         await espera;
+      }
       return get(url, config);
     });
     const anterior = store.seleccionarAnio(ANIO_ACTIVO);

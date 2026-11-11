@@ -273,9 +273,7 @@ describe('useAuthStore', () => {
 
       const mensaje = await store.cambiarPasswordInicial('NuevaClaveSegura2026!');
 
-      expect(authService.cambiarPasswordInicial).toHaveBeenCalledWith(
-        'NuevaClaveSegura2026!',
-      );
+      expect(authService.cambiarPasswordInicial).toHaveBeenCalledWith('NuevaClaveSegura2026!');
       expect(mensaje).toBe('Contraseña actualizada');
       expect(store.debeCambiarPassword).toBe(false);
     });
@@ -296,7 +294,9 @@ describe('useAuthStore', () => {
 
   describe('extenderSesion', () => {
     it('pide el token nuevo al servidor y lo guarda en la sesión y en el navegador', async () => {
-      vi.mocked(authService.extenderSesion).mockResolvedValueOnce({ access_token: 'token-extendido' });
+      vi.mocked(authService.extenderSesion).mockResolvedValueOnce({
+        access_token: 'token-extendido',
+      });
       const store = useAuthStore();
       store.token = 'token-viejo';
 

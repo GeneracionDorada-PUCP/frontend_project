@@ -1,6 +1,9 @@
 import { flushPromises, mount } from '@vue/test-utils';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import PersonalAdministrativoView from '../views/PersonalAdministrativoView.vue';
+import ModalAsignarCursos from '../components/ModalAsignarCursos.vue';
+import ModalAsignarTutoria from '../components/ModalAsignarTutoria.vue';
+import ModalDetallePersona from '../components/ModalDetallePersona.vue';
 import { usuariosService } from '../services/usuariosService';
 import type { ApoderadoItem, DocenteItem, EstudianteItem } from '../types/usuarios';
 
@@ -87,9 +90,15 @@ describe('PersonalAdministrativoView', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
-    vi.mocked(usuariosService.listarDocentes).mockResolvedValue(docentesMock as unknown as DocenteItem[]);
-    vi.mocked(usuariosService.listarEstudiantes).mockResolvedValue(estudiantesMock as unknown as EstudianteItem[]);
-    vi.mocked(usuariosService.listarApoderados).mockResolvedValue(apoderadosMock as unknown as ApoderadoItem[]);
+    vi.mocked(usuariosService.listarDocentes).mockResolvedValue(
+      docentesMock as unknown as DocenteItem[],
+    );
+    vi.mocked(usuariosService.listarEstudiantes).mockResolvedValue(
+      estudiantesMock as unknown as EstudianteItem[],
+    );
+    vi.mocked(usuariosService.listarApoderados).mockResolvedValue(
+      apoderadosMock as unknown as ApoderadoItem[],
+    );
     vi.mocked(usuariosService.listarCursos).mockResolvedValue([]);
     vi.mocked(usuariosService.listarAniosEscolares).mockResolvedValue([]);
   });
@@ -131,6 +140,26 @@ describe('PersonalAdministrativoView', () => {
     expect(wrapper.text()).toContain('Cursos');
     expect(wrapper.text()).toContain('Tutoría');
   });
+
+  it.each([
+    ['gestionarCursos', ModalAsignarCursos],
+    ['gestionarTutoria', ModalAsignarTutoria],
+  ] as const)(
+    'al pedir «%s» desde la ficha cierra la ficha y abre el modal del docente',
+    async (evento, modal) => {
+      const wrapper = mount(PersonalAdministrativoView, { global: { stubs: { BaseModal: true } } });
+      await vi.dynamicImportSettled();
+      await flushPromises();
+
+      const ficha = wrapper.findComponent(ModalDetallePersona);
+      ficha.vm.$emit(evento, docentesMock[0]);
+      await flushPromises();
+
+      expect(wrapper.findComponent(modal).props('abierto')).toBe(true);
+      expect(wrapper.findComponent(modal).props('docente')).toMatchObject({ id: 'doc-1' });
+      expect(ficha.props('abierto')).toBe(false);
+    },
+  );
 
   it('cambia a la pestaña de Estudiantes al hacer click', async () => {
     const wrapper = mount(PersonalAdministrativoView, {

@@ -19,7 +19,7 @@ beforeEach(() => {
   HTMLDialogElement.prototype.showModal = vi.fn<() => void>();
   HTMLDialogElement.prototype.close = vi.fn<() => void>();
   api = instalarApiEntregablesPrueba();
-  for (let i = 0; i < 5; i++)
+  for (let i = 0; i < 5; i++) {
     api.registros.push({
       id: `n${i}`,
       titulo: `Nodo ${i + 1}`,
@@ -32,6 +32,7 @@ beforeEach(() => {
       competenciaId: i === 4 ? 'competencia-hoja' : null,
       fechaLimite: '2026-11-10T00:00:00.000Z',
     });
+  }
 });
 afterEach(() => {
   montados.splice(0).forEach((w) => w.unmount());
@@ -39,7 +40,9 @@ afterEach(() => {
 });
 function boton(wrapper: Pick<VueWrapper, 'findAll'>, texto: string) {
   const encontrado = wrapper.findAll('button').find((b) => b.text() === texto);
-  if (!encontrado) throw new Error(`No se encontró ${texto}`);
+  if (!encontrado) {
+    throw new Error(`No se encontró ${texto}`);
+  }
   return encontrado;
 }
 function errorHttp(status: number, message: string) {
@@ -69,7 +72,9 @@ async function abrir() {
 async function detalleDe(wrapper: VueWrapper, indice: number) {
   for (let i = 0; i < indice; i++) {
     const expansion = wrapper.find(`[aria-label="Expandir Nodo ${i + 1}"]`);
-    if (expansion.exists()) await expansion.trigger('click');
+    if (expansion.exists()) {
+      await expansion.trigger('click');
+    }
   }
   await boton(wrapper.get(`[data-nodo-id="n${indice}"]`), 'Ver detalle').trigger('click');
   return wrapper.getComponent(EntregableDetalle);
@@ -235,7 +240,11 @@ describe('Eliminación de descendientes usando 3C', () => {
     await boton(confirmacion, 'Cancelar').trigger('click');
     expect(wrapper.getComponent(EntregableDetalle).props('entregable').id).toBe('n4');
     expect(api.eliminar).not.toHaveBeenCalled();
-    expect(api.registros.every((item) => item.fechaEliminacion == null)).toBe(true);
+    expect(
+      api.registros.every(
+        (item) => item.fechaEliminacion === null || item.fechaEliminacion === undefined,
+      ),
+    ).toBe(true);
   });
 
   it('elimina solo la hoja, conserva las ramas y vuelve al padre con resumen actualizado', async () => {
@@ -276,7 +285,11 @@ describe('Eliminación de descendientes usando 3C', () => {
     await flushPromises();
     expect(confirmacion.text()).toContain(mensaje);
     expect(store.entregables).toEqual(anteriores);
-    expect(api.registros.every((item) => item.fechaEliminacion == null)).toBe(true);
+    expect(
+      api.registros.every(
+        (item) => item.fechaEliminacion === null || item.fechaEliminacion === undefined,
+      ),
+    ).toBe(true);
     expect(api.eliminar).toHaveBeenCalledTimes(1);
     expect(wrapper.find('[data-nodo-id="n4"]').exists()).toBe(true);
   });

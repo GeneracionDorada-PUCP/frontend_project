@@ -37,7 +37,9 @@ const enfocadoId = ref<string | null>(null);
 watch(
   () => props.revelarId,
   (id) => {
-    if (!id) return;
+    if (!id) {
+      return;
+    }
     const ruta = obtenerRutaEntregable(props.jerarquia, id);
     expandidos.value = new Set([...expandidos.value, ...ruta.slice(0, -1).map((item) => item.id)]);
   },
@@ -45,12 +47,15 @@ watch(
 );
 const coincidencias = computed(() => {
   const texto = props.busqueda.trim().toLocaleLowerCase();
-  if (!texto) return null;
+  if (!texto) {
+    return null;
+  }
   const ids = new Set<string>();
   for (const { entregable } of props.jerarquia.porId.values()) {
     if (`${entregable.nombre} ${entregable.descripcion}`.toLocaleLowerCase().includes(texto)) {
-      for (const ancestro of obtenerRutaEntregable(props.jerarquia, entregable.id))
+      for (const ancestro of obtenerRutaEntregable(props.jerarquia, entregable.id)) {
         ids.add(ancestro.id);
+      }
     }
   }
   return ids;
@@ -65,14 +70,17 @@ const filas = computed(() => {
     const filtrados = hermanos.filter(
       (nodo) => !coincidencias.value || coincidencias.value.has(nodo.entregable.id),
     );
-    for (let i = filtrados.length - 1; i >= 0; i--)
+    for (let i = filtrados.length - 1; i >= 0; i--) {
       pendientes.push({ nodo: filtrados[i]!, posicion: i + 1, total: filtrados.length });
+    }
   }
   agregar(props.jerarquia.raices);
   while (pendientes.length) {
     const fila = pendientes.pop()!;
     visibles.push(fila);
-    if (estaExpandido(fila.nodo.entregable.id)) agregar(fila.nodo.hijos);
+    if (estaExpandido(fila.nodo.entregable.id)) {
+      agregar(fila.nodo.hijos);
+    }
   }
   return visibles;
 });
@@ -91,13 +99,18 @@ watch(
 
 function alternar(id: string) {
   const siguientes = new Set(expandidos.value);
-  if (siguientes.has(id)) siguientes.delete(id);
-  else siguientes.add(id);
+  if (siguientes.has(id)) {
+    siguientes.delete(id);
+  } else {
+    siguientes.add(id);
+  }
   expandidos.value = siguientes;
   enfocadoId.value = id;
 }
 async function enfocar(id: string | undefined) {
-  if (!id) return;
+  if (!id) {
+    return;
+  }
   enfocadoId.value = id;
   await nextTick();
   const fila = [...(arbol.value?.children ?? [])].find(
@@ -106,7 +119,9 @@ async function enfocar(id: string | undefined) {
   (fila as HTMLElement | undefined)?.focus();
 }
 function manejarTecla(evento: KeyboardEvent, nodo: NodoEntregable, indice: number) {
-  if (evento.target !== evento.currentTarget) return;
+  if (evento.target !== evento.currentTarget) {
+    return;
+  }
   const id = nodo.entregable.id;
   switch (evento.key) {
     case 'ArrowDown':
@@ -122,12 +137,18 @@ function manejarTecla(evento: KeyboardEvent, nodo: NodoEntregable, indice: numbe
       void enfocar(filas.value[filas.value.length - 1]?.nodo.entregable.id);
       break;
     case 'ArrowRight':
-      if (nodo.hijos.length && !estaExpandido(id)) alternar(id);
-      else if (nodo.hijos.length) void enfocar(filas.value[indice + 1]?.nodo.entregable.id);
+      if (nodo.hijos.length && !estaExpandido(id)) {
+        alternar(id);
+      } else if (nodo.hijos.length) {
+        void enfocar(filas.value[indice + 1]?.nodo.entregable.id);
+      }
       break;
     case 'ArrowLeft':
-      if (nodo.hijos.length && estaExpandido(id) && !coincidencias.value) alternar(id);
-      else void enfocar(nodo.entregable.entregablePadreId ?? undefined);
+      if (nodo.hijos.length && estaExpandido(id) && !coincidencias.value) {
+        alternar(id);
+      } else {
+        void enfocar(nodo.entregable.entregablePadreId ?? undefined);
+      }
       break;
     case 'Enter':
     case ' ':

@@ -88,8 +88,15 @@ export function validarFilas(filas: FilaEquivalencia[]): string[] {
       errores.push(`Las notas del nivel ${fila.nivel} deben ser números enteros.`);
       continue;
     }
-    if (min < NOTA_MINIMA_ESCALA || max > NOTA_MAXIMA_ESCALA || max < NOTA_MINIMA_ESCALA || min > NOTA_MAXIMA_ESCALA) {
-      errores.push(`Las notas del nivel ${fila.nivel} deben estar entre ${NOTA_MINIMA_ESCALA} y ${NOTA_MAXIMA_ESCALA}.`);
+    if (
+      min < NOTA_MINIMA_ESCALA ||
+      max > NOTA_MAXIMA_ESCALA ||
+      max < NOTA_MINIMA_ESCALA ||
+      min > NOTA_MAXIMA_ESCALA
+    ) {
+      errores.push(
+        `Las notas del nivel ${fila.nivel} deben estar entre ${NOTA_MINIMA_ESCALA} y ${NOTA_MAXIMA_ESCALA}.`,
+      );
       continue;
     }
     if (min > max) {
@@ -110,7 +117,9 @@ export function validarFilas(filas: FilaEquivalencia[]): string[] {
   }
 
   if (primero.min !== NOTA_MINIMA_ESCALA) {
-    errores.push(`El nivel ${primero.fila.nivel} debe empezar en ${formatear(NOTA_MINIMA_ESCALA)}.`);
+    errores.push(
+      `El nivel ${primero.fila.nivel} debe empezar en ${formatear(NOTA_MINIMA_ESCALA)}.`,
+    );
   }
   ordenados.forEach((actual, indice) => {
     const anterior = ordenados[indice - 1];
@@ -120,13 +129,19 @@ export function validarFilas(filas: FilaEquivalencia[]): string[] {
     const esperado = anterior.max + 1;
     const real = actual.min;
     if (real < esperado) {
-      errores.push(`Los niveles ${anterior.fila.nivel} y ${actual.fila.nivel} se solapan: ${actual.fila.nivel} debe empezar en ${formatear(esperado)}.`);
+      errores.push(
+        `Los niveles ${anterior.fila.nivel} y ${actual.fila.nivel} se solapan: ${actual.fila.nivel} debe empezar en ${formatear(esperado)}.`,
+      );
     } else if (real > esperado) {
-      errores.push(`Hay un vacío entre ${anterior.fila.nivel} y ${actual.fila.nivel}: ${actual.fila.nivel} debe empezar en ${formatear(esperado)}.`);
+      errores.push(
+        `Hay un vacío entre ${anterior.fila.nivel} y ${actual.fila.nivel}: ${actual.fila.nivel} debe empezar en ${formatear(esperado)}.`,
+      );
     }
   });
   if (ultimo.max !== NOTA_MAXIMA_ESCALA) {
-    errores.push(`El nivel ${ultimo.fila.nivel} debe terminar en ${formatear(NOTA_MAXIMA_ESCALA)}.`);
+    errores.push(
+      `El nivel ${ultimo.fila.nivel} debe terminar en ${formatear(NOTA_MAXIMA_ESCALA)}.`,
+    );
   }
 
   return errores;

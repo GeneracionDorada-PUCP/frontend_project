@@ -334,9 +334,7 @@ describe('Evaluaciones y notas', () => {
 
       const pestanas = wrapper.findAll('.curso__pestana').map((item) => item.text());
       expect(pestanas).toEqual(['Registrar notas (1)', 'Libreta']);
-      expect(wrapper.get('.curso__contexto').text()).toMatch(
-        /Estás viendo el\s*Bimestre 1 · 2026/,
-      );
+      expect(wrapper.get('.curso__contexto').text()).toMatch(/Estás viendo el\s*Bimestre 1 · 2026/);
     });
 
     it('agrupa por unidad y muestra la competencia asociada del entregable', async () => {

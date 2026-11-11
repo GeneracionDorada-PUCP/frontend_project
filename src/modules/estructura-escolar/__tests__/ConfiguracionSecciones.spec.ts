@@ -54,7 +54,9 @@ async function abrir(
 }
 function boton(wrapper: Pick<VueWrapper, 'findAll'>, texto: string) {
   const encontrado = wrapper.findAll('button').find((b) => b.text() === texto);
-  if (!encontrado) throw new Error(`No se encontró ${texto}`);
+  if (!encontrado) {
+    throw new Error(`No se encontró ${texto}`);
+  }
   return encontrado;
 }
 async function agregar(wrapper: VueWrapper) {
@@ -235,7 +237,9 @@ describe('CF-H07: integración HTTP aislada', () => {
     expect(store.totalCapacidad).toBe(0);
     const original = api.get.getMockImplementation()!;
     api.get.mockImplementation(async (url, config) => {
-      if (url === '/seccion-grado-anio') throw errorHttp(403, 'Forbidden');
+      if (url === '/seccion-grado-anio') {
+        throw errorHttp(403, 'Forbidden');
+      }
       return original(url, config);
     });
     await boton(wrapper, 'Actualizar').trigger('click');

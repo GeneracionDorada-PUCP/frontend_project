@@ -227,12 +227,9 @@ onMounted(cargarTodo);
         </p>
       </div>
       <div class="gestion__cabecera-derecha">
-      <BaseBoton
-        :icono="UserPlus"
-        @click="router.push({ name: 'admin-matricula-nuevo' })"
-      >
-        + Inscribir Estudiante
-      </BaseBoton>
+        <BaseBoton :icono="UserPlus" @click="router.push({ name: 'admin-matricula-nuevo' })">
+          + Inscribir Estudiante
+        </BaseBoton>
         <CampoSeleccion
           v-if="opcionesAnio.length > 1"
           :model-value="store.anioSeleccionadoId ?? ''"

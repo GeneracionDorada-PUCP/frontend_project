@@ -32,7 +32,9 @@ export const periodoAcademicoService = {
     if (typeof periodoIdOOrden === 'string' && periodoIdOOrden) {
       periodo = periodos.find((p) => p.id === periodoIdOOrden);
       if (!periodo) {
-        throw new ErrorContextoPeriodo('No se puede identificar el periodo académico seleccionado.');
+        throw new ErrorContextoPeriodo(
+          'No se puede identificar el periodo académico seleccionado.',
+        );
       }
     } else if (typeof periodoIdOOrden === 'number') {
       periodo = periodos.find((p) => p.orden === periodoIdOOrden);
@@ -43,45 +45,51 @@ export const periodoAcademicoService = {
       }
     } else {
       const candidatos = periodos.filter((p) => p.orden === ORDEN_PERIODO_ITERACION);
-      if (candidatos.length !== 1)
+      if (candidatos.length !== 1) {
         throw new ErrorContextoPeriodo(
           `No se puede identificar un único Periodo ${ORDEN_PERIODO_ITERACION} para el año escolar de este curso.`,
         );
+      }
       periodo = candidatos[0]!;
     }
 
     const abiertos = periodos.filter((item) => item.estado === 'ABIERTO');
-    if (estadoAnio !== 'ACTIVO')
+    if (estadoAnio !== 'ACTIVO') {
       return {
         periodo,
         puedeEditar: false,
         aviso: 'El año escolar no está activo. Solo se permite consultar.',
       };
-    if (periodo.estado === 'CERRADO')
+    }
+    if (periodo.estado === 'CERRADO') {
       return {
         periodo,
         puedeEditar: false,
         aviso: `Periodo ${periodo.orden} cerrado. Solo se permite consultar. El equipo debe coordinar su reapertura y el cierre del otro periodo abierto, si existe.`,
       };
-    if (periodo.estado === 'POR_ABRIR')
+    }
+    if (periodo.estado === 'POR_ABRIR') {
       return {
         periodo,
         puedeEditar: true,
         aviso: null,
       };
-    if (periodo.estado !== 'ABIERTO')
+    }
+    if (periodo.estado !== 'ABIERTO') {
       return {
         periodo,
         puedeEditar: false,
         aviso: `Periodo ${periodo.orden} no disponible para edición. Solo se permite consultar.`,
       };
-    if (!periodoIdOOrden && abiertos.length !== 1)
+    }
+    if (!periodoIdOOrden && abiertos.length !== 1) {
       return {
         periodo,
         puedeEditar: false,
         aviso:
           'La configuración no identifica un único periodo abierto para este año. Solo se permite consultar.',
       };
+    }
     return { periodo, puedeEditar: true, aviso: null };
   },
 };

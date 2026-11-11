@@ -81,4 +81,3 @@ describe('ConfirmarCierreCursoModal', () => {
     expect(wrapper.text()).toContain('quedarán archivados permanentemente');
   });
 });
-

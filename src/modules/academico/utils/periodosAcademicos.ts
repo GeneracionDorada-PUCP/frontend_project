@@ -20,11 +20,13 @@ export function crearPeriodosSugeridos(
   let cursor = new Date(inicioAnio);
   return Array.from({ length: cantidad }, (_, indice) => {
     const inicio = new Date(cursor);
-    const fin = indice === cantidad - 1
-      ? new Date(finAnio)
-      : new Date(inicio.getTime() + (duracion - 1) * 86400000);
+    const fin =
+      indice === cantidad - 1
+        ? new Date(finAnio)
+        : new Date(inicio.getTime() + (duracion - 1) * 86400000);
     cursor = new Date(fin.getTime() + (descanso + 1) * 86400000);
-    const dateString = (date: Date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+    const dateString = (date: Date) =>
+      `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
     return { orden: indice + 1, fechaInicio: dateString(inicio), fechaFin: dateString(fin) };
   });
 }

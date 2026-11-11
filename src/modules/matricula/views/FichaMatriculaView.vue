@@ -60,7 +60,7 @@ const errorGrado = computed(() => {
     gradoId.value ||
     formulario.value?.gradoDestino?.id ||
     formulario.value?.gradoActual?.id ||
-    formulario.value?.gradoId
+    formulario.value?.gradoId,
   );
 
   return intentoEnvio.value && esAdmision.value && !tieneGrado
@@ -227,7 +227,10 @@ onMounted(cargar);
         descripcion="DNI, partida de nacimiento y certificado de estudios del colegio de procedencia, en PDF"
       >
         <!-- Lista de documentos subidos anteriormente si existen -->
-        <div v-if="formulario.documentosPrevios?.length" class="ficha-matricula__documentos-previos">
+        <div
+          v-if="formulario.documentosPrevios?.length"
+          class="ficha-matricula__documentos-previos"
+        >
           <p class="ficha-matricula__nota">
             <strong>Documentos adjuntados anteriormente:</strong>
           </p>
@@ -236,8 +239,9 @@ onMounted(cargar);
               📄 {{ limpiarNombreArchivo(doc) }}
             </li>
           </ul>
-          <p class="ficha-matricula__nota" style="margin-top: 8px;">
-            Si no necesita cambiar sus documentos, puede dejar esta sección sin adjuntar archivos nuevos.
+          <p class="ficha-matricula__nota" style="margin-top: 8px">
+            Si no necesita cambiar sus documentos, puede dejar esta sección sin adjuntar archivos
+            nuevos.
           </p>
         </div>
 
@@ -276,7 +280,9 @@ onMounted(cargar);
   <!-- Modal de confirmación y estado de envío -->
   <BaseModal
     v-model="mostrarModalConfirmacion"
-    :titulo="enviando ? '' : (envioCompletado ? 'Ficha enviada con éxito' : 'Enviar ficha a revisión')"
+    :titulo="
+      enviando ? '' : envioCompletado ? 'Ficha enviada con éxito' : 'Enviar ficha a revisión'
+    "
     :persistente="enviando || envioCompletado"
     rol="alertdialog"
   >
@@ -289,13 +295,15 @@ onMounted(cargar);
         <CheckCircle2 aria-hidden="true" />
       </div>
       <p class="modal-exito-texto">
-        La ficha de datos ha sido enviada a revisión institucional correctamente. Redirigiendo al portal...
+        La ficha de datos ha sido enviada a revisión institucional correctamente. Redirigiendo al
+        portal...
       </p>
     </div>
 
     <template v-else>
       <p class="modal-confirmacion-texto">
-        ¿Está seguro de que desea enviar la ficha de datos del estudiante para revisión institucional?
+        ¿Está seguro de que desea enviar la ficha de datos del estudiante para revisión
+        institucional?
       </p>
       <BaseAlerta v-if="mensaje" :tipo="tipoAlerta" class="modal-alerta">
         {{ mensaje }}
@@ -306,9 +314,7 @@ onMounted(cargar);
       <BaseBoton variante="cancelar" data-autofocus @click="mostrarModalConfirmacion = false">
         Cancelar
       </BaseBoton>
-      <BaseBoton @click="confirmarEnvio">
-        Sí, enviar ficha
-      </BaseBoton>
+      <BaseBoton @click="confirmarEnvio"> Sí, enviar ficha </BaseBoton>
     </template>
   </BaseModal>
 </template>

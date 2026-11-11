@@ -55,7 +55,10 @@ export const usuariosService = {
     return data;
   },
 
-  async obtenerAsignacionesDocente(id: string, anioEscolarId?: string): Promise<AsignacionDocente[]> {
+  async obtenerAsignacionesDocente(
+    id: string,
+    anioEscolarId?: string,
+  ): Promise<AsignacionDocente[]> {
     const { data } = await http.get<AsignacionDocente[]>(`/docentes/${id}/asignaciones`, {
       params: anioEscolarId ? { anioEscolarId } : undefined,
     });
@@ -102,10 +105,7 @@ export const usuariosService = {
     return data;
   },
 
-  async actualizarApoderado(
-    id: string,
-    payload: UpdateApoderadoPayload,
-  ): Promise<ApoderadoItem> {
+  async actualizarApoderado(id: string, payload: UpdateApoderadoPayload): Promise<ApoderadoItem> {
     const { data } = await http.patch<ApoderadoItem>(`/apoderados/${id}`, payload);
     return data;
   },
@@ -141,10 +141,7 @@ export const usuariosService = {
     return data;
   },
 
-  async asignarTutorSeccion(
-    seccionId: string,
-    docenteId: string | null,
-  ): Promise<unknown> {
+  async asignarTutorSeccion(seccionId: string, docenteId: string | null): Promise<unknown> {
     const { data } = await http.patch<unknown>(`/seccion-grado-anio/${seccionId}/tutor`, {
       docenteId,
     });

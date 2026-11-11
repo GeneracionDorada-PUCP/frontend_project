@@ -61,6 +61,7 @@ export function usePermisos(rolesRequeridos: MaybeRefOrGetter<string[]>): Comput
     // Si la configuracion de permisos no fue registrada por `auth`, se deniega el acceso
     // por seguridad defensiva y se notifica al desarrollador para subsanar el arranque.
     if (configuracionPermisos === null) {
+      // oxlint-disable-next-line no-console -- aviso de desarrollo: el frontend no tiene un logger propio.
       console.warn(
         '[usePermisos] El sistema de permisos no ha sido configurado. ' +
           'Llama a configurarPermisos() antes de usarlo.',

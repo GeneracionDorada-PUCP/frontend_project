@@ -9,10 +9,34 @@ import {
 } from '@/modules/academico/utils/equivalencias';
 
 const niveles: NivelLogro[] = [
-  { id: 'ad', nombre: 'AD', valorOrdinal: 4, orden: 1, desde: 18, hasta: 20, condicion: 'APROBADO' },
+  {
+    id: 'ad',
+    nombre: 'AD',
+    valorOrdinal: 4,
+    orden: 1,
+    desde: 18,
+    hasta: 20,
+    condicion: 'APROBADO',
+  },
   { id: 'a', nombre: 'A', valorOrdinal: 3, orden: 2, desde: 14, hasta: 17, condicion: 'APROBADO' },
-  { id: 'b', nombre: 'B', valorOrdinal: 2, orden: 3, desde: 11, hasta: 13, condicion: 'APROBADO_REGULAR' },
-  { id: 'c', nombre: 'C', valorOrdinal: 1, orden: 4, desde: 0, hasta: 10, condicion: 'DESAPROBADO' },
+  {
+    id: 'b',
+    nombre: 'B',
+    valorOrdinal: 2,
+    orden: 3,
+    desde: 11,
+    hasta: 13,
+    condicion: 'APROBADO_REGULAR',
+  },
+  {
+    id: 'c',
+    nombre: 'C',
+    valorOrdinal: 1,
+    orden: 4,
+    desde: 0,
+    hasta: 10,
+    condicion: 'DESAPROBADO',
+  },
 ];
 
 /** Devuelve la fila de un nivel para modificarla en las pruebas. */

@@ -109,7 +109,6 @@ async function descargarDocumento(id: string, documento: DocumentoMatricula): Pr
   return respuesta.data;
 }
 
-
 // 1. Agregar el tipo de datos que se enviará desde el formulario del Admin
 export interface DatosRegistroEstudianteAdmin {
   dniEstudiante: string;
@@ -130,7 +129,7 @@ export interface DatosRegistroEstudianteAdmin {
   correoApoderado: string;
   telefonoApoderado?: string;
   parentesco: string;
-};
+}
 
 /**
  * Permite al Administrador registrar a un estudiante nuevo.
@@ -147,11 +146,11 @@ export interface RespuestaRegistroEstudiante {
 }
 
 async function registrarEstudianteAdmin(
-  datos: DatosRegistroEstudianteAdmin
+  datos: DatosRegistroEstudianteAdmin,
 ): Promise<RespuestaRegistroEstudiante> {
   const respuesta = await http.post<RespuestaRegistroEstudiante>(
     '/matriculas/gestion/registrar-estudiante',
-    datos
+    datos,
   );
   return respuesta.data;
 }
@@ -166,9 +165,7 @@ export interface ApoderadoResultadoBusqueda {
 }
 
 // 2. Función de búsqueda
-async function buscarApoderados(
-  query: string,
-): Promise<ApoderadoResultadoBusqueda[]> {
+async function buscarApoderados(query: string): Promise<ApoderadoResultadoBusqueda[]> {
   const respuesta = await http.get<ApoderadoResultadoBusqueda[]>(
     '/matriculas/gestion/apoderados/buscar',
     {

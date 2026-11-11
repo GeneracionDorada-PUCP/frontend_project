@@ -14,4 +14,3 @@ export default function html2pdf() {
   };
   return api;
 }
-

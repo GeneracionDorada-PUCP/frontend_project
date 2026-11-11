@@ -67,7 +67,12 @@ const pendientes = computed(() => props.curso.registrosExigidos - props.curso.re
           <div v-if="curso.entregablesBorrador > 0">
             <dt>Entregables en borrador</dt>
             <dd class="cierre__borradores-conteo">
-              {{ curso.entregablesBorrador }} {{ curso.entregablesBorrador === 1 ? 'borrador sin publicar' : 'borradores sin publicar' }}
+              {{ curso.entregablesBorrador }}
+              {{
+                curso.entregablesBorrador === 1
+                  ? 'borrador sin publicar'
+                  : 'borradores sin publicar'
+              }}
             </dd>
           </div>
         </dl>
@@ -80,8 +85,13 @@ const pendientes = computed(() => props.curso.registrosExigidos - props.curso.re
         <AlertTriangle :size="18" aria-hidden="true" />
         <span>
           <strong>Entregables en borrador:</strong> Este curso tiene
-          <strong>{{ curso.entregablesBorrador }} {{ curso.entregablesBorrador === 1 ? 'entregable en borrador' : 'entregables en borrador' }}</strong>.
-          Una vez confirmado el cierre, no se podrán publicar, calificar ni modificar; quedarán archivados permanentemente.
+          <strong
+            >{{ curso.entregablesBorrador }}
+            {{
+              curso.entregablesBorrador === 1 ? 'entregable en borrador' : 'entregables en borrador'
+            }}</strong
+          >. Una vez confirmado el cierre, no se podrán publicar, calificar ni modificar; quedarán
+          archivados permanentemente.
         </span>
       </div>
 

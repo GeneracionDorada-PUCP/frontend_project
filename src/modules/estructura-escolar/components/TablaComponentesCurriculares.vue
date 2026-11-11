@@ -57,7 +57,9 @@ function handleConfirmarEliminar(componente: ComponenteCurricular): void {
       </thead>
       <tbody>
         <tr v-if="componentes.length === 0">
-          <td :colspan="soloLectura ? 4 : 5" class="tabla__vacio">No hay cursos vigentes en este año escolar.</td>
+          <td :colspan="soloLectura ? 4 : 5" class="tabla__vacio">
+            No hay cursos vigentes en este año escolar.
+          </td>
         </tr>
         <tr v-for="componente in componentes" :key="componente.id">
           <td>
@@ -80,16 +82,33 @@ function handleConfirmarEliminar(componente: ComponenteCurricular): void {
           <td v-if="!soloLectura" class="tabla__acciones">
             <template v-if="confirmandoId === componente.id">
               <span class="tabla__confirmar">¿Eliminar?</span>
-              <button type="button" class="tabla__enlace tabla__enlace--peligro" :disabled="ocupado" @click="handleConfirmarEliminar(componente)">
+              <button
+                type="button"
+                class="tabla__enlace tabla__enlace--peligro"
+                :disabled="ocupado"
+                @click="handleConfirmarEliminar(componente)"
+              >
                 Sí, eliminar
               </button>
-              <button type="button" class="tabla__enlace" @click="handleCancelarConfirmacion">No</button>
+              <button type="button" class="tabla__enlace" @click="handleCancelarConfirmacion">
+                No
+              </button>
             </template>
             <template v-else>
-              <button type="button" class="tabla__enlace" :disabled="ocupado" @click="handleEditar(componente)">
+              <button
+                type="button"
+                class="tabla__enlace"
+                :disabled="ocupado"
+                @click="handleEditar(componente)"
+              >
                 Ver / Editar
               </button>
-              <button type="button" class="tabla__enlace tabla__enlace--peligro" :disabled="ocupado" @click="handlePedirConfirmacion(componente)">
+              <button
+                type="button"
+                class="tabla__enlace tabla__enlace--peligro"
+                :disabled="ocupado"
+                @click="handlePedirConfirmacion(componente)"
+              >
                 Eliminar
               </button>
             </template>

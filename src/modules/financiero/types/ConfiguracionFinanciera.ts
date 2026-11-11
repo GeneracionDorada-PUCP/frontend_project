@@ -1,40 +1,39 @@
-
 /**
  * Año escolar disponible para configurar.
  */
 export interface AnioEscolarFinanciero {
-    id: string;
-    anio: number;
+  id: string;
+  anio: number;
 }
 
 /**
  * Cuota del cronograma de pensiones.
  */
 export interface CuotaFinanciera {
-    numeroCuota: number;
-    concepto: string;
-    fechaVencimiento: string;
+  numeroCuota: number;
+  concepto: string;
+  fechaVencimiento: string;
 }
 
 /**
  * Configuración financiera de un año escolar.
  */
 export interface ConfiguracionFinanciera {
-    anioEscolarId: string;
-    anio: number;
-    configurado: boolean;
-    puedeEditar: boolean;
-    motivoBloqueo: string | null;
+  anioEscolarId: string;
+  anio: number;
+  configurado: boolean;
+  puedeEditar: boolean;
+  motivoBloqueo: string | null;
 
-    montoMatricula: number | null;
-    montoPension: number | null;
-    numeroPensiones: number | null;
+  montoMatricula: number | null;
+  montoPension: number | null;
+  numeroPensiones: number | null;
 
-    aplicaMora: boolean | null;
-    porcentajeMora: number | null;
-    diasGracia: number | null;
+  aplicaMora: boolean | null;
+  porcentajeMora: number | null;
+  diasGracia: number | null;
 
-    cronograma: CuotaFinanciera[];
+  cronograma: CuotaFinanciera[];
 }
 
 /**
@@ -42,13 +41,13 @@ export interface ConfiguracionFinanciera {
  * configuración financiera de un año escolar.
  */
 export interface GuardarConfiguracionFinanciera {
-    montoMatricula: number;
-    montoPension: number;
-    numeroPensiones: number;
+  montoMatricula: number;
+  montoPension: number;
+  numeroPensiones: number;
 
-    aplicaMora: boolean;
-    porcentajeMora: number;
-    diasGracia: number;
+  aplicaMora: boolean;
+  porcentajeMora: number;
+  diasGracia: number;
 
-    cronograma: CuotaFinanciera[];
+  cronograma: CuotaFinanciera[];
 }

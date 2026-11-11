@@ -26,13 +26,14 @@ describe('Publicación con las capacidades reales del frontend', () => {
         fechaLimite: null,
       };
       api.registros.push(nodo);
-      if (esPadre)
+      if (esPadre) {
         api.registros.push({
           ...nodo,
           id: 'hijo',
           entregablePadreId: 'raiz',
           estado: 'HABILITADO',
         });
+      }
       api.patch.mockImplementation(async (_url, payload) => {
         expect(payload).toEqual({ estado: 'HABILITADO' });
         nodo.estado = 'HABILITADO';

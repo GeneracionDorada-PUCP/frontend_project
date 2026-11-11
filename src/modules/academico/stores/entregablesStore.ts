@@ -120,16 +120,22 @@ export const useEntregablesStore = defineStore('entregables', () => {
             listadoCompleto.value = true;
           }
         } catch (error) {
-          if (version === versionCarga) mensajeError.value = mensajeDeError(error);
+          if (version === versionCarga) {
+            mensajeError.value = mensajeDeError(error);
+          }
         }
       })(),
       actualizarResumen(asignacionCursoId, periodoAcademicoId, version),
     ]);
-    if (version === versionCarga) cargando.value = false;
+    if (version === versionCarga) {
+      cargando.value = false;
+    }
   }
 
   async function registrar(payload: CrearEntregablePayload): Promise<boolean> {
-    if (cargando.value || !esContextoActual(payload)) return false;
+    if (cargando.value || !esContextoActual(payload)) {
+      return false;
+    }
     if (
       (contextoActual?.estadoPeriodo !== 'ABIERTO' &&
         contextoActual?.estadoPeriodo !== 'POR_ABRIR') ||
@@ -144,21 +150,29 @@ export const useEntregablesStore = defineStore('entregables', () => {
     avisoRegistro.value = null;
     ultimoCreadoId.value = null;
     try {
-      if (!(await comprobarContextoVigente(version))) return false;
+      if (!(await comprobarContextoVigente(version))) {
+        return false;
+      }
       if (payload.entregablePadreId !== null) {
         const padreId = payload.entregablePadreId;
         const validarPadre = (padre: Entregable | undefined) => {
           const restriccion = restriccionCrearSubentregable(padre, contextoActual!);
-          if (restriccion) throw new Error(restriccion);
+          if (restriccion) {
+            throw new Error(restriccion);
+          }
           if (!construirJerarquiaEntregables(entregables.value).porId.has(padreId)) {
             throw new Error('No se puede agregar un hijo a una rama con referencias inválidas.');
           }
           const bloqueo = restriccionModificarEstructura(entregables.value, padreId);
-          if (bloqueo) throw new Error(bloqueo);
+          if (bloqueo) {
+            throw new Error(bloqueo);
+          }
         };
         validarPadre(entregables.value.find((item) => item.id === padreId));
         await refrescarRama(padreId, version);
-        if (version !== versionCarga || !esContextoActual(payload)) return false;
+        if (version !== versionCarga || !esContextoActual(payload)) {
+          return false;
+        }
         validarPadre(entregables.value.find((item) => item.id === padreId));
       }
       const creado = await entregablesService.registrar(payload);
@@ -174,16 +188,22 @@ export const useEntregablesStore = defineStore('entregables', () => {
       }
       return true;
     } catch (error) {
-      if (version === versionCarga) mensajeError.value = mensajeDeError(error);
+      if (version === versionCarga) {
+        mensajeError.value = mensajeDeError(error);
+      }
       return false;
     } finally {
-      if (version === versionCarga) cargando.value = false;
+      if (version === versionCarga) {
+        cargando.value = false;
+      }
     }
   }
 
   /** Reintenta únicamente lecturas y conserva el listado si alguna consulta falla. */
   async function actualizarListado(): Promise<boolean> {
-    if (cargando.value || !contextoActual) return false;
+    if (cargando.value || !contextoActual) {
+      return false;
+    }
     const contexto = contextoActual;
     const version = versionCarga;
     cargando.value = true;
@@ -193,11 +213,15 @@ export const useEntregablesStore = defineStore('entregables', () => {
         contexto.asignacionCursoId,
         contexto.periodoAcademicoId,
       );
-      if (version !== versionCarga) return false;
+      if (version !== versionCarga) {
+        return false;
+      }
       entregables.value = resultado;
       listadoCompleto.value = true;
       await actualizarResumen(contexto.asignacionCursoId, contexto.periodoAcademicoId, version);
-      if (version !== versionCarga) return false;
+      if (version !== versionCarga) {
+        return false;
+      }
       if (!errorResumen.value) {
         avisoRegistro.value = null;
         avisoPublicacion.value = null;
@@ -210,7 +234,9 @@ export const useEntregablesStore = defineStore('entregables', () => {
       }
       return false;
     } finally {
-      if (version === versionCarga) cargando.value = false;
+      if (version === versionCarga) {
+        cargando.value = false;
+      }
     }
   }
 
@@ -237,12 +263,17 @@ export const useEntregablesStore = defineStore('entregables', () => {
     const vistos = new Set<string>();
     let actual: string | null = id;
     while (actual !== null) {
-      if (vistos.has(actual)) throw new Error('La rama contiene referencias circulares.');
+      if (vistos.has(actual)) {
+        throw new Error('La rama contiene referencias circulares.');
+      }
       vistos.add(actual);
       const nodo = await entregablesService.obtener(actual);
-      if (version !== versionCarga) return;
-      if (!esContextoActual(nodo))
+      if (version !== versionCarga) {
+        return;
+      }
+      if (!esContextoActual(nodo)) {
         throw new Error('La rama cambió de curso o periodo. Actualiza el listado.');
+      }
       const existe = entregables.value.some((e) => e.id === nodo.id);
       entregables.value = existe
         ? entregables.value.map((e) => (e.id === nodo.id ? nodo : e))
@@ -253,17 +284,25 @@ export const useEntregablesStore = defineStore('entregables', () => {
 
   async function comprobarContextoVigente(version: number): Promise<boolean> {
     const contexto = contextoActual;
-    if (!contexto) return false;
+    if (!contexto) {
+      return false;
+    }
     const cursos = await entregablesService.listarCursos();
-    if (version !== versionCarga) return false;
+    if (version !== versionCarga) {
+      return false;
+    }
     const curso = cursos.find((e) => e.id === contexto.asignacionCursoId);
-    if (!curso) throw new Error('Ya no tienes autorización sobre este curso.');
+    if (!curso) {
+      throw new Error('Ya no tienes autorización sobre este curso.');
+    }
     const vigente = await periodoAcademicoService.obtenerContexto(
       curso.anioEscolarId,
       curso.estadoAnioEscolar ?? '',
       contexto.periodoAcademicoId,
     );
-    if (version !== versionCarga) return false;
+    if (version !== versionCarga) {
+      return false;
+    }
     estadoPeriodoVigente.value = vigente.periodo.estado;
     if (vigente.periodo.id !== contexto.periodoAcademicoId || !vigente.puedeEditar) {
       contextoBloqueado.value = true;
@@ -296,7 +335,9 @@ export const useEntregablesStore = defineStore('entregables', () => {
   }
 
   async function publicar(id: string): Promise<boolean> {
-    if (cargando.value || !contextoActual || publicacionesConfirmadas.has(id)) return false;
+    if (cargando.value || !contextoActual || publicacionesConfirmadas.has(id)) {
+      return false;
+    }
     const contexto = contextoActual;
     const evaluar = () =>
       evaluarPublicacion(entregables.value, id, {
@@ -320,21 +361,29 @@ export const useEntregablesStore = defineStore('entregables', () => {
     mensajeError.value = null;
     avisoPublicacion.value = null;
     try {
-      if (!(await comprobarContextoVigente(version))) return false;
+      if (!(await comprobarContextoVigente(version))) {
+        return false;
+      }
       const actuales = await entregablesService.listar(
         contexto.asignacionCursoId,
         contexto.periodoAcademicoId,
       );
-      if (version !== versionCarga) return false;
+      if (version !== versionCarga) {
+        return false;
+      }
       entregables.value = actuales;
       listadoCompleto.value = true;
       const vigente = evaluar();
-      if (!vigente.elegible)
+      if (!vigente.elegible) {
         throw new Error(vigente.motivo ?? 'No se puede publicar este entregable.');
-      if (!(vigente.esPadre ? contratoPublicacion.padres : contratoPublicacion.hojas))
+      }
+      if (!(vigente.esPadre ? contratoPublicacion.padres : contratoPublicacion.hojas)) {
         throw new Error(contratoPublicacion.motivoPadres);
+      }
       const publicado = await entregablesService.publicar(id);
-      if (version !== versionCarga) return true;
+      if (version !== versionCarga) {
+        return true;
+      }
       publicacionesConfirmadas.add(id);
       entregables.value = entregables.value.map((e) => (e.id === id ? publicado : e));
       // La escritura ya fue confirmada: cualquier fallo de lectura solo ofrece reintentar GET.
@@ -343,30 +392,41 @@ export const useEntregablesStore = defineStore('entregables', () => {
           contexto.asignacionCursoId,
           contexto.periodoAcademicoId,
         );
-        if (version !== versionCarga) return true;
+        if (version !== versionCarga) {
+          return true;
+        }
         entregables.value = listado;
         listadoCompleto.value = true;
       } catch {
-        if (version !== versionCarga) return true;
+        if (version !== versionCarga) {
+          return true;
+        }
         listadoCompleto.value = false;
         avisoPublicacion.value =
           'La publicación se confirmó, pero no se pudo recargar el árbol. Actualiza el listado; no vuelvas a publicar.';
       }
       await actualizarResumen(contexto.asignacionCursoId, contexto.periodoAcademicoId, version);
-      if (version === versionCarga && errorResumen.value)
+      if (version === versionCarga && errorResumen.value) {
         avisoPublicacion.value =
           'La publicación se confirmó, pero no se pudo actualizar el resumen. Actualiza el listado; no vuelvas a publicar.';
+      }
       return true;
     } catch (error) {
-      if (version === versionCarga) mensajeError.value = mensajeDeError(error);
+      if (version === versionCarga) {
+        mensajeError.value = mensajeDeError(error);
+      }
       return false;
     } finally {
-      if (version === versionCarga) cargando.value = false;
+      if (version === versionCarga) {
+        cargando.value = false;
+      }
     }
   }
 
   async function editar(id: string, datos: EditarEntregablePayload): Promise<boolean> {
-    if (cargando.value) return false;
+    if (cargando.value) {
+      return false;
+    }
     if (
       (contextoActual?.estadoPeriodo !== 'ABIERTO' &&
         contextoActual?.estadoPeriodo !== 'POR_ABRIR') ||
@@ -376,14 +436,20 @@ export const useEntregablesStore = defineStore('entregables', () => {
       return false;
     }
     const actual = obtenerBorrador(id);
-    if (!actual) return false;
+    if (!actual) {
+      return false;
+    }
     const version = versionCarga;
     cargando.value = true;
     mensajeError.value = null;
     try {
-      if (!(await comprobarContextoVigente(version))) return false;
+      if (!(await comprobarContextoVigente(version))) {
+        return false;
+      }
       await refrescarRama(id, version);
-      if (version !== versionCarga || !obtenerBorrador(id)) return false;
+      if (version !== versionCarga || !obtenerBorrador(id)) {
+        return false;
+      }
       const actualizado = await entregablesService.editar(id, datos);
       if (version === versionCarga && esContextoActual(actual)) {
         entregables.value = entregables.value.map((item) => (item.id === id ? actualizado : item));
@@ -391,15 +457,21 @@ export const useEntregablesStore = defineStore('entregables', () => {
       }
       return true;
     } catch (error) {
-      if (version === versionCarga) mensajeError.value = mensajeDeError(error);
+      if (version === versionCarga) {
+        mensajeError.value = mensajeDeError(error);
+      }
       return false;
     } finally {
-      if (version === versionCarga) cargando.value = false;
+      if (version === versionCarga) {
+        cargando.value = false;
+      }
     }
   }
 
   async function eliminar(id: string): Promise<boolean> {
-    if (cargando.value) return false;
+    if (cargando.value) {
+      return false;
+    }
     if (
       (contextoActual?.estadoPeriodo !== 'ABIERTO' &&
         contextoActual?.estadoPeriodo !== 'POR_ABRIR') ||
@@ -409,14 +481,20 @@ export const useEntregablesStore = defineStore('entregables', () => {
       return false;
     }
     const actual = obtenerBorrador(id);
-    if (!actual) return false;
+    if (!actual) {
+      return false;
+    }
     const version = versionCarga;
     cargando.value = true;
     mensajeError.value = null;
     try {
-      if (!(await comprobarContextoVigente(version))) return false;
+      if (!(await comprobarContextoVigente(version))) {
+        return false;
+      }
       await refrescarRama(id, version);
-      if (version !== versionCarga || !obtenerBorrador(id)) return false;
+      if (version !== versionCarga || !obtenerBorrador(id)) {
+        return false;
+      }
       await entregablesService.eliminar(id);
       if (version === versionCarga && esContextoActual(actual)) {
         entregables.value = entregables.value.filter((item) => item.id !== id);
@@ -425,15 +503,21 @@ export const useEntregablesStore = defineStore('entregables', () => {
       }
       return true;
     } catch (error) {
-      if (version === versionCarga) mensajeError.value = mensajeDeError(error);
+      if (version === versionCarga) {
+        mensajeError.value = mensajeDeError(error);
+      }
       return false;
     } finally {
-      if (version === versionCarga) cargando.value = false;
+      if (version === versionCarga) {
+        cargando.value = false;
+      }
     }
   }
 
   async function reponderar(payload: ReponderarEntregablesPayload): Promise<boolean> {
-    if (cargando.value || !esContextoActual(payload)) return false;
+    if (cargando.value || !esContextoActual(payload)) {
+      return false;
+    }
     if (!contextoActual?.permiteEdicion) {
       mensajeError.value = 'El contexto académico actual solo permite consultar ponderaciones.';
       return false;
@@ -443,7 +527,9 @@ export const useEntregablesStore = defineStore('entregables', () => {
     try {
       validarReponderacion(entregables.value, payload, contextoActual?.estadoPeriodo ?? null);
       cargando.value = true;
-      if (!(await comprobarContextoVigente(version))) return false;
+      if (!(await comprobarContextoVigente(version))) {
+        return false;
+      }
       const resultado = await entregablesService.reponderar(payload);
       if (version === versionCarga && esContextoActual(payload)) {
         const pesos = new Map(resultado.entregables.map((item) => [item.id, item.pesoComponente]));
@@ -456,10 +542,14 @@ export const useEntregablesStore = defineStore('entregables', () => {
       }
       return true;
     } catch (error) {
-      if (version === versionCarga) mensajeError.value = mensajeDeError(error);
+      if (version === versionCarga) {
+        mensajeError.value = mensajeDeError(error);
+      }
       return false;
     } finally {
-      if (version === versionCarga) cargando.value = false;
+      if (version === versionCarga) {
+        cargando.value = false;
+      }
     }
   }
 

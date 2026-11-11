@@ -59,7 +59,8 @@ async function handleCerrarSesion(): Promise<void> {
     rol="alertdialog"
   >
     <p v-if="modo === 'limite'" class="sesion-por-vencer__mensaje">
-      Se cerrará en <strong>{{ cuentaRegresiva }}</strong>. Guarde su trabajo e inicie sesión de nuevo.
+      Se cerrará en <strong>{{ cuentaRegresiva }}</strong
+      >. Guarde su trabajo e inicie sesión de nuevo.
     </p>
     <p v-else class="sesion-por-vencer__mensaje">
       Se cerrará en <strong>{{ cuentaRegresiva }}</strong

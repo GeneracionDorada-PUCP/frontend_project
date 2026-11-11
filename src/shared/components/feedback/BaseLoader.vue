@@ -13,12 +13,7 @@ withDefaults(defineProps<Props>(), {
 </script>
 
 <template>
-  <div
-    class="base-loader"
-    :class="`base-loader--${tamano}`"
-    role="status"
-    aria-live="polite"
-  >
+  <div class="base-loader" :class="`base-loader--${tamano}`" role="status" aria-live="polite">
     <LoaderCircle class="base-loader__icono" aria-hidden="true" />
     <span class="base-loader__texto">{{ texto }}</span>
   </div>
@@ -77,4 +72,3 @@ withDefaults(defineProps<Props>(), {
   }
 }
 </style>
-

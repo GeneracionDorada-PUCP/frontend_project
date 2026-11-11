@@ -61,7 +61,11 @@ export const useComponentesCurricularesStore = defineStore('componentesCurricula
     id: string,
     dto: ComponenteCurricularFormularioDto,
   ): Promise<ComponenteCurricular> {
-    const actualizado = await componenteCurricularService.actualizar(id, dto, anioEscolarIdActual.value);
+    const actualizado = await componenteCurricularService.actualizar(
+      id,
+      dto,
+      anioEscolarIdActual.value,
+    );
     await recargarComponentes();
     return actualizado;
   }
@@ -71,5 +75,15 @@ export const useComponentesCurricularesStore = defineStore('componentesCurricula
     await recargarComponentes();
   }
 
-  return { componentes, areas, codigosReservados, cargando, cargar, recargarComponentes, crear, actualizar, eliminar };
+  return {
+    componentes,
+    areas,
+    codigosReservados,
+    cargando,
+    cargar,
+    recargarComponentes,
+    crear,
+    actualizar,
+    eliminar,
+  };
 });

@@ -10,7 +10,7 @@
   "rules": {
     "curly": ["warn", "all"],
     "eqeqeq": "warn",
-    "no-console": "warn",
+    "no-console": "error",
     "no-var": "warn",
     "prefer-const": "warn",
     "one-var": ["warn", "never"],

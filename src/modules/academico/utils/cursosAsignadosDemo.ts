@@ -1,4 +1,3 @@
-
 export interface CursoAsignadoDemo {
   id: string;
   nombre: string;

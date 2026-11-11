@@ -92,7 +92,13 @@ describe('http', () => {
 
   it('ante un 401 sin token enviado (por ejemplo, una clave errónea) entrega null', async () => {
     http.defaults.adapter = async (config) => {
-      throw new AxiosError('No autorizado', AxiosError.ERR_BAD_REQUEST, config, null, crearRespuesta(config, 401));
+      throw new AxiosError(
+        'No autorizado',
+        AxiosError.ERR_BAD_REQUEST,
+        config,
+        null,
+        crearRespuesta(config, 401),
+      );
     };
     const alSesionInvalida = vi.fn<(token: string | null, codigo?: string) => void>();
     configurarSesionHttp({ obtenerToken: () => null, alSesionInvalida });

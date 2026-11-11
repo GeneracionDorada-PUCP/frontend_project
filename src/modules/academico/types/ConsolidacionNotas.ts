@@ -1,8 +1,5 @@
 export type EstadoConsolidacion =
-  | 'CALIFICADO'
-  | 'PENDIENTE'
-  | 'EXONERADO_SIN_NOTA'
-  | 'NO_VERIFICABLE';
+  'CALIFICADO' | 'PENDIENTE' | 'EXONERADO_SIN_NOTA' | 'NO_VERIFICABLE';
 
 export interface ResultadoConsolidacion {
   matriculaId: string;
@@ -39,4 +36,3 @@ export interface ConsolidacionNotasRespuesta {
 
 export type ConsolidacionNotasRespuestaDto = ConsolidacionNotasRespuesta;
 export type ResultadoConsolidacionItem = ResultadoConsolidacion;
-

@@ -36,8 +36,7 @@ const tarjetas = computed(() =>
   props.cobertura.competenciasExigibles.map((competencia, indice) => {
     const hojas = props.cobertura.hojas.filter(
       (hoja) =>
-        hoja.competenciaId === competencia.id &&
-        (!hoja.estado || hoja.estado !== 'BORRADOR'),
+        hoja.competenciaId === competencia.id && (!hoja.estado || hoja.estado !== 'BORRADOR'),
     );
     return { ...competencia, numero: indice + 1, hojas };
   }),
@@ -84,7 +83,8 @@ function formatearHojas(hojas: { titulo: string }[]): string {
             class="cobertura__hojas"
             :class="{ 'cobertura__hojas--sin': !tarjeta.hojas.length }"
           >
-            {{ tarjeta.hojas.length }} {{ tarjeta.hojas.length === 1 ? 'hoja terminal' : 'hojas terminales' }}
+            {{ tarjeta.hojas.length }}
+            {{ tarjeta.hojas.length === 1 ? 'hoja terminal' : 'hojas terminales' }}
           </span>
         </header>
         <p class="cobertura__nombre">{{ tarjeta.nombre }}</p>

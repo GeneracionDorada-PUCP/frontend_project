@@ -1,14 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
-import {
-  ArrowLeftRight,
-  BadgeCheck,
-  Download,
-  Eye,
-  Info,
-  ListOrdered,
-  Lock,
-} from '@lucide/vue';
+import { ArrowLeftRight, BadgeCheck, Download, Eye, Info, ListOrdered, Lock } from '@lucide/vue';
 
 import BaseAlerta from '@/shared/components/feedback/BaseAlerta.vue';
 import BaseBoton from '@/shared/components/forms/BaseBoton.vue';
@@ -77,10 +69,11 @@ const descargando = ref(false);
 const totalPeriodos = computed(() => props.libreta.periodos.length);
 const periodoDetalle = ref(
   props.periodoAcademicoId ??
-  (
-    props.libreta.periodos.find((periodo) => periodo.estado === 'ABIERTO') ??
-    props.libreta.periodos[0]
-  )?.id ?? '',
+    (
+      props.libreta.periodos.find((periodo) => periodo.estado === 'ABIERTO') ??
+      props.libreta.periodos[0]
+    )?.id ??
+    '',
 );
 
 const modoCurso = computed(() => Boolean(props.asignacionCursoId));
@@ -160,9 +153,7 @@ const competenciasVisibles = computed<CompetenciaLibreta[]>(() => {
   if (!modoCurso.value || !cursoActual.value) {
     return props.libreta.competencias;
   }
-  return props.libreta.competencias.filter((c) =>
-    c.cursos.includes(cursoActual.value!.curso),
-  );
+  return props.libreta.competencias.filter((c) => c.cursos.includes(cursoActual.value!.curso));
 });
 
 const periodosVisibles = computed(() => {
@@ -409,9 +400,7 @@ async function handleDescargar(): Promise<void> {
         >
           Cambiar estudiante
         </BaseBoton>
-        <BaseBoton :icono="Download" :deshabilitado="true">
-          Descargar libreta
-        </BaseBoton>
+        <BaseBoton :icono="Download" :deshabilitado="true"> Descargar libreta </BaseBoton>
       </div>
     </header>
 
@@ -446,7 +435,9 @@ async function handleDescargar(): Promise<void> {
         <div class="libreta-curso-card">
           <div class="libreta-curso-card__cabecera">
             <div>
-              <span class="libreta-curso-card__etiqueta">{{ cursoActual.areaCurricular || 'Área curricular' }}</span>
+              <span class="libreta-curso-card__etiqueta">{{
+                cursoActual.areaCurricular || 'Área curricular'
+              }}</span>
               <h3 class="libreta-curso-card__titulo">{{ cursoActual.curso }}</h3>
               <p class="libreta-curso-card__docente">Docente: {{ cursoActual.docente }}</p>
             </div>
@@ -467,11 +458,15 @@ async function handleDescargar(): Promise<void> {
             <div class="libreta-desglose__cabecera">
               <h4>Unidades y entregables del periodo</h4>
               <p>
-                Desglose de entregables que aportan a la calificación del curso en {{ nombrePeriodoActual.toLowerCase() }}.
+                Desglose de entregables que aportan a la calificación del curso en
+                {{ nombrePeriodoActual.toLowerCase() }}.
               </p>
             </div>
 
-            <div v-if="!unidadesBimestre.length || !tieneHojasBimestre" class="libreta-desglose__vacio">
+            <div
+              v-if="!unidadesBimestre.length || !tieneHojasBimestre"
+              class="libreta-desglose__vacio"
+            >
               Este curso aún no tiene entregables publicados en este bimestre.
             </div>
 
@@ -561,7 +556,11 @@ async function handleDescargar(): Promise<void> {
             </div>
             <div v-if="!modoCurso && libreta.cursos.length > 1" class="libreta-curva-selector">
               <select v-model="cursoSeleccionadoCurva" aria-label="Seleccionar curso para la curva">
-                <option v-for="c in libreta.cursos" :key="c.asignacionCursoId" :value="c.asignacionCursoId">
+                <option
+                  v-for="c in libreta.cursos"
+                  :key="c.asignacionCursoId"
+                  :value="c.asignacionCursoId"
+                >
                   {{ c.curso }}
                 </option>
               </select>
@@ -620,15 +619,15 @@ async function handleDescargar(): Promise<void> {
 
               <!-- Puntos de cada nota evaluada -->
               <g v-for="(p, pIdx) in puntosCurvaSvg" :key="pIdx" class="libreta-curva-punto-grupo">
-                <circle :cx="p.x" :cy="p.y" r="5.5" fill="#2563eb" stroke="#ffffff" stroke-width="2.5" />
-                <rect
-                  :x="p.x - 14"
-                  :y="p.y - 25"
-                  width="28"
-                  height="18"
-                  rx="4"
-                  fill="#1e293b"
+                <circle
+                  :cx="p.x"
+                  :cy="p.y"
+                  r="5.5"
+                  fill="#2563eb"
+                  stroke="#ffffff"
+                  stroke-width="2.5"
                 />
+                <rect :x="p.x - 14" :y="p.y - 25" width="28" height="18" rx="4" fill="#1e293b" />
                 <text
                   :x="p.x"
                   :y="p.y - 13"
@@ -689,7 +688,8 @@ async function handleDescargar(): Promise<void> {
       </p>
       <p v-else class="libreta__nota">
         <Info :size="15" aria-hidden="true" />
-        La calificación del periodo se calcula a partir de las hojas terminales vigentes y sus pesos relativos.
+        La calificación del periodo se calcula a partir de las hojas terminales vigentes y sus pesos
+        relativos.
       </p>
     </section>
 
@@ -730,7 +730,10 @@ async function handleDescargar(): Promise<void> {
                 {{ competencia.cursos.join(', ') }}
                 <small>{{ competencia.docentes.join(', ') }}</small>
               </td>
-              <td v-for="celda in celdasPeriodosVisibles(competencia)" :key="celda.periodoAcademicoId">
+              <td
+                v-for="celda in celdasPeriodosVisibles(competencia)"
+                :key="celda.periodoAcademicoId"
+              >
                 <span
                   v-if="celda.estado === 'CALIFICADO'"
                   class="libreta__nivel"

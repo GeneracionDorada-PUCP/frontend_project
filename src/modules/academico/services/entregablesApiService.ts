@@ -132,9 +132,7 @@ export const entregablesApiService = {
     return data;
   },
 
-  async listarCompetenciasPorAsignacion(
-    asignacionCursoId: string,
-  ): Promise<CompetenciaCurso[]> {
+  async listarCompetenciasPorAsignacion(asignacionCursoId: string): Promise<CompetenciaCurso[]> {
     const { data } = await http.get<CompetenciaApiDto[]>(
       `/entregable/asignacion/${encodeURIComponent(asignacionCursoId)}/competencias`,
     );

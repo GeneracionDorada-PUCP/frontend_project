@@ -237,16 +237,18 @@ watch([filtroAnioDocente, filtroComponenteDocente], async ([anio, componente], [
   pagina.value = 1;
   if (anio && anio !== anioAnterior) {
     componentesDocente.value = await usuariosService.listarCursosPorAnio(anio);
-    conflictoComponenteDocente.value = filtroComponenteDocente.value &&
+    conflictoComponenteDocente.value =
+      filtroComponenteDocente.value &&
       !componentesDocente.value.some((curso) => curso.id === filtroComponenteDocente.value)
-      ? 'El curso seleccionado no está vigente en el año elegido. Corrige el curso para aplicar ese filtro.'
-      : '';
+        ? 'El curso seleccionado no está vigente en el año elegido. Corrige el curso para aplicar ese filtro.'
+        : '';
   }
   if (!anio) {
     componentesDocente.value = [];
     conflictoComponenteDocente.value = '';
   } else if (componente && !componentesDocente.value.some((curso) => curso.id === componente)) {
-    conflictoComponenteDocente.value = 'El curso seleccionado no está vigente en el año elegido. Corrige el curso para aplicar ese filtro.';
+    conflictoComponenteDocente.value =
+      'El curso seleccionado no está vigente en el año elegido. Corrige el curso para aplicar ese filtro.';
   } else {
     conflictoComponenteDocente.value = '';
   }
@@ -256,7 +258,9 @@ watch([filtroAnioDocente, filtroComponenteDocente], async ([anio, componente], [
         ? { activo: filtroEstadoDocente.value === 'activos' }
         : {}),
       ...(anio ? { anioEscolarId: anio } : {}),
-      ...(componente && !conflictoComponenteDocente.value ? { componenteCurricularId: componente } : {}),
+      ...(componente && !conflictoComponenteDocente.value
+        ? { componenteCurricularId: componente }
+        : {}),
     });
   } catch (error) {
     manejarError(error);
@@ -479,10 +483,19 @@ function formatearNombre(persona: {
             />
           </div>
           <div class="filtro-select">
-            <BaseSelect v-model="filtroEstadoDocente" etiqueta="Estado" :opciones="opcionesFiltroDocente" />
+            <BaseSelect
+              v-model="filtroEstadoDocente"
+              etiqueta="Estado"
+              :opciones="opcionesFiltroDocente"
+            />
           </div>
           <div class="filtros-acciones filtros-comunes-acciones">
-            <BaseBoton variante="secundario" :cargando="cargando" :icono="RefreshCw" @click="cargarDatos">
+            <BaseBoton
+              variante="secundario"
+              :cargando="cargando"
+              :icono="RefreshCw"
+              @click="cargarDatos"
+            >
               Actualizar
             </BaseBoton>
           </div>
@@ -496,24 +509,40 @@ function formatearNombre(persona: {
       >
         <div class="filtros-bloque-cabecera">
           <div>
-            <h3 id="filtros-habilitaciones-titulo" class="filtros-bloque-titulo">Habilitaciones docentes</h3>
+            <h3 id="filtros-habilitaciones-titulo" class="filtros-bloque-titulo">
+              Habilitaciones docentes
+            </h3>
             <p class="filtros-ayuda">Filtra cursos vigentes y docentes habilitados para enseñar.</p>
           </div>
-          <BaseBoton variante="secundario" :deshabilitado="!filtroAnioDocente && !filtroComponenteDocente" @click="limpiarFiltrosDocentes">
+          <BaseBoton
+            variante="secundario"
+            :deshabilitado="!filtroAnioDocente && !filtroComponenteDocente"
+            @click="limpiarFiltrosDocentes"
+          >
             Limpiar filtros
           </BaseBoton>
         </div>
         <div class="filtros-comunes-controles">
           <div class="filtro-select">
-            <BaseSelect v-model="filtroAnioDocente" etiqueta="Año escolar" :opciones="opcionesAnioDocente" />
+            <BaseSelect
+              v-model="filtroAnioDocente"
+              etiqueta="Año escolar"
+              :opciones="opcionesAnioDocente"
+            />
           </div>
           <div class="filtro-select">
-            <BaseSelect v-model="filtroComponenteDocente" etiqueta="Curso que puede enseñar" :opciones="opcionesComponenteDocente" :deshabilitado="!filtroAnioDocente" />
+            <BaseSelect
+              v-model="filtroComponenteDocente"
+              etiqueta="Curso que puede enseñar"
+              :opciones="opcionesComponenteDocente"
+              :deshabilitado="!filtroAnioDocente"
+            />
           </div>
         </div>
-        <p v-if="conflictoComponenteDocente" class="filtros-conflicto" role="alert">{{ conflictoComponenteDocente }}</p>
+        <p v-if="conflictoComponenteDocente" class="filtros-conflicto" role="alert">
+          {{ conflictoComponenteDocente }}
+        </p>
       </section>
-
     </div>
 
     <!-- Feedback de Error -->
@@ -539,7 +568,10 @@ function formatearNombre(persona: {
           <BaseEstadoVacio
             mensaje="No se encontraron docentes"
             :descripcion="
-              busqueda || filtroEstadoDocente !== 'todos' || filtroAnioDocente || filtroComponenteDocente
+              busqueda ||
+              filtroEstadoDocente !== 'todos' ||
+              filtroAnioDocente ||
+              filtroComponenteDocente
                 ? 'Prueba modificando tus términos de búsqueda o filtros.'
                 : 'Aún no hay docentes registrados en la institución.'
             "

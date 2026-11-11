@@ -65,15 +65,10 @@ onMounted(() => {
 onBeforeUnmount(() => clearTimeout(temporizador));
 </script>
 
-
 <template>
   <section class="resultado-pago">
-
     <!-- Ruta de navegación -->
-    <nav
-      class="resultado-pago__migas no-imprimir"
-      aria-label="Ruta"
-    >
+    <nav class="resultado-pago__migas no-imprimir" aria-label="Ruta">
       <span>Matrícula y pagos</span>
       <span aria-hidden="true">›</span>
       <span aria-current="page">Confirmación de pago</span>
@@ -86,71 +81,41 @@ onBeforeUnmount(() => clearTimeout(temporizador));
       role="status"
       aria-live="polite"
     >
-      <span
-        class="resultado-pago__spinner"
-        aria-hidden="true"
-      ></span>
+      <span class="resultado-pago__spinner" aria-hidden="true"></span>
 
       <h2>Estamos verificando tu pago</h2>
 
-      <p>
-        Estamos confirmando la operación con la
-        pasarela de pagos.
-      </p>
+      <p>Estamos confirmando la operación con la pasarela de pagos.</p>
 
-      <p class="resultado-pago__nota">
-        No es necesario realizar otro pago.
-      </p>
+      <p class="resultado-pago__nota">No es necesario realizar otro pago.</p>
     </div>
 
     <!-- ESTADO 2: Error al consultar -->
-    <BaseAlerta
-      v-if="mensaje"
-      :tipo="tipoAlerta"
-      class="no-imprimir"
-    >
+    <BaseAlerta v-if="mensaje" :tipo="tipoAlerta" class="no-imprimir">
       {{ mensaje }}
     </BaseAlerta>
 
     <!-- ESTADO 3: Pago todavía no confirmado -->
-    <BaseAlerta
-      v-if="pendiente"
-      tipo="advertencia"
-      titulo="Pago en proceso"
-      class="no-imprimir"
-    >
-      La pasarela todavía no confirma el pago.
-      Si ya pagó, podrá consultar su estado en
-      "Pagos y pensiones".
-      No vuelva a pagar.
+    <BaseAlerta v-if="pendiente" tipo="advertencia" titulo="Pago en proceso" class="no-imprimir">
+      La pasarela todavía no confirma el pago. Si ya pagó, podrá consultar su estado en "Pagos y
+      pensiones". No vuelva a pagar.
     </BaseAlerta>
 
     <!-- ESTADO 4: Pago confirmado -->
     <template v-if="comprobante">
-
-      <header
-        class="resultado-pago__encabezado no-imprimir"
-      >
-        <p class="resultado-pago__anio">
-          Año académico {{ comprobante.anio }}
-        </p>
+      <header class="resultado-pago__encabezado no-imprimir">
+        <p class="resultado-pago__anio">Año académico {{ comprobante.anio }}</p>
 
         <h1 class="resultado-pago__titulo">
           {{
-            esMatricula
-              ? `Proceso de Matrícula ${comprobante.anio} Finalizado`
-              : 'Pago registrado'
+            esMatricula ? `Proceso de Matrícula ${comprobante.anio} Finalizado` : 'Pago registrado'
           }}
         </h1>
       </header>
 
       <!-- Mensaje de éxito -->
       <div class="resultado-pago__exito no-imprimir">
-
-        <span
-          class="resultado-pago__check"
-          aria-hidden="true"
-        >
+        <span class="resultado-pago__check" aria-hidden="true">
           <Check />
         </span>
 
@@ -163,33 +128,22 @@ onBeforeUnmount(() => clearTimeout(temporizador));
         </h2>
 
         <p v-if="esMatricula">
-          El pago se ha procesado correctamente
-          y la vacante de {{ comprobante.estudiante }}
-          ha sido reservada formalmente para el
-          periodo lectivo {{ comprobante.anio }}.
+          El pago se ha procesado correctamente y la vacante de {{ comprobante.estudiante }} ha sido
+          reservada formalmente para el periodo lectivo {{ comprobante.anio }}.
         </p>
 
         <p v-else>
-          El pago de "{{ comprobante.concepto }}"
-          de {{ comprobante.estudiante }}
+          El pago de "{{ comprobante.concepto }}" de {{ comprobante.estudiante }}
           se procesó correctamente.
         </p>
-
       </div>
 
       <!-- Comprobante electrónico -->
-      <ComprobanteDigital
-        :comprobante="comprobante"
-      />
-
+      <ComprobanteDigital :comprobante="comprobante" />
     </template>
 
     <!-- Botones: ocultos durante la verificación -->
-    <div
-      v-if="!confirmando"
-      class="resultado-pago__acciones no-imprimir"
-    >
-
+    <div v-if="!confirmando" class="resultado-pago__acciones no-imprimir">
       <!-- Volver a consultar -->
       <BaseBoton
         v-if="!comprobante && sesionId && (pendiente || mensaje)"
@@ -201,11 +155,7 @@ onBeforeUnmount(() => clearTimeout(temporizador));
       </BaseBoton>
 
       <!-- Descargar comprobante -->
-      <BaseBoton
-        v-if="comprobante"
-        :icono="Download"
-        @click="handleDescargar"
-      >
+      <BaseBoton v-if="comprobante" :icono="Download" @click="handleDescargar">
         Descargar boleta electrónica PDF
       </BaseBoton>
 
@@ -214,19 +164,12 @@ onBeforeUnmount(() => clearTimeout(temporizador));
         variante="secundario"
         @click="
           router.push({
-            name: esMatricula
-              ? 'apoderado-matricula'
-              : 'apoderado-pagos',
+            name: esMatricula ? 'apoderado-matricula' : 'apoderado-pagos',
           })
         "
       >
-        {{
-          esMatricula
-            ? 'Ir a Matrícula'
-            : 'Ir a Pagos y pensiones'
-        }}
+        {{ esMatricula ? 'Ir a Matrícula' : 'Ir a Pagos y pensiones' }}
       </BaseBoton>
-
     </div>
 
     <!-- Volver al panel principal -->
@@ -239,7 +182,6 @@ onBeforeUnmount(() => clearTimeout(temporizador));
       <ArrowLeft aria-hidden="true" />
       Ir al inicio / panel principal
     </button>
-
   </section>
 </template>
 
@@ -389,5 +331,4 @@ onBeforeUnmount(() => clearTimeout(temporizador));
     transform: rotate(360deg);
   }
 }
-
 </style>

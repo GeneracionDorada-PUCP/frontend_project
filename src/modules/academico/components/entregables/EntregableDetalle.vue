@@ -237,7 +237,11 @@ onBeforeUnmount(() => dialogo.value?.close());
     </div>
     <footer class="modal-acciones">
       <BaseBoton
-        v-if="publicacion && entregable.estado === 'BORRADOR' && (estadoPeriodo === 'ABIERTO' || estadoPeriodo === 'POR_ABRIR')"
+        v-if="
+          publicacion &&
+          entregable.estado === 'BORRADOR' &&
+          (estadoPeriodo === 'ABIERTO' || estadoPeriodo === 'POR_ABRIR')
+        "
         :deshabilitado="!publicacion.elegible || !publicacionCompatible"
         :icono="Check"
         @click="emit('publicar')"

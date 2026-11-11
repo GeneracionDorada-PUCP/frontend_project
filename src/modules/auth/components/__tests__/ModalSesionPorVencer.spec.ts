@@ -190,7 +190,10 @@ describe('ModalSesionPorVencer', () => {
   it('sin sesión (sin token) no muestra nada ni hace nada', async () => {
     const asignar = vi.fn<(url: string) => void>();
     vi.stubGlobal('location', { assign: asignar });
-    const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/', component: Vacio }] });
+    const router = createRouter({
+      history: createMemoryHistory(),
+      routes: [{ path: '/', component: Vacio }],
+    });
     mount(ModalSesionPorVencer, { global: { plugins: [router] }, attachTo: document.body });
 
     await vi.advanceTimersByTimeAsync(5000);

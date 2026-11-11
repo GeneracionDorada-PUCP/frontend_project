@@ -4,7 +4,10 @@ import { ArrowLeft, ArrowRight, CircleCheck } from '@lucide/vue';
 
 import { useConfiguracionAcademicaStore } from '@/modules/academico/stores/configuracionAcademicaStore';
 import type { TipoRegistro } from '@/modules/academico/types/ConfiguracionEvaluacion';
-import { crearPeriodosSugeridos, formatearFechaPeriodo } from '@/modules/academico/utils/periodosAcademicos';
+import {
+  crearPeriodosSugeridos,
+  formatearFechaPeriodo,
+} from '@/modules/academico/utils/periodosAcademicos';
 import {
   ETIQUETA_CONDICION,
   ETIQUETA_NIVEL,
@@ -54,7 +57,9 @@ function cargarBorrador(): void {
   limpiarError();
 }
 
-watch(() => [store.configuracion, store.niveles, store.anioSeleccionadoId], cargarBorrador, { immediate: true });
+watch(() => [store.configuracion, store.niveles, store.anioSeleccionadoId], cargarBorrador, {
+  immediate: true,
+});
 
 const bloqueado = computed(() => store.configuracion?.bloqueado === true);
 const esCuantitativo = computed(() => regimen.value === 'CUANTITATIVO');
@@ -64,17 +69,24 @@ const puedeGuardar = computed(
   () => regimen.value !== null && erroresTabla.value.length === 0 && store.niveles.length > 0,
 );
 const modalidadPeriodo = computed(() => store.anioSeleccionado?.numPeriodos ?? 'BIMESTRE');
-const nombrePeriodo = computed(() => ({ BIMESTRE: 'Bimestre', TRIMESTRE: 'Trimestre', SEMESTRE: 'Semestre' })[modalidadPeriodo.value]);
+const nombrePeriodo = computed(
+  () =>
+    ({ BIMESTRE: 'Bimestre', TRIMESTRE: 'Trimestre', SEMESTRE: 'Semestre' })[
+      modalidadPeriodo.value
+    ],
+);
 const periodosVista = computed(() => {
   const anioId = store.anioSeleccionadoId;
   const borrador = anioId ? store.borradoresPeriodosPorAnio[anioId] : undefined;
   if (borrador) {
     return borrador;
   }
-  const existentes = anioId ? store.periodosPorAnio[anioId] ?? [] : [];
+  const existentes = anioId ? (store.periodosPorAnio[anioId] ?? []) : [];
   if (existentes.length > 0) {
     return existentes.map(({ orden, fechaInicio, fechaFin }) => ({
-      orden, fechaInicio: fechaInicio.slice(0, 10), fechaFin: fechaFin.slice(0, 10),
+      orden,
+      fechaInicio: fechaInicio.slice(0, 10),
+      fechaFin: fechaFin.slice(0, 10),
     }));
   }
   const anio = store.anioSeleccionado;
@@ -115,16 +127,20 @@ function handleContinuar(): void {
   }
 }
 
-watch([regimen, filas], () => {
-  const anioId = store.anioSeleccionadoId;
-  if (!anioId || regimen.value === null || !puedeGuardar.value) {
-    return;
-  }
-  store.guardarBorradorRegimen(anioId, {
-    tipoRegistro: regimen.value,
-    equivalencias: esCuantitativo.value ? filasARangos(filas.value) : undefined,
-  });
-}, { deep: true });
+watch(
+  [regimen, filas],
+  () => {
+    const anioId = store.anioSeleccionadoId;
+    if (!anioId || regimen.value === null || !puedeGuardar.value) {
+      return;
+    }
+    store.guardarBorradorRegimen(anioId, {
+      tipoRegistro: regimen.value,
+      equivalencias: esCuantitativo.value ? filasARangos(filas.value) : undefined,
+    });
+  },
+  { deep: true },
+);
 
 function handleCancelar(): void {
   emit('cancelar');
@@ -139,20 +155,28 @@ function handleCancelar(): void {
       oficial hacia la escala cualitativa.
     </p>
 
-    <BaseAlerta v-if="bloqueado" tipo="advertencia" titulo="El régimen de calificación no se puede modificar">
-      {{ store.configuracion?.motivosBloqueo.join(' ') }} Para evitar inconsistencias en las
-      actas históricas, el régimen y la tabla quedan solo de lectura.
+    <BaseAlerta
+      v-if="bloqueado"
+      tipo="advertencia"
+      titulo="El régimen de calificación no se puede modificar"
+    >
+      {{ store.configuracion?.motivosBloqueo.join(' ') }} Para evitar inconsistencias en las actas
+      históricas, el régimen y la tabla quedan solo de lectura.
     </BaseAlerta>
 
-    <BaseAlerta v-else-if="esCuantitativo" tipo="info" titulo="Regla institucional y conversión unidireccional">
-      El régimen aplica para todos los grados de Secundaria. Con la escala cuantitativa vigesimal
-      (0 a 20), el sistema convierte las notas hacia AD, A, B y C mediante la tabla de rangos; no
+    <BaseAlerta
+      v-else-if="esCuantitativo"
+      tipo="info"
+      titulo="Regla institucional y conversión unidireccional"
+    >
+      El régimen aplica para todos los grados de Secundaria. Con la escala cuantitativa vigesimal (0
+      a 20), el sistema convierte las notas hacia AD, A, B y C mediante la tabla de rangos; no
       existe conversión inversa de cualitativo a numérico.
     </BaseAlerta>
 
-      <BaseAlerta v-else tipo="info" titulo="Regla institucional y registro directo">
-      Con la escala cualitativa oficial, los docentes registran directamente los niveles AD, A, B
-      y C según la norma técnica del MINEDU; no se requiere tabla de equivalencias.
+    <BaseAlerta v-else tipo="info" titulo="Regla institucional y registro directo">
+      Con la escala cualitativa oficial, los docentes registran directamente los niveles AD, A, B y
+      C según la norma técnica del MINEDU; no se requiere tabla de equivalencias.
     </BaseAlerta>
 
     <BaseAlerta v-if="mensaje" :tipo="tipoAlerta">
@@ -172,7 +196,13 @@ function handleCancelar(): void {
       <legend class="sr-only">Régimen de calificación</legend>
 
       <label class="opcion" :class="{ 'opcion--elegida': regimen === 'CUALITATIVO' }">
-        <input v-model="regimen" type="radio" name="regimen" value="CUALITATIVO" class="opcion__radio" />
+        <input
+          v-model="regimen"
+          type="radio"
+          name="regimen"
+          value="CUALITATIVO"
+          class="opcion__radio"
+        />
         <span class="opcion__contenido">
           <span class="opcion__titulo">Escala Cualitativa Oficial (AD, A, B, C)</span>
           <span class="opcion__texto">
@@ -184,9 +214,17 @@ function handleCancelar(): void {
       </label>
 
       <label class="opcion" :class="{ 'opcion--elegida': regimen === 'CUANTITATIVO' }">
-        <input v-model="regimen" type="radio" name="regimen" value="CUANTITATIVO" class="opcion__radio" />
+        <input
+          v-model="regimen"
+          type="radio"
+          name="regimen"
+          value="CUANTITATIVO"
+          class="opcion__radio"
+        />
         <span class="opcion__contenido">
-          <span class="opcion__titulo">Escala Cuantitativa Vigesimal (0 a 20) con equivalencia oficial</span>
+          <span class="opcion__titulo"
+            >Escala Cuantitativa Vigesimal (0 a 20) con equivalencia oficial</span
+          >
           <span class="opcion__texto">
             Registro de notas vigesimales con correspondencia automática hacia AD, A, B y C para la
             generación de libretas y actas.
@@ -200,80 +238,109 @@ function handleCancelar(): void {
       Seleccione un régimen de calificación para continuar.
     </p>
 
-    <div v-if="regimen !== null" class="configuracion-secundaria" :class="{ 'configuracion-secundaria--cualitativa': !esCuantitativo }">
-    <section class="tarjeta" :class="{ 'tarjeta--cualitativa': !esCuantitativo }">
-      <header class="tarjeta__cabecera">
-        <div>
-          <h3 class="paso__seccion">
-            <template v-if="esCuantitativo">2. Tabla de equivalencias (0 a 20 → AD, A, B, C)</template>
-            <template v-else>2. Niveles de logro oficiales del MINEDU (cualitativa directa)</template>
-          </h3>
-          <p class="paso__ayuda">
-            <template v-if="esCuantitativo">
-              Define los intervalos continuos de notas vigesimales asignadas a cada nivel de logro.
-            </template>
-            <template v-else>Definición curricular del Currículo Nacional para el registro docente directo.</template>
+    <div
+      v-if="regimen !== null"
+      class="configuracion-secundaria"
+      :class="{ 'configuracion-secundaria--cualitativa': !esCuantitativo }"
+    >
+      <section class="tarjeta" :class="{ 'tarjeta--cualitativa': !esCuantitativo }">
+        <header class="tarjeta__cabecera">
+          <div>
+            <h3 class="paso__seccion">
+              <template v-if="esCuantitativo"
+                >2. Tabla de equivalencias (0 a 20 → AD, A, B, C)</template
+              >
+              <template v-else
+                >2. Niveles de logro oficiales del MINEDU (cualitativa directa)</template
+              >
+            </h3>
+            <p class="paso__ayuda">
+              <template v-if="esCuantitativo">
+                Define los intervalos continuos de notas vigesimales asignadas a cada nivel de
+                logro.
+              </template>
+              <template v-else
+                >Definición curricular del Currículo Nacional para el registro docente
+                directo.</template
+              >
+            </p>
+          </div>
+          <p v-if="esCuantitativo && minimaAprobatoria !== null" class="paso__minima">
+            Nota mínima aprobatoria: <strong>{{ minimaAprobatoria.toFixed(0) }}</strong>
           </p>
-        </div>
-        <p v-if="esCuantitativo && minimaAprobatoria !== null" class="paso__minima">
-          Nota mínima aprobatoria: <strong>{{ minimaAprobatoria.toFixed(0) }}</strong>
-        </p>
-      </header>
+        </header>
 
-      <TablaEquivalencias v-if="esCuantitativo" v-model="filas" :deshabilitado="bloqueado" />
+        <TablaEquivalencias v-if="esCuantitativo" v-model="filas" :deshabilitado="bloqueado" />
 
-      <table v-else class="niveles">
-        <thead>
-          <tr>
-            <th scope="col">Nivel oficial</th>
-            <th scope="col">Significado pedagógico MINEDU</th>
-            <th scope="col">Condición</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr v-for="nivel in store.niveles" :key="nivel.id">
-            <td>
-              <span class="tabla-equivalencias__nivel" :class="`tabla-equivalencias__nivel--${nivel.nombre}`">
-                {{ ETIQUETA_NIVEL[nivel.nombre] ?? nivel.nombre }}
-              </span>
-            </td>
-            <td class="tabla-equivalencias__descripcion">{{ SIGNIFICADO_NIVEL_LOGRO[nivel.nombre] ?? nivel.descripcion }}</td>
-            <td>
-              <span class="tabla-equivalencias__condicion" :class="`tabla-equivalencias__condicion--${nivel.condicion}`">
-                {{ ETIQUETA_CONDICION[nivel.condicion] }}
-              </span>
-            </td>
-          </tr>
-        </tbody>
-      </table>
+        <table v-else class="niveles">
+          <thead>
+            <tr>
+              <th scope="col">Nivel oficial</th>
+              <th scope="col">Significado pedagógico MINEDU</th>
+              <th scope="col">Condición</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="nivel in store.niveles" :key="nivel.id">
+              <td>
+                <span
+                  class="tabla-equivalencias__nivel"
+                  :class="`tabla-equivalencias__nivel--${nivel.nombre}`"
+                >
+                  {{ ETIQUETA_NIVEL[nivel.nombre] ?? nivel.nombre }}
+                </span>
+              </td>
+              <td class="tabla-equivalencias__descripcion">
+                {{ SIGNIFICADO_NIVEL_LOGRO[nivel.nombre] ?? nivel.descripcion }}
+              </td>
+              <td>
+                <span
+                  class="tabla-equivalencias__condicion"
+                  :class="`tabla-equivalencias__condicion--${nivel.condicion}`"
+                >
+                  {{ ETIQUETA_CONDICION[nivel.condicion] }}
+                </span>
+              </td>
+            </tr>
+          </tbody>
+        </table>
 
-      <footer v-if="esCuantitativo" class="tarjeta__pie">
-        <p v-if="erroresTabla.length === 0" class="validacion validacion--ok">
-          <CircleCheck class="validacion__icono" aria-hidden="true" />
-          Consistencia validada: la tabla cubre de 0.00 a 20.00 sin vacíos ni solapamientos.
-        </p>
-        <ul v-else class="validacion validacion--error" role="alert">
-          <li v-for="error in erroresTabla" :key="error">{{ error }}</li>
-        </ul>
-        <button v-if="!bloqueado" type="button" class="enlace" @click="restablecerSugeridos">
-          Restablecer valores sugeridos
-        </button>
-      </footer>
-    </section>
-    <aside v-if="!esCuantitativo" class="tarjeta-periodos">
-      <header><h3>Periodos académicos</h3><span>{{ store.anioSeleccionado?.numPeriodos ?? 'BIMESTRE' }}</span></header>
-      <table>
-        <thead><tr><th>Periodo académico</th><th>Fecha inicio</th><th>Fecha fin</th></tr></thead>
-        <tbody>
-          <tr v-for="periodo in periodosVista" :key="periodo.orden">
-            <td>{{ nombrePeriodo }} {{ periodo.orden }}</td>
-            <td>{{ formatearFechaPeriodo(periodo.fechaInicio) }}</td>
-            <td>{{ formatearFechaPeriodo(periodo.fechaFin) }}</td>
-          </tr>
-        </tbody>
-      </table>
-      <p>Configura las fechas desde el Paso 2.</p>
-    </aside>
+        <footer v-if="esCuantitativo" class="tarjeta__pie">
+          <p v-if="erroresTabla.length === 0" class="validacion validacion--ok">
+            <CircleCheck class="validacion__icono" aria-hidden="true" />
+            Consistencia validada: la tabla cubre de 0.00 a 20.00 sin vacíos ni solapamientos.
+          </p>
+          <ul v-else class="validacion validacion--error" role="alert">
+            <li v-for="error in erroresTabla" :key="error">{{ error }}</li>
+          </ul>
+          <button v-if="!bloqueado" type="button" class="enlace" @click="restablecerSugeridos">
+            Restablecer valores sugeridos
+          </button>
+        </footer>
+      </section>
+      <aside v-if="!esCuantitativo" class="tarjeta-periodos">
+        <header>
+          <h3>Periodos académicos</h3>
+          <span>{{ store.anioSeleccionado?.numPeriodos ?? 'BIMESTRE' }}</span>
+        </header>
+        <table>
+          <thead>
+            <tr>
+              <th>Periodo académico</th>
+              <th>Fecha inicio</th>
+              <th>Fecha fin</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="periodo in periodosVista" :key="periodo.orden">
+              <td>{{ nombrePeriodo }} {{ periodo.orden }}</td>
+              <td>{{ formatearFechaPeriodo(periodo.fechaInicio) }}</td>
+              <td>{{ formatearFechaPeriodo(periodo.fechaFin) }}</td>
+            </tr>
+          </tbody>
+        </table>
+        <p>Configura las fechas desde el Paso 2.</p>
+      </aside>
     </div>
 
     <p v-if="store.niveles.length === 0" class="paso__error" role="alert">
@@ -282,7 +349,9 @@ function handleCancelar(): void {
     </p>
 
     <div class="acciones">
-      <BaseBoton variante="secundario" :icono="ArrowLeft" @click="handleCancelar">Cancelar</BaseBoton>
+      <BaseBoton variante="secundario" :icono="ArrowLeft" @click="handleCancelar"
+        >Cancelar</BaseBoton
+      >
       <div class="acciones__derecha">
         <BaseBoton
           :icono="ArrowRight"
@@ -298,7 +367,6 @@ function handleCancelar(): void {
 </template>
 
 <style scoped>
-
 th {
   padding: var(--espacio-sm) var(--espacio-md);
   color: var(--color-texto-secundario);
@@ -514,12 +582,34 @@ td {
   margin-bottom: var(--espacio-sm);
 }
 
-.tarjeta-periodos h3 { margin: 0; font-size: var(--texto-subtitulo); }
-.tarjeta-periodos header span { color: var(--color-texto-secundario); font-size: var(--texto-pequeno); }
-.tarjeta-periodos table { width: 100%; border-collapse: collapse; font-size: var(--texto-pequeno); }
-.tarjeta-periodos th, .tarjeta-periodos td { padding: var(--espacio-sm) 4px; border-bottom: 1px solid var(--color-borde); text-align: left; white-space: nowrap; }
-.tarjeta-periodos th { color: var(--color-texto-secundario); }
-.tarjeta-periodos p { margin: var(--espacio-sm) 0 0; color: var(--color-texto-secundario); font-size: var(--texto-pequeno); }
+.tarjeta-periodos h3 {
+  margin: 0;
+  font-size: var(--texto-subtitulo);
+}
+.tarjeta-periodos header span {
+  color: var(--color-texto-secundario);
+  font-size: var(--texto-pequeno);
+}
+.tarjeta-periodos table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--texto-pequeno);
+}
+.tarjeta-periodos th,
+.tarjeta-periodos td {
+  padding: var(--espacio-sm) 4px;
+  border-bottom: 1px solid var(--color-borde);
+  text-align: left;
+  white-space: nowrap;
+}
+.tarjeta-periodos th {
+  color: var(--color-texto-secundario);
+}
+.tarjeta-periodos p {
+  margin: var(--espacio-sm) 0 0;
+  color: var(--color-texto-secundario);
+  font-size: var(--texto-pequeno);
+}
 
 .tarjeta__cabecera {
   display: flex;
@@ -618,6 +708,8 @@ td {
     flex-direction: column;
   }
 
-  .configuracion-secundaria--cualitativa { grid-template-columns: 1fr; }
+  .configuracion-secundaria--cualitativa {
+    grid-template-columns: 1fr;
+  }
 }
 </style>

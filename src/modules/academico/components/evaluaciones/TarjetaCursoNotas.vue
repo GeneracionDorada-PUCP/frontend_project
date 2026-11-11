@@ -45,9 +45,7 @@ const pendientesEstudiantes = computed(
 );
 
 const mostrarBotonCierre = computed(() => {
-  return (
-    props.curso.estadoFinalizacion !== 'FINALIZADO' && props.curso.periodoEstado !== 'CERRADO'
-  );
+  return props.curso.estadoFinalizacion !== 'FINALIZADO' && props.curso.periodoEstado !== 'CERRADO';
 });
 
 const motivoNoFinalizable = computed<string | null>(() => {

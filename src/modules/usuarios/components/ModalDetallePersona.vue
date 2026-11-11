@@ -64,8 +64,12 @@ const cargandoExtras = ref(false);
 
 const esDocente = computed(() => props.tipo === 'docente' && props.persona !== null);
 const docente = computed(() => (esDocente.value ? (props.persona as DocenteItem) : null));
-const estudiante = computed(() => (props.tipo === 'estudiante' ? (props.persona as EstudianteItem) : null));
-const apoderado = computed(() => (props.tipo === 'apoderado' ? (props.persona as ApoderadoItem) : null));
+const estudiante = computed(() =>
+  props.tipo === 'estudiante' ? (props.persona as EstudianteItem) : null,
+);
+const apoderado = computed(() =>
+  props.tipo === 'apoderado' ? (props.persona as ApoderadoItem) : null,
+);
 const opcionesAnio = computed<OpcionSelect[]>(() =>
   anios.value.map((a) => ({ valor: a.id, etiqueta: `Año escolar ${a.anio}` })),
 );
@@ -84,8 +88,14 @@ watch(
           }
         }
         const [resTutorias, resAsignaciones, cursosVigentes] = await Promise.all([
-          usuariosService.obtenerTutoriasDocente(docente.value.id, anioSeleccionadoId.value || undefined),
-          usuariosService.obtenerAsignacionesDocente(docente.value.id, anioSeleccionadoId.value || undefined),
+          usuariosService.obtenerTutoriasDocente(
+            docente.value.id,
+            anioSeleccionadoId.value || undefined,
+          ),
+          usuariosService.obtenerAsignacionesDocente(
+            docente.value.id,
+            anioSeleccionadoId.value || undefined,
+          ),
           anioSeleccionadoId.value
             ? usuariosService.listarCursosPorAnio(anioSeleccionadoId.value)
             : Promise.resolve([]),
@@ -138,20 +148,28 @@ const listaCursosDocente = computed(() => {
     return [];
   }
   if (docente.value.componentesCurriculares && docente.value.componentesCurriculares.length > 0) {
-    return docente.value.componentesCurriculares.filter((c) => !componentesVigentesIds.value || componentesVigentesIds.value.has(c.id)).map((c) => ({
-      id: c.id,
-      nombre: c.nombre,
-      codigo: c.codigo,
-      horas: c.horasSemanas,
-    }));
+    return docente.value.componentesCurriculares
+      .filter((c) => !componentesVigentesIds.value || componentesVigentesIds.value.has(c.id))
+      .map((c) => ({
+        id: c.id,
+        nombre: c.nombre,
+        codigo: c.codigo,
+        horas: c.horasSemanas,
+      }));
   }
   if (docente.value.docente_componente && docente.value.docente_componente.length > 0) {
-    return docente.value.docente_componente.filter((dc) => !componentesVigentesIds.value || componentesVigentesIds.value.has(dc.componente_curricular_id)).map((dc) => ({
-      id: dc.componente_curricular.id,
-      nombre: dc.componente_curricular.nombre,
-      codigo: dc.componente_curricular.codigo,
-      horas: dc.componente_curricular.horas_semanas,
-    }));
+    return docente.value.docente_componente
+      .filter(
+        (dc) =>
+          !componentesVigentesIds.value ||
+          componentesVigentesIds.value.has(dc.componente_curricular_id),
+      )
+      .map((dc) => ({
+        id: dc.componente_curricular.id,
+        nombre: dc.componente_curricular.nombre,
+        codigo: dc.componente_curricular.codigo,
+        horas: dc.componente_curricular.horas_semanas,
+      }));
   }
   return [];
 });
@@ -302,26 +320,16 @@ const listaEstudiantesApoderado = computed(() => {
               <BookOpen :size="18" />
               Especialidades / Cursos que puede enseñar
             </h3>
-            <BaseBoton
-              variante="secundario"
-              @click="emit('gestionarCursos', docente)"
-            >
+            <BaseBoton variante="secundario" @click="emit('gestionarCursos', docente)">
               Modificar especialidades
             </BaseBoton>
           </div>
 
-          <div
-            v-if="listaCursosDocente.length === 0"
-            class="vacio-mensaje"
-          >
+          <div v-if="listaCursosDocente.length === 0" class="vacio-mensaje">
             No tiene especialidades curriculares configuradas.
           </div>
           <div v-else class="lista-cursos">
-            <div
-              v-for="c in listaCursosDocente"
-              :key="c.id"
-              class="tarjeta-curso"
-            >
+            <div v-for="c in listaCursosDocente" :key="c.id" class="tarjeta-curso">
               <div class="tarjeta-curso__icono">
                 <BookOpen :size="18" />
               </div>
@@ -343,17 +351,12 @@ const listaEstudiantesApoderado = computed(() => {
               <ShieldCheck :size="18" />
               Asignación de Tutoría
             </h3>
-            <BaseBoton
-              variante="secundario"
-              @click="emit('gestionarTutoria', docente!)"
-            >
+            <BaseBoton variante="secundario" @click="emit('gestionarTutoria', docente!)">
               Asignar / Cambiar Tutoría
             </BaseBoton>
           </div>
 
-          <div v-if="cargandoExtras" class="vacio-mensaje">
-            Consultando registros de tutoría...
-          </div>
+          <div v-if="cargandoExtras" class="vacio-mensaje">Consultando registros de tutoría...</div>
           <div v-else-if="tutorias.length === 0" class="vacio-mensaje">
             El docente actualmente no es tutor de ninguna sección.
           </div>
@@ -361,7 +364,8 @@ const listaEstudiantesApoderado = computed(() => {
             <div v-for="tut in tutorias" :key="tut.seccionId ?? tut.id" class="item-tutoria">
               <CheckCircle2 :size="18" class="icono-exito" />
               <div>
-                <strong>Tutor de:</strong> {{ tut.gradoNombre ?? tut.grado?.nombre }} - Sección {{ tut.seccionNombre ?? tut.nombre }}
+                <strong>Tutor de:</strong> {{ tut.gradoNombre ?? tut.grado?.nombre }} - Sección
+                {{ tut.seccionNombre ?? tut.nombre }}
                 <span v-if="tut.anio"> (Año lectivo {{ tut.anio }})</span>
               </div>
             </div>
@@ -383,12 +387,16 @@ const listaEstudiantesApoderado = computed(() => {
           <div v-else class="lista-asignaciones">
             <div v-for="asig in asignaciones" :key="asig.id" class="item-asignacion">
               <span class="item-asignacion__curso">
-                {{ asig.componenteCurricular?.nombre ?? asig.docente_componente?.componente_curricular?.nombre }}
+                {{
+                  asig.componenteCurricular?.nombre ??
+                  asig.docente_componente?.componente_curricular?.nombre
+                }}
               </span>
               <span class="item-asignacion__seccion">
                 {{ asig.seccion?.grado?.nombre ?? asig.horario?.seccion_grado_anio?.grado?.nombre }}
-                "{{ asig.seccion?.nombre ?? asig.horario?.seccion_grado_anio?.nombre }}"
-                ({{ asig.anioEscolar?.anio ?? asig.horario?.seccion_grado_anio?.anio_escolar?.anio }})
+                "{{ asig.seccion?.nombre ?? asig.horario?.seccion_grado_anio?.nombre }}" ({{
+                  asig.anioEscolar?.anio ?? asig.horario?.seccion_grado_anio?.anio_escolar?.anio
+                }})
               </span>
             </div>
           </div>
@@ -399,10 +407,7 @@ const listaEstudiantesApoderado = computed(() => {
       <template v-else-if="estudiante">
         <div class="bloque-detalle">
           <h3 class="bloque-detalle__titulo">Apoderados Vinculados</h3>
-          <div
-            v-if="listaApoderadosEstudiante.length === 0"
-            class="vacio-mensaje"
-          >
+          <div v-if="listaApoderadosEstudiante.length === 0" class="vacio-mensaje">
             No cuenta con apoderados registrados formalmente.
           </div>
           <div v-else class="lista-vinculos">
@@ -426,10 +431,7 @@ const listaEstudiantesApoderado = computed(() => {
       <template v-else-if="apoderado">
         <div class="bloque-detalle">
           <h3 class="bloque-detalle__titulo">Estudiantes a Cargo</h3>
-          <div
-            v-if="listaEstudiantesApoderado.length === 0"
-            class="vacio-mensaje"
-          >
+          <div v-if="listaEstudiantesApoderado.length === 0" class="vacio-mensaje">
             No cuenta con estudiantes vinculados actualmente.
           </div>
           <div v-else class="lista-vinculos">
@@ -451,16 +453,8 @@ const listaEstudiantesApoderado = computed(() => {
     </div>
 
     <template #pie>
-      <BaseBoton
-        variante="secundario"
-        :icono="Pencil"
-        @click="handleEditar"
-      >
-        Editar
-      </BaseBoton>
-      <BaseBoton variante="primario" @click="modelAbierto = false">
-        Cerrar
-      </BaseBoton>
+      <BaseBoton variante="secundario" :icono="Pencil" @click="handleEditar"> Editar </BaseBoton>
+      <BaseBoton variante="primario" @click="modelAbierto = false"> Cerrar </BaseBoton>
     </template>
   </BaseModal>
 </template>

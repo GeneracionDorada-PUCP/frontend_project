@@ -32,7 +32,9 @@ export const periodoAcademicoService = {
     if (typeof periodoIdOOrden === 'string' && periodoIdOOrden) {
       periodo = periodos.find((p) => p.id === periodoIdOOrden);
       if (!periodo) {
-        throw new ErrorContextoPeriodo('No se puede identificar el periodo académico seleccionado.');
+        throw new ErrorContextoPeriodo(
+          'No se puede identificar el periodo académico seleccionado.',
+        );
       }
     } else if (typeof periodoIdOOrden === 'number') {
       periodo = periodos.find((p) => p.orden === periodoIdOOrden);

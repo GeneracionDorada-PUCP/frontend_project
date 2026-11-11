@@ -19,11 +19,7 @@ const { mensaje, tipoAlerta, manejarError, limpiarError } = useErrorApi();
 
 const opciones = ref<OpcionRepresentado[]>([]);
 const estudianteId = ref('');
-const anioEscolarId = ref(
-  typeof route.query.periodo === 'string'
-    ? route.query.periodo
-    : ''
-);
+const anioEscolarId = ref(typeof route.query.periodo === 'string' ? route.query.periodo : '');
 const cuenta = ref<EstadoCuenta | null>(null);
 const cargando = ref(true);
 
@@ -36,21 +32,15 @@ const pensiones = computed(() => recientesPrimero(cuenta.value?.pensiones ?? [])
 // Pensiones que todavía deben pagarse
 const pensionesPorPagar = computed(() =>
   pensiones.value.filter(
-    (pension) =>
-      pension.estado === 'PENDIENTE' ||
-      pension.estado === 'VENCIDO'
-  )
+    (pension) => pension.estado === 'PENDIENTE' || pension.estado === 'VENCIDO',
+  ),
 );
 // Historial de pensiones canceladas
 const pensionesPagadas = computed(() =>
-  pensiones.value.filter(
-    (pension) => pension.estado === 'PAGADO'
-  )
+  pensiones.value.filter((pension) => pension.estado === 'PAGADO'),
 );
 // Controla la visualización del historial
-const viendoPensionesPagadas = computed(
-  () => route.query.vista === 'pagadas'
-);
+const viendoPensionesPagadas = computed(() => route.query.vista === 'pagadas');
 
 function irAPensionesPagadas(): void {
   void router.push({
@@ -134,7 +124,6 @@ async function cargarCuenta(): Promise<void> {
   }
 }
 
-
 watch(estudianteId, (id, anterior) => {
   if (!id) {
     return;
@@ -168,8 +157,7 @@ watch(estudianteId, (id, anterior) => {
 });
 
 function handleCambiarPeriodo(evento: Event): void {
-  anioEscolarId.value =
-    (evento.target as HTMLSelectElement).value;
+  anioEscolarId.value = (evento.target as HTMLSelectElement).value;
 
   void router.replace({
     query: {
@@ -201,7 +189,6 @@ onMounted(async () => {
 });
 </script>
 
-
 <template>
   <section class="estado-cuenta">
     <!-- Selección de estudiante y año -->
@@ -213,20 +200,10 @@ onMounted(async () => {
         etiqueta="Hijo(a)"
       />
 
-      <label
-        v-if="cuenta && cuenta.periodos.length"
-        class="estado-cuenta__periodo"
-      >
+      <label v-if="cuenta && cuenta.periodos.length" class="estado-cuenta__periodo">
         <span class="sr-only">Periodo escolar</span>
-        <select
-          :value="anioEscolarId"
-          @change="handleCambiarPeriodo"
-        >
-          <option
-            v-for="p in cuenta.periodos"
-            :key="p.anioEscolarId"
-            :value="p.anioEscolarId"
-          >
+        <select :value="anioEscolarId" @change="handleCambiarPeriodo">
+          <option v-for="p in cuenta.periodos" :key="p.anioEscolarId" :value="p.anioEscolarId">
             Periodo escolar {{ p.anio }}
           </option>
         </select>
@@ -235,11 +212,7 @@ onMounted(async () => {
 
     <header>
       <h1 class="estado-cuenta__titulo">
-        {{
-          viendoPensionesPagadas
-            ? 'Pensiones pagadas'
-            : 'Estado de cuenta'
-        }}
+        {{ viendoPensionesPagadas ? 'Pensiones pagadas' : 'Estado de cuenta' }}
       </h1>
 
       <p v-if="cuenta" class="estado-cuenta__subtitulo">
@@ -251,32 +224,20 @@ onMounted(async () => {
       </p>
     </header>
 
-    <BaseAlerta
-      v-if="mensaje"
-      :tipo="tipoAlerta"
-    >
+    <BaseAlerta v-if="mensaje" :tipo="tipoAlerta">
       {{ mensaje }}
     </BaseAlerta>
 
-    <p v-if="cargando" class="estado-cuenta__nota">
-      Cargando estado de cuenta…
-    </p>
+    <p v-if="cargando" class="estado-cuenta__nota">Cargando estado de cuenta…</p>
 
-    <BaseAlerta
-      v-else-if="opciones.length === 0 && !mensaje"
-      tipo="info"
-    >
+    <BaseAlerta v-else-if="opciones.length === 0 && !mensaje" tipo="info">
       Aún no tiene estudiantes vinculados a su cuenta.
     </BaseAlerta>
 
     <template v-else-if="cuenta">
-
       <!-- Datos del estudiante -->
       <article class="estado-cuenta__estudiante">
-        <span
-          class="estado-cuenta__avatar"
-          aria-hidden="true"
-        >
+        <span class="estado-cuenta__avatar" aria-hidden="true">
           {{ iniciales(cuenta) }}
         </span>
 
@@ -284,10 +245,7 @@ onMounted(async () => {
           <p class="estado-cuenta__nombre">
             {{ nombreCompleto(cuenta) }}
 
-            <span
-              v-if="ubicacion"
-              class="estado-cuenta__chip"
-            >
+            <span v-if="ubicacion" class="estado-cuenta__chip">
               {{ ubicacion }}
             </span>
           </p>
@@ -301,13 +259,8 @@ onMounted(async () => {
 
       <!-- VISTA: PENSIONES PAGADAS -->
       <template v-if="viendoPensionesPagadas">
-
         <div class="estado-cuenta__volver">
-          <button
-            type="button"
-            class="estado-cuenta__historial-boton"
-            @click="volverAEstadoCuenta"
-          >
+          <button type="button" class="estado-cuenta__historial-boton" @click="volverAEstadoCuenta">
             ← Volver al estado de cuenta
           </button>
         </div>
@@ -323,45 +276,28 @@ onMounted(async () => {
           @ver-comprobante="handleVerComprobante"
         />
 
-        <BaseAlerta v-else tipo="info">
-          No hay pensiones pagadas en este periodo.
-        </BaseAlerta>
-
+        <BaseAlerta v-else tipo="info"> No hay pensiones pagadas en este periodo. </BaseAlerta>
       </template>
 
       <!-- VISTA: ESTADO DE CUENTA -->
       <template v-else>
-
-        <div
-          v-if="matriculaPendiente"
-          class="estado-cuenta__aviso"
-          role="note"
-        >
+        <div v-if="matriculaPendiente" class="estado-cuenta__aviso" role="note">
           <Info aria-hidden="true" />
 
           <p>
-            Para completar la matrícula del periodo
-            escolar {{ cuenta.anio }}, debe realizar
-            el pago del derecho de matrícula hasta el
+            Para completar la matrícula del periodo escolar {{ cuenta.anio }}, debe realizar el pago
+            del derecho de matrícula hasta el
             {{ formatearFecha(cobrosMatricula[0]?.fechaLimitePago) }}.
           </p>
         </div>
 
-        <BaseAlerta
-          v-if="sinCobros"
-          tipo="info"
-        >
-          <template
-            v-if="cuenta.estadoMatricula === 'PENDIENTE_VALIDACION'"
-          >
-            La ficha de matrícula está en revisión.
-            La orden de pago aparecerá aquí cuando
-            el colegio la apruebe.
+        <BaseAlerta v-if="sinCobros" tipo="info">
+          <template v-if="cuenta.estadoMatricula === 'PENDIENTE_VALIDACION'">
+            La ficha de matrícula está en revisión. La orden de pago aparecerá aquí cuando el
+            colegio la apruebe.
           </template>
 
-          <template v-else>
-            No hay cobros registrados en este periodo.
-          </template>
+          <template v-else> No hay cobros registrados en este periodo. </template>
         </BaseAlerta>
 
         <!-- Matrícula pendiente -->
@@ -390,18 +326,9 @@ onMounted(async () => {
         />
 
         <!-- Navegar al historial -->
-        <div
-          v-if="pensiones.length"
-          class="estado-cuenta__historial"
-        >
-          <button
-            type="button"
-            class="estado-cuenta__historial-boton"
-            @click="irAPensionesPagadas"
-          >
-            Ver pensiones pagadas
-            ({{ pensionesPagadas.length }})
-            →
+        <div v-if="pensiones.length" class="estado-cuenta__historial">
+          <button type="button" class="estado-cuenta__historial-boton" @click="irAPensionesPagadas">
+            Ver pensiones pagadas ({{ pensionesPagadas.length }}) →
           </button>
         </div>
 
@@ -429,11 +356,8 @@ onMounted(async () => {
           @pagar="handlePagar"
           @ver-comprobante="handleVerComprobante"
         />
-
       </template>
-
     </template>
-
   </section>
 </template>
 

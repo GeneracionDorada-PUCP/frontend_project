@@ -1,12 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
-import {
-  BookOpen,
-  GraduationCap,
-  LoaderCircle,
-  Save,
-  Search,
-} from '@lucide/vue';
+import { BookOpen, GraduationCap, LoaderCircle, Save, Search } from '@lucide/vue';
 
 import BaseAlerta from '@/shared/components/feedback/BaseAlerta.vue';
 import BaseBoton from '@/shared/components/forms/BaseBoton.vue';
@@ -15,11 +9,7 @@ import BaseModal from '@/shared/components/overlays/BaseModal.vue';
 import BaseSelect from '@/shared/components/forms/BaseSelect.vue';
 import { useErrorApi } from '@/shared/composables/useErrorApi';
 import { usuariosService } from '../services/usuariosService';
-import type {
-  AnioEscolarItem,
-  ComponenteCurricularItem,
-  DocenteItem,
-} from '../types/usuarios';
+import type { AnioEscolarItem, ComponenteCurricularItem, DocenteItem } from '../types/usuarios';
 import type { OpcionSelect } from '@/shared/components/forms/tipos';
 
 const props = defineProps<{
@@ -113,15 +103,9 @@ async function cargarCursos(): Promise<void> {
 }
 
 function inicializarSeleccion(): void {
-  if (
-    props.docente?.componentesCurriculares &&
-    props.docente.componentesCurriculares.length > 0
-  ) {
+  if (props.docente?.componentesCurriculares && props.docente.componentesCurriculares.length > 0) {
     seleccionadosIds.value = props.docente.componentesCurriculares.map((c) => c.id);
-  } else if (
-    props.docente?.docente_componente &&
-    props.docente.docente_componente.length > 0
-  ) {
+  } else if (props.docente?.docente_componente && props.docente.docente_componente.length > 0) {
     seleccionadosIds.value = props.docente.docente_componente.map(
       (dc) => dc.componente_curricular_id,
     );
@@ -180,12 +164,9 @@ async function guardar(): Promise<void> {
   limpiarError();
 
   try {
-    const docenteActualizado = await usuariosService.actualizarDocente(
-      props.docente.id,
-      {
-        componentesCurricularesIds: seleccionadosIds.value,
-      },
-    );
+    const docenteActualizado = await usuariosService.actualizarDocente(props.docente.id, {
+      componentesCurricularesIds: seleccionadosIds.value,
+    });
     emit('guardado', docenteActualizado);
     modelAbierto.value = false;
   } catch (err) {
@@ -225,10 +206,7 @@ async function guardar(): Promise<void> {
             <span class="meta-tag">
               DNI: <strong>{{ docente.persona.dni }}</strong>
             </span>
-            <span
-              class="meta-badge"
-              :class="docente.activo ? 'badge-activo' : 'badge-inactivo'"
-            >
+            <span class="meta-badge" :class="docente.activo ? 'badge-activo' : 'badge-inactivo'">
               {{ docente.activo ? 'Activo' : 'Inactivo' }}
             </span>
           </div>
@@ -334,11 +312,7 @@ async function guardar(): Promise<void> {
 
     <template #pie>
       <div class="modal-footer-acciones">
-        <BaseBoton
-          variante="cancelar"
-          :deshabilitado="guardando"
-          @click="modelAbierto = false"
-        >
+        <BaseBoton variante="cancelar" :deshabilitado="guardando" @click="modelAbierto = false">
           Cancelar
         </BaseBoton>
         <BaseBoton
@@ -430,9 +404,9 @@ async function guardar(): Promise<void> {
   display: grid;
   grid-template-columns: minmax(180px, 1fr) minmax(220px, 1fr);
   grid-template-areas:
-    "anio area"
-    "busqueda busqueda"
-    "acciones acciones";
+    'anio area'
+    'busqueda busqueda'
+    'acciones acciones';
   column-gap: 24px;
   row-gap: 18px;
   min-width: 0;
@@ -456,10 +430,10 @@ async function guardar(): Promise<void> {
   .toolbar {
     grid-template-columns: 1fr;
     grid-template-areas:
-      "anio"
-      "area"
-      "busqueda"
-      "acciones";
+      'anio'
+      'area'
+      'busqueda'
+      'acciones';
   }
 }
 

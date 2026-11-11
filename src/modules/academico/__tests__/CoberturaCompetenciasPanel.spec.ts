@@ -83,7 +83,9 @@ describe('CoberturaCompetenciasPanel', () => {
       ...coberturaMock,
       todasLasCompetenciasCubiertas: false,
       totalCubiertas: 2,
-      competenciasFaltantes: [{ id: 'c3', nombre: 'Interactúa a través de sus habilidades sociomotrices' }],
+      competenciasFaltantes: [
+        { id: 'c3', nombre: 'Interactúa a través de sus habilidades sociomotrices' },
+      ],
       hojas: coberturaMock.hojas.filter((h) => h.competenciaId !== 'c3'),
     };
 
@@ -118,4 +120,3 @@ describe('CoberturaCompetenciasPanel', () => {
     expect(tarjetas[0]!.text()).not.toContain('Hoja en Borrador');
   });
 });
-

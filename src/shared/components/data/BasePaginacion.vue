@@ -56,7 +56,12 @@ function ir(pagina: number): void {
       class="base-paginacion__controles"
       :aria-label="etiqueta"
     >
-      <BaseBoton variante="secundario" :icono="ChevronLeft" :deshabilitado="actual <= 1" @click="ir(actual - 1)">
+      <BaseBoton
+        variante="secundario"
+        :icono="ChevronLeft"
+        :deshabilitado="actual <= 1"
+        @click="ir(actual - 1)"
+      >
         Anterior
       </BaseBoton>
       <div v-if="totalPaginas" class="base-paginacion__paginas">

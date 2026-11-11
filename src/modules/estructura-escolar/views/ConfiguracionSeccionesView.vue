@@ -108,8 +108,7 @@ watch([() => route.query.anio, catalogosListos], async ([solicitado, listo]) => 
       store.anios[0];
     if (elegido) {
       await router.replace({ query: { ...route.query, anio: elegido.id } });
-    }
-    else {
+    } else {
       await store.seleccionarAnio(null);
     }
     return;
@@ -118,9 +117,9 @@ watch([() => route.query.anio, catalogosListos], async ([solicitado, listo]) => 
   exito.value = '';
   errorConsulta.limpiarError();
   errorAnio.value = '';
-    if (solicitado !== store.anioSeleccionadoId) {
-      expandidos.value = new Set();
-    }
+  if (solicitado !== store.anioSeleccionadoId) {
+    expandidos.value = new Set();
+  }
   if (typeof solicitado !== 'string' || !store.anios.some((a) => a.id === solicitado)) {
     await store.seleccionarAnio(null);
     errorAnio.value =
@@ -155,8 +154,7 @@ function alternarGrado(id: string): void {
   const nuevos = new Set(expandidos.value);
   if (nuevos.has(id)) {
     nuevos.delete(id);
-  }
-  else {
+  } else {
     nuevos.add(id);
   }
   expandidos.value = nuevos;

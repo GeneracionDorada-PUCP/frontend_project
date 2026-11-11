@@ -338,7 +338,8 @@ async function handleGuardar(): Promise<void> {
         esPrincipal: true,
       });
 
-      const personaIdApod = apod.persona?.id || (apod as unknown as { personaId?: string }).personaId;
+      const personaIdApod =
+        apod.persona?.id || (apod as unknown as { personaId?: string }).personaId;
       if (correo.value.trim() && personaIdApod && !personaExistente.value?.tiene_cuenta) {
         try {
           const cred = await usuariosService.generarCredencialesPersona({
@@ -400,7 +401,9 @@ async function handleGuardar(): Promise<void> {
     <!-- VISTA DE CONFIRMACIÓN CON CREDENCIALES TEMPORALES (IDÉNTICO A MATRÍCULA) -->
     <div v-if="credencialesGeneradas" class="credenciales-modal-contenido">
       <div class="modal-icon-success">✓</div>
-      <h2>¡{{ tipoSeleccionado === 'docente' ? 'Docente' : 'Apoderado' }} registrado exitosamente!</h2>
+      <h2>
+        ¡{{ tipoSeleccionado === 'docente' ? 'Docente' : 'Apoderado' }} registrado exitosamente!
+      </h2>
       <p class="modal-subtext">
         Se asoció su cuenta correctamente y se generaron sus credenciales de acceso al sistema.
       </p>
@@ -422,7 +425,8 @@ async function handleGuardar(): Promise<void> {
       </div>
 
       <div class="modal-warning">
-        ⚠️ <strong>Importante:</strong> Copia o anota estas credenciales antes de cerrar esta ventana. No se volverán a mostrar por motivos de seguridad.
+        ⚠️ <strong>Importante:</strong> Copia o anota estas credenciales antes de cerrar esta
+        ventana. No se volverán a mostrar por motivos de seguridad.
       </div>
     </div>
 
@@ -479,16 +483,28 @@ async function handleGuardar(): Promise<void> {
             <template v-if="yaTieneRolSeleccionado">
               <strong>Persona ya registrada con este rol:</strong>
               <span>
-                {{ personaExistente.nombres }} {{ personaExistente.apellido_paterno }} ya está registrada en el sistema con el rol de <strong>{{ rolesActualesTexto }}</strong>.
+                {{ personaExistente.nombres }} {{ personaExistente.apellido_paterno }} ya está
+                registrada en el sistema con el rol de <strong>{{ rolesActualesTexto }}</strong
+                >.
               </span>
             </template>
             <template v-else>
               <strong>Persona registrada detectada:</strong>
               <span>
-                {{ personaExistente.nombres }} {{ personaExistente.apellido_paterno }} ya existe en el sistema como <strong>{{ rolesActualesTexto }}</strong>.
+                {{ personaExistente.nombres }} {{ personaExistente.apellido_paterno }} ya existe en
+                el sistema como <strong>{{ rolesActualesTexto }}</strong
+                >.
               </span>
               <p class="banner-persona__sub">
-                Al guardar, se le habilitará el perfil de <strong>{{ tipoSeleccionado === 'docente' ? 'Docente' : tipoSeleccionado === 'apoderado' ? 'Apoderado' : 'Estudiante' }}</strong> vinculando sus datos y su cuenta de acceso existente.
+                Al guardar, se le habilitará el perfil de
+                <strong>{{
+                  tipoSeleccionado === 'docente'
+                    ? 'Docente'
+                    : tipoSeleccionado === 'apoderado'
+                      ? 'Apoderado'
+                      : 'Estudiante'
+                }}</strong>
+                vinculando sus datos y su cuenta de acceso existente.
               </p>
             </template>
           </div>
@@ -635,7 +651,8 @@ async function handleGuardar(): Promise<void> {
             <select v-model="apoderadoId" class="campo-genero__select">
               <option value="">-- Sin vincular por ahora --</option>
               <option v-for="ap in apoderadosDisponibles" :key="ap.id" :value="ap.id">
-                {{ ap.persona.nombres }} {{ ap.persona.apellidoPaterno }} (DNI: {{ ap.persona.dni }})
+                {{ ap.persona.nombres }} {{ ap.persona.apellidoPaterno }} (DNI:
+                {{ ap.persona.dni }})
               </option>
             </select>
           </label>
@@ -663,7 +680,9 @@ async function handleGuardar(): Promise<void> {
             <select v-model="estudianteId" class="campo-genero__select">
               <option value="">-- Sin vincular por ahora --</option>
               <option v-for="est in estudiantesDisponibles" :key="est.id" :value="est.id">
-                {{ est.persona.nombres }} {{ est.persona.apellidoPaterno }} ({{ est.codigoEstudiante }})
+                {{ est.persona.nombres }} {{ est.persona.apellidoPaterno }} ({{
+                  est.codigoEstudiante
+                }})
               </option>
             </select>
           </label>

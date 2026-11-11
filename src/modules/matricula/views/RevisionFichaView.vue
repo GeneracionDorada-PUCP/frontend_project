@@ -693,7 +693,13 @@ onMounted(cargar);
     <!-- Modal de Confirmación y Estado para Aprobar y Emitir Orden de Pago -->
     <BaseModal
       v-model="mostrarModalConfirmacionAprobacion"
-      :titulo="procesando ? '' : (aprobacionCompletada ? 'Cambios guardados con éxito' : 'Aprobar y generar orden de pago')"
+      :titulo="
+        procesando
+          ? ''
+          : aprobacionCompletada
+            ? 'Cambios guardados con éxito'
+            : 'Aprobar y generar orden de pago'
+      "
       :persistente="procesando"
       rol="alertdialog"
     >
@@ -713,7 +719,8 @@ onMounted(cargar);
 
       <template v-else>
         <p class="modal-confirmacion-texto">
-          ¿Desea aprobar la ficha de matrícula y generar la orden de pago correspondiente para el apoderado?
+          ¿Desea aprobar la ficha de matrícula y generar la orden de pago correspondiente para el
+          apoderado?
         </p>
         <BaseAlerta v-if="mensaje" :tipo="tipoAlerta" class="modal-alerta">
           {{ mensaje }}
@@ -722,17 +729,17 @@ onMounted(cargar);
 
       <template #pie>
         <template v-if="aprobacionCompletada">
-          <BaseBoton @click="irAMatricula">
-            Volver a Matrícula
-          </BaseBoton>
+          <BaseBoton @click="irAMatricula"> Volver a Matrícula </BaseBoton>
         </template>
         <template v-else-if="!procesando">
-          <BaseBoton variante="cancelar" data-autofocus @click="mostrarModalConfirmacionAprobacion = false">
+          <BaseBoton
+            variante="cancelar"
+            data-autofocus
+            @click="mostrarModalConfirmacionAprobacion = false"
+          >
             Cancelar
           </BaseBoton>
-          <BaseBoton @click="confirmarAprobacion">
-            Aprobar y Generar Órden
-          </BaseBoton>
+          <BaseBoton @click="confirmarAprobacion"> Aprobar y Generar Órden </BaseBoton>
         </template>
       </template>
     </BaseModal>
@@ -740,7 +747,13 @@ onMounted(cargar);
     <!-- Modal de Confirmación y Estado para Devolver Ficha con Observaciones -->
     <BaseModal
       v-model="mostrarModalConfirmacionObservar"
-      :titulo="procesando ? '' : (observacionCompletada ? 'Ficha devuelta con éxito' : 'Confirmar devolución de ficha')"
+      :titulo="
+        procesando
+          ? ''
+          : observacionCompletada
+            ? 'Ficha devuelta con éxito'
+            : 'Confirmar devolución de ficha'
+      "
       :persistente="procesando"
       rol="alertdialog"
     >
@@ -760,7 +773,8 @@ onMounted(cargar);
 
       <template v-else>
         <p class="modal-confirmacion-texto">
-          ¿Está seguro de que desea devolver la ficha de matrícula con observaciones a la familia para su corrección?
+          ¿Está seguro de que desea devolver la ficha de matrícula con observaciones a la familia
+          para su corrección?
         </p>
         <BaseAlerta v-if="mensaje" :tipo="tipoAlerta" class="modal-alerta">
           {{ mensaje }}
@@ -769,17 +783,17 @@ onMounted(cargar);
 
       <template #pie>
         <template v-if="observacionCompletada">
-          <BaseBoton @click="irAMatricula">
-            Volver a Matrícula
-          </BaseBoton>
+          <BaseBoton @click="irAMatricula"> Volver a Matrícula </BaseBoton>
         </template>
         <template v-else-if="!procesando">
-          <BaseBoton variante="cancelar" data-autofocus @click="mostrarModalConfirmacionObservar = false">
+          <BaseBoton
+            variante="cancelar"
+            data-autofocus
+            @click="mostrarModalConfirmacionObservar = false"
+          >
             Cancelar
           </BaseBoton>
-          <BaseBoton variante="eliminar" @click="confirmarObservar">
-            Sí, devolver ficha
-          </BaseBoton>
+          <BaseBoton variante="eliminar" @click="confirmarObservar"> Sí, devolver ficha </BaseBoton>
         </template>
       </template>
     </BaseModal>
@@ -796,9 +810,7 @@ onMounted(cargar);
             {{ exito }}
           </p>
           <div class="modal-acciones">
-            <BaseBoton @click="irAMatricula">
-              Volver a Matrícula
-            </BaseBoton>
+            <BaseBoton @click="irAMatricula"> Volver a Matrícula </BaseBoton>
           </div>
         </div>
       </div>
@@ -1248,7 +1260,9 @@ onMounted(cargar);
   text-align: center;
   background-color: var(--color-superficie);
   border-radius: var(--radio-modal, 12px);
-  box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+  box-shadow:
+    0 20px 25px -5px rgba(0, 0, 0, 0.1),
+    0 10px 10px -5px rgba(0, 0, 0, 0.04);
 }
 
 .modal-icono--exito {

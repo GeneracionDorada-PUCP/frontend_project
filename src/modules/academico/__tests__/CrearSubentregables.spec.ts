@@ -337,16 +337,16 @@ describe('Validaciones del store y adaptador, sin depender del botón', () => {
     expect(api.post).not.toHaveBeenCalled();
   });
 
-  it.each([
-    { estado: 'HABILITADO' as const },
-    { fechaEliminacion: '2026-10-22' },
-  ])('reconsulta y rechaza un padre que cambió después de cargar: %j', async (cambio) => {
-    const store = await cargarStore();
-    Object.assign(api.registros[0]!, cambio);
-    expect(await store.registrar(payload)).toBe(false);
-    expect(api.get).toHaveBeenCalledWith(`/entregable/${PADRE_ID}`);
-    expect(api.post).not.toHaveBeenCalled();
-  });
+  it.each([{ estado: 'HABILITADO' as const }, { fechaEliminacion: '2026-10-22' }])(
+    'reconsulta y rechaza un padre que cambió después de cargar: %j',
+    async (cambio) => {
+      const store = await cargarStore();
+      Object.assign(api.registros[0]!, cambio);
+      expect(await store.registrar(payload)).toBe(false);
+      expect(api.get).toHaveBeenCalledWith(`/entregable/${PADRE_ID}`);
+      expect(api.post).not.toHaveBeenCalled();
+    },
+  );
 
   it('no envía POST si cambia el contexto mientras consulta al padre', async () => {
     const store = await cargarStore();

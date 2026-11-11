@@ -24,13 +24,9 @@ const tieneLongitud = computed(() => nuevaContrasena.value.length >= 8);
 const tieneMayuscula = computed(() => /[A-Z]/.test(nuevaContrasena.value));
 const tieneMinuscula = computed(() => /[a-z]/.test(nuevaContrasena.value));
 const tieneNumero = computed(() => /\d/.test(nuevaContrasena.value));
-const tieneSimbolo = computed(() =>
-  /[!@#$%^&*()_+\-=[\]{}|;:,.<>?]/.test(nuevaContrasena.value),
-);
+const tieneSimbolo = computed(() => /[!@#$%^&*()_+\-=[\]{}|;:,.<>?]/.test(nuevaContrasena.value));
 const contrasenasCoinciden = computed(
-  () =>
-    nuevaContrasena.value.length > 0 &&
-    nuevaContrasena.value === confirmarContrasena.value,
+  () => nuevaContrasena.value.length > 0 && nuevaContrasena.value === confirmarContrasena.value,
 );
 
 const formularioValido = computed(() => {
@@ -84,8 +80,8 @@ async function handleCerrarSesion(): Promise<void> {
           Hola, <strong>{{ authStore.nombreCompleto }}</strong>
         </p>
         <p class="primer-acceso__subtitulo">
-          Por su seguridad, debe establecer una contraseña definitiva antes de ingresar
-          al sistema por primera vez.
+          Por su seguridad, debe establecer una contraseña definitiva antes de ingresar al sistema
+          por primera vez.
         </p>
       </header>
 

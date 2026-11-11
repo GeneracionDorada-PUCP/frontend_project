@@ -81,9 +81,7 @@ export function evaluarPublicacion(
     return impedir('Solo se puede publicar un entregable en Borrador.');
   }
   if (contexto.estadoPeriodo !== 'ABIERTO' || !contexto.permiteEdicion) {
-    return impedir(
-      'Solo se puede publicar cuando el periodo académico esté ABIERTO.',
-    );
+    return impedir('Solo se puede publicar cuando el periodo académico esté ABIERTO.');
   }
   const ancestros = obtenerRutaEntregable(jerarquia, id).slice(0, -1);
   if (ancestros.some((e) => e.estado !== 'BORRADOR')) {

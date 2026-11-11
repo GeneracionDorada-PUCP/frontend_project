@@ -90,9 +90,15 @@ describe('PersonalAdministrativoView', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
-    vi.mocked(usuariosService.listarDocentes).mockResolvedValue(docentesMock as unknown as DocenteItem[]);
-    vi.mocked(usuariosService.listarEstudiantes).mockResolvedValue(estudiantesMock as unknown as EstudianteItem[]);
-    vi.mocked(usuariosService.listarApoderados).mockResolvedValue(apoderadosMock as unknown as ApoderadoItem[]);
+    vi.mocked(usuariosService.listarDocentes).mockResolvedValue(
+      docentesMock as unknown as DocenteItem[],
+    );
+    vi.mocked(usuariosService.listarEstudiantes).mockResolvedValue(
+      estudiantesMock as unknown as EstudianteItem[],
+    );
+    vi.mocked(usuariosService.listarApoderados).mockResolvedValue(
+      apoderadosMock as unknown as ApoderadoItem[],
+    );
     vi.mocked(usuariosService.listarCursos).mockResolvedValue([]);
     vi.mocked(usuariosService.listarAniosEscolares).mockResolvedValue([]);
   });

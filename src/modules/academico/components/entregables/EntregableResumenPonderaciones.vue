@@ -87,7 +87,8 @@ function enfocarLeyenda(indice: number): void {
 
       <p class="academico-ayuda">
         Los pesos indican importancia relativa y no necesitan sumar 100. La barra muestra la
-        participación de cada entregable en el curso, no el avance de calificación. Cada número identifica un entregable en la leyenda.
+        participación de cada entregable en el curso, no el avance de calificación. Cada número
+        identifica un entregable en la leyenda.
       </p>
 
       <p v-if="totalPesoVisual <= 0" class="academico-ayuda">

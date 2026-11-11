@@ -136,7 +136,9 @@ function inicializarFormulario(): void {
     if (doc.componentesCurriculares && doc.componentesCurriculares.length > 0) {
       componentesCurricularesIds.value = doc.componentesCurriculares.map((c) => c.id);
     } else if (doc.docente_componente && doc.docente_componente.length > 0) {
-      componentesCurricularesIds.value = doc.docente_componente.map((dc) => dc.componente_curricular_id);
+      componentesCurricularesIds.value = doc.docente_componente.map(
+        (dc) => dc.componente_curricular_id,
+      );
     } else {
       componentesCurricularesIds.value = [];
     }
@@ -324,7 +326,8 @@ async function handleGuardar(): Promise<void> {
       </div>
 
       <div class="modal-warning">
-        ⚠️ <strong>Importante:</strong> Copia o anota estas credenciales antes de cerrar esta ventana. No se volverán a mostrar por motivos de seguridad.
+        ⚠️ <strong>Importante:</strong> Copia o anota estas credenciales antes de cerrar esta
+        ventana. No se volverán a mostrar por motivos de seguridad.
       </div>
     </div>
 

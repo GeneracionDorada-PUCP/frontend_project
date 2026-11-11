@@ -236,8 +236,6 @@ onMounted(cargar);
 
         <BaseAlerta v-else tipo="error">La matrícula de este estudiante fue anulada.</BaseAlerta>
       </div>
-
-
     </template>
   </section>
 </template>

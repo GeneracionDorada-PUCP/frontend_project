@@ -31,8 +31,7 @@ const tarjetas = computed(() => {
     {
       clave: 'justificadas',
       etiqueta: '% justificadas',
-      valor:
-        resumen.porcentajeJustificadas === null ? '—' : `${resumen.porcentajeJustificadas}%`,
+      valor: resumen.porcentajeJustificadas === null ? '—' : `${resumen.porcentajeJustificadas}%`,
       detalle: `${resumen.justificadas} de ${resumen.incidencias} registros`,
       icono: CircleCheck,
     },

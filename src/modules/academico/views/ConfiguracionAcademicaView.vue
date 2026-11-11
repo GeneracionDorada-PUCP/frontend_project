@@ -91,7 +91,6 @@ function irAPaso(numero: number): void {
 function handleSalir(): void {
   router.push({ name: 'inicio' });
 }
-
 </script>
 
 <template>

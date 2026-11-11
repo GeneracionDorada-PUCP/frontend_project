@@ -73,7 +73,10 @@ function justificadas(alumno: ResumenAlumno): string {
             {{ alumno.inasistencias }}
           </td>
           <td class="tabla-reporte__numero">
-            <span class="tabla-reporte__pastilla" :class="`tabla-reporte__pastilla--${tonoPorcentaje(alumno)}`">
+            <span
+              class="tabla-reporte__pastilla"
+              :class="`tabla-reporte__pastilla--${tonoPorcentaje(alumno)}`"
+            >
               {{ porcentaje(alumno) }}
             </span>
           </td>

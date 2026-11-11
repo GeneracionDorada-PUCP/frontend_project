@@ -89,7 +89,10 @@ export const useAuthStore = defineStore('auth', () => {
     token.value = null;
     // Las pestañas comparten el almacenamiento: si otra pestaña ya guardó un token distinto del que
     // falló (por ejemplo, otra cuenta), ese token no es de esta sesión y no se borra.
-    if (tokenInvalido === undefined || localStorage.getItem(CLAVE_STORAGE_TOKEN) === tokenInvalido) {
+    if (
+      tokenInvalido === undefined ||
+      localStorage.getItem(CLAVE_STORAGE_TOKEN) === tokenInvalido
+    ) {
       localStorage.removeItem(CLAVE_STORAGE_TOKEN);
     }
   }

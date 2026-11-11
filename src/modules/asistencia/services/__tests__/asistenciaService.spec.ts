@@ -84,7 +84,9 @@ describe('asistenciaService', () => {
     const blob = new Blob(['contenido']);
     vi.mocked(http.get).mockResolvedValueOnce({
       data: blob,
-      headers: { 'content-disposition': 'attachment; filename="reporte-asistencia-3ro-a-bimestre-4.xlsx"' },
+      headers: {
+        'content-disposition': 'attachment; filename="reporte-asistencia-3ro-a-bimestre-4.xlsx"',
+      },
     });
 
     const archivo = await asistenciaService.exportarReporte('p4');

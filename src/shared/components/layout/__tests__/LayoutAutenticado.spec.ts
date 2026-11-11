@@ -16,7 +16,10 @@ const Vacio = defineComponent({ render: () => h('div') });
 // Reemplaza el layout real por un botón que emite el cierre de sesión.
 const AppLayoutFalso = defineComponent({
   emits: ['cerrarSesion'],
-  setup: (_, { emit }) => () => h('button', { onClick: () => emit('cerrarSesion') }, 'Salir'),
+  setup:
+    (_, { emit }) =>
+    () =>
+      h('button', { onClick: () => emit('cerrarSesion') }, 'Salir'),
 });
 
 describe('LayoutAutenticado', () => {

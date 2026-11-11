@@ -171,17 +171,11 @@ async function asignar(): Promise<void> {
   try {
     // Si ya tiene una tutoría activa en este año y es distinta, primero la liberamos
     const tutoriaActualId = tutoriaActual.value?.seccionId || tutoriaActual.value?.id;
-    if (
-      tutoriaActualId &&
-      tutoriaActualId !== seccionSeleccionadaId.value
-    ) {
+    if (tutoriaActualId && tutoriaActualId !== seccionSeleccionadaId.value) {
       await usuariosService.asignarTutorSeccion(tutoriaActualId, null);
     }
 
-    await usuariosService.asignarTutorSeccion(
-      seccionSeleccionadaId.value,
-      props.docente.id,
-    );
+    await usuariosService.asignarTutorSeccion(seccionSeleccionadaId.value, props.docente.id);
     emit('guardado');
     await cargarTutoriaYSecciones();
   } catch (err) {
@@ -238,8 +232,12 @@ async function removerTutoria(): Promise<void> {
         <div class="docente-info">
           <h4 class="docente-nombre">{{ nombreCompleto }}</h4>
           <div class="docente-meta">
-            <span>Código: <strong>{{ docente.codigoDocente }}</strong></span>
-            <span>DNI: <strong>{{ docente.persona.dni }}</strong></span>
+            <span
+              >Código: <strong>{{ docente.codigoDocente }}</strong></span
+            >
+            <span
+              >DNI: <strong>{{ docente.persona.dni }}</strong></span
+            >
           </div>
         </div>
       </div>
@@ -263,18 +261,15 @@ async function removerTutoria(): Promise<void> {
           <div class="tutoria-actual-datos">
             <span class="etiqueta-sub">Tutoría Asignada en este Año:</span>
             <span class="seccion-destacada">
-              {{ tutoriaActual.grado?.nombre || 'Grado' }} - Sección {{ tutoriaActual.seccionNombre || tutoriaActual.nombre }}
+              {{ tutoriaActual.grado?.nombre || 'Grado' }} - Sección
+              {{ tutoriaActual.seccionNombre || tutoriaActual.nombre }}
             </span>
             <span v-if="tutoriaActual.aforo" class="aforo-text">
               Aforo: {{ tutoriaActual.aforo }} estudiantes
             </span>
           </div>
         </div>
-        <BaseBoton
-          variante="eliminar"
-          :cargando="guardando"
-          @click="removerTutoria"
-        >
+        <BaseBoton variante="eliminar" :cargando="guardando" @click="removerTutoria">
           <template #icono-izquierda>
             <Trash2 :size="14" />
           </template>
@@ -286,7 +281,8 @@ async function removerTutoria(): Promise<void> {
       <div class="info-tutoria">
         <AlertCircle :size="16" class="icon-info" />
         <p>
-          Solo se listan las secciones que <strong>aún no tienen un tutor asignado</strong> en el año lectivo seleccionado. Un docente solo puede ser tutor de una sección por año lectivo.
+          Solo se listan las secciones que <strong>aún no tienen un tutor asignado</strong> en el
+          año lectivo seleccionado. Un docente solo puede ser tutor de una sección por año lectivo.
         </p>
       </div>
 
@@ -294,11 +290,7 @@ async function removerTutoria(): Promise<void> {
       <div class="secciones-disponibles-header">
         <h5 class="subtitulo">Secciones Disponibles Sin Tutor</h5>
         <div class="filtros-secciones">
-          <BaseInput
-            v-model="busqueda"
-            etiqueta=""
-            placeholder="Buscar por sección..."
-          >
+          <BaseInput v-model="busqueda" etiqueta="" placeholder="Buscar por sección...">
             <template #icono-izquierda>
               <Search :size="16" class="icon-muted" />
             </template>
@@ -319,10 +311,7 @@ async function removerTutoria(): Promise<void> {
       </div>
 
       <!-- Listado de Secciones -->
-      <div
-        v-else-if="seccionesFiltradas.length > 0"
-        class="secciones-lista"
-      >
+      <div v-else-if="seccionesFiltradas.length > 0" class="secciones-lista">
         <label
           v-for="sec in seccionesFiltradas"
           :key="sec.id"
@@ -362,11 +351,7 @@ async function removerTutoria(): Promise<void> {
 
     <template #pie>
       <div class="modal-footer-acciones">
-        <BaseBoton
-          variante="cancelar"
-          :deshabilitado="guardando"
-          @click="modelAbierto = false"
-        >
+        <BaseBoton variante="cancelar" :deshabilitado="guardando" @click="modelAbierto = false">
           Cerrar
         </BaseBoton>
         <BaseBoton

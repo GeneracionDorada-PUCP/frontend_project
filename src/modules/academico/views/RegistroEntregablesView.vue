@@ -93,9 +93,7 @@ const {
 } = storeToRefs(entregablesStore);
 const asignacion = ref<CursoAsignado | null>(null);
 const periodosAnio = ref<PeriodoAcademicoApiDto[]>([]);
-const periodosOrdenados = computed(() =>
-  [...periodosAnio.value].sort((a, b) => a.orden - b.orden),
-);
+const periodosOrdenados = computed(() => [...periodosAnio.value].sort((a, b) => a.orden - b.orden));
 const periodoSeleccionadoId = ref<string>('');
 const competencias = ref<CompetenciaCurso[]>([]);
 const competenciasMap = computed(() => {
@@ -238,9 +236,7 @@ interface GrupoUnidadCompetencia {
   entregables: ItemEntregableCompetencia[];
 }
 
-function agruparEntregablesPorUnidad(
-  entregablesComp: Entregable[],
-): GrupoUnidadCompetencia[] {
+function agruparEntregablesPorUnidad(entregablesComp: Entregable[]): GrupoUnidadCompetencia[] {
   const gruposMap = new Map<string, { unidadNombre: string; items: ItemEntregableCompetencia[] }>();
 
   for (const ent of entregablesComp) {
@@ -662,8 +658,7 @@ watch(
       if (vigente) {
         if (error instanceof ErrorContextoPeriodo) {
           errorContexto.value = error.message;
-        }
-        else {
+        } else {
           manejarError(error);
         }
       }
@@ -711,8 +706,7 @@ async function handleSeleccionarPeriodo(idPeriodo: string): Promise<void> {
   } catch (error) {
     if (error instanceof ErrorContextoPeriodo) {
       errorContexto.value = error.message;
-    }
-    else {
+    } else {
       manejarError(error);
     }
   } finally {
@@ -889,10 +883,13 @@ async function handleConfirmarGuardar(): Promise<void> {
     <!-- Banner del curso según Figma -->
     <header class="academico-panel curso-banner-card" aria-label="Información del curso">
       <h1 class="curso-banner-card__titulo">
-        {{ cursoSeleccionado.nombre }} — {{ cursoSeleccionado.grado }} {{ cursoSeleccionado.seccion }}
+        {{ cursoSeleccionado.nombre }} — {{ cursoSeleccionado.grado }}
+        {{ cursoSeleccionado.seccion }}
       </h1>
       <div class="curso-banner-card__detalles">
-        <span>Docente a cargo: <strong>{{ nombreDocente }}</strong></span>
+        <span
+          >Docente a cargo: <strong>{{ nombreDocente }}</strong></span
+        >
         <span v-if="cursoSeleccionado.areaCurricular" class="curso-banner-card__meta">
           Área curricular: <strong>{{ cursoSeleccionado.areaCurricular }}</strong>
         </span>
@@ -913,7 +910,15 @@ async function handleConfirmarGuardar(): Promise<void> {
         <!-- Oculto visualmente a petición del usuario, preservado para accesibilidad y pruebas -->
         <span id="periodo-entregables" class="sr-only" role="status">
           Periodo académico: <strong>{{ cursoSeleccionado.periodoNombre }}</strong> ·
-          {{ cursoFinalizadoEnPeriodo ? 'Finalizado' : estadoPeriodo === 'ABIERTO' ? 'Abierto' : estadoPeriodo === 'POR_ABRIR' ? 'Por abrir' : 'Cerrado' }}
+          {{
+            cursoFinalizadoEnPeriodo
+              ? 'Finalizado'
+              : estadoPeriodo === 'ABIERTO'
+                ? 'Abierto'
+                : estadoPeriodo === 'POR_ABRIR'
+                  ? 'Por abrir'
+                  : 'Cerrado'
+          }}
         </span>
       </div>
     </header>
@@ -951,12 +956,19 @@ async function handleConfirmarGuardar(): Promise<void> {
     <!-- Pestaña Entregables -->
     <template v-if="pestanaActiva === 'entregables'">
       <BaseAlerta v-if="cursoFinalizadoEnPeriodo" tipo="advertencia">
-        Este curso ha sido finalizado para este periodo académico. El registro se encuentra en modo de solo lectura y no admite modificaciones en entregables ni ponderaciones.
+        Este curso ha sido finalizado para este periodo académico. El registro se encuentra en modo
+        de solo lectura y no admite modificaciones en entregables ni ponderaciones.
       </BaseAlerta>
       <BaseAlerta v-else-if="!puedeEditarPeriodo" tipo="advertencia">
         {{ contextoPeriodo?.aviso }}
-        Estado del periodo: {{ estadoPeriodo === 'CERRADO' ? 'Cerrado' : estadoPeriodo === 'POR_ABRIR' ? 'Por abrir' : 'No disponible' }}. La
-        creación de entregables y la modificación de ponderaciones están bloqueadas.
+        Estado del periodo:
+        {{
+          estadoPeriodo === 'CERRADO'
+            ? 'Cerrado'
+            : estadoPeriodo === 'POR_ABRIR'
+              ? 'Por abrir'
+              : 'No disponible'
+        }}. La creación de entregables y la modificación de ponderaciones están bloqueadas.
       </BaseAlerta>
       <BaseAlerta v-if="errorResumen" tipo="error"
         >No se pudo consultar el resumen: {{ errorResumen }}</BaseAlerta
@@ -976,11 +988,7 @@ async function handleConfirmarGuardar(): Promise<void> {
           </div>
         </template>
       </EntregableResumenPonderaciones>
-      <section
-        v-else
-        class="academico-panel academico-barra"
-        aria-label="Administrar entregables"
-      >
+      <section v-else class="academico-panel academico-barra" aria-label="Administrar entregables">
         <div class="academico-barra__texto">
           <h2>Entregables del periodo</h2>
         </div>
@@ -1085,8 +1093,8 @@ async function handleConfirmarGuardar(): Promise<void> {
           <h2>Competencias y entregables asociados</h2>
           <p class="academico-ayuda">
             Cobertura curricular para el <strong>{{ cursoSeleccionado?.periodoNombre }}</strong> en
-            {{ cursoSeleccionado?.areaCurricular || 'el área formativa' }}. Cada entregable hoja evaluado
-            contribuye a la consolidación de la competencia.
+            {{ cursoSeleccionado?.areaCurricular || 'el área formativa' }}. Cada entregable hoja
+            evaluado contribuye a la consolidación de la competencia.
           </p>
         </div>
       </div>
@@ -1099,11 +1107,7 @@ async function handleConfirmarGuardar(): Promise<void> {
       </div>
 
       <div v-else class="lista-competencias">
-        <article
-          v-for="(comp, index) in competencias"
-          :key="comp.id"
-          class="tarjeta-competencia"
-        >
+        <article v-for="(comp, index) in competencias" :key="comp.id" class="tarjeta-competencia">
           <header
             class="tarjeta-competencia__cabecera"
             :aria-expanded="esCompetenciaAbierta(comp.id)"
@@ -1113,9 +1117,7 @@ async function handleConfirmarGuardar(): Promise<void> {
             @keydown.enter.space.prevent="toggleCompetencia(comp.id)"
           >
             <div class="tarjeta-competencia__cabecera-izq">
-              <div class="tarjeta-competencia__insignia">
-                C{{ index + 1 }}
-              </div>
+              <div class="tarjeta-competencia__insignia">C{{ index + 1 }}</div>
               <div class="tarjeta-competencia__info">
                 <h3 class="tarjeta-competencia__titulo">
                   Competencia {{ index + 1 }}: {{ comp.nombre }}
@@ -1134,7 +1136,9 @@ async function handleConfirmarGuardar(): Promise<void> {
             <button
               type="button"
               class="tarjeta-competencia__toggle"
-              :aria-label="esCompetenciaAbierta(comp.id) ? 'Colapsar competencia' : 'Expandir competencia'"
+              :aria-label="
+                esCompetenciaAbierta(comp.id) ? 'Colapsar competencia' : 'Expandir competencia'
+              "
               @click.stop="toggleCompetencia(comp.id)"
             >
               <component
@@ -1152,8 +1156,9 @@ async function handleConfirmarGuardar(): Promise<void> {
             >
               <p class="tarjeta-competencia__sin-entregables">
                 No hay entregables asociados a esta competencia en el
-                {{ cursoSeleccionado?.periodoNombre ?? 'periodo seleccionado' }}. Al registrar o editar un entregable hoja,
-                selecciona esta competencia para vincular su calificación.
+                {{ cursoSeleccionado?.periodoNombre ?? 'periodo seleccionado' }}. Al registrar o
+                editar un entregable hoja, selecciona esta competencia para vincular su
+                calificación.
               </p>
             </div>
 
@@ -1192,10 +1197,7 @@ async function handleConfirmarGuardar(): Promise<void> {
                           <span class="tarjeta-competencia__fila-nombre">
                             {{ item.entregable.nombre }}
                           </span>
-                          <span
-                            v-if="item.etiqueta"
-                            class="tarjeta-competencia__fila-badge"
-                          >
+                          <span v-if="item.etiqueta" class="tarjeta-competencia__fila-badge">
                             {{ item.etiqueta }}
                           </span>
                         </div>
@@ -1252,7 +1254,9 @@ async function handleConfirmarGuardar(): Promise<void> {
       :periodo-nombre="cursoSeleccionado.periodoNombre"
       :guardando="cargando"
       :mensaje-error="mensajeError"
-      :competencia-nombre="borrador?.competenciaId ? (competenciasMap[borrador.competenciaId] ?? null) : null"
+      :competencia-nombre="
+        borrador?.competenciaId ? (competenciasMap[borrador.competenciaId] ?? null) : null
+      "
       @confirmar="handleConfirmarGuardar"
       @volver-editar="handleVolverEditar"
       @cancelar="handleCancelar"
@@ -1573,7 +1577,9 @@ async function handleConfirmarGuardar(): Promise<void> {
   background: #ffffff;
   border: 1px solid #e2e8f0;
   border-radius: 16px;
-  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -2px rgba(0, 0, 0, 0.05);
+  box-shadow:
+    0 4px 6px -1px rgba(0, 0, 0, 0.05),
+    0 2px 4px -2px rgba(0, 0, 0, 0.05);
   overflow: hidden;
   transition: border-color 0.15s ease-in-out;
 }

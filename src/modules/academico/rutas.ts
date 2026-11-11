@@ -9,7 +9,8 @@ const AdministracionView = () => import('./views/AdministracionView.vue');
 const CalificacionesView = () => import('./views/CalificacionesView.vue');
 const CierreGeneralView = () => import('./views/CierreGeneralView.vue');
 const LibretaNotasView = () => import('./views/LibretaNotasView.vue');
-const ConfiguracionFinancieraView = () => import('@/modules/financiero/views/ConfiguracionFinancieraView.vue');
+const ConfiguracionFinancieraView = () =>
+  import('@/modules/financiero/views/ConfiguracionFinancieraView.vue');
 /**
  * Rutas privadas del módulo académico (van bajo el LayoutAutenticado). La opción
  * "Administración" del menú concentra las configuraciones institucionales del Director.

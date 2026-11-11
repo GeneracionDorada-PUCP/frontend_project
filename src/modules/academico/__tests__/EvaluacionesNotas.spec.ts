@@ -329,12 +329,24 @@ describe('Evaluaciones y notas', () => {
       return wrapper;
     }
 
-    it('tiene las pestañas Registrar notas y Libreta y dice qué bimestre se ve', async () => {
+    it('tiene las pestañas de Contenidos/Notas, Competencias y Libreta y dice qué bimestre se ve', async () => {
       const wrapper = await abrirCurso();
 
       const pestanas = wrapper.findAll('.curso__pestana').map((item) => item.text());
-      expect(pestanas).toEqual(['Registrar notas (1)', 'Libreta']);
+      expect(pestanas).toEqual(['Registrar notas (1)', 'Competencias', 'Libreta']);
       expect(wrapper.get('.curso__contexto').text()).toMatch(/Estás viendo el\s*Bimestre 1 · 2026/);
+    });
+
+    it('permite cambiar a la pestaña de Competencias para ver la consolidación', async () => {
+      const wrapper = await abrirCurso();
+
+      const botonComp = wrapper
+        .findAll('.curso__pestana')
+        .find((item) => item.text().includes('Competencias'))!;
+      await botonComp.trigger('click');
+      await flushPromises();
+
+      expect(wrapper.find('.curso__tab-competencias').exists()).toBe(true);
     });
 
     it('agrupa por unidad y muestra la competencia asociada del entregable', async () => {
@@ -376,7 +388,10 @@ describe('Evaluaciones y notas', () => {
     it('la pestaña Libreta consulta solo a los estudiantes de la sección del curso', async () => {
       const wrapper = await abrirCurso();
 
-      await wrapper.findAll('.curso__pestana')[1]!.trigger('click');
+      const botonLibreta = wrapper
+        .findAll('.curso__pestana')
+        .find((item) => item.text().includes('Libreta'))!;
+      await botonLibreta.trigger('click');
       await flushPromises();
 
       expect(libretaNotasService.listarEstudiantes).toHaveBeenCalledWith('anio', 'a1');

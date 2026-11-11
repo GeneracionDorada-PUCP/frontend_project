@@ -1,0 +1,67 @@
+/**
+ * @fileoverview Tipos para la visualización del árbol de entregables, cálculo del padre y revisión de contenidos (AC-H16).
+ * @author Generación Dorada
+ * @date 11/11/2026
+ */
+
+export interface NodoArbolEntregable {
+  id: string;
+  titulo: string;
+  descripcion: string | null;
+  nivel: number;
+  esPadre: boolean;
+  entregablePadreId: string | null;
+  peso: number;
+  pesoPorcentaje: number;
+  competenciaId: string | null;
+  competenciaNombre: string | null;
+  estado: 'BORRADOR' | 'HABILITADO' | 'CERRADO';
+  estadoEvaluacion: 'CALIFICADO' | 'EN_CURSO' | 'PENDIENTE' | 'VACIO';
+  totalRegistros: number;
+  calificados: number;
+  pendientes: number;
+  exonerados: number;
+  porcentajeAvance: number;
+  hijos: NodoArbolEntregable[];
+}
+
+export interface NotaHijoEstudiante {
+  hojaId: string;
+  hojaTitulo: string;
+  peso: number;
+  pesoRelativo: number;
+  nota: number | null;
+  nivel: string | null;
+  exonerado: boolean;
+  motivoExoneracion: string | null;
+}
+
+export interface EstudianteConsolidacionPadre {
+  matriculaId: string;
+  codigo: string;
+  nombre: string;
+  notasHijos: Record<string, NotaHijoEstudiante>;
+  estado: 'COMPLETO' | 'PENDIENTE' | 'EXONERADO';
+  promedioPonderado: number | null;
+  promedioFormateado: string;
+  nivelLogro: string | null;
+  desgloseFormula: string;
+  hojasPendientes: string[];
+}
+
+export interface ColumnaHijoPadre {
+  id: string;
+  titulo: string;
+  peso: number;
+  pesoPorcentaje: number;
+  competenciaNombre: string | null;
+}
+
+export interface ItemBloqueoContenido {
+  matriculaId: string;
+  codigoEstudiante: string;
+  nombreEstudiante: string;
+  hojaId: string;
+  hojaTitulo: string;
+  motivo: string;
+}

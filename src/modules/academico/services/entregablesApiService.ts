@@ -33,7 +33,11 @@ export const entregablesApiService = {
     const { data } = await http.patch<EntregableApiDto>(`/entregable/${encodeURIComponent(id)}`, {
       estado: 'HABILITADO',
     });
-    if (data.id !== id || data.estado !== 'HABILITADO' || data.fechaEliminacion != null)
+    if (
+      data.id !== id ||
+      data.estado !== 'HABILITADO' ||
+      (data.fechaEliminacion !== null && data.fechaEliminacion !== undefined)
+    )
       throw new Error(
         'El servidor no confirmó la publicación. Actualiza el listado antes de continuar.',
       );
@@ -71,7 +75,9 @@ export const entregablesApiService = {
       ...new Set(
         data
           .filter(
-            (item) => item.asignacionCursoId === asignacionCursoId && item.fechaEliminacion == null,
+            (item) =>
+              item.asignacionCursoId === asignacionCursoId &&
+              (item.fechaEliminacion === null || item.fechaEliminacion === undefined),
           )
           .map((item) => item.periodoAcademicoId),
       ),
@@ -89,7 +95,7 @@ export const entregablesApiService = {
 
   async obtener(id: string): Promise<Entregable> {
     const { data } = await http.get<EntregableApiDto>(`/entregable/${encodeURIComponent(id)}`);
-    if (data.id !== id || data.fechaEliminacion != null)
+    if (data.id !== id || (data.fechaEliminacion !== null && data.fechaEliminacion !== undefined))
       throw new Error('El entregable padre no está disponible.');
     return mapearEntregableApi(data);
   },

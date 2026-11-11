@@ -235,7 +235,11 @@ describe('Eliminación de descendientes usando 3C', () => {
     await boton(confirmacion, 'Cancelar').trigger('click');
     expect(wrapper.getComponent(EntregableDetalle).props('entregable').id).toBe('n4');
     expect(api.eliminar).not.toHaveBeenCalled();
-    expect(api.registros.every((item) => item.fechaEliminacion == null)).toBe(true);
+    expect(
+      api.registros.every(
+        (item) => item.fechaEliminacion === null || item.fechaEliminacion === undefined,
+      ),
+    ).toBe(true);
   });
 
   it('elimina solo la hoja, conserva las ramas y vuelve al padre con resumen actualizado', async () => {
@@ -276,7 +280,11 @@ describe('Eliminación de descendientes usando 3C', () => {
     await flushPromises();
     expect(confirmacion.text()).toContain(mensaje);
     expect(store.entregables).toEqual(anteriores);
-    expect(api.registros.every((item) => item.fechaEliminacion == null)).toBe(true);
+    expect(
+      api.registros.every(
+        (item) => item.fechaEliminacion === null || item.fechaEliminacion === undefined,
+      ),
+    ).toBe(true);
     expect(api.eliminar).toHaveBeenCalledTimes(1);
     expect(wrapper.find('[data-nodo-id="n4"]').exists()).toBe(true);
   });

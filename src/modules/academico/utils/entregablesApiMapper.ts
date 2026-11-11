@@ -28,7 +28,7 @@ export function mapearEntregableApi(dto: EntregableApiDto): Entregable {
     ...(dto.subEntregables
       ? {
           hijosActivosIds: dto.subEntregables
-            .filter((e) => e.fechaEliminacion == null)
+            .filter((e) => e.fechaEliminacion === null || e.fechaEliminacion === undefined)
             .map((e) => e.id),
         }
       : {}),
@@ -51,14 +51,14 @@ export function mapearListadoEntregablesApi(
     if (
       dto.asignacionCursoId !== asignacionCursoId ||
       dto.periodoAcademicoId !== periodoAcademicoId ||
-      dto.fechaEliminacion != null
+      (dto.fechaEliminacion !== null && dto.fechaEliminacion !== undefined)
     )
       continue;
     const existente = registros.get(dto.id);
     // Una copia anidada no debe reactivar ni cambiar de contexto un registro canónico.
     if (
       existente &&
-      (existente.fechaEliminacion != null ||
+      ((existente.fechaEliminacion !== null && existente.fechaEliminacion !== undefined) ||
         existente.asignacionCursoId !== asignacionCursoId ||
         existente.periodoAcademicoId !== periodoAcademicoId)
     )
@@ -89,7 +89,7 @@ export function mapearListadoEntregablesApi(
       (dto) =>
         dto.asignacionCursoId === asignacionCursoId &&
         dto.periodoAcademicoId === periodoAcademicoId &&
-        dto.fechaEliminacion == null,
+        (dto.fechaEliminacion === null || dto.fechaEliminacion === undefined),
     )
     .map(mapearEntregableApi);
 }

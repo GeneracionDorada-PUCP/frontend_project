@@ -119,13 +119,11 @@ describe('Visualización jerárquica de AC09', () => {
     const detalle = vista.getComponent(EntregableDetalle);
     expect(detalle.props('entregable').id).toBe('n3');
     expect(detalle.text()).toContain('Es una hoja, sin hijos directos.');
-    expect(api.registros.filter((n) => n.fechaEliminacion == null).map((n) => n.id)).toEqual([
-      'n0',
-      'n1',
-      'n2',
-      'n3',
-      'otra',
-    ]);
+    expect(
+      api.registros
+        .filter((n) => n.fechaEliminacion === null || n.fechaEliminacion === undefined)
+        .map((n) => n.id),
+    ).toEqual(['n0', 'n1', 'n2', 'n3', 'otra']);
   });
 
   it.each(['HABILITADO', 'CERRADO', 'ANCESTRO_PUBLICADO', 'PERIODO_CERRADO'] as const)(

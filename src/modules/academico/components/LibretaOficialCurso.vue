@@ -540,7 +540,7 @@ const arbolDesglose = computed<NodoDesglose[]>(() => {
         (e) =>
           (e.periodoAcademicoId === periodoIdBuscado ||
             (!e.periodoAcademicoId && bimestreModal.value === (props.periodoOrden ?? 1))) &&
-          e.fechaEliminacion == null,
+          (e.fechaEliminacion === null || e.fechaEliminacion === undefined),
       );
     } else {
       entregablesBimestre = [];

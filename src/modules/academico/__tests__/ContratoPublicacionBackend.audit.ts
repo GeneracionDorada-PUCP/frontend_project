@@ -104,7 +104,11 @@ function escenario(estado = 'BORRADOR') {
     entregable: {
       findFirst: vi.fn<(args: { where: Registro }) => Promise<Registro | null>>(
         async ({ where }) => {
-          const r = registros.find((e) => e.id === where.id && e.fecha_eliminacion == null);
+          const r = registros.find(
+            (e) =>
+              e.id === where.id &&
+              (e.fecha_eliminacion === null || e.fecha_eliminacion === undefined),
+          );
           return r ? { ...r } : null;
         },
       ),
@@ -124,7 +128,8 @@ function escenario(estado = 'BORRADOR') {
         async ({ where }) =>
           registros.filter(
             (e) =>
-              e.entregable_padre_id === where.entregable_padre_id && e.fecha_eliminacion == null,
+              e.entregable_padre_id === where.entregable_padre_id &&
+              (e.fecha_eliminacion === null || e.fecha_eliminacion === undefined),
           ).length,
       ),
       update: vi.fn<(args: { where: Registro; data: Registro }) => Promise<Registro>>(

@@ -390,7 +390,11 @@ describe('3C.2: eliminación lógica de borradores', () => {
       expect(store.entregables.map((item) => item.id)).toEqual([original.id, 'hijo']);
       expect(store.resumen).toEqual(resumenAntes);
       expect(api.registros).toHaveLength(2);
-      expect(api.registros.every((item) => item.fechaEliminacion == null)).toBe(true);
+      expect(
+        api.registros.every(
+          (item) => item.fechaEliminacion === null || item.fechaEliminacion === undefined,
+        ),
+      ).toBe(true);
       expect(api.eliminar).toHaveBeenCalledTimes(1);
       expect(boton(confirmacion, 'Confirmar eliminación').attributes('disabled')).toBeUndefined();
     },

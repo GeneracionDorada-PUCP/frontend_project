@@ -42,8 +42,8 @@ export function instalarApiEntregablesPrueba() {
       (e) =>
         e.asignacionCursoId === asignacionCursoId &&
         e.periodoAcademicoId === periodoAcademicoId &&
-        e.fechaEliminacion == null &&
-        e.entregablePadreId == null,
+        (e.fechaEliminacion === null || e.fechaEliminacion === undefined) &&
+        (e.entregablePadreId === null || e.entregablePadreId === undefined),
     );
     const totalPesoPadres = raices.reduce((suma, e) => suma + e.pesoComponente, 0);
     return {
@@ -76,7 +76,7 @@ export function instalarApiEntregablesPrueba() {
             (e) =>
               e.asignacionCursoId === params?.asignacionCursoId &&
               e.periodoAcademicoId === params?.periodoAcademicoId &&
-              e.fechaEliminacion == null,
+              (e.fechaEliminacion === null || e.fechaEliminacion === undefined),
           ),
         ),
       };
@@ -91,14 +91,16 @@ export function instalarApiEntregablesPrueba() {
           registros.filter(
             (item) =>
               item.asignacionCursoId === decodeURIComponent(porAsignacion[1]!) &&
-              item.fechaEliminacion == null,
+              (item.fechaEliminacion === null || item.fechaEliminacion === undefined),
           ),
         ),
       };
     const detalle = url.match(/^\/entregable\/([^/]+)$/);
     if (detalle) {
       const registro = registros.find(
-        (item) => item.id === decodeURIComponent(detalle[1]!) && item.fechaEliminacion == null,
+        (item) =>
+          item.id === decodeURIComponent(detalle[1]!) &&
+          (item.fechaEliminacion === null || item.fechaEliminacion === undefined),
       );
       if (!registro) throw new Error('Entregable padre no encontrado');
       return { data: structuredClone(registro) };

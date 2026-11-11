@@ -422,7 +422,6 @@ watch(
             :total-estudiantes="curso.estudiantes"
             @abrir-hoja="hojaAbierta = $event"
             @ver-calculo-padre="handleAbrirCalculoPadre"
-            @ver-calculo-curso="modalCalculoCursoAbierto = true"
           />
         </section>
 

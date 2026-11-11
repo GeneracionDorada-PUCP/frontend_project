@@ -47,15 +47,10 @@ const emit = defineEmits<{
     },
     hijos: HojaCursoNotas[],
   ];
-  verCalculoCurso: [];
 }>();
 
 /** Conjunto de IDs de entregables padre expandidos */
 const expandidos = ref<Set<string>>(new Set());
-
-const totalPesosRaiz = computed(() =>
-  elementos.value.reduce((acc, item) => acc + item.peso, 0),
-);
 
 /** Normalización de elementos raíz del árbol */
 const elementos = computed<ItemArbolEntregable[]>(() => {
@@ -444,71 +439,6 @@ function handleVerCalculoPadre(item: ItemArbolEntregable): void {
             </template>
           </template>
         </tbody>
-        <tfoot v-if="elementos.length > 0">
-          <tr class="arbol-entregables__fila arbol-entregables__fila--curso">
-            <td class="arbol-entregables__col-estructura">
-              <div class="arbol-entregables__celda-nombre">
-                <span class="arbol-entregables__icono arbol-entregables__icono--curso">
-                  <Calculator :size="18" aria-hidden="true" />
-                </span>
-                <div class="arbol-entregables__textos">
-                  <h4 class="arbol-entregables__titulo-curso">Consolidación General del Curso</h4>
-                  <small class="arbol-entregables__subtexto">
-                    {{ elementos.length }} {{ elementos.length === 1 ? 'componente de Nivel 1' : 'componentes de Nivel 1' }}
-                  </small>
-                </div>
-              </div>
-            </td>
-
-            <td class="arbol-entregables__col-tipo">
-              <span class="arbol-entregables__badge arbol-entregables__badge--curso">
-                Curso Completo
-              </span>
-            </td>
-
-            <td class="arbol-entregables__col-peso">
-              <span class="arbol-entregables__peso-texto">
-                <strong>{{ totalPesosRaiz }} pts</strong>
-                <small>(100%)</small>
-              </span>
-            </td>
-
-            <td class="arbol-entregables__col-competencia">
-              <span class="texto-apagado">Todas las competencias</span>
-            </td>
-
-            <td class="arbol-entregables__col-estado">
-              <span class="arbol-entregables__badge-estado arbol-entregables__badge-estado--exito">
-                <span class="arbol-entregables__punto-estado" aria-hidden="true" />
-                Oficial
-              </span>
-            </td>
-
-            <td class="arbol-entregables__col-avance">
-              <div class="arbol-entregables__avance-box">
-                <div class="arbol-entregables__avance-datos">
-                  <span>{{ totalEstudiantes }} estudiantes</span>
-                  <strong>100%</strong>
-                </div>
-                <div class="arbol-entregables__barra" aria-hidden="true">
-                  <span style="width: 100%" />
-                </div>
-              </div>
-            </td>
-
-            <td class="arbol-entregables__col-acciones">
-              <button
-                type="button"
-                class="arbol-entregables__btn-padre arbol-entregables__btn-padre--curso"
-                title="Ver consolidación y cálculo general del curso"
-                @click="emit('verCalculoCurso')"
-              >
-                <Calculator :size="15" aria-hidden="true" />
-                <span>Ver cálculo del curso</span>
-              </button>
-            </td>
-          </tr>
-        </tfoot>
       </table>
     </div>
   </div>
@@ -819,40 +749,6 @@ function handleVerCalculoPadre(item: ItemArbolEntregable): void {
 .arbol-entregables__btn-padre:hover {
   background: #dbeafe;
   border-color: #93c5fd;
-}
-
-.arbol-entregables__fila--curso {
-  background: #f8fafc;
-  border-top: 2px solid var(--color-borde);
-  font-weight: 700;
-}
-
-.arbol-entregables__icono--curso {
-  background: #ede9fe;
-  color: #7c3aed;
-}
-
-.arbol-entregables__titulo-curso {
-  margin: 0;
-  font-size: 14px;
-  color: #0f172a;
-}
-
-.arbol-entregables__badge--curso {
-  background: #ede9fe;
-  color: #6d28d9;
-  border: 1px solid #ddd6fe;
-}
-
-.arbol-entregables__btn-padre--curso {
-  background: #f5f3ff;
-  border-color: #ddd6fe;
-  color: #6d28d9;
-}
-
-.arbol-entregables__btn-padre--curso:hover {
-  background: #ede9fe;
-  border-color: #c4b5fd;
 }
 
 .texto-apagado {

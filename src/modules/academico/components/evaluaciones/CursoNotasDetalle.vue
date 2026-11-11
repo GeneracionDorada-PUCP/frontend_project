@@ -32,6 +32,7 @@ import ResultadosConsolidacionPanel from '../ResultadosConsolidacionPanel.vue';
 import ArbolEntregablesNotas from './ArbolEntregablesNotas.vue';
 import CoberturaCompetenciasPanel from './CoberturaCompetenciasPanel.vue';
 import ConfirmarCierreCursoModal from './ConfirmarCierreCursoModal.vue';
+import ConsolidacionCompetenciasColegiada from './ConsolidacionCompetenciasColegiada.vue';
 import ModalCalculoPadre from './ModalCalculoPadre.vue';
 import ModalCalculoCurso from './ModalCalculoCurso.vue';
 import ModalRevisionContenidos from './ModalRevisionContenidos.vue';
@@ -435,10 +436,13 @@ watch(
       </template>
 
       <div v-else-if="pestana === 'competencias'" class="curso__tab-competencias">
-        <ResultadosConsolidacionPanel
-          :asignacion-curso-id="curso.asignacionCursoId"
-          :periodo-academico-id="periodoId"
-          :periodo-estado="curso.periodoEstado"
+        <ConsolidacionCompetenciasColegiada
+          :curso="curso"
+          :periodo-id="periodoId"
+          :periodo-nombre="nombrePeriodo"
+          :cobertura="cobertura"
+          :items-arbol="itemsArbol"
+          :hojas="hojas"
         />
       </div>
 

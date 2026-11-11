@@ -37,7 +37,7 @@ export default defineConfigWithVueTs(
       'vue/define-props-declaration': ['warn', 'type-based'],
       'vue/define-emits-declaration': ['warn', 'type-based'],
       'vue/enforce-style-attribute': ['warn', { allow: ['scoped'] }],
-      'vue/v-on-event-hyphenation': ['warn', 'always'],
+      'vue/v-on-event-hyphenation': ['error', 'always'],
       'vue/attribute-hyphenation': ['warn', 'always'],
       'vue/component-name-in-template-casing': ['warn', 'PascalCase'],
       'vue/require-explicit-emits': 'warn',

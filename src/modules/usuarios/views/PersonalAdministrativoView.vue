@@ -788,8 +788,8 @@ function formatearNombre(persona: {
       v-model:abierto="modalDetalleAbierto"
       :tipo="tabActivo"
       :persona="personaSeleccionada"
-      @gestionarCursos="abrirAsignarCursos"
-      @gestionarTutoria="abrirAsignarTutoria"
+      @gestionar-cursos="abrirAsignarCursos"
+      @gestionar-tutoria="abrirAsignarTutoria"
       @editar="abrirModalEditar"
     />
 

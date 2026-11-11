@@ -6,5 +6,33 @@
   },
   "categories": {
     "correctness": "error"
-  }
+  },
+  "rules": {
+    "curly": ["warn", "all"],
+    "eqeqeq": "warn",
+    "no-console": "warn",
+    "no-var": "warn",
+    "prefer-const": "warn",
+    "one-var": ["warn", "never"],
+    "typescript/no-explicit-any": "warn",
+    "max-lines-per-function": ["warn", { "max": 30, "skipBlankLines": true, "skipComments": true }]
+  },
+  "overrides": [
+    {
+      "files": ["src/**/*.vue"],
+      "rules": {
+        "no-restricted-imports": [
+          "warn",
+          {
+            "patterns": [
+              {
+                "group": ["**/services/*", "@/shared/api/http"],
+                "message": "Toda llamada a la API pasa por una acción del store del módulo; el componente no importa servicios ni el cliente HTTP."
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
 }

@@ -36,7 +36,6 @@ export default defineConfigWithVueTs(
       'vue/block-order': ['warn', { order: ['script', 'template', 'style'] }],
       'vue/define-props-declaration': ['warn', 'type-based'],
       'vue/define-emits-declaration': ['warn', 'type-based'],
-      'vue/enforce-style-attribute': ['warn', { allow: ['scoped'] }],
       'vue/v-on-event-hyphenation': ['error', 'always'],
       'vue/attribute-hyphenation': ['warn', 'always'],
       'vue/component-name-in-template-casing': ['warn', 'PascalCase'],

@@ -196,14 +196,11 @@ describe('ModalCalculoPadre (AC-H16 UX Pág. 11)', () => {
     expect(botonDesglose.text()).toContain('Ver cálculo');
     await botonDesglose.trigger('click');
 
-    // Ahora existe la fila de desglose con la tarjeta de auditoría
+    // Ahora existe la fila de desglose con la tarjeta compacta
     expect(wrapper.find('.calculo-padre__fila-desglose').exists()).toBe(true);
-    expect(wrapper.find('.calculo-padre__tarjeta-desglose').text()).toContain(
-      'Auditoría aritmética — Alvarado Gómez, Carlos',
-    );
-    expect(wrapper.text()).toContain('Ponderación por componente evaluable:');
-    expect(wrapper.text()).toContain('∑ Aportes = 1780.00');
-    expect(wrapper.text()).toContain('∑ Pesos participantes = 100');
+    expect(wrapper.find('.calculo-padre__tarjeta-compacta').text()).toContain('Cálculo formal:');
+    expect(wrapper.find('.calculo-padre__tarjeta-compacta').text()).toContain('Nivel A');
+    expect(wrapper.find('.calculo-padre__compacta-formula').text()).toContain('17.80');
 
     // Click nuevamente para contraer
     await botonDesglose.trigger('click');

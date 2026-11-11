@@ -110,3 +110,28 @@ export interface ItemBloqueoContenido {
   hojaTitulo: string;
   motivo: string;
 }
+
+export interface NotaComponenteCurso {
+  itemId: string;
+  itemTitulo: string;
+  esPadre: boolean;
+  peso: number;
+  pesoPorcentaje: number;
+  nota: number | null;
+  nivel: string | null;
+  exonerado: boolean;
+  estado: 'COMPLETO' | 'PENDIENTE' | 'EXONERADO';
+}
+
+export interface EstudianteConsolidacionCurso {
+  matriculaId: string;
+  codigo: string;
+  nombre: string;
+  notasComponentes: Record<string, NotaComponenteCurso>;
+  estado: 'COMPLETO' | 'PENDIENTE' | 'EXONERADO';
+  promedioPonderado: number | null;
+  promedioFormateado: string;
+  nivelLogro: string | null;
+  desgloseFormula: string;
+  componentesPendientes: string[];
+}

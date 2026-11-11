@@ -505,149 +505,44 @@ watch(
                 </td>
               </tr>
 
-              <!-- Fila expandible con la auditoría aritmética paso a paso -->
+              <!-- Fila expandible compacta con la expresión formal requerida -->
               <tr
                 v-if="filasDesplegadas.has(estudiante.matriculaId)"
                 :key="`desglose-${estudiante.matriculaId}`"
                 class="calculo-padre__fila-desglose"
               >
                 <td :colspan="5 + columnasHijos.length" class="calculo-padre__celda-desglose">
-                  <div class="calculo-padre__tarjeta-desglose">
-                    <header class="calculo-padre__desglose-encabezado">
-                      <div class="calculo-padre__desglose-estudiante">
-                        <Calculator :size="15" aria-hidden="true" />
-                        <strong>Auditoría aritmética — {{ estudiante.nombre }}</strong>
-                        <small>({{ estudiante.codigo }})</small>
-                      </div>
-                      <span
-                        class="calculo-padre__insignia-estado"
-                        :class="`calculo-padre__insignia-estado--${estudiante.estado.toLowerCase()}`"
-                      >
-                        {{ estudiante.estado }}
+                  <div class="calculo-padre__tarjeta-compacta">
+                    <div class="calculo-padre__compacta-principal">
+                      <span class="calculo-padre__compacta-titulo">
+                        <Calculator :size="14" aria-hidden="true" />
+                        Cálculo formal:
                       </span>
-                    </header>
+                      <code class="calculo-padre__compacta-formula">{{ estudiante.desgloseFormula }}</code>
+                      <span
+                        v-if="estudiante.nivelLogro"
+                        class="calculo-padre__cneb-badge"
+                        :class="`calculo-padre__cneb-badge--${estudiante.nivelLogro.toLowerCase()}`"
+                      >
+                        Nivel {{ estudiante.nivelLogro }}
+                      </span>
+                    </div>
 
-                    <!-- Estado PENDIENTE -->
                     <div
                       v-if="estudiante.estado === 'PENDIENTE'"
-                      class="calculo-padre__desglose-alerta calculo-padre__desglose-alerta--pendiente"
+                      class="calculo-padre__compacta-aviso calculo-padre__compacta-aviso--pendiente"
                     >
-                      <AlertCircle :size="16" aria-hidden="true" />
-                      <div>
-                        <strong>Calificación pendiente en hojas terminales:</strong>
-                        <p>
-                          Falta registrar nota en:
-                          <strong>{{ estudiante.hojasPendientes.join(', ') }}</strong>.
-                        </p>
-                        <small>
-                          La normativa institucional prohíbe generar notas ponderadas ficticias
-                          mientras existan evaluaciones obligatorias sin calificar.
-                        </small>
-                      </div>
+                      <AlertCircle :size="13" aria-hidden="true" />
+                      <span>
+                        Falta registrar nota en: <strong>{{ estudiante.hojasPendientes.join(', ') }}</strong> (sin promedio artificial)
+                      </span>
                     </div>
-
-                    <!-- Estado EXONERADO -->
                     <div
                       v-else-if="estudiante.estado === 'EXONERADO'"
-                      class="calculo-padre__desglose-alerta calculo-padre__desglose-alerta--exonerado"
+                      class="calculo-padre__compacta-aviso calculo-padre__compacta-aviso--exonerado"
                     >
-                      <ShieldCheck :size="16" aria-hidden="true" />
-                      <div>
-                        <strong>Exoneración autorizada:</strong>
-                        <p>
-                          Todas las hojas evaluables de este entregable están cubiertas por
-                          exoneración autorizada. No se genera promedio numérico.
-                        </p>
-                      </div>
-                    </div>
-
-                    <!-- Estado COMPLETO -->
-                    <div v-else class="calculo-padre__desglose-cuerpo">
-                      <!-- 1. Componentes participantes -->
-                      <div class="calculo-padre__desglose-seccion">
-                        <span class="calculo-padre__desglose-etiqueta">
-                          1. Ponderación por componente evaluable:
-                        </span>
-                        <div class="calculo-padre__desglose-grid">
-                          <div
-                            v-for="comp in estudiante.detalleCalculo?.componentes"
-                            :key="comp.hojaId"
-                            class="calculo-padre__desglose-item"
-                            :class="{
-                              'calculo-padre__desglose-item--exonerado': comp.exonerado,
-                            }"
-                          >
-                            <span class="calculo-padre__desglose-item-titulo">{{
-                              comp.hojaTitulo
-                            }}</span>
-                            <div class="calculo-padre__desglose-item-calc">
-                              <template v-if="comp.exonerado">
-                                <span class="calculo-padre__nota-exonerada">Exonerado</span>
-                                <small>(excluido del divisor)</small>
-                              </template>
-                              <template v-else-if="tipoRegistro === 'CUALITATIVO'">
-                                <span>
-                                  Nivel <strong>{{ comp.nivel }}</strong> (ordinal {{ comp.nota }})
-                                  × Peso <strong>{{ comp.peso }}</strong>
-                                </span>
-                                <strong class="calculo-padre__desglose-subtotal"
-                                  >= {{ comp.subtotal }}</strong
-                                >
-                              </template>
-                              <template v-else>
-                                <span>
-                                  Nota
-                                  <strong>{{
-                                    comp.nota !== null ? comp.nota.toFixed(2) : '—'
-                                  }}</strong>
-                                  × Peso <strong>{{ comp.peso }}</strong>
-                                </span>
-                                <strong class="calculo-padre__desglose-subtotal">
-                                  = {{ comp.subtotal !== null ? comp.subtotal.toFixed(2) : '—' }}
-                                </strong>
-                              </template>
-                            </div>
-                          </div>
-                        </div>
-                      </div>
-
-                      <!-- 2. Operación de consolidación -->
-                      <div class="calculo-padre__desglose-seccion">
-                        <span class="calculo-padre__desglose-etiqueta">
-                          2. Operación institucional:
-                        </span>
-                        <div class="calculo-padre__desglose-operacion">
-                          <div class="calculo-padre__desglose-fraccion-box">
-                            <span class="calculo-padre__desglose-fraccion-num">
-                              ∑ Aportes =
-                              <strong>{{
-                                estudiante.detalleCalculo?.sumaPonderada.toFixed(2)
-                              }}</strong>
-                            </span>
-                            <span class="calculo-padre__desglose-fraccion-den">
-                              ∑ Pesos participantes =
-                              <strong>{{ estudiante.detalleCalculo?.divisor }}</strong>
-                            </span>
-                          </div>
-                          <span class="calculo-padre__desglose-signo">=</span>
-                          <strong class="calculo-padre__desglose-total">
-                            {{ estudiante.promedioFormateado }}
-                          </strong>
-                          <span
-                            v-if="estudiante.nivelLogro"
-                            class="calculo-padre__cneb-badge"
-                            :class="`calculo-padre__cneb-badge--${estudiante.nivelLogro.toLowerCase()}`"
-                          >
-                            Nivel {{ estudiante.nivelLogro }}
-                          </span>
-                        </div>
-                      </div>
-
-                      <!-- 3. Expresión formal institucional -->
-                      <div class="calculo-padre__desglose-formula-canonica">
-                        <span class="calculo-padre__desglose-etiqueta">Expresión formal:</span>
-                        <code>{{ estudiante.desgloseFormula }}</code>
-                      </div>
+                      <ShieldCheck :size="13" aria-hidden="true" />
+                      <span>Exoneración total autorizada en todas las evaluaciones participantes</span>
                     </div>
                   </div>
                 </td>
@@ -1158,155 +1053,74 @@ watch(
   color: #64748b;
 }
 
-.calculo-padre__desglose-alerta {
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  padding: 12px 14px;
-  border-radius: 6px;
-  font-size: 12.5px;
-}
-
-.calculo-padre__desglose-alerta--pendiente {
-  background: #fffbeb;
-  border: 1px solid #fef3c7;
-  color: #b45309;
-}
-
-.calculo-padre__desglose-alerta--exonerado {
-  background: #faf5ff;
-  border: 1px solid #f3e8ff;
-  color: #7e22ce;
-}
-
-.calculo-padre__desglose-alerta strong {
-  display: block;
-  margin-bottom: 2px;
-}
-
-.calculo-padre__desglose-alerta p {
-  margin: 0 0 4px 0;
-}
-
-.calculo-padre__desglose-alerta small {
-  display: block;
-  color: #64748b;
-}
-
-.calculo-padre__desglose-cuerpo {
-  display: grid;
-  gap: 14px;
-}
-
-.calculo-padre__desglose-seccion {
-  display: grid;
-  gap: 8px;
-}
-
-.calculo-padre__desglose-etiqueta {
-  font-size: 12px;
-  font-weight: 700;
-  color: #475569;
-  text-transform: uppercase;
-  letter-spacing: 0.03em;
-}
-
-.calculo-padre__desglose-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-  gap: 8px;
-}
-
-.calculo-padre__desglose-item {
-  border: 1px solid #e2e8f0;
-  border-radius: 6px;
-  padding: 8px 12px;
+.calculo-padre__fila-desglose {
   background: #f8fafc;
-  display: grid;
-  gap: 4px;
 }
 
-.calculo-padre__desglose-item--exonerado {
-  background: #faf5ff;
-  border-color: #f3e8ff;
+.calculo-padre__celda-desglose {
+  padding: 6px 14px !important;
+  background: #f8fafc;
+  border-bottom: 2px solid var(--color-borde) !important;
 }
 
-.calculo-padre__desglose-item-titulo {
-  font-size: 12px;
-  font-weight: 600;
-  color: #1e293b;
-}
-
-.calculo-padre__desglose-item-calc {
+.calculo-padre__tarjeta-compacta {
   display: flex;
+  align-items: center;
   justify-content: space-between;
-  align-items: center;
-  font-size: 11.5px;
-  color: #475569;
-}
-
-.calculo-padre__desglose-subtotal {
-  color: var(--color-primario);
-}
-
-.calculo-padre__desglose-operacion {
-  display: inline-flex;
-  align-items: center;
-  gap: 14px;
-  padding: 12px 18px;
-  border-radius: 8px;
-  background: #eff6ff;
-  border: 1px solid #bfdbfe;
+  gap: 12px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-left: 3px solid var(--color-primario);
+  border-radius: 6px;
+  padding: 7px 14px;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
   flex-wrap: wrap;
 }
 
-.calculo-padre__desglose-fraccion-box {
-  display: inline-grid;
-  gap: 2px;
-  text-align: center;
-  padding: 4px 8px;
-  background: #ffffff;
-  border-radius: 6px;
-  border: 1px solid #bfdbfe;
-  font-size: 12px;
-}
-
-.calculo-padre__desglose-fraccion-num {
-  border-bottom: 1px solid #93c5fd;
-  padding-bottom: 2px;
-  color: #1e293b;
-}
-
-.calculo-padre__desglose-fraccion-den {
-  padding-top: 2px;
-  color: #1e293b;
-}
-
-.calculo-padre__desglose-signo {
-  font-size: 18px;
-  font-weight: 700;
-  color: #1d4ed8;
-}
-
-.calculo-padre__desglose-total {
-  font-size: 18px;
-  color: #1d4ed8;
-}
-
-.calculo-padre__desglose-formula-canonica {
-  display: flex;
+.calculo-padre__compacta-principal {
+  display: inline-flex;
   align-items: center;
   gap: 10px;
-  padding: 8px 12px;
-  background: #f1f5f9;
-  border-radius: 6px;
-  font-size: 12px;
+  flex-wrap: wrap;
 }
 
-.calculo-padre__desglose-formula-canonica code {
+.calculo-padre__compacta-titulo {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #1e293b;
+  white-space: nowrap;
+}
+
+.calculo-padre__compacta-formula {
   font-family: monospace;
+  font-size: 12px;
+  background: #f1f5f9;
+  color: #0f172a;
+  padding: 3px 8px;
+  border-radius: 4px;
+  border: 1px solid #e2e8f0;
+}
+
+.calculo-padre__compacta-aviso {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   font-size: 11.5px;
-  color: #334155;
+  padding: 2px 8px;
+  border-radius: 4px;
+}
+
+.calculo-padre__compacta-aviso--pendiente {
+  background: #fef3c7;
+  color: #b45309;
+}
+
+.calculo-padre__compacta-aviso--exonerado {
+  background: #f3e8ff;
+  color: #7e22ce;
 }
 
 .calculo-padre__fila--pendiente {

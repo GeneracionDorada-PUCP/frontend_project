@@ -4,6 +4,7 @@ import {
   ArrowLeft,
   BookOpen,
   BookOpenCheck,
+  Calculator,
   Calendar,
   ClipboardList,
   FileText,
@@ -32,6 +33,7 @@ import ArbolEntregablesNotas from './ArbolEntregablesNotas.vue';
 import CoberturaCompetenciasPanel from './CoberturaCompetenciasPanel.vue';
 import ConfirmarCierreCursoModal from './ConfirmarCierreCursoModal.vue';
 import ModalCalculoPadre from './ModalCalculoPadre.vue';
+import ModalCalculoCurso from './ModalCalculoCurso.vue';
 import ModalRevisionContenidos from './ModalRevisionContenidos.vue';
 import RegistroNotasEntregable from './RegistroNotasEntregable.vue';
 import TarjetaEntregableNotas from './TarjetaEntregableNotas.vue';
@@ -59,6 +61,7 @@ let version = 0;
 
 // Estado de modales AC-H16
 const modalCalculoAbierto = ref(false);
+const modalCalculoCursoAbierto = ref(false);
 const padreSeleccionado = ref<{
   id: string;
   titulo: string;
@@ -389,6 +392,13 @@ watch(
             <div class="curso__entregables-acciones">
               <BaseBoton
                 variante="secundario"
+                :icono="Calculator"
+                @click="modalCalculoCursoAbierto = true"
+              >
+                Ver cálculo del curso
+              </BaseBoton>
+              <BaseBoton
+                variante="secundario"
                 :icono="ShieldCheck"
                 @click="modalRevisionAbierto = true"
               >
@@ -412,6 +422,7 @@ watch(
             :total-estudiantes="curso.estudiantes"
             @abrir-hoja="hojaAbierta = $event"
             @ver-calculo-padre="handleAbrirCalculoPadre"
+            @ver-calculo-curso="modalCalculoCursoAbierto = true"
           />
         </section>
 
@@ -446,6 +457,14 @@ watch(
         :hijos="hijosDelPadreSeleccionado"
         :asignacion-curso-id="curso.asignacionCursoId"
         :periodo-academico-id="periodoId"
+      />
+
+      <ModalCalculoCurso
+        v-model:abierto="modalCalculoCursoAbierto"
+        :curso="curso"
+        :items="itemsArbol"
+        :hojas="hojas"
+        :periodo-nombre="nombrePeriodo"
       />
 
       <ModalRevisionContenidos

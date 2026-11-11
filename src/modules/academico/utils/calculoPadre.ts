@@ -9,7 +9,9 @@
 
 import type {
   ComponenteDesglose,
+  EstudianteConsolidacionCurso,
   EstudianteConsolidacionPadre,
+  NotaComponenteCurso,
   NotaHijoEstudiante,
 } from '../types/CalculoPadre';
 
@@ -297,5 +299,139 @@ export function consolidarEstudiantePadre(
       hojasPendientes: [],
       todasExoneradas: false,
     },
+  };
+}
+
+/**
+ * Calcula la consolidación de la nota final del curso en el bimestre para un estudiante,
+ * combinando ponderadamente los instrumentos de Nivel 1 (entregables padre y hojas terminales directas).
+ */
+export function consolidarEstudianteCurso(
+  estudiante: {
+    matriculaId: string;
+    codigo: string;
+    nombre: string;
+  },
+  notasComponentes: Record<string, NotaComponenteCurso>,
+  tipoRegistro: 'CUANTITATIVO' | 'CUALITATIVO' = 'CUANTITATIVO',
+): EstudianteConsolidacionCurso {
+  const lista = Object.values(notasComponentes);
+  const componentesPendientes: string[] = [];
+
+  for (const item of lista) {
+    if (!item.exonerado && (item.estado === 'PENDIENTE' || (item.nota === null && !item.nivel))) {
+      componentesPendientes.push(item.itemTitulo);
+    }
+  }
+
+  // 1. Todas exoneradas
+  const todasExoneradas = lista.length > 0 && lista.every((item) => item.exonerado);
+  if (todasExoneradas) {
+    return {
+      matriculaId: estudiante.matriculaId,
+      codigo: estudiante.codigo,
+      nombre: estudiante.nombre,
+      notasComponentes,
+      estado: 'EXONERADO',
+      promedioPonderado: null,
+      promedioFormateado: 'EXONERADO',
+      nivelLogro: null,
+      desgloseFormula: 'Todas las evaluaciones del curso están cubiertas por exoneración autorizada.',
+      componentesPendientes: [],
+    };
+  }
+
+  // 2. Al menos una pendiente
+  if (componentesPendientes.length > 0) {
+    return {
+      matriculaId: estudiante.matriculaId,
+      codigo: estudiante.codigo,
+      nombre: estudiante.nombre,
+      notasComponentes,
+      estado: 'PENDIENTE',
+      promedioPonderado: null,
+      promedioFormateado: '—',
+      nivelLogro: null,
+      desgloseFormula: `Pendiente en: ${componentesPendientes.join(', ')}`,
+      componentesPendientes,
+    };
+  }
+
+  // 3. Participantes
+  const participantes = lista.filter((item) => !item.exonerado);
+  if (participantes.length === 0) {
+    return {
+      matriculaId: estudiante.matriculaId,
+      codigo: estudiante.codigo,
+      nombre: estudiante.nombre,
+      notasComponentes,
+      estado: 'PENDIENTE',
+      promedioPonderado: null,
+      promedioFormateado: '—',
+      nivelLogro: null,
+      desgloseFormula: 'Sin componentes evaluables aplicables.',
+      componentesPendientes: [],
+    };
+  }
+
+  const sumaPesos = participantes.reduce((acc, item) => acc + item.peso, 0);
+  const factorDivisor = sumaPesos > 0 ? sumaPesos : participantes.length;
+
+  if (tipoRegistro === 'CUALITATIVO') {
+    const terminos: string[] = [];
+    let sumaPonderadaOrdinal = 0;
+
+    for (const item of participantes) {
+      const nivel = (item.nivel ?? '').toUpperCase();
+      const ordinal = ORDINALES_CUALITATIVOS[nivel] ?? 0;
+      const peso = sumaPesos > 0 ? item.peso : 1;
+      sumaPonderadaOrdinal += ordinal * peso;
+      terminos.push(`(${nivel}:${ordinal} × ${peso})`);
+    }
+
+    const promedioOrdinal = sumaPonderadaOrdinal / factorDivisor;
+    const nivelFinal = resolverNivelLogro(promedioOrdinal);
+    const desglose = `[${terminos.join(' + ')}] / ${factorDivisor} = ${promedioOrdinal.toFixed(2)} → ${nivelFinal}`;
+
+    return {
+      matriculaId: estudiante.matriculaId,
+      codigo: estudiante.codigo,
+      nombre: estudiante.nombre,
+      notasComponentes,
+      estado: 'COMPLETO',
+      promedioPonderado: Number(promedioOrdinal.toFixed(2)),
+      promedioFormateado: nivelFinal,
+      nivelLogro: nivelFinal,
+      desgloseFormula: desglose,
+      componentesPendientes: [],
+    };
+  }
+
+  // Cuantitativo
+  const terminos: string[] = [];
+  let sumaPonderada = 0;
+
+  for (const item of participantes) {
+    const valorNota = item.nota ?? 0;
+    const peso = sumaPesos > 0 ? item.peso : 1;
+    sumaPonderada += valorNota * peso;
+    terminos.push(`(${valorNota.toFixed(2)} × ${peso})`);
+  }
+
+  const promedio = Number((sumaPonderada / factorDivisor).toFixed(2));
+  const nivelLogro = equivalenciaCNEB(promedio);
+  const desglose = `[${terminos.join(' + ')}] / ${factorDivisor} = ${promedio.toFixed(2)}`;
+
+  return {
+    matriculaId: estudiante.matriculaId,
+    codigo: estudiante.codigo,
+    nombre: estudiante.nombre,
+    notasComponentes,
+    estado: 'COMPLETO',
+    promedioPonderado: promedio,
+    promedioFormateado: promedio.toFixed(2),
+    nivelLogro,
+    desgloseFormula: desglose,
+    componentesPendientes: [],
   };
 }

@@ -203,6 +203,14 @@ describe('ArbolEntregablesNotas (AC-H16 UX)', () => {
     // Click de nuevo para volver a expandir
     await botonToggle.trigger('click');
     expect(wrapper.find('.arbol-entregables__fila--hijo').exists()).toBe(true);
+
+    // Fila resumen de consolidación del curso y emisión de evento
+    const botonCurso = wrapper.find('.arbol-entregables__btn-padre--curso');
+    expect(botonCurso.exists()).toBe(true);
+    expect(botonCurso.text()).toContain('Ver cálculo del curso');
+
+    await botonCurso.trigger('click');
+    expect(wrapper.emitted('verCalculoCurso')).toHaveLength(1);
   });
 });
 

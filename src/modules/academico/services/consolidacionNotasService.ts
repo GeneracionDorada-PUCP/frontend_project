@@ -28,7 +28,7 @@ async function consultar(
 }
 
 async function guardar(parametros: ParametrosConsolidacion): Promise<ConsolidacionNotasRespuesta> {
-  const respuesta = await http.post<ConsolidacionNotasRespuesta>('/consolidaciones-notas/guardar', null, {
+  const respuesta = await http.post<ConsolidacionNotasRespuesta>('/consolidaciones-notas/guardar', {}, {
     params: parametros,
   });
   return respuesta.data;

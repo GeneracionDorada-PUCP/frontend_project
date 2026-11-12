@@ -120,6 +120,7 @@ export const useEvaluacionesNotasStore = defineStore('evaluacionesNotas', () => 
     const actual = ++version;
     if (!anioId.value || !periodoId.value) {
       cursos.value = [];
+      validaciones.value = {};
       return;
     }
     cargando.value = true;
@@ -128,9 +129,14 @@ export const useEvaluacionesNotasStore = defineStore('evaluacionesNotas', () => 
       if (actual !== version) {
         return;
       }
+      // Se esperan las validaciones antes de publicar los cursos para evitar que la tarjeta
+      // aparezca primero como "Faltan requisitos" y cambie sola a "Listo para cerrar".
+      const nuevasValidaciones = await validarCompletos(resumenes);
+      if (actual !== version) {
+        return;
+      }
       cursos.value = resumenes;
-      validaciones.value = {};
-      await validarCompletos(resumenes, actual);
+      validaciones.value = nuevasValidaciones;
     } finally {
       if (actual === version) {
         cargando.value = false;
@@ -138,7 +144,7 @@ export const useEvaluacionesNotasStore = defineStore('evaluacionesNotas', () => 
     }
   }
 
-  async function validarCompletos(resumenes: ResumenCursoNotas[], actual: number): Promise<void> {
+  async function validarCompletos(resumenes: ResumenCursoNotas[]): Promise<ValidacionPorCurso> {
     const candidatos = resumenes.filter(
       (curso) =>
         curso.estadoFinalizacion === 'EN_PROCESO' &&
@@ -154,9 +160,7 @@ export const useEvaluacionesNotasStore = defineStore('evaluacionesNotas', () => 
         return [curso.asignacionCursoId, verificacion?.validacion ?? undefined] as const;
       }),
     );
-    if (actual === version) {
-      validaciones.value = Object.fromEntries(respuestas);
-    }
+    return Object.fromEntries(respuestas);
   }
 
   return {

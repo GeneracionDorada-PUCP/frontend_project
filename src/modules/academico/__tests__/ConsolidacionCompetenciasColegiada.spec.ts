@@ -4,6 +4,8 @@ import ConsolidacionCompetenciasColegiada from '../components/evaluaciones/Conso
 import type { CoberturaCurso, HojaCursoNotas, ResumenCursoNotas } from '../types/EvaluacionesNotas';
 import type { DetalleCalificaciones } from '../types/Calificaciones';
 import type { ConsolidacionNotasRespuesta } from '../types/ConsolidacionNotas';
+import { calificacionesService } from '../services/calificacionesService';
+import { consolidacionNotasService } from '../services/consolidacionNotasService';
 
 vi.mock('../services/calificacionesService', () => ({
   calificacionesService: {
@@ -365,5 +367,345 @@ describe('ConsolidacionCompetenciasColegiada (AC-H11)', () => {
 
     // Juan Zavala tiene 1 A y 1 B -> Empate bimodal detectado
     expect(wrapper.text()).toContain('Sin moda (Empate)');
+  });
+
+  it('Gate G0 / P0-01: al presionar Guardar para la competencia, envía validaciones manuales al backend', async () => {
+    const hoja1: HojaCursoNotas = {
+      id: 'h1',
+      titulo: 'Primera evaluación',
+      descripcion: null,
+      estado: 'HABILITADO',
+      fechaLimite: null,
+      pesoComponente: 1,
+      unidad: null,
+      competencia: {
+        id: 'c1',
+        nombre: 'Explica el mundo físico basándose en conocimientos científicos',
+      },
+      total: 1,
+      calificados: 1,
+      exonerados: 0,
+      pendientes: 0,
+      noVerificables: 0,
+    };
+
+    vi.mocked(calificacionesService.obtener).mockResolvedValue({
+      curso: 'Ciencia y Tecnología',
+      seccion: '4to A',
+      anio: 2026,
+      entregable: {
+        id: 'h1',
+        titulo: 'Primera evaluación',
+        fechaLimite: '2026-11-20',
+        peso: 1,
+        competencia: 'Explica el mundo físico basándose en conocimientos científicos',
+      },
+      configuracion: {
+        tipoRegistro: 'CUALITATIVO',
+        minimo: null,
+        maximo: null,
+        niveles: ['AD', 'A', 'B', 'C'],
+      },
+      estudiantes: [
+        {
+          matriculaId: 'm1',
+          codigo: 'EST-001',
+          nombre: 'Zavala Algo, Juan',
+          nota: null,
+          nivel: 'B',
+          estado: 'CALIFICADA',
+        },
+      ],
+    });
+
+    const wrapper = mount(ConsolidacionCompetenciasColegiada, {
+      props: {
+        curso: cursoMock,
+        periodoId: 'per-1',
+        periodoNombre: 'Bimestre 2',
+        cobertura: coberturaMock,
+        itemsArbol: [
+          {
+            tipo: 'HOJA_RAIZ',
+            id: 'h1',
+            titulo: 'Primera evaluación',
+            descripcion: '',
+            peso: 1,
+            pesoCursoPorcentaje: 100,
+            competenciaNombre: 'Explica el mundo físico basándose en conocimientos científicos',
+            total: 1,
+            calificados: 1,
+            porcentaje: 100,
+            hoja: hoja1,
+          },
+        ],
+        hojas: [hoja1],
+      },
+    });
+
+    await flushPromises();
+
+    // Entrar a consolidación de C1 emitiendo seleccionarCompetencia
+    const lista = wrapper.findComponent({ name: 'CompetenciasListaTarjetas' });
+    expect(lista.exists()).toBe(true);
+    lista.vm.$emit('seleccionarCompetencia', 'c1');
+    await flushPromises();
+
+    // Cambiar manualmente el nivel de Juan Zavala de B a A
+    const matriz = wrapper.findComponent({ name: 'MatrizConsolidacionCompetencia' });
+    expect(matriz.exists()).toBe(true);
+
+    matriz.vm.$emit('actualizarNivel', {
+      matriculaId: 'm1',
+      nivel: 'A',
+      observacion: 'Participación destacada en clase',
+    });
+    await flushPromises();
+
+    // Presionar Guardar para la competencia
+    matriz.vm.$emit('guardarCompetencia');
+    await flushPromises();
+
+    // Verificar que se invocó guardar con el payload de validación
+    expect(consolidacionNotasService.guardar).toHaveBeenCalledWith(
+      {
+        asignacionCursoId: 'asig-1',
+        periodoAcademicoId: 'per-1',
+      },
+      [
+        {
+          matriculaId: 'm1',
+          competenciaId: 'c1',
+          nivel: 'A',
+          observacion: 'Participación destacada en clase',
+        },
+      ],
+    );
+
+    // Debe mostrar la alerta de éxito
+    expect(wrapper.text()).toContain('se guardaron exitosamente en el servidor');
+  });
+
+  it('P0-02: si guardar falla con error HTTP, muestra el error y no muestra mensaje de éxito falso', async () => {
+    const hoja1: HojaCursoNotas = {
+      id: 'h1',
+      titulo: 'Primera evaluación',
+      descripcion: null,
+      estado: 'HABILITADO',
+      fechaLimite: null,
+      pesoComponente: 1,
+      unidad: null,
+      competencia: {
+        id: 'c1',
+        nombre: 'Explica el mundo físico basándose en conocimientos científicos',
+      },
+      total: 1,
+      calificados: 1,
+      exonerados: 0,
+      pendientes: 0,
+      noVerificables: 0,
+    };
+
+    vi.mocked(calificacionesService.obtener).mockResolvedValue({
+      curso: 'Ciencia y Tecnología',
+      seccion: '4to A',
+      anio: 2026,
+      entregable: {
+        id: 'h1',
+        titulo: 'Primera evaluación',
+        fechaLimite: '2026-11-20',
+        peso: 1,
+        competencia: 'Explica el mundo físico basándose en conocimientos científicos',
+      },
+      configuracion: {
+        tipoRegistro: 'CUALITATIVO',
+        minimo: null,
+        maximo: null,
+        niveles: ['AD', 'A', 'B', 'C'],
+      },
+      estudiantes: [
+        {
+          matriculaId: 'm1',
+          codigo: 'EST-001',
+          nombre: 'Zavala Algo, Juan',
+          nota: null,
+          nivel: 'B',
+          estado: 'CALIFICADA',
+        },
+      ],
+    });
+
+    vi.mocked(consolidacionNotasService.guardar).mockRejectedValueOnce(
+      new Error('Fallo de red en el servidor'),
+    );
+
+    const wrapper = mount(ConsolidacionCompetenciasColegiada, {
+      props: {
+        curso: cursoMock,
+        periodoId: 'per-1',
+        periodoNombre: 'Bimestre 2',
+        cobertura: coberturaMock,
+        itemsArbol: [
+          {
+            tipo: 'HOJA_RAIZ',
+            id: 'h1',
+            titulo: 'Primera evaluación',
+            descripcion: '',
+            peso: 1,
+            pesoCursoPorcentaje: 100,
+            competenciaNombre: 'Explica el mundo físico basándose en conocimientos científicos',
+            total: 1,
+            calificados: 1,
+            porcentaje: 100,
+            hoja: hoja1,
+          },
+        ],
+        hojas: [hoja1],
+      },
+    });
+
+    await flushPromises();
+
+    // Entrar a C1 y guardar
+    const lista = wrapper.findComponent({ name: 'CompetenciasListaTarjetas' });
+    expect(lista.exists()).toBe(true);
+    lista.vm.$emit('seleccionarCompetencia', 'c1');
+    await flushPromises();
+
+    const matriz = wrapper.findComponent({ name: 'MatrizConsolidacionCompetencia' });
+    matriz.vm.$emit('guardarCompetencia');
+    await flushPromises();
+
+    // NO debe mostrar éxito falso
+    expect(wrapper.text()).not.toContain('se guardaron exitosamente');
+    // Debe mostrar error real
+    expect(wrapper.text()).toContain('Fallo de red en el servidor');
+  });
+
+  it('Paso 1: al recargar (previsualizar), carga y respeta las validaciones manuales persistidas', async () => {
+    const hoja1: HojaCursoNotas = {
+      id: 'h1',
+      titulo: 'Primera evaluación',
+      descripcion: null,
+      estado: 'HABILITADO',
+      fechaLimite: null,
+      pesoComponente: 1,
+      unidad: null,
+      competencia: {
+        id: 'c1',
+        nombre: 'Explica el mundo físico basándose en conocimientos científicos',
+      },
+      total: 1,
+      calificados: 1,
+      exonerados: 0,
+      pendientes: 0,
+      noVerificables: 0,
+    };
+
+    vi.mocked(calificacionesService.obtener).mockResolvedValue({
+      curso: 'Ciencia y Tecnología',
+      seccion: '4to A',
+      anio: 2026,
+      entregable: {
+        id: 'h1',
+        titulo: 'Primera evaluación',
+        fechaLimite: '2026-11-20',
+        peso: 1,
+        competencia: 'Explica el mundo físico basándose en conocimientos científicos',
+      },
+      configuracion: {
+        tipoRegistro: 'CUALITATIVO',
+        minimo: null,
+        maximo: null,
+        niveles: ['AD', 'A', 'B', 'C'],
+      },
+      estudiantes: [
+        {
+          matriculaId: 'm1',
+          codigo: 'EST-001',
+          nombre: 'Zavala Algo, Juan',
+          nota: null,
+          nivel: 'B',
+          estado: 'CALIFICADA',
+        },
+      ],
+    });
+
+    // Simular que el backend devuelve en previsualizar una validación previa de nivel AD
+    vi.mocked(consolidacionNotasService.previsualizar).mockResolvedValueOnce({
+      asignacionCursoId: 'asig-1',
+      periodoAcademicoId: 'per-1',
+      anioEscolarId: 'anio-1',
+      anio: 2026,
+      tipoRegistro: 'CUALITATIVO',
+      periodoEstado: 'ABIERTO',
+      notasPersistidas: 1,
+      completo: true,
+      origen: 'CALCULADO',
+      observaciones: [],
+      resultados: [
+        {
+          matriculaId: 'm1',
+          estudiante: 'Zavala Algo, Juan',
+          competenciaId: 'c1',
+          competencia: 'Explica el mundo físico basándose en conocimientos científicos',
+          estado: 'CALIFICADO',
+          entregablesAplicables: 1,
+          evidenciasCalificadas: 1,
+          evidenciasPendientes: 0,
+          exoneraciones: 0,
+          promedioExacto: '4',
+          promedioMostrado: null,
+          nivelLogro: { id: 'n-ad', nombre: 'AD', valorOrdinal: 4 },
+          nivelLogroSugerido: { id: 'n-b', nombre: 'B', valorOrdinal: 2 },
+          esValidacionManual: true,
+          observacion: 'Persistido en el backend previamente',
+          docenteValidador: 'Prof. Ana Salas',
+          fechaValidacion: '2026-11-12T10:00:00Z',
+          completo: true,
+          faltantes: [],
+          hojasPendientes: [],
+          hojasNoVerificables: [],
+        },
+      ],
+    });
+
+    const wrapper = mount(ConsolidacionCompetenciasColegiada, {
+      props: {
+        curso: cursoMock,
+        periodoId: 'per-1',
+        periodoNombre: 'Bimestre 2',
+        cobertura: coberturaMock,
+        itemsArbol: [
+          {
+            tipo: 'HOJA_RAIZ',
+            id: 'h1',
+            titulo: 'Primera evaluación',
+            descripcion: '',
+            peso: 1,
+            pesoCursoPorcentaje: 100,
+            competenciaNombre: 'Explica el mundo físico basándose en conocimientos científicos',
+            total: 1,
+            calificados: 1,
+            porcentaje: 100,
+            hoja: hoja1,
+          },
+        ],
+        hojas: [hoja1],
+      },
+    });
+
+    await flushPromises();
+
+    // Entrar a C1
+    const lista = wrapper.findComponent({ name: 'CompetenciasListaTarjetas' });
+    expect(lista.exists()).toBe(true);
+    lista.vm.$emit('seleccionarCompetencia', 'c1');
+    await flushPromises();
+
+    // Debe mostrar que el estudiante está validado con nivel AD
+    expect(wrapper.text()).toContain('AD');
+    expect(wrapper.text()).toContain('Zavala Algo, Juan');
+    expect(wrapper.text()).toContain('Validado');
   });
 });

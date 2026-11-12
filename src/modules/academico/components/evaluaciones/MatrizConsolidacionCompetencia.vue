@@ -22,10 +22,12 @@ interface Props {
   cursosAportantes: string[];
   estudiantes: EstudianteConsolidacionCompetencia[];
   finalizada?: boolean;
+  guardando?: boolean;
 }
 
 const props = withDefaults(defineProps<Props>(), {
   finalizada: false,
+  guardando: false,
 });
 
 const emit = defineEmits<{
@@ -141,10 +143,10 @@ function handleCambioNivel(est: EstudianteConsolidacionCompetencia, nivel: Nivel
         <BaseBoton
           variante="primario"
           :icono="Save"
-          :deshabilitado="finalizada"
+          :deshabilitado="finalizada || guardando"
           @click="emit('guardarCompetencia')"
         >
-          Guardar para la competencia
+          {{ guardando ? 'Guardando…' : 'Guardar para la competencia' }}
         </BaseBoton>
       </div>
     </header>

@@ -41,6 +41,7 @@ const props = defineProps<Props>();
 
 const cargando = ref(false);
 const guardando = ref(false);
+const guardandoCompetencia = ref(false);
 const finalizada = ref(false);
 const mensajeExito = ref('');
 const { mensaje, tipoAlerta, manejarError, limpiarError } = useErrorApi();
@@ -94,6 +95,24 @@ async function cargarDatos(): Promise<void> {
 
     if (preview?.origen === 'PERSISTIDO') {
       finalizada.value = true;
+    }
+
+    const validacionesPersistidasMap = new Map<
+      string,
+      { nivel: NivelLogroCNEB; observacion?: string; docente?: string; fecha?: string }
+    >();
+
+    if (preview?.resultados) {
+      for (const r of preview.resultados) {
+        if (r.nivelLogro) {
+          validacionesPersistidasMap.set(`${r.competenciaId}:${r.matriculaId}`, {
+            nivel: r.nivelLogro.nombre as NivelLogroCNEB,
+            observacion: r.observacion ?? undefined,
+            docente: r.docenteValidador ?? undefined,
+            fecha: r.fechaValidacion ? String(r.fechaValidacion) : undefined,
+          });
+        }
+      }
     }
 
     // 2. Consultar el detalle de calificaciones de todas las hojas en paralelo
@@ -204,29 +223,13 @@ async function cargarDatos(): Promise<void> {
           });
         }
       }
-    } else if (mapaAlumnos.size === 0 && props.curso.estudiantes && props.curso.estudiantes > 0) {
-      // Fallback para entornos de prueba donde no se cargan hojas reales
-      const total = props.curso.estudiantes;
-      for (let i = 0; i < total; i++) {
-        const id = `mat-${i + 1}`;
-        mapaAlumnos.set(id, {
-          matriculaId: id,
-          codigo: `EST-00${i + 1}`,
-          nombreCompleto: `Estudiante ${i + 1}, Alumno`,
-          nombres: `Alumno ${i + 1}`,
-          apellidoPaterno: `Estudiante ${i + 1}`,
-          apellidoMaterno: '',
-          documento: `7123456${i + 1}`,
-          notasHojas: {},
-        });
-      }
     }
 
     const alumnos = Array.from(mapaAlumnos.values()).sort((a, b) =>
       a.nombreCompleto.localeCompare(b.nombreCompleto, 'es'),
     );
 
-    // 4. Obtener el catálogo de competencias del área curricular
+    // 4. Obtener el catálogo de competencias del área curricular (Fuente única: backend)
     const catalogoCompetencias: Array<{ id: string; nombre: string; descripcion?: string }> = [];
 
     if (props.cobertura?.competenciasExigibles && props.cobertura.competenciasExigibles.length > 0) {
@@ -237,8 +240,20 @@ async function cargarDatos(): Promise<void> {
           descripcion: 'Comprende conocimientos y métodos científicos aplicados.',
         });
       }
+    } else if (preview?.resultados && preview.resultados.length > 0) {
+      const compMap = new Map<string, string>();
+      for (const r of preview.resultados) {
+        if (!compMap.has(r.competenciaId)) {
+          compMap.set(r.competenciaId, r.competencia);
+          catalogoCompetencias.push({
+            id: r.competenciaId,
+            nombre: r.competencia,
+            descripcion: 'Comprende conocimientos y métodos científicos aplicados.',
+          });
+        }
+      }
     } else {
-      // Fallback a las competencias asociadas a las hojas y entregables padre
+      // Cobertura desde hojas y entregables padre reales
       const nombresUnicos = new Set<string>();
       for (const hoja of props.hojas) {
         if (hoja.competencia?.id && !nombresUnicos.has(hoja.competencia.id)) {
@@ -260,15 +275,6 @@ async function cargarDatos(): Promise<void> {
           });
         }
       }
-    }
-
-    // Si aún no hay competencias, agregar al menos una representativa del área
-    if (catalogoCompetencias.length === 0) {
-      catalogoCompetencias.push({
-        id: 'comp-1',
-        nombre: 'Explica el mundo físico basándose en conocimientos científicos',
-        descripcion: 'Comprende y usa conocimientos sobre los seres vivos, materia y energía.',
-      });
     }
 
     const nuevoMapa = new Map<string, EstudianteConsolidacionCompetencia[]>();
@@ -415,10 +421,25 @@ async function cargarDatos(): Promise<void> {
           };
         });
 
-        // Preservar validación docente previa en memoria si existe
+        // Preservar validación docente previa en memoria o leída desde el backend
+        const validacionPersistida = validacionesPersistidasMap.get(`${comp.id}:${alu.matriculaId}`);
         const estudianteExistente = estudiantesMap.value
           .get(comp.id)
           ?.find((e) => e.matriculaId === alu.matriculaId);
+
+        const nivelManual =
+          estudianteExistente?.estadoValidacion === 'VALIDADO'
+            ? estudianteExistente.nivelFinal
+            : validacionPersistida?.nivel;
+
+        const observacionManual =
+          estudianteExistente?.observacion ?? validacionPersistida?.observacion;
+
+        const ultimoDocente =
+          estudianteExistente?.ultimoDocente ?? validacionPersistida?.docente ?? props.curso.docente;
+
+        const fechaModificacion =
+          estudianteExistente?.fechaModificacion ?? validacionPersistida?.fecha;
 
         const consolidado = consolidarEstudianteCompetencia({
           matriculaId: alu.matriculaId,
@@ -427,13 +448,10 @@ async function cargarDatos(): Promise<void> {
           apellidoMaterno: alu.apellidoMaterno,
           documento: alu.documento,
           aportes: aportesEstudiante,
-          nivelManual:
-            estudianteExistente?.estadoValidacion === 'VALIDADO'
-              ? estudianteExistente.nivelFinal
-              : undefined,
-          observacionManual: estudianteExistente?.observacion,
-          ultimoDocente: estudianteExistente?.ultimoDocente,
-          fechaModificacion: estudianteExistente?.fechaModificacion,
+          nivelManual,
+          observacionManual,
+          ultimoDocente,
+          fechaModificacion,
         });
 
         listaEstudiantesComp.push(consolidado);
@@ -526,11 +544,44 @@ function actualizarResumenCompetencia(compId: string): void {
   });
 }
 
-function handleGuardarCompetencia(): void {
-  if (competenciaSeleccionadaId.value) {
-    actualizarResumenCompetencia(competenciaSeleccionadaId.value);
+async function handleGuardarCompetencia(): Promise<void> {
+  if (!competenciaSeleccionadaId.value || !competenciaActiva.value) {
+    return;
   }
-  mensajeExito.value = `Los cambios de la competencia ${competenciaActiva.value?.codigo ?? ''} se guardaron correctamente.`;
+  guardandoCompetencia.value = true;
+  limpiarError();
+  mensajeExito.value = '';
+
+  try {
+    const estudiantes = estudiantesCompetenciaActiva.value;
+    const validaciones = estudiantes.flatMap((e) =>
+      e.nivelFinal
+        ? [
+            {
+              matriculaId: e.matriculaId,
+              competenciaId: competenciaSeleccionadaId.value!,
+              nivel: e.nivelFinal,
+              observacion: e.observacion || undefined,
+            },
+          ]
+        : [],
+    );
+
+    await consolidacionNotasService.guardar(
+      {
+        asignacionCursoId: props.curso.asignacionCursoId,
+        periodoAcademicoId: props.periodoId,
+      },
+      validaciones,
+    );
+
+    actualizarResumenCompetencia(competenciaSeleccionadaId.value);
+    mensajeExito.value = `Los cambios de la competencia ${competenciaActiva.value.codigo} se guardaron exitosamente en el servidor.`;
+  } catch (error) {
+    manejarError(error);
+  } finally {
+    guardandoCompetencia.value = false;
+  }
 }
 
 async function handleConfirmarFinalizacionFase(): Promise<void> {
@@ -538,11 +589,33 @@ async function handleConfirmarFinalizacionFase(): Promise<void> {
   limpiarError();
   mensajeExito.value = '';
   try {
-    // Invocar endpoint de guardado oficial
-    await consolidacionNotasService.guardar({
-      asignacionCursoId: props.curso.asignacionCursoId,
-      periodoAcademicoId: props.periodoId,
-    });
+    const todasValidaciones: Array<{
+      matriculaId: string;
+      competenciaId: string;
+      nivel: string;
+      observacion?: string;
+    }> = [];
+
+    for (const [competenciaId, estudiantes] of estudiantesMap.value.entries()) {
+      for (const e of estudiantes) {
+        if (e.nivelFinal) {
+          todasValidaciones.push({
+            matriculaId: e.matriculaId,
+            competenciaId,
+            nivel: e.nivelFinal,
+            observacion: e.observacion || undefined,
+          });
+        }
+      }
+    }
+
+    await consolidacionNotasService.guardar(
+      {
+        asignacionCursoId: props.curso.asignacionCursoId,
+        periodoAcademicoId: props.periodoId,
+      },
+      todasValidaciones,
+    );
 
     finalizada.value = true;
     modalFinalizarAbierto.value = false;
@@ -595,6 +668,7 @@ watch(
         :cursos-aportantes="competenciaActiva.cursosAportantes"
         :estudiantes="estudiantesCompetenciaActiva"
         :finalizada="finalizada"
+        :guardando="guardandoCompetencia"
         @volver="competenciaSeleccionadaId = null"
         @abrir-detalle="handleAbrirDetalleEstudiante"
         @actualizar-nivel="handleActualizarNivelEstudiante"

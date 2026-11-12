@@ -14,10 +14,22 @@ export interface ResultadoConsolidacion {
   promedioExacto: string | null;
   promedioMostrado: string | null;
   nivelLogro: { id: string; nombre: string; valorOrdinal: number } | null;
+  nivelLogroSugerido?: { id: string; nombre: string; valorOrdinal: number } | null;
+  esValidacionManual?: boolean;
+  observacion?: string | null;
+  docenteValidador?: string | null;
+  fechaValidacion?: string | null;
   completo: boolean;
   faltantes: string[];
   hojasPendientes: { id: string; titulo: string; estado: string }[];
   hojasNoVerificables: { id: string; titulo: string; motivo: string }[];
+}
+
+export interface ValidacionCompetenciaEstudiantePayload {
+  matriculaId: string;
+  competenciaId: string;
+  nivel: string;
+  observacion?: string;
 }
 
 export interface ConsolidacionNotasRespuesta {

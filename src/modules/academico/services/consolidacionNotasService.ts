@@ -1,5 +1,8 @@
 import { http } from '@/shared/api/http';
-import type { ConsolidacionNotasRespuesta } from '../types/ConsolidacionNotas';
+import type {
+  ConsolidacionNotasRespuesta,
+  ValidacionCompetenciaEstudiantePayload,
+} from '../types/ConsolidacionNotas';
 
 interface ParametrosConsolidacion {
   asignacionCursoId: string;
@@ -29,10 +32,13 @@ async function consultar(
   return respuesta.data;
 }
 
-async function guardar(parametros: ParametrosConsolidacion): Promise<ConsolidacionNotasRespuesta> {
+async function guardar(
+  parametros: ParametrosConsolidacion,
+  validaciones?: ValidacionCompetenciaEstudiantePayload[],
+): Promise<ConsolidacionNotasRespuesta> {
   const respuesta = await http.post<ConsolidacionNotasRespuesta>(
     '/consolidaciones-notas/guardar',
-    null,
+    validaciones && validaciones.length > 0 ? { validaciones } : {},
     {
       params: parametros,
     },

@@ -1,6 +1,16 @@
 export type EstadoConsolidacion =
   'CALIFICADO' | 'PENDIENTE' | 'EXONERADO_SIN_NOTA' | 'NO_VERIFICABLE';
 
+export interface AporteEvidenciaConsolidacion {
+  cursoId: string;
+  cursoNombre: string;
+  entregableId: string;
+  entregableTitulo: string;
+  notaNumerica: number | null;
+  nivelLogro: string | null;
+  peso?: number;
+}
+
 export interface ResultadoConsolidacion {
   matriculaId: string;
   estudiante: string;
@@ -23,6 +33,7 @@ export interface ResultadoConsolidacion {
   faltantes: string[];
   hojasPendientes: { id: string; titulo: string; estado: string }[];
   hojasNoVerificables: { id: string; titulo: string; motivo: string }[];
+  aportes?: AporteEvidenciaConsolidacion[];
 }
 
 export interface ValidacionCompetenciaEstudiantePayload {
@@ -44,6 +55,7 @@ export interface ConsolidacionNotasRespuesta {
   completo: boolean;
   observaciones: string[];
   origen: 'CALCULADO' | 'PERSISTIDO';
+  cursosArea?: Array<{ id: string; nombre: string; codigo?: string }>;
 }
 
 export type ConsolidacionNotasRespuestaDto = ConsolidacionNotasRespuesta;

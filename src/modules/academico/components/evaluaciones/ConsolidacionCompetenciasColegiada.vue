@@ -345,85 +345,105 @@ async function cargarDatos(): Promise<void> {
       const listaEstudiantesComp: EstudianteConsolidacionCompetencia[] = [];
 
       for (const alu of alumnos) {
-        // Generar aportes correspondientes con las calificaciones reales de este estudiante
-        const aportesEstudiante: AporteCompetencia[] = aportantesComp.map((ap) => {
-          let estadoAporte: 'CALIFICADO' | 'PENDIENTE' | 'EXONERADO' = 'PENDIENTE';
-          let notaFinal: number | null = null;
-          let nivelFinal: NivelLogroCNEB | null = null;
+        // Generar aportes correspondientes: preferir aportes del backend (que consolida toda el área)
+        const resultadoBackend = preview?.resultados?.find(
+          (r) => r.matriculaId === alu.matriculaId && r.competenciaId === comp.id,
+        );
 
-          if (ap.esPadre && ap.hijos && ap.hijos.length > 0) {
-            // Consolidar aritméticamente el resultado del entregable padre
-            const notasHijosPadre: Record<string, NotaHijoEstudiante> = {};
-            for (const hijo of ap.hijos) {
-              const notaHijo = alu.notasHojas[hijo.id];
-              notasHijosPadre[hijo.id] = {
-                hojaId: hijo.id,
-                hojaTitulo: hijo.titulo,
-                peso: hijo.pesoComponente,
-                pesoRelativo: hijo.pesoComponente,
-                nota: notaHijo?.nota ?? null,
-                nivel: notaHijo?.nivel ?? null,
-                exonerado: notaHijo?.exonerado ?? false,
-                motivoExoneracion: notaHijo?.motivoExoneracion ?? null,
-              };
-            }
+        let aportesEstudiante: AporteCompetencia[];
+        if (resultadoBackend?.aportes && resultadoBackend.aportes.length > 0) {
+          aportesEstudiante = resultadoBackend.aportes.map((ap, apIdx) => ({
+            id: `aporte-${comp.id}-${alu.matriculaId}-${ap.entregableId}-${apIdx}`,
+            entregableId: ap.entregableId,
+            entregableTitulo: ap.entregableTitulo,
+            esPadre: false,
+            cursoNombre: ap.cursoNombre,
+            docenteNombre: props.curso.docente,
+            notaOriginal: ap.notaNumerica,
+            nivelLogro: ap.nivelLogro as NivelLogroCNEB | null,
+            estado: ap.nivelLogro ? 'CALIFICADO' : 'PENDIENTE',
+            peso: ap.peso ?? 1,
+          }));
+        } else {
+          aportesEstudiante = aportantesComp.map((ap) => {
+            let estadoAporte: 'CALIFICADO' | 'PENDIENTE' | 'EXONERADO' = 'PENDIENTE';
+            let notaFinal: number | null = null;
+            let nivelFinal: NivelLogroCNEB | null = null;
 
-            const resultadoPadre = consolidarEstudiantePadre(
-              {
-                matriculaId: alu.matriculaId,
-                codigo: alu.codigo,
-                nombre: alu.nombreCompleto,
-              },
-              notasHijosPadre,
-              tipoRegistroCalculo,
-            );
+            if (ap.esPadre && ap.hijos && ap.hijos.length > 0) {
+              // Consolidar aritméticamente el resultado del entregable padre
+              const notasHijosPadre: Record<string, NotaHijoEstudiante> = {};
+              for (const hijo of ap.hijos) {
+                const notaHijo = alu.notasHojas[hijo.id];
+                notasHijosPadre[hijo.id] = {
+                  hojaId: hijo.id,
+                  hojaTitulo: hijo.titulo,
+                  peso: hijo.pesoComponente,
+                  pesoRelativo: hijo.pesoComponente,
+                  nota: notaHijo?.nota ?? null,
+                  nivel: notaHijo?.nivel ?? null,
+                  exonerado: notaHijo?.exonerado ?? false,
+                  motivoExoneracion: notaHijo?.motivoExoneracion ?? null,
+                };
+              }
 
-            if (resultadoPadre.estado === 'EXONERADO') {
-              estadoAporte = 'EXONERADO';
-            } else if (resultadoPadre.estado === 'PENDIENTE') {
-              estadoAporte = 'PENDIENTE';
-            } else {
-              estadoAporte = 'CALIFICADO';
-              notaFinal = resultadoPadre.promedioPonderado;
-              nivelFinal =
-                (resultadoPadre.nivelLogro as NivelLogroCNEB) ??
-                determinarNivelCNEB(resultadoPadre.promedioPonderado);
-            }
-          } else {
-            // Hoja individual real
-            const notaHoja = alu.notasHojas[ap.id];
-            if (notaHoja) {
-              if (notaHoja.exonerado) {
+              const resultadoPadre = consolidarEstudiantePadre(
+                {
+                  matriculaId: alu.matriculaId,
+                  codigo: alu.codigo,
+                  nombre: alu.nombreCompleto,
+                },
+                notasHijosPadre,
+                tipoRegistroCalculo,
+              );
+
+              if (resultadoPadre.estado === 'EXONERADO') {
                 estadoAporte = 'EXONERADO';
-              } else if (notaHoja.nota !== null && notaHoja.nota !== undefined) {
+              } else if (resultadoPadre.estado === 'PENDIENTE') {
+                estadoAporte = 'PENDIENTE';
+              } else {
                 estadoAporte = 'CALIFICADO';
-                notaFinal = notaHoja.nota;
+                notaFinal = resultadoPadre.promedioPonderado;
                 nivelFinal =
-                  (notaHoja.nivel as NivelLogroCNEB) ?? determinarNivelCNEB(notaHoja.nota);
-              } else if (notaHoja.nivel) {
-                estadoAporte = 'CALIFICADO';
-                nivelFinal = notaHoja.nivel as NivelLogroCNEB;
+                  (resultadoPadre.nivelLogro as NivelLogroCNEB) ??
+                  determinarNivelCNEB(resultadoPadre.promedioPonderado);
+              }
+            } else {
+              // Hoja individual real
+              const notaHoja = alu.notasHojas[ap.id];
+              if (notaHoja) {
+                if (notaHoja.exonerado) {
+                  estadoAporte = 'EXONERADO';
+                } else if (notaHoja.nota !== null && notaHoja.nota !== undefined) {
+                  estadoAporte = 'CALIFICADO';
+                  notaFinal = notaHoja.nota;
+                  nivelFinal =
+                    (notaHoja.nivel as NivelLogroCNEB) ?? determinarNivelCNEB(notaHoja.nota);
+                } else if (notaHoja.nivel) {
+                  estadoAporte = 'CALIFICADO';
+                  nivelFinal = notaHoja.nivel as NivelLogroCNEB;
+                } else {
+                  estadoAporte = 'PENDIENTE';
+                }
               } else {
                 estadoAporte = 'PENDIENTE';
               }
-            } else {
-              estadoAporte = 'PENDIENTE';
             }
-          }
 
-          return {
-            id: `aporte-${comp.id}-${alu.matriculaId}-${ap.id}`,
-            entregableId: ap.id,
-            entregableTitulo: ap.titulo,
-            esPadre: ap.esPadre,
-            cursoNombre: props.curso.curso,
-            docenteNombre: props.curso.docente,
-            notaOriginal: estadoAporte === 'CALIFICADO' ? notaFinal : null,
-            nivelLogro: estadoAporte === 'CALIFICADO' ? nivelFinal : null,
-            estado: estadoAporte,
-            peso: ap.peso,
-          };
-        });
+            return {
+              id: `aporte-${comp.id}-${alu.matriculaId}-${ap.id}`,
+              entregableId: ap.id,
+              entregableTitulo: ap.titulo,
+              esPadre: ap.esPadre,
+              cursoNombre: props.curso.curso,
+              docenteNombre: props.curso.docente,
+              notaOriginal: estadoAporte === 'CALIFICADO' ? notaFinal : null,
+              nivelLogro: estadoAporte === 'CALIFICADO' ? nivelFinal : null,
+              estado: estadoAporte,
+              peso: ap.peso,
+            };
+          });
+        }
 
         // Preservar validación docente previa en memoria o leída desde el backend
         const validacionPersistida = validacionesPersistidasMap.get(`${comp.id}:${alu.matriculaId}`);
@@ -463,14 +483,29 @@ async function cargarDatos(): Promise<void> {
 
       nuevoMapa.set(comp.id, listaEstudiantesComp);
 
+      const cursosUnicosComp = new Set<string>();
+      for (const est of listaEstudiantesComp) {
+        for (const ap of est.aportes) {
+          if (ap.cursoNombre) {
+            cursosUnicosComp.add(ap.cursoNombre);
+          }
+        }
+      }
+      if (cursosUnicosComp.size === 0 && props.curso.curso) {
+        cursosUnicosComp.add(props.curso.curso);
+      }
+      const cursosAportantesComp = Array.from(cursosUnicosComp);
+
+      const totalAportesComp = listaEstudiantesComp[0]?.aportes?.length || aportantesComp.length;
+
       const resumen = calcularResumenCompetencia({
         competenciaId: comp.id,
         codigo,
         nombre: comp.nombre,
         descripcion: comp.descripcion ?? 'Desarrollo de capacidades curriculares.',
-        cursosAportantes: [props.curso.curso],
-        totalEntregables: aportantesComp.length,
-        entregablesCompletados: aportantesComp.length,
+        cursosAportantes: cursosAportantesComp,
+        totalEntregables: totalAportesComp,
+        entregablesCompletados: totalAportesComp,
         estudiantes: listaEstudiantesComp,
       });
 

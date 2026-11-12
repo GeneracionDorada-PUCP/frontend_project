@@ -13,6 +13,10 @@ import type {
   EstudianteConsolidacionCompetencia,
   NivelLogroCNEB,
 } from '../../types/ConsolidacionCompetencias';
+import {
+  formatearCodigoEstudiante,
+  formatearFechaDocente,
+} from '../../utils/calculoModaCompetencia';
 
 interface Props {
   competenciaNombre: string;
@@ -270,7 +274,7 @@ function handleCambioNivel(est: EstudianteConsolidacionCompetencia, nivel: Nivel
                 <span class="matriz-comp__avatar">{{ obtenerIniciales(est.estudiante) }}</span>
                 <div class="matriz-comp__est-info">
                   <strong class="matriz-comp__est-nombre">{{ est.estudiante }}</strong>
-                  <small class="matriz-comp__est-doc">EST-{{ est.documento }}</small>
+                  <small class="matriz-comp__est-doc">{{ formatearCodigoEstudiante(est.documento) }}</small>
                 </div>
               </div>
             </td>
@@ -284,21 +288,25 @@ function handleCambioNivel(est: EstudianteConsolidacionCompetencia, nivel: Nivel
                     class="matriz-comp__chip-aporte"
                     :title="`${aporte.cursoNombre || 'Curso'}: ${aporte.entregableTitulo}`"
                   >
-                    <strong>{{ aporte.cursoNombre ? aporte.cursoNombre.slice(0, 3) : 'Cur' }}:</strong>
-                    {{ aporte.nivelLogro }}
-                    <small>({{ aporte.notaOriginal !== null ? aporte.notaOriginal.toFixed(2) : '—' }})</small>
+                    <span class="matriz-comp__chip-curso">{{ aporte.cursoNombre ? aporte.cursoNombre.slice(0, 3) : 'Cur' }}:</span>
+                    <strong class="matriz-comp__chip-nivel">{{ aporte.nivelLogro }}</strong>
+                    <small class="matriz-comp__chip-nota">({{ aporte.notaOriginal !== null ? aporte.notaOriginal.toFixed(2) : '—' }})</small>
                   </span>
                   <span
                     v-else-if="aporte.estado === 'EXONERADO'"
                     class="matriz-comp__chip-aporte matriz-comp__chip-aporte--exonerado"
+                    :title="`${aporte.cursoNombre || 'Curso'}: ${aporte.entregableTitulo}`"
                   >
-                    {{ aporte.cursoNombre ? aporte.cursoNombre.slice(0, 3) : 'Cur' }}: Exonerado
+                    <span class="matriz-comp__chip-curso">{{ aporte.cursoNombre ? aporte.cursoNombre.slice(0, 3) : 'Cur' }}:</span>
+                    <span class="matriz-comp__chip-exon">Exon.</span>
                   </span>
                   <span
                     v-else
                     class="matriz-comp__chip-aporte matriz-comp__chip-aporte--pendiente"
+                    :title="`${aporte.cursoNombre || 'Curso'}: ${aporte.entregableTitulo}`"
                   >
-                    {{ aporte.cursoNombre ? aporte.cursoNombre.slice(0, 3) : 'Cur' }}: Pendiente
+                    <span class="matriz-comp__chip-curso">{{ aporte.cursoNombre ? aporte.cursoNombre.slice(0, 3) : 'Cur' }}:</span>
+                    <span class="matriz-comp__chip-pend">Pend.</span>
                   </span>
                 </template>
               </div>
@@ -335,7 +343,7 @@ function handleCambioNivel(est: EstudianteConsolidacionCompetencia, nivel: Nivel
                   class="matriz-comp__btn-nivel"
                   :class="{
                     'matriz-comp__btn-nivel--activo': est.nivelFinal === niv,
-                    'matriz-comp__btn-nivel--sugerido': est.modaSugerida.nivel === niv,
+                    'matriz-comp__btn-nivel--sugerido': est.modaSugerida.nivel === niv && !est.nivelFinal,
                   }"
                   :disabled="finalizada"
                   @click="handleCambioNivel(est, niv)"
@@ -386,7 +394,9 @@ function handleCambioNivel(est: EstudianteConsolidacionCompetencia, nivel: Nivel
             <td class="matriz-comp__col-docente">
               <div v-if="est.ultimoDocente" class="matriz-comp__docente-box">
                 <span class="matriz-comp__docente-nom">{{ est.ultimoDocente }}</span>
-                <small v-if="est.fechaModificacion" class="matriz-comp__docente-fecha">{{ est.fechaModificacion }}</small>
+                <small v-if="est.fechaModificacion" class="matriz-comp__docente-fecha">
+                  {{ formatearFechaDocente(est.fechaModificacion) }}
+                </small>
               </div>
               <span v-else class="matriz-comp__sin-registro">—</span>
             </td>
@@ -623,12 +633,57 @@ function handleCambioNivel(est: EstudianteConsolidacionCompetencia, nivel: Nivel
   border-bottom: 1px solid var(--color-borde);
   text-transform: uppercase;
   letter-spacing: 0.03em;
+  white-space: nowrap;
+}
+
+.matriz-comp__tabla th.matriz-comp__col-moda,
+.matriz-comp__tabla th.matriz-comp__col-nivel,
+.matriz-comp__tabla th.matriz-comp__col-estado {
+  text-align: center;
+}
+.matriz-comp__tabla th.matriz-comp__col-acciones {
+  text-align: right;
 }
 
 .matriz-comp__fila td {
   padding: 0.75rem 1rem;
   border-bottom: 1px solid #f1f5f9;
   vertical-align: middle;
+}
+
+.matriz-comp__fila td.matriz-comp__col-moda,
+.matriz-comp__fila td.matriz-comp__col-nivel,
+.matriz-comp__fila td.matriz-comp__col-estado {
+  text-align: center;
+}
+.matriz-comp__fila td.matriz-comp__col-acciones {
+  text-align: right;
+}
+
+.matriz-comp__col-estudiante {
+  min-width: 170px;
+}
+.matriz-comp__col-aportes {
+  min-width: 235px;
+}
+.matriz-comp__col-moda {
+  min-width: 130px;
+}
+.matriz-comp__col-nivel {
+  min-width: 140px;
+}
+.matriz-comp__col-obs {
+  min-width: 130px;
+  max-width: 180px;
+}
+.matriz-comp__col-estado {
+  min-width: 110px;
+}
+.matriz-comp__col-docente {
+  min-width: 150px;
+}
+.matriz-comp__col-acciones {
+  min-width: 120px;
 }
 
 .matriz-comp__fila:hover {
@@ -665,50 +720,79 @@ function handleCambioNivel(est: EstudianteConsolidacionCompetencia, nivel: Nivel
 
 .matriz-comp__est-nombre {
   font-size: 0.875rem;
+  font-weight: 600;
   color: var(--color-texto);
+  line-height: 1.25;
 }
 
 .matriz-comp__est-doc {
   font-size: 0.75rem;
   color: var(--color-texto-secundario);
+  white-space: nowrap;
 }
 
-/* Aportes chips */
+/* Aportes chips en rejilla uniforme */
 .matriz-comp__aportes-chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.25rem;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(105px, 120px));
+  gap: 0.25rem 0.5rem;
 }
 
 .matriz-comp__chip-aporte {
-  display: inline-flex;
+  display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: 0.25rem;
-  padding: 0.125rem 0.375rem;
-  background: #f1f5f9;
+  padding: 0.175rem 0.45rem;
+  background: #f8fafc;
   border: 1px solid #e2e8f0;
-  border-radius: 4px;
+  border-radius: 5px;
   font-size: 0.75rem;
   color: #334155;
+  white-space: nowrap;
+}
+.matriz-comp__chip-curso {
+  font-weight: 700;
+  color: #475569;
+}
+.matriz-comp__chip-nivel {
+  font-weight: 700;
+  color: #1e293b;
+}
+.matriz-comp__chip-nota {
+  font-size: 0.6875rem;
+  color: #64748b;
+}
+.matriz-comp__chip-exon {
+  font-size: 0.6875rem;
+  color: #991b1b;
+  font-weight: 600;
+}
+.matriz-comp__chip-pend {
+  font-size: 0.6875rem;
+  color: #854d0e;
+  font-weight: 600;
 }
 .matriz-comp__chip-aporte--exonerado {
   background: #fef2f2;
-  color: #991b1b;
+  border-color: #fecaca;
 }
 .matriz-comp__chip-aporte--pendiente {
   background: #fefce8;
-  color: #854d0e;
+  border-color: #fef08a;
 }
 
 /* Moda */
 .matriz-comp__moda-badge {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 0.25rem;
   padding: 0.25rem 0.5rem;
   border-radius: 6px;
   font-size: 0.75rem;
   font-weight: 600;
+  white-space: nowrap;
 }
 .matriz-comp__moda-badge--ok {
   background: #eff6ff;

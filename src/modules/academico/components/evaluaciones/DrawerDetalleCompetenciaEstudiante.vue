@@ -12,6 +12,10 @@ import type {
   EstudianteConsolidacionCompetencia,
   NivelLogroCNEB,
 } from '../../types/ConsolidacionCompetencias';
+import {
+  formatearCodigoEstudiante,
+  formatearFechaDocente,
+} from '../../utils/calculoModaCompetencia';
 
 interface Props {
   abierto: boolean;
@@ -121,7 +125,7 @@ function handleGuardar(): void {
       <header class="drawer-panel__header">
         <div class="drawer-panel__titulos">
           <div class="drawer-panel__meta">
-            <span class="drawer-panel__badge-id">EST-{{ estudiante.documento }}</span>
+            <span class="drawer-panel__badge-id">{{ formatearCodigoEstudiante(estudiante.documento) }}</span>
             <span class="drawer-panel__tag-periodo">{{ periodoNombre }} · Colegiado</span>
           </div>
           <h3 :id="'drawer-titulo-' + estudiante.matriculaId" class="drawer-panel__nombre">
@@ -317,7 +321,7 @@ function handleGuardar(): void {
             <Clock :size="13" aria-hidden="true" />
             <span>
               Última modificación por <strong>{{ estudiante.ultimoDocente }}</strong>
-              <template v-if="estudiante.fechaModificacion"> ({{ estudiante.fechaModificacion }})</template>
+              <template v-if="estudiante.fechaModificacion"> ({{ formatearFechaDocente(estudiante.fechaModificacion) }})</template>
             </span>
           </div>
         </section>

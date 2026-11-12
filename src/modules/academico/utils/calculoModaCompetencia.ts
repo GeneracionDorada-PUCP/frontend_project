@@ -122,7 +122,8 @@ export function consolidarEstudianteCompetencia(params: {
     fechaModificacion = null,
   } = params;
 
-  const estudiante = `${apellidoPaterno} ${apellidoMaterno}, ${nombres}`.trim();
+  const apellidos = [apellidoPaterno, apellidoMaterno].map((a) => (a || '').trim()).filter(Boolean).join(' ');
+  const estudiante = apellidos ? `${apellidos}, ${nombres.trim()}` : nombres.trim();
   const moda = calcularModaNiveles(aportes);
 
   const tienePendientes = aportes.some((a) => a.estado === 'PENDIENTE');
@@ -229,4 +230,29 @@ export function calcularResumenCompetencia(params: {
     trabajadaEnBimestre,
   };
 }
+
+export function formatearCodigoEstudiante(documento: string | null | undefined): string {
+  if (!documento) return '';
+  const limpio = documento.trim();
+  return limpio.startsWith('EST-') ? limpio : `EST-${limpio}`;
+}
+
+export function formatearFechaDocente(fecha: string | null | undefined): string {
+  if (!fecha) return '';
+  if (fecha.startsWith('Hoy') || fecha.startsWith('Ayer')) return fecha;
+  try {
+    const d = new Date(fecha);
+    if (isNaN(d.getTime())) return fecha;
+    return d.toLocaleDateString('es-PE', {
+      day: '2-digit',
+      month: 'short',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+    });
+  } catch {
+    return fecha;
+  }
+}
+
 

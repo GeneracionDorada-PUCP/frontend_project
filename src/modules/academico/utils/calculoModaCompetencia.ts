@@ -232,17 +232,25 @@ export function calcularResumenCompetencia(params: {
 }
 
 export function formatearCodigoEstudiante(documento: string | null | undefined): string {
-  if (!documento) return '';
+  if (!documento) {
+    return '';
+  }
   const limpio = documento.trim();
   return limpio.startsWith('EST-') ? limpio : `EST-${limpio}`;
 }
 
 export function formatearFechaDocente(fecha: string | null | undefined): string {
-  if (!fecha) return '';
-  if (fecha.startsWith('Hoy') || fecha.startsWith('Ayer')) return fecha;
+  if (!fecha) {
+    return '';
+  }
+  if (fecha.startsWith('Hoy') || fecha.startsWith('Ayer')) {
+    return fecha;
+  }
   try {
     const d = new Date(fecha);
-    if (isNaN(d.getTime())) return fecha;
+    if (isNaN(d.getTime())) {
+      return fecha;
+    }
     return d.toLocaleDateString('es-PE', {
       day: '2-digit',
       month: 'short',

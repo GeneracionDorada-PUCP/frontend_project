@@ -3,11 +3,7 @@ import { computed, ref, watch } from 'vue';
 import {
   ArrowLeftRight,
   BadgeCheck,
-  BookOpen,
-  ChevronDown,
-  ChevronRight,
   Download,
-  Eye,
   Info,
   ListOrdered,
   Lock,
@@ -186,24 +182,6 @@ const competenciasCompletas = computed(
 
 const modoBimestreFijo = ref(false);
 
-function handleDetalleCurso(curso: CursoLibreta): void {
-  modoBimestreFijo.value = false;
-  modalCompetencia.value = null;
-  modalAsignacion.value = curso;
-  modalTitulo.value = `${curso.curso} — Desglose por periodo`;
-  modalDescripcion.value = 'Unidades y entregables que aportan a la calificación del curso.';
-  modalAbierto.value = true;
-}
-
-function handleDetalleCompetencia(competencia: CompetenciaLibreta): void {
-  modoBimestreFijo.value = false;
-  modalAsignacion.value = null;
-  modalCompetencia.value = competencia;
-  modalTitulo.value = `${competencia.competencia}`;
-  modalDescripcion.value = 'Entregables hoja del periodo asociados a esta competencia.';
-  modalAbierto.value = true;
-}
-
 function abrirDetalleBimestreCurso(
   curso: CursoLibreta,
   bimestre: { periodoAcademicoId: string; orden: number },
@@ -253,7 +231,9 @@ const seccionesModal = computed<SeccionDetalleLibreta[]>(() => {
     const bimestre = curso.bimestres.find(
       (item) => item.periodoAcademicoId === periodoDetalle.value,
     );
-    if (!bimestre) continue;
+    if (!bimestre) {
+      continue;
+    }
 
     const hojas = bimestre.unidades
       .flatMap(obtenerTodasLasHojas)
@@ -272,8 +252,6 @@ const seccionesModal = computed<SeccionDetalleLibreta[]>(() => {
 
   return secciones;
 });
-
-const areasExpandidas = ref<Record<string, boolean>>({});
 
 function resolverAreaCompetencia(comp: CompetenciaLibreta): string {
   if (comp.areaCurricular && comp.areaCurricular.trim()) {
@@ -299,17 +277,8 @@ const gruposPorArea = computed(() => {
   return [...mapa.entries()].map(([area, competencias]) => ({
     area,
     competencias,
-    expandido: areasExpandidas.value[area] !== false,
   }));
 });
-
-function toggleArea(area: string): void {
-  areasExpandidas.value[area] = areasExpandidas.value[area] === false ? true : false;
-}
-
-function competenciasCompletasDeArea(competencias: CompetenciaLibreta[]): number {
-  return competencias.filter((c) => c.completo).length;
-}
 
 function calificacionFinalCompetencia(competencia: CompetenciaLibreta): string {
   if (competencia.calificacionFinal) {

@@ -836,3 +836,4 @@ function handleCambioNivel(est: EstudianteConsolidacionCompetencia, nivel: Nivel
   color: #94a3b8;
 }
 </style>
+

@@ -397,10 +397,15 @@ function handleAgregarSubentregable(): void {
   if (!padre || !puedeAgregarHijo.value) {
     return;
   }
+  const comp = padre.entregable.competenciaId
+    ? competencias.value.find((c) => c.id === padre.entregable.competenciaId)
+    : null;
   padreCreacion.value = {
     id: padre.entregable.id,
     nombre: padre.entregable.nombre,
     nivelHijo: padre.nivel + 1,
+    competenciaId: padre.entregable.competenciaId ?? null,
+    competenciaNombre: comp?.nombre ?? null,
   };
   entregablesStore.mensajeError = null;
   borrador.value = null;
@@ -412,6 +417,35 @@ const entregableEnEdicion = computed(() =>
     ? jerarquia.value.porId.get(edicionId.value)?.entregable
     : undefined,
 );
+const padreEdicion = computed<ContextoPadreEntregable | null>(() => {
+  if (!entregableEnEdicion.value?.entregablePadreId) {
+    return null;
+  }
+  const nodoPadre = jerarquia.value.porId.get(entregableEnEdicion.value.entregablePadreId);
+  if (!nodoPadre) {
+    return null;
+  }
+  const comp = nodoPadre.entregable.competenciaId
+    ? competencias.value.find((c) => c.id === nodoPadre.entregable.competenciaId)
+    : null;
+  return {
+    id: nodoPadre.entregable.id,
+    nombre: nodoPadre.entregable.nombre,
+    nivelHijo: nodoPadre.nivel + 1,
+    competenciaId: nodoPadre.entregable.competenciaId ?? null,
+    competenciaNombre: comp?.nombre ?? null,
+  };
+});
+const hijosTienenCompetencia = computed<boolean>(() => {
+  if (!edicionId.value) {
+    return false;
+  }
+  const nodo = jerarquia.value.porId.get(edicionId.value);
+  if (!nodo || nodo.hijos.length === 0) {
+    return false;
+  }
+  return nodo.hijos.some((h) => Boolean(h.entregable.competenciaId));
+});
 const rutaEdicion = computed(() => obtenerRutaEntregable(jerarquia.value, edicionId.value ?? ''));
 const esHojaEdicion = computed(() => {
   if (!edicionId.value) {
@@ -1268,6 +1302,8 @@ async function handleConfirmarGuardar(): Promise<void> {
       modo="editar"
       :ruta="rutaEdicion"
       :valores-iniciales="valoresEdicion"
+      :padre="padreEdicion"
+      :hijos-tienen-competencia="hijosTienenCompetencia"
       :curso-nombre="cursoSeleccionado.nombre"
       :seccion-nombre="cursoSeleccionado.seccion"
       :periodo-nombre="cursoSeleccionado.periodoNombre"

@@ -19,8 +19,11 @@ export interface Entregable {
 export type CrearEntregablePayload = Omit<Entregable, 'id' | 'estado'>;
 
 export interface ContextoPadreEntregable {
+  id?: string;
   nombre: string;
   nivelHijo: number;
+  competenciaId?: string | null;
+  competenciaNombre?: string | null;
 }
 
 export type EditarEntregablePayload = Pick<

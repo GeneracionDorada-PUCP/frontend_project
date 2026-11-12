@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { ArrowRight, Save, X } from '@lucide/vue';
 import BaseBoton from '@/shared/components/forms/BaseBoton.vue';
 import BaseAlerta from '@/shared/components/feedback/BaseAlerta.vue';
@@ -26,6 +26,7 @@ interface Props {
   ruta?: Entregable[];
   competencias?: CompetenciaCurso[];
   esHoja?: boolean;
+  hijosTienenCompetencia?: boolean;
 }
 
 const props = withDefaults(defineProps<Props>(), {
@@ -36,6 +37,7 @@ const props = withDefaults(defineProps<Props>(), {
   ruta: () => [],
   competencias: () => [],
   esHoja: true,
+  hijosTienenCompetencia: false,
 });
 
 const emit = defineEmits<{
@@ -53,6 +55,14 @@ const fechaLimite = ref(props.valoresIniciales?.fechaLimite?.slice(0, 10) ?? '')
 const competenciaId = ref<string | null>(props.valoresIniciales?.competenciaId ?? null);
 const errorFormulario = ref<string | null>(null);
 const peso = ref<number | string>(props.valoresIniciales?.peso ?? 1);
+
+const padreTieneCompetencia = computed(() => Boolean(props.padre?.competenciaId));
+const padreCompetenciaNombre = computed(() => {
+  if (!props.padre?.competenciaId) return '';
+  if (props.padre.competenciaNombre) return props.padre.competenciaNombre;
+  const comp = props.competencias.find((c) => c.id === props.padre?.competenciaId);
+  return comp?.nombre ?? 'Competencia asociada al padre';
+});
 
 onMounted(() => {
   dialogo.value?.showModal();
@@ -73,7 +83,10 @@ function handleCancelar(): void {
       descripcion: descripcion.value,
       fechaLimite: fechaLimite.value || null,
       peso: props.valoresIniciales?.peso ?? 1,
-      competenciaId: props.esHoja ? competenciaId.value || null : null,
+      competenciaId:
+        padreTieneCompetencia.value || props.hijosTienenCompetencia
+          ? null
+          : competenciaId.value || null,
     });
   } else {
     emit('cancelar');
@@ -113,12 +126,17 @@ function handleContinuar(): void {
 
   if (props.modo === 'editar') {
     const datosEdicion: EditarEntregablePayload = { ...datosBase };
-    if (props.esHoja && competenciaId.value !== (props.valoresIniciales?.competenciaId ?? null)) {
+    if (padreTieneCompetencia.value || props.hijosTienenCompetencia) {
+      datosEdicion.competenciaId = null;
+    } else if (competenciaId.value !== (props.valoresIniciales?.competenciaId ?? null)) {
       datosEdicion.competenciaId = competenciaId.value || null;
     }
     emit('guardar', datosEdicion);
   } else {
-    const compFinal = props.esHoja && competenciaId.value ? competenciaId.value : undefined;
+    const compFinal =
+      !padreTieneCompetencia.value && props.esHoja && competenciaId.value
+        ? competenciaId.value
+        : undefined;
     emit('continuar', {
       ...datosBase,
       peso: props.padre ? Number(peso.value) : 1,
@@ -249,7 +267,32 @@ function handleContinuar(): void {
           </div>
         </div>
 
-        <div v-if="esHoja && competencias.length > 0" class="campo">
+        <!-- Caso A: El entregable padre ya tiene una competencia asociada -->
+        <div v-if="padreTieneCompetencia" class="campo campo-aviso-competencia">
+          <label>Competencia curricular</label>
+          <div class="bloque-aviso-bloqueado" role="status">
+            <span class="icono-aviso" aria-hidden="true">ℹ️</span>
+            <div class="contenido-aviso">
+              <p class="titulo-aviso">
+                Asociada al entregable padre: <strong>{{ padreCompetenciaNombre }}</strong>
+              </p>
+              <p class="descripcion-aviso">
+                Este subentregable contribuye al cálculo de la calificación del padre y alimenta su competencia asociada. No admite una competencia individual.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Caso B: Nodo compuesto (no es hoja) -->
+        <div v-else-if="!esHoja" class="campo">
+          <span class="pista-campo aviso-no-hoja">
+            Las competencias curriculares solo pueden asociarse a entregables hoja (sin
+            subentregables).
+          </span>
+        </div>
+
+        <!-- Caso C: Selector disponible para entregables hoja -->
+        <div v-else-if="competencias.length > 0" class="campo">
           <label for="entregable-competencia">
             Competencia curricular (opcional para entregables hoja)
           </label>
@@ -264,12 +307,6 @@ function handleContinuar(): void {
               {{ comp.nombre }}
             </option>
           </select>
-        </div>
-        <div v-else-if="!esHoja" class="campo">
-          <span class="pista-campo aviso-no-hoja">
-            Las competencias curriculares solo pueden asociarse a entregables hoja (sin
-            subentregables).
-          </span>
         </div>
 
         <BaseAlerta tipo="info" class="informacion-peso">
@@ -364,6 +401,39 @@ function handleContinuar(): void {
 }
 .obligatorio {
   color: var(--color-error);
+}
+.campo-aviso-competencia label {
+  font-size: var(--texto-pequeno);
+  font-weight: 600;
+  color: var(--color-texto-primario);
+  margin-bottom: var(--espacio-xs);
+  display: block;
+}
+.bloque-aviso-bloqueado {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--espacio-sm);
+  padding: var(--espacio-sm) var(--espacio-md);
+  background-color: #f0fdf4;
+  border: 1px solid #bbf7d0;
+  border-radius: var(--radio-sm);
+}
+.bloque-aviso-bloqueado .icono-aviso {
+  font-size: 1rem;
+  line-height: 1.25;
+  flex-shrink: 0;
+}
+.bloque-aviso-bloqueado .titulo-aviso {
+  margin: 0;
+  font-size: var(--texto-pequeno);
+  font-weight: 600;
+  color: #166534;
+}
+.bloque-aviso-bloqueado .descripcion-aviso {
+  margin: 0.2rem 0 0;
+  font-size: 0.8125rem;
+  color: #15803d;
+  line-height: 1.35;
 }
 @media (max-width: 600px) {
   .campos-dobles {

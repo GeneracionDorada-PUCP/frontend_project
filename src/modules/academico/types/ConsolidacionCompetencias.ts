@@ -96,3 +96,4 @@ export interface EstadoFaseCompetencias {
   empatesCriticosTotales: number;
   puedeFinalizar: boolean;
 }
+

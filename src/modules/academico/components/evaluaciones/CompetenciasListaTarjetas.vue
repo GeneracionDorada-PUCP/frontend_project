@@ -615,3 +615,4 @@ const metricas = computed(() => {
 .punto--ambar { background: #d97706; }
 .punto--gris { background: #94a3b8; }
 </style>
+

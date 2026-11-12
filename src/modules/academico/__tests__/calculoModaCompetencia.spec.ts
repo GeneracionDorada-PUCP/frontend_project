@@ -314,3 +314,4 @@ describe('Cálculo de Moda y Consolidación de Competencia (AC-H11)', () => {
     expect(resumen.estado).toBe('PENDIENTE_VALIDAR');
   });
 });
+

@@ -51,6 +51,82 @@ export function obtenerDetalleError(error: unknown): unknown {
   return ((error.response.data ?? {}) as Partial<ApiError>).detalle;
 }
 
+/** Cómo se clasifica un estado HTTP de error y qué se dice cuando el servidor no manda mensaje. */
+interface ReglaPorEstado {
+  categoria: CategoriaError;
+  mensajePorDefecto: string;
+  /** Si es verdadero, los mensajes del servidor se devuelven como detalle por campo o por regla. */
+  conDetalles: boolean;
+}
+
+const REGLA_DE_NEGOCIO: ReglaPorEstado = {
+  categoria: 'reglaNegocio',
+  mensajePorDefecto: 'La operación no se pudo completar porque no cumple una regla del sistema.',
+  conDetalles: true,
+};
+
+const REGLAS_POR_ESTADO = new Map<number, ReglaPorEstado>([
+  [
+    400,
+    {
+      categoria: 'validacion',
+      mensajePorDefecto: 'Revise los datos ingresados e intente nuevamente.',
+      conDetalles: true,
+    },
+  ],
+  [
+    401,
+    {
+      categoria: 'sesion',
+      mensajePorDefecto: 'Su sesión no es válida. Inicie sesión nuevamente.',
+      conDetalles: false,
+    },
+  ],
+  [
+    403,
+    {
+      categoria: 'permiso',
+      mensajePorDefecto: 'No tiene permisos para realizar esta acción.',
+      conDetalles: false,
+    },
+  ],
+  [
+    404,
+    {
+      categoria: 'operacion',
+      mensajePorDefecto: 'No se encontró la información solicitada.',
+      conDetalles: false,
+    },
+  ],
+  [409, REGLA_DE_NEGOCIO],
+  [422, REGLA_DE_NEGOCIO],
+]);
+
+const REGLA_POR_DEFECTO: ReglaPorEstado = {
+  categoria: 'operacion',
+  mensajePorDefecto: 'No se pudo completar la operación. Intente nuevamente.',
+  conDetalles: false,
+};
+
+/** Error sin respuesta del servidor: se agotó el tiempo de espera o no hay conexión. */
+function errorSinRespuesta(codigo: string | undefined): ErrorInterpretado {
+  const mensaje =
+    codigo === 'ECONNABORTED' || codigo === 'ETIMEDOUT'
+      ? MENSAJE_TIEMPO_AGOTADO
+      : MENSAJE_SIN_CONEXION;
+  return { categoria: 'operacion', mensaje, detalles: [] };
+}
+
+/** Error 4xx: se clasifica por su estado y se muestra el primer mensaje del servidor, si lo hay. */
+function errorDeRespuesta(status: number, mensajes: string[]): ErrorInterpretado {
+  const regla = REGLAS_POR_ESTADO.get(status) ?? REGLA_POR_DEFECTO;
+  return {
+    categoria: regla.categoria,
+    mensaje: mensajes[0] ?? regla.mensajePorDefecto,
+    detalles: regla.conDetalles && mensajes.length > 1 ? mensajes : [],
+  };
+}
+
 /**
  * Convierte cualquier error de una llamada a la API en un mensaje entendible para el usuario y lo
  * clasifica. Nunca expone texto técnico: un error del servidor (5xx) o uno que no viene de la API se
@@ -60,62 +136,13 @@ export function interpretarErrorApi(error: unknown): ErrorInterpretado {
   if (!axios.isAxiosError(error)) {
     return { categoria: 'operacion', mensaje: MENSAJE_INESPERADO, detalles: [] };
   }
-
   if (error.response === undefined) {
-    const mensaje =
-      error.code === 'ECONNABORTED' || error.code === 'ETIMEDOUT'
-        ? MENSAJE_TIEMPO_AGOTADO
-        : MENSAJE_SIN_CONEXION;
-    return { categoria: 'operacion', mensaje, detalles: [] };
+    return errorSinRespuesta(error.code);
   }
 
   const { status, data } = error.response;
-  const mensajes = extraerMensajes(data);
-  const [primero] = mensajes;
-  const detalles = mensajes.length > 1 ? mensajes : [];
-
   if (status >= 500) {
     return { categoria: 'operacion', mensaje: MENSAJE_SERVIDOR, detalles: [] };
   }
-
-  switch (status) {
-    case 400:
-      return {
-        categoria: 'validacion',
-        mensaje: primero ?? 'Revise los datos ingresados e intente nuevamente.',
-        detalles,
-      };
-    case 401:
-      return {
-        categoria: 'sesion',
-        mensaje: primero ?? 'Su sesión no es válida. Inicie sesión nuevamente.',
-        detalles: [],
-      };
-    case 403:
-      return {
-        categoria: 'permiso',
-        mensaje: primero ?? 'No tiene permisos para realizar esta acción.',
-        detalles: [],
-      };
-    case 404:
-      return {
-        categoria: 'operacion',
-        mensaje: primero ?? 'No se encontró la información solicitada.',
-        detalles: [],
-      };
-    case 409:
-    case 422:
-      return {
-        categoria: 'reglaNegocio',
-        mensaje:
-          primero ?? 'La operación no se pudo completar porque no cumple una regla del sistema.',
-        detalles,
-      };
-    default:
-      return {
-        categoria: 'operacion',
-        mensaje: primero ?? 'No se pudo completar la operación. Intente nuevamente.',
-        detalles: [],
-      };
-  }
+  return errorDeRespuesta(status, extraerMensajes(data));
 }

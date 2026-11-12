@@ -4,7 +4,7 @@ const sesion = vi.hoisted(() => ({
   estaAutenticado: false,
   debeCambiarPassword: false,
   roles: [] as string[],
-  inicializar: vi.fn(() => Promise.resolve()),
+  inicializar: vi.fn<() => Promise<void>>(() => Promise.resolve()),
 }));
 
 vi.mock('@/modules/auth/stores/authStore', () => ({ useAuthStore: () => sesion }));

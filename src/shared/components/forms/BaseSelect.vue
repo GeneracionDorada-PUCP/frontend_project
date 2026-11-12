@@ -203,59 +203,73 @@ function handleAlternar(): void {
   }
 }
 
+function teclaFlecha(evento: KeyboardEvent): void {
+  evento.preventDefault();
+  if (abierto.value) {
+    mover(evento.key === 'ArrowDown' ? 1 : -1);
+  } else {
+    void abrir();
+  }
+}
+
+function teclaInicioFin(evento: KeyboardEvent): void {
+  // Con buscador, Inicio y Fin mueven el cursor del texto, no la opción activa.
+  if (abierto.value && !tieneBuscador.value) {
+    evento.preventDefault();
+    indiceActivo.value =
+      evento.key === 'Home'
+        ? buscarHabilitada(0, 1)
+        : buscarHabilitada(opcionesVisibles.value.length - 1, -1);
+    desplazarHastaActiva();
+  }
+}
+
+function teclaEnter(evento: KeyboardEvent): void {
+  if (abierto.value) {
+    evento.preventDefault();
+    seleccionarActiva();
+  }
+}
+
+function teclaEspacio(evento: KeyboardEvent): void {
+  // En el buscador el espacio es parte del texto.
+  if (abierto.value && !tieneBuscador.value) {
+    evento.preventDefault();
+    seleccionarActiva();
+  }
+}
+
+function teclaEscape(evento: KeyboardEvent): void {
+  if (abierto.value) {
+    // No se propaga para que un modal que contenga la lista no se cierre con la misma tecla.
+    evento.preventDefault();
+    evento.stopPropagation();
+    cerrar();
+  }
+}
+
 function handleTeclas(evento: KeyboardEvent): void {
   switch (evento.key) {
     case 'ArrowDown':
-    case 'ArrowUp': {
-      evento.preventDefault();
-      if (abierto.value) {
-        mover(evento.key === 'ArrowDown' ? 1 : -1);
-      } else {
-        void abrir();
-      }
+    case 'ArrowUp':
+      teclaFlecha(evento);
       break;
-    }
     case 'Home':
-    case 'End': {
-      // Con buscador, Inicio y Fin mueven el cursor del texto, no la opción activa.
-      if (abierto.value && !tieneBuscador.value) {
-        evento.preventDefault();
-        indiceActivo.value =
-          evento.key === 'Home'
-            ? buscarHabilitada(0, 1)
-            : buscarHabilitada(opcionesVisibles.value.length - 1, -1);
-        desplazarHastaActiva();
-      }
+    case 'End':
+      teclaInicioFin(evento);
       break;
-    }
-    case 'Enter': {
-      if (abierto.value) {
-        evento.preventDefault();
-        seleccionarActiva();
-      }
+    case 'Enter':
+      teclaEnter(evento);
       break;
-    }
-    case ' ': {
-      // En el buscador el espacio es parte del texto.
-      if (abierto.value && !tieneBuscador.value) {
-        evento.preventDefault();
-        seleccionarActiva();
-      }
+    case ' ':
+      teclaEspacio(evento);
       break;
-    }
-    case 'Escape': {
-      if (abierto.value) {
-        // No se propaga para que un modal que contenga la lista no se cierre con la misma tecla.
-        evento.preventDefault();
-        evento.stopPropagation();
-        cerrar();
-      }
+    case 'Escape':
+      teclaEscape(evento);
       break;
-    }
-    case 'Tab': {
+    case 'Tab':
       cerrar(false);
       break;
-    }
   }
 }
 

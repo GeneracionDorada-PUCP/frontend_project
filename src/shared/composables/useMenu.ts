@@ -1,5 +1,5 @@
 import { computed, toValue, type Component, type ComputedRef, type MaybeRefOrGetter } from 'vue';
-import { useRouter, type RouteRecordNameGeneric } from 'vue-router';
+import { useRouter, type RouteRecordNameGeneric, type RouteRecordNormalized } from 'vue-router';
 
 import { obtenerMetaRuta, type OpcionSubmenu } from '@/shared/router/tipos';
 
@@ -8,6 +8,55 @@ export interface OpcionMenu {
   titulo: string;
   icono?: Component;
   hijos?: OpcionSubmenu[];
+}
+
+/** La ruta aparece en el menú si al menos uno de los roles del usuario puede visitarla. */
+function esVisibleParaRoles(ruta: RouteRecordNormalized, roles: readonly string[]): boolean {
+  const meta = obtenerMetaRuta(ruta);
+  const rolesRuta = meta.menuRoles ?? meta.roles;
+  return rolesRuta === undefined || roles.some((rol) => rolesRuta.includes(rol));
+}
+
+/** Rutas marcadas para el menú y visibles para los roles dados, de menor a mayor `meta.orden`. */
+function rutasAccesibles(
+  rutas: RouteRecordNormalized[],
+  roles: readonly string[],
+): RouteRecordNormalized[] {
+  return rutas
+    .filter((ruta) => obtenerMetaRuta(ruta).menu === true)
+    .filter((ruta) => esVisibleParaRoles(ruta, roles))
+    .sort((a, b) => (obtenerMetaRuta(a).orden ?? 0) - (obtenerMetaRuta(b).orden ?? 0));
+}
+
+/** Opción de submenú de una ruta que se declara hija de un grupo; sin nombre no se puede mostrar. */
+function aOpcionSubmenu(ruta: RouteRecordNormalized): OpcionSubmenu[] {
+  if (ruta.name === undefined) {
+    return [];
+  }
+  const meta = obtenerMetaRuta(ruta);
+  return [{ nombre: ruta.name, titulo: meta.titulo ?? String(ruta.name), icono: meta.icono }];
+}
+
+/** Opción de primer nivel con sus hijos: las rutas que la declaran como padre y las virtuales. */
+function aOpcionMenu(
+  ruta: RouteRecordNormalized,
+  accesibles: RouteRecordNormalized[],
+): OpcionMenu[] {
+  if (ruta.name === undefined) {
+    return [];
+  }
+  const meta = obtenerMetaRuta(ruta);
+  const hijosDeRutas = accesibles
+    .filter((hija) => obtenerMetaRuta(hija).menuPadre === ruta.name)
+    .flatMap(aOpcionSubmenu);
+  return [
+    {
+      nombre: ruta.name,
+      titulo: meta.titulo ?? String(ruta.name),
+      icono: meta.icono,
+      hijos: [...hijosDeRutas, ...(meta.menuHijos ?? [])],
+    },
+  ];
 }
 
 /**
@@ -20,48 +69,9 @@ export function useMenu(roles: MaybeRefOrGetter<readonly string[]>): ComputedRef
   const router = useRouter();
 
   return computed(() => {
-    const rolesActuales = toValue(roles);
-
-    const rutasAccesibles = router
-      .getRoutes()
-      .filter((ruta) => obtenerMetaRuta(ruta).menu === true)
-      .filter((ruta) => {
-        const meta = obtenerMetaRuta(ruta);
-        const rolesRuta = meta.menuRoles ?? meta.roles;
-        return rolesRuta === undefined || rolesActuales.some((rol) => rolesRuta.includes(rol));
-      })
-      .sort((a, b) => (obtenerMetaRuta(a).orden ?? 0) - (obtenerMetaRuta(b).orden ?? 0));
-
-    return rutasAccesibles
+    const accesibles = rutasAccesibles(router.getRoutes(), toValue(roles));
+    return accesibles
       .filter((ruta) => !obtenerMetaRuta(ruta).menuPadre)
-      .flatMap((ruta) => {
-        if (ruta.name === undefined) {
-          return [];
-        }
-        const meta = obtenerMetaRuta(ruta);
-        const hijosDeRutas = rutasAccesibles
-          .filter((hija) => obtenerMetaRuta(hija).menuPadre === ruta.name)
-          .flatMap((hija) => {
-            if (hija.name === undefined) {
-              return [];
-            }
-            const metaHija = obtenerMetaRuta(hija);
-            return [
-              {
-                nombre: hija.name,
-                titulo: metaHija.titulo ?? String(hija.name),
-                icono: metaHija.icono,
-              } satisfies OpcionSubmenu,
-            ];
-          });
-        return [
-          {
-            nombre: ruta.name,
-            titulo: meta.titulo ?? String(ruta.name),
-            icono: meta.icono,
-            hijos: [...hijosDeRutas, ...(meta.menuHijos ?? [])],
-          },
-        ];
-      });
+      .flatMap((ruta) => aOpcionMenu(ruta, accesibles));
   });
 }

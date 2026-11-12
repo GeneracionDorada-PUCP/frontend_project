@@ -10,8 +10,8 @@ import type {
 
 describe('Exclusividad de competencias en jerarquía de subentregables (AC-H16 / BE-H16-03)', () => {
   beforeEach(() => {
-    HTMLDialogElement.prototype.showModal = vi.fn();
-    HTMLDialogElement.prototype.close = vi.fn();
+    HTMLDialogElement.prototype.showModal = vi.fn<() => void>();
+    HTMLDialogElement.prototype.close = vi.fn<() => void>();
   });
 
   const competenciasPrueba: CompetenciaCurso[] = [

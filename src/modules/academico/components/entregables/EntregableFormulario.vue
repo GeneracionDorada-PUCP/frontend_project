@@ -58,8 +58,12 @@ const peso = ref<number | string>(props.valoresIniciales?.peso ?? 1);
 
 const padreTieneCompetencia = computed(() => Boolean(props.padre?.competenciaId));
 const padreCompetenciaNombre = computed(() => {
-  if (!props.padre?.competenciaId) return '';
-  if (props.padre.competenciaNombre) return props.padre.competenciaNombre;
+  if (!props.padre?.competenciaId) {
+    return '';
+  }
+  if (props.padre.competenciaNombre) {
+    return props.padre.competenciaNombre;
+  }
   const comp = props.competencias.find((c) => c.id === props.padre?.competenciaId);
   return comp?.nombre ?? 'Competencia asociada al padre';
 });

@@ -148,8 +148,12 @@ describe('ModalCalculoCurso (Consolidación general del curso AC-H16)', () => {
   beforeEach(() => {
     vi.restoreAllMocks();
     vi.spyOn(calificacionesService, 'obtener').mockImplementation(async (id: string) => {
-      if (id === 'h1') return detalleH1;
-      if (id === 'h4_1') return detalleH4;
+      if (id === 'h1') {
+        return detalleH1;
+      }
+      if (id === 'h4_1') {
+        return detalleH4;
+      }
       throw new Error('Not found');
     });
   });

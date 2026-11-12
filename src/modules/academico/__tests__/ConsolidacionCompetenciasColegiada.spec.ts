@@ -2,16 +2,18 @@ import { flushPromises, mount } from '@vue/test-utils';
 import { describe, expect, it, vi } from 'vitest';
 import ConsolidacionCompetenciasColegiada from '../components/evaluaciones/ConsolidacionCompetenciasColegiada.vue';
 import type { CoberturaCurso, HojaCursoNotas, ResumenCursoNotas } from '../types/EvaluacionesNotas';
+import type { DetalleCalificaciones } from '../types/Calificaciones';
+import type { ConsolidacionNotasRespuesta } from '../types/ConsolidacionNotas';
 
 vi.mock('../services/calificacionesService', () => ({
   calificacionesService: {
-    obtener: vi.fn(),
+    obtener: vi.fn<(id: string) => Promise<DetalleCalificaciones>>(),
   },
 }));
 
 vi.mock('../services/consolidacionNotasService', () => ({
   consolidacionNotasService: {
-    previsualizar: vi.fn().mockResolvedValue({
+    previsualizar: vi.fn<() => Promise<ConsolidacionNotasRespuesta>>().mockResolvedValue({
       asignacionCursoId: 'asig-1',
       curso: 'Ciencia y Tecnología',
       periodoAcademicoId: 'per-1',
@@ -21,7 +23,7 @@ vi.mock('../services/consolidacionNotasService', () => ({
       observaciones: [],
       resultados: [],
     }),
-    guardar: vi.fn().mockResolvedValue({
+    guardar: vi.fn<() => Promise<ConsolidacionNotasRespuesta>>().mockResolvedValue({
       asignacionCursoId: 'asig-1',
       curso: 'Ciencia y Tecnología',
       periodoAcademicoId: 'per-1',
@@ -250,7 +252,7 @@ describe('ConsolidacionCompetenciasColegiada (AC-H11)', () => {
               motivoExoneracion: null,
             },
           ],
-        } as any;
+        } as unknown as DetalleCalificaciones;
       }
       return {
         asignacionCursoId: 'asig-1',
@@ -295,7 +297,7 @@ describe('ConsolidacionCompetenciasColegiada (AC-H11)', () => {
             motivoExoneracion: null,
           },
         ],
-      } as any;
+      } as unknown as DetalleCalificaciones;
     });
 
     const wrapper = mount(ConsolidacionCompetenciasColegiada, {

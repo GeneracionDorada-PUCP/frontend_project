@@ -159,6 +159,7 @@ export function mapearEdicionEntregableApi(
   return {
     titulo,
     descripcion,
+    ...(payload.peso !== undefined ? { pesoComponente: payload.peso } : {}),
     // fechaLimite:null se pierde en el ?? del backend; el alias nulo sí borra la fecha.
     ...(payload.fechaLimite ? { fechaLimite: payload.fechaLimite } : { fecha_limite: null }),
     ...(payload.competenciaId !== undefined

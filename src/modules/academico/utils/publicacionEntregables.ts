@@ -97,9 +97,6 @@ export function evaluarPublicacion(
   ) {
     return impedir('Revisa el nombre, descripción, fecha límite y peso antes de publicar.');
   }
-  if (resultado.esPadre && entregable.competenciaId !== null) {
-    return impedir('Un padre no puede tener una competencia asociada; verifica sus datos.');
-  }
   if (resultado.bloqueantes.length) {
     return impedir(
       `No se puede publicar: ${resultado.bloqueantes.length} descendientes no están publicados. Todos deben estar HABILITADOS.`,

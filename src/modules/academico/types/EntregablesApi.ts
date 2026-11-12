@@ -42,6 +42,7 @@ export interface ReponderarEntregablesApiDto {
 export interface EditarEntregableApiDto {
   titulo: string;
   descripcion: string;
+  pesoComponente?: number;
   fechaLimite?: string;
   // El servicio actual de NestJS solo conserva el null explícito mediante este alias.
   fecha_limite?: null;

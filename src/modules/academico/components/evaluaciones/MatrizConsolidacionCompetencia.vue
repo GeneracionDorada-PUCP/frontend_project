@@ -6,11 +6,8 @@ import {
   CheckCircle2,
   Clock,
   Eye,
-  FileCheck2,
-  Lock,
+  Save,
   Search,
-  SlidersHorizontal,
-  UserCheck,
 } from '@lucide/vue';
 import BaseBoton from '@/shared/components/forms/BaseBoton.vue';
 import type {
@@ -37,7 +34,7 @@ const emit = defineEmits<{
   actualizarNivel: [
     payload: { matriculaId: string; nivel: NivelLogroCNEB; observacion?: string },
   ];
-  finalizarFase: [];
+  guardarCompetencia: [];
 }>();
 
 const filtroEstado = ref<string>('TODOS');
@@ -143,11 +140,11 @@ function handleCambioNivel(est: EstudianteConsolidacionCompetencia, nivel: Nivel
       <div class="matriz-comp__header-der">
         <BaseBoton
           variante="primario"
-          :icono="Lock"
-          :deshabilitado="!resumen.puedeFinalizar"
-          @click="emit('finalizarFase')"
+          :icono="Save"
+          :deshabilitado="finalizada"
+          @click="emit('guardarCompetencia')"
         >
-          Finalizar fase de competencias
+          Guardar para la competencia
         </BaseBoton>
       </div>
     </header>

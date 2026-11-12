@@ -2,12 +2,9 @@
 import { computed, ref, watch } from 'vue';
 import {
   AlertTriangle,
-  Award,
-  BookOpen,
   CheckCircle2,
   Clock,
   Info,
-  UserCheck,
   X,
 } from '@lucide/vue';
 import BaseBoton from '@/shared/components/forms/BaseBoton.vue';

@@ -86,7 +86,7 @@ function handleCancelar(): void {
       nombre: nombre.value,
       descripcion: descripcion.value,
       fechaLimite: fechaLimite.value || null,
-      peso: props.valoresIniciales?.peso ?? 1,
+      peso: Number(peso.value) || (props.valoresIniciales?.peso ?? 1),
       competenciaId:
         padreTieneCompetencia.value || props.hijosTienenCompetencia
           ? null
@@ -113,11 +113,7 @@ function handleContinuar(): void {
     return;
   }
 
-  if (
-    props.modo === 'crear' &&
-    props.padre &&
-    (typeof peso.value !== 'number' || !esPesoValido(peso.value))
-  ) {
+  if (typeof peso.value !== 'number' || !esPesoValido(peso.value)) {
     errorFormulario.value = 'El peso debe ser un número entre 0 y 100.';
     return;
   }
@@ -129,7 +125,12 @@ function handleContinuar(): void {
   };
 
   if (props.modo === 'editar') {
-    const datosEdicion: EditarEntregablePayload = { ...datosBase };
+    const datosEdicion: EditarEntregablePayload = {
+      ...datosBase,
+      ...(Number(peso.value) !== (props.valoresIniciales?.peso ?? 1)
+        ? { peso: Number(peso.value) }
+        : {}),
+    };
     if (padreTieneCompetencia.value || props.hijosTienenCompetencia) {
       datosEdicion.competenciaId = null;
     } else if (competenciaId.value !== (props.valoresIniciales?.competenciaId ?? null)) {
@@ -143,7 +144,7 @@ function handleContinuar(): void {
         : undefined;
     emit('continuar', {
       ...datosBase,
-      peso: props.padre ? Number(peso.value) : 1,
+      peso: Number(peso.value),
       ...(compFinal ? { competenciaId: compFinal } : {}),
     });
   }
@@ -249,7 +250,7 @@ function handleContinuar(): void {
           </div>
 
           <div class="campo">
-            <template v-if="modo === 'crear' && padre">
+            <template v-if="modo === 'crear'">
               <label for="entregable-peso">Peso relativo</label>
               <input
                 id="entregable-peso"
@@ -263,13 +264,23 @@ function handleContinuar(): void {
               />
             </template>
             <template v-else>
-              <span>{{
-                modo === 'editar' ? 'Peso relativo actual' : 'Peso relativo inicial'
-              }}</span>
-              <strong>{{ modo === 'editar' ? valoresIniciales?.peso : 1 }}</strong>
+              <span>Peso relativo actual</span>
+              <strong>{{ valoresIniciales?.peso ?? 1 }}</strong>
             </template>
           </div>
         </div>
+
+        <BaseAlerta tipo="info" class="informacion-peso">
+          <strong>¿Qué significa el peso?</strong>
+          <p v-if="padre">
+            Indica la importancia del subentregable dentro del grupo de hijos de su padre. El valor
+            inicial es 1. Los pesos de los hermanos no necesitan sumar 100.
+          </p>
+          <p v-else>
+            Determina la importancia relativa del entregable en el promedio del curso. El
+            valor inicial es 1. No necesita sumar 100 con los demás entregables.
+          </p>
+        </BaseAlerta>
 
         <!-- Caso A: El entregable padre ya tiene una competencia asociada -->
         <div v-if="padreTieneCompetencia" class="campo campo-aviso-competencia">
@@ -313,22 +324,6 @@ function handleContinuar(): void {
           </select>
         </div>
 
-        <BaseAlerta tipo="info" class="informacion-peso">
-          <strong>¿Qué significa el peso?</strong>
-          <p v-if="modo === 'crear' && padre">
-            Indica la importancia del subentregable dentro del grupo de hijos de su padre. El valor
-            inicial es 1. Los pesos de los hermanos no necesitan sumar 100.
-          </p>
-          <p v-else-if="modo === 'crear'">
-            Determina la importancia relativa del entregable en el promedio ponderado del curso. El
-            valor inicial es 1. Podrás ajustarlo en Configurar ponderaciones tras crear el
-            entregable.
-          </p>
-          <p v-else>
-            El peso se ajusta desde Configurar ponderaciones. Aquí solo se guardan los datos
-            pedagógicos del borrador.
-          </p>
-        </BaseAlerta>
 
         <BaseAlerta v-if="errorFormulario" tipo="error">
           {{ errorFormulario }}

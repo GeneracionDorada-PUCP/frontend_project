@@ -8,7 +8,6 @@ import {
   Calendar,
   ClipboardList,
   FileText,
-  FolderOpen,
   Info,
   ShieldCheck,
   Users,
@@ -28,7 +27,6 @@ import type {
 import type { ValidacionFinalizacion } from '../../types/FinalizacionCurso';
 import { conteo, etiquetaPeriodo, porcentajePeso } from '../../utils/periodosEtiquetas';
 import LibretaConsulta from '../libreta/LibretaConsulta.vue';
-import ResultadosConsolidacionPanel from '../ResultadosConsolidacionPanel.vue';
 import ArbolEntregablesNotas from './ArbolEntregablesNotas.vue';
 import CoberturaCompetenciasPanel from './CoberturaCompetenciasPanel.vue';
 import ConfirmarCierreCursoModal from './ConfirmarCierreCursoModal.vue';
@@ -37,7 +35,6 @@ import ModalCalculoPadre from './ModalCalculoPadre.vue';
 import ModalCalculoCurso from './ModalCalculoCurso.vue';
 import ModalRevisionContenidos from './ModalRevisionContenidos.vue';
 import RegistroNotasEntregable from './RegistroNotasEntregable.vue';
-import TarjetaEntregableNotas from './TarjetaEntregableNotas.vue';
 import type { ItemArbolEntregable } from '../../types/CalculoPadre';
 
 interface Props {

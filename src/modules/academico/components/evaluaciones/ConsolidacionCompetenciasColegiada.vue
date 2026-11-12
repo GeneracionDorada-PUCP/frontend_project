@@ -1,13 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
-import {
-  AlertTriangle,
-  Award,
-  CheckCircle2,
-  RefreshCw,
-} from '@lucide/vue';
+import { RefreshCw } from '@lucide/vue';
 import BaseAlerta from '@/shared/components/feedback/BaseAlerta.vue';
-import BaseBoton from '@/shared/components/forms/BaseBoton.vue';
 import { useErrorApi } from '@/shared/composables/useErrorApi';
 import { calificacionesService } from '../../services/calificacionesService';
 import { consolidacionNotasService } from '../../services/consolidacionNotasService';
@@ -24,7 +18,6 @@ import type {
   NivelLogroCNEB,
 } from '../../types/ConsolidacionCompetencias';
 import {
-  calcularModaNiveles,
   calcularResumenCompetencia,
   consolidarEstudianteCompetencia,
   determinarNivelCNEB,
@@ -533,22 +526,29 @@ function actualizarResumenCompetencia(compId: string): void {
   });
 }
 
+function handleGuardarCompetencia(): void {
+  if (competenciaSeleccionadaId.value) {
+    actualizarResumenCompetencia(competenciaSeleccionadaId.value);
+  }
+  mensajeExito.value = `Los cambios de la competencia ${competenciaActiva.value?.codigo ?? ''} se guardaron correctamente.`;
+}
+
 async function handleConfirmarFinalizacionFase(): Promise<void> {
   guardando.value = true;
   limpiarError();
+  mensajeExito.value = '';
   try {
     // Invocar endpoint de guardado oficial
-    await consolidacionNotasService
-      .guardar({
-        asignacionCursoId: props.curso.asignacionCursoId,
-        periodoAcademicoId: props.periodoId,
-      })
-      .catch(() => null);
+    await consolidacionNotasService.guardar({
+      asignacionCursoId: props.curso.asignacionCursoId,
+      periodoAcademicoId: props.periodoId,
+    });
 
     finalizada.value = true;
     modalFinalizarAbierto.value = false;
     mensajeExito.value = 'Fase de competencias colegiada finalizada exitosamente en modo solo lectura.';
   } catch (error) {
+    modalFinalizarAbierto.value = false;
     manejarError(error);
   } finally {
     guardando.value = false;
@@ -598,7 +598,7 @@ watch(
         @volver="competenciaSeleccionadaId = null"
         @abrir-detalle="handleAbrirDetalleEstudiante"
         @actualizar-nivel="handleActualizarNivelEstudiante"
-        @finalizar-fase="modalFinalizarAbierto = true"
+        @guardar-competencia="handleGuardarCompetencia"
       />
 
       <!-- Panel Lateral / Drawer de Detalle y Empate Bimodal (Mockups Págs. 12 y 14) -->

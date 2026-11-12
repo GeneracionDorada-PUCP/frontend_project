@@ -29,7 +29,9 @@ export interface ContextoPadreEntregable {
 export type EditarEntregablePayload = Pick<
   Entregable,
   'nombre' | 'descripcion' | 'fechaLimite' | 'competenciaId'
->;
+> & {
+  peso?: number;
+};
 
 export interface PonderacionEntregable {
   entregableId: string;

@@ -287,9 +287,21 @@ export const useEntregablesStore = defineStore('entregables', () => {
     if (!contexto) {
       return false;
     }
-    const cursos = await entregablesService.listarCursos();
+    const [cursos, estadoAsignacion] = await Promise.all([
+      entregablesService.listarCursos(),
+      finalizacionCursoService
+        .consultarEstado(contexto.asignacionCursoId, contexto.periodoAcademicoId)
+        .catch(() => ({ estado: 'ABIERTO' })),
+    ]);
     if (version !== versionCarga) {
       return false;
+    }
+    if (estadoAsignacion.estado === 'FINALIZADO') {
+      contextoBloqueado.value = true;
+      contexto.permiteEdicion = false;
+      throw new Error(
+        'El curso ha sido finalizado para este periodo académico y no admite modificaciones.',
+      );
     }
     const curso = cursos.find((e) => e.id === contexto.asignacionCursoId);
     if (!curso) {
@@ -309,27 +321,6 @@ export const useEntregablesStore = defineStore('entregables', () => {
       contexto.estadoPeriodo = vigente.periodo.estado;
       contexto.permiteEdicion = false;
       throw new Error(vigente.aviso ?? 'El periodo académico ya no permite modificaciones.');
-    }
-    try {
-      const estadoAsignacion = await finalizacionCursoService.consultarEstado(
-        contexto.asignacionCursoId,
-        contexto.periodoAcademicoId,
-      );
-      if (estadoAsignacion.estado === 'FINALIZADO') {
-        contextoBloqueado.value = true;
-        contexto.permiteEdicion = false;
-        throw new Error(
-          'El curso ha sido finalizado para este periodo académico y no admite modificaciones.',
-        );
-      }
-    } catch (e) {
-      if (
-        e instanceof Error &&
-        e.message ===
-          'El curso ha sido finalizado para este periodo académico y no admite modificaciones.'
-      ) {
-        throw e;
-      }
     }
     return true;
   }
@@ -386,26 +377,30 @@ export const useEntregablesStore = defineStore('entregables', () => {
       }
       publicacionesConfirmadas.add(id);
       entregables.value = entregables.value.map((e) => (e.id === id ? publicado : e));
-      // La escritura ya fue confirmada: cualquier fallo de lectura solo ofrece reintentar GET.
-      try {
-        const listado = await entregablesService.listar(
-          contexto.asignacionCursoId,
-          contexto.periodoAcademicoId,
-        );
-        if (version !== versionCarga) {
-          return true;
-        }
-        entregables.value = listado;
-        listadoCompleto.value = true;
-      } catch {
-        if (version !== versionCarga) {
-          return true;
-        }
-        listadoCompleto.value = false;
-        avisoPublicacion.value =
-          'La publicación se confirmó, pero no se pudo recargar el árbol. Actualiza el listado; no vuelvas a publicar.';
-      }
-      await actualizarResumen(contexto.asignacionCursoId, contexto.periodoAcademicoId, version);
+      // La escritura ya fue confirmada: recargamos listado y resumen en paralelo.
+      await Promise.all([
+        (async () => {
+          try {
+            const listado = await entregablesService.listar(
+              contexto.asignacionCursoId,
+              contexto.periodoAcademicoId,
+            );
+            if (version !== versionCarga) {
+              return;
+            }
+            entregables.value = listado;
+            listadoCompleto.value = true;
+          } catch {
+            if (version !== versionCarga) {
+              return;
+            }
+            listadoCompleto.value = false;
+            avisoPublicacion.value =
+              'La publicación se confirmó, pero no se pudo recargar el árbol. Actualiza el listado; no vuelvas a publicar.';
+          }
+        })(),
+        actualizarResumen(contexto.asignacionCursoId, contexto.periodoAcademicoId, version),
+      ]);
       if (version === versionCarga && errorResumen.value) {
         avisoPublicacion.value =
           'La publicación se confirmó, pero no se pudo actualizar el resumen. Actualiza el listado; no vuelvas a publicar.';

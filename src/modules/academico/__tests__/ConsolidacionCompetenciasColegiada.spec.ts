@@ -1,7 +1,13 @@
 import { flushPromises, mount } from '@vue/test-utils';
 import { describe, expect, it, vi } from 'vitest';
 import ConsolidacionCompetenciasColegiada from '../components/evaluaciones/ConsolidacionCompetenciasColegiada.vue';
-import type { CoberturaCurso, ResumenCursoNotas } from '../types/EvaluacionesNotas';
+import type { CoberturaCurso, HojaCursoNotas, ResumenCursoNotas } from '../types/EvaluacionesNotas';
+
+vi.mock('../services/calificacionesService', () => ({
+  calificacionesService: {
+    obtener: vi.fn(),
+  },
+}));
 
 vi.mock('../services/consolidacionNotasService', () => ({
   consolidacionNotasService: {
@@ -156,5 +162,200 @@ describe('ConsolidacionCompetenciasColegiada (AC-H11)', () => {
 
     // Vuelve a la lista de tarjetas
     expect(wrapper.text()).toContain('Consolidación de Competencias del Bimestre 2');
+  });
+
+  it('conecta directamente a las calificaciones reales de las hojas y calcula moda/empates reales', async () => {
+    const { calificacionesService } = await import('../services/calificacionesService');
+
+    const hoja1: HojaCursoNotas = {
+      id: 'h1',
+      titulo: 'Primera evaluación: Práctica de Célula',
+      descripcion: null,
+      estado: 'HABILITADO',
+      fechaLimite: null,
+      pesoComponente: 1,
+      unidad: null,
+      competencia: {
+        id: 'c1',
+        nombre: 'Explica el mundo físico basándose en conocimientos científicos',
+      },
+      total: 2,
+      calificados: 2,
+      exonerados: 0,
+      pendientes: 0,
+      noVerificables: 0,
+    };
+
+    const hoja2: HojaCursoNotas = {
+      id: 'h2',
+      titulo: 'Tercera evaluación: Ecosistemas y Biomas',
+      descripcion: null,
+      estado: 'HABILITADO',
+      fechaLimite: null,
+      pesoComponente: 1,
+      unidad: null,
+      competencia: {
+        id: 'c1',
+        nombre: 'Explica el mundo físico basándose en conocimientos científicos',
+      },
+      total: 2,
+      calificados: 2,
+      exonerados: 0,
+      pendientes: 0,
+      noVerificables: 0,
+    };
+
+    vi.mocked(calificacionesService.obtener).mockImplementation(async (id: string) => {
+      if (id === 'h1') {
+        return {
+          asignacionCursoId: 'asig-1',
+          periodoAcademicoId: 'per-1',
+          curso: 'Biología',
+          seccion: '1ro A',
+          anio: 2026,
+          entregable: {
+            id: 'h1',
+            titulo: 'Primera evaluación: Práctica de Célula',
+            fechaLimite: null,
+            peso: 1,
+            competencia: 'Explica el mundo físico basándose en conocimientos científicos',
+            unidad: null,
+            estado: 'HABILITADO',
+          },
+          configuracion: {
+            tipoRegistro: 'NUMERICO_VIGESIMAL',
+            minimo: 0,
+            maximo: 20,
+            niveles: ['AD', 'A', 'B', 'C'],
+          },
+          estudiantes: [
+            {
+              matriculaId: 'mat-zavala',
+              codigo: 'EST-2b3e19a1',
+              nombre: 'Zavala Algo, Juan',
+              nota: 16.0,
+              nivel: null,
+              estado: 'CALIFICADA',
+              coberturaExoneracion: 'NO_APLICA',
+              motivoExoneracion: null,
+            },
+            {
+              matriculaId: 'mat-alvarez',
+              codigo: 'EST-dc5dcee3',
+              nombre: 'Alvarez Rosas, Belen',
+              nota: 18.0,
+              nivel: null,
+              estado: 'CALIFICADA',
+              coberturaExoneracion: 'NO_APLICA',
+              motivoExoneracion: null,
+            },
+          ],
+        } as any;
+      }
+      return {
+        asignacionCursoId: 'asig-1',
+        periodoAcademicoId: 'per-1',
+        curso: 'Biología',
+        seccion: '1ro A',
+        anio: 2026,
+        entregable: {
+          id: 'h2',
+          titulo: 'Tercera evaluación: Ecosistemas y Biomas',
+          fechaLimite: null,
+          peso: 1,
+          competencia: 'Explica el mundo físico basándose en conocimientos científicos',
+          unidad: null,
+          estado: 'HABILITADO',
+        },
+        configuracion: {
+          tipoRegistro: 'NUMERICO_VIGESIMAL',
+          minimo: 0,
+          maximo: 20,
+          niveles: ['AD', 'A', 'B', 'C'],
+        },
+        estudiantes: [
+          {
+            matriculaId: 'mat-zavala',
+            codigo: 'EST-2b3e19a1',
+            nombre: 'Zavala Algo, Juan',
+            nota: 12.0,
+            nivel: null,
+            estado: 'CALIFICADA',
+            coberturaExoneracion: 'NO_APLICA',
+            motivoExoneracion: null,
+          },
+          {
+            matriculaId: 'mat-alvarez',
+            codigo: 'EST-dc5dcee3',
+            nombre: 'Alvarez Rosas, Belen',
+            nota: 16.0,
+            nivel: null,
+            estado: 'CALIFICADA',
+            coberturaExoneracion: 'NO_APLICA',
+            motivoExoneracion: null,
+          },
+        ],
+      } as any;
+    });
+
+    const wrapper = mount(ConsolidacionCompetenciasColegiada, {
+      props: {
+        curso: cursoMock,
+        periodoId: 'per-1',
+        periodoNombre: 'Bimestre 2',
+        cobertura: coberturaMock,
+        itemsArbol: [
+          {
+            tipo: 'HOJA_RAIZ',
+            id: 'h1',
+            titulo: 'Primera evaluación: Práctica de Célula',
+            descripcion: '',
+            peso: 1,
+            pesoCursoPorcentaje: 50,
+            competenciaNombre:
+              'Explica el mundo físico basándose en conocimientos científicos',
+            total: 2,
+            calificados: 2,
+            porcentaje: 100,
+            hoja: hoja1,
+          },
+          {
+            tipo: 'HOJA_RAIZ',
+            id: 'h2',
+            titulo: 'Tercera evaluación: Ecosistemas y Biomas',
+            descripcion: '',
+            peso: 1,
+            pesoCursoPorcentaje: 50,
+            competenciaNombre:
+              'Explica el mundo físico basándose en conocimientos científicos',
+            total: 2,
+            calificados: 2,
+            porcentaje: 100,
+            hoja: hoja2,
+          },
+        ],
+        hojas: [hoja1, hoja2],
+      },
+    });
+
+    await flushPromises();
+
+    // Seleccionar C1
+    const botonIngresar = wrapper.findAll('button').find((b) =>
+      b.text().includes('Ingresar a consolidación'),
+    );
+    expect(botonIngresar).toBeDefined();
+    await botonIngresar!.trigger('click');
+
+    // Debe mostrar la nómina real con Zavala Algo, Juan y Alvarez Rosas, Belen
+    expect(wrapper.text()).toContain('Zavala Algo, Juan');
+    expect(wrapper.text()).toContain('Alvarez Rosas, Belen');
+
+    // Juan Zavala debe tener sus notas reales: 16.00 (A) y 12.00 (B)
+    expect(wrapper.text()).toContain('16.00');
+    expect(wrapper.text()).toContain('12.00');
+
+    // Juan Zavala tiene 1 A y 1 B -> Empate bimodal detectado
+    expect(wrapper.text()).toContain('Sin moda (Empate)');
   });
 });

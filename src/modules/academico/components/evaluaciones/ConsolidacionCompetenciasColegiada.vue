@@ -9,14 +9,16 @@ import {
 import BaseAlerta from '@/shared/components/feedback/BaseAlerta.vue';
 import BaseBoton from '@/shared/components/forms/BaseBoton.vue';
 import { useErrorApi } from '@/shared/composables/useErrorApi';
+import { calificacionesService } from '../../services/calificacionesService';
 import { consolidacionNotasService } from '../../services/consolidacionNotasService';
-import type { ItemArbolEntregable } from '../../types/CalculoPadre';
+import type { ItemArbolEntregable, NotaHijoEstudiante } from '../../types/CalculoPadre';
 import type {
   CoberturaCurso,
   HojaCursoNotas,
   ResumenCursoNotas,
 } from '../../types/EvaluacionesNotas';
 import type {
+  AporteCompetencia,
   CompetenciaBimestreResumen,
   EstudianteConsolidacionCompetencia,
   NivelLogroCNEB,
@@ -27,6 +29,7 @@ import {
   consolidarEstudianteCompetencia,
   determinarNivelCNEB,
 } from '../../utils/calculoModaCompetencia';
+import { consolidarEstudiantePadre } from '../../utils/calculoPadre';
 import CompetenciasListaTarjetas from './CompetenciasListaTarjetas.vue';
 import DrawerDetalleCompetenciaEstudiante from './DrawerDetalleCompetenciaEstudiante.vue';
 import MatrizConsolidacionCompetencia from './MatrizConsolidacionCompetencia.vue';
@@ -80,7 +83,7 @@ const estudiantesCompetenciaActiva = computed(() => {
 
 /**
  * Reconstruye el modelo de datos de competencias colegiadas a partir de la cobertura,
- * árbol de entregables de AC-H16 y preview oficial del backend.
+ * árbol de entregables de AC-H16 y calificaciones reales de cada hoja.
  */
 async function cargarDatos(): Promise<void> {
   cargando.value = true;
@@ -88,7 +91,7 @@ async function cargarDatos(): Promise<void> {
   mensajeExito.value = '';
 
   try {
-    // Intentar leer la previsualización oficial del backend si está disponible
+    // 1. Intentar leer la previsualización oficial del backend si está disponible
     const preview = await consolidacionNotasService
       .previsualizar({
         asignacionCursoId: props.curso.asignacionCursoId,
@@ -100,7 +103,137 @@ async function cargarDatos(): Promise<void> {
       finalizada.value = true;
     }
 
-    // 1. Obtener el catálogo de competencias del área
+    // 2. Consultar el detalle de calificaciones de todas las hojas en paralelo
+    const detallesHojas = await Promise.all(
+      props.hojas.map(async (hoja) => {
+        try {
+          const detalle = await calificacionesService.obtener(hoja.id);
+          return { hoja, detalle };
+        } catch {
+          return { hoja, detalle: null };
+        }
+      }),
+    );
+
+    // Determinar tipo de registro de evaluación a partir de la configuración devuelta
+    const tipoRegistroDetectado =
+      detallesHojas.find((d) => d.detalle?.configuracion?.tipoRegistro)?.detalle?.configuracion
+        ?.tipoRegistro ?? 'NUMERICO_VIGESIMAL';
+    const tipoRegistroCalculo: 'CUANTITATIVO' | 'CUALITATIVO' =
+      tipoRegistroDetectado === 'CUALITATIVO' ? 'CUALITATIVO' : 'CUANTITATIVO';
+
+    // 3. Extraer nómina real de estudiantes matriculados y sus notas indexadas por hoja
+    interface AlumnoConsolidacion {
+      matriculaId: string;
+      codigo: string;
+      nombreCompleto: string;
+      nombres: string;
+      apellidoPaterno: string;
+      apellidoMaterno: string;
+      documento: string;
+      notasHojas: Record<
+        string,
+        {
+          hojaId: string;
+          hojaTitulo: string;
+          peso: number;
+          nota: number | null;
+          nivel: string | null;
+          estado: string;
+          exonerado: boolean;
+          motivoExoneracion: string | null;
+        }
+      >;
+    }
+
+    const mapaAlumnos = new Map<string, AlumnoConsolidacion>();
+
+    for (const { hoja, detalle } of detallesHojas) {
+      if (!detalle?.estudiantes) {
+        continue;
+      }
+      for (const est of detalle.estudiantes) {
+        if (!mapaAlumnos.has(est.matriculaId)) {
+          const partes = est.nombre.split(', ');
+          const ape = partes[0] ?? 'Apellido';
+          const nom = partes[1] ?? 'Nombre';
+          const partesApe = ape.split(' ');
+          const apePat = partesApe[0] ?? ape;
+          const apeMat = partesApe.slice(1).join(' ');
+
+          mapaAlumnos.set(est.matriculaId, {
+            matriculaId: est.matriculaId,
+            codigo: est.codigo,
+            nombreCompleto: est.nombre,
+            nombres: nom,
+            apellidoPaterno: apePat,
+            apellidoMaterno: apeMat,
+            documento: est.codigo || est.matriculaId.slice(-8),
+            notasHojas: {},
+          });
+        }
+
+        const alumno = mapaAlumnos.get(est.matriculaId)!;
+        const esExonerado =
+          est.coberturaExoneracion === 'APLICA' || est.estado === 'EXONERADO';
+
+        alumno.notasHojas[hoja.id] = {
+          hojaId: hoja.id,
+          hojaTitulo: hoja.titulo,
+          peso: hoja.pesoComponente,
+          nota: est.nota,
+          nivel: est.nivel,
+          estado: est.estado,
+          exonerado: esExonerado,
+          motivoExoneracion: est.motivoExoneracion ?? null,
+        };
+      }
+    }
+
+    // Si no hubo hojas con estudiantes, recurrir a los resultados del preview si existen
+    if (mapaAlumnos.size === 0 && preview?.resultados && preview.resultados.length > 0) {
+      for (const r of preview.resultados) {
+        if (!mapaAlumnos.has(r.matriculaId)) {
+          const partes = r.estudiante.split(', ');
+          const ape = partes[0] ?? 'Apellido';
+          const nom = partes[1] ?? 'Nombre';
+          const partesApe = ape.split(' ');
+
+          mapaAlumnos.set(r.matriculaId, {
+            matriculaId: r.matriculaId,
+            codigo: r.matriculaId.slice(-8),
+            nombreCompleto: r.estudiante,
+            nombres: nom,
+            apellidoPaterno: partesApe[0] ?? ape,
+            apellidoMaterno: partesApe.slice(1).join(' '),
+            documento: r.matriculaId.slice(-8),
+            notasHojas: {},
+          });
+        }
+      }
+    } else if (mapaAlumnos.size === 0 && props.curso.estudiantes && props.curso.estudiantes > 0) {
+      // Fallback para entornos de prueba donde no se cargan hojas reales
+      const total = props.curso.estudiantes;
+      for (let i = 0; i < total; i++) {
+        const id = `mat-${i + 1}`;
+        mapaAlumnos.set(id, {
+          matriculaId: id,
+          codigo: `EST-00${i + 1}`,
+          nombreCompleto: `Estudiante ${i + 1}, Alumno`,
+          nombres: `Alumno ${i + 1}`,
+          apellidoPaterno: `Estudiante ${i + 1}`,
+          apellidoMaterno: '',
+          documento: `7123456${i + 1}`,
+          notasHojas: {},
+        });
+      }
+    }
+
+    const alumnos = Array.from(mapaAlumnos.values()).sort((a, b) =>
+      a.nombreCompleto.localeCompare(b.nombreCompleto, 'es'),
+    );
+
+    // 4. Obtener el catálogo de competencias del área curricular
     const catalogoCompetencias: Array<{ id: string; nombre: string; descripcion?: string }> = [];
 
     if (props.cobertura?.competenciasExigibles && props.cobertura.competenciasExigibles.length > 0) {
@@ -112,7 +245,7 @@ async function cargarDatos(): Promise<void> {
         });
       }
     } else {
-      // Fallback a las competencias asociadas a las hojas
+      // Fallback a las competencias asociadas a las hojas y entregables padre
       const nombresUnicos = new Set<string>();
       for (const hoja of props.hojas) {
         if (hoja.competencia?.id && !nombresUnicos.has(hoja.competencia.id)) {
@@ -120,6 +253,16 @@ async function cargarDatos(): Promise<void> {
           catalogoCompetencias.push({
             id: hoja.competencia.id,
             nombre: hoja.competencia.nombre,
+            descripcion: 'Comprende conocimientos y métodos científicos aplicados.',
+          });
+        }
+      }
+      for (const item of props.itemsArbol) {
+        if (item.competenciaNombre && !nombresUnicos.has(item.competenciaNombre)) {
+          nombresUnicos.add(item.competenciaNombre);
+          catalogoCompetencias.push({
+            id: `comp-${item.id}`,
+            nombre: item.competenciaNombre,
             descripcion: 'Comprende conocimientos y métodos científicos aplicados.',
           });
         }
@@ -135,116 +278,169 @@ async function cargarDatos(): Promise<void> {
       });
     }
 
-    // 2. Extraer o simular estudiantes a partir de los datos existentes
-    interface AlumnoBasico {
-      matriculaId: string;
-      nombreCompleto: string;
-      documento: string;
-    }
-
-    const alumnos: AlumnoBasico[] = [];
-    if (preview?.resultados && preview.resultados.length > 0) {
-      const mapaAlumnos = new Map<string, AlumnoBasico>();
-      for (const r of preview.resultados) {
-        if (!mapaAlumnos.has(r.matriculaId)) {
-          mapaAlumnos.set(r.matriculaId, {
-            matriculaId: r.matriculaId,
-            nombreCompleto: r.estudiante,
-            documento: r.matriculaId.slice(-8),
-          });
-        }
-      }
-      alumnos.push(...mapaAlumnos.values());
-    } else {
-      // Si el preview no devolvió estudiantes directos, creamos los estudiantes matriculados del curso
-      const total = props.curso.estudiantes || 6;
-      const apellidosMock = ['Álvarez Morales', 'Castro Villena', 'Gómez Salazar', 'Mendoza Lozano', 'Saire Vargas', 'Ramos Vilca'];
-      const nombresMock = ['Matias Rodrigo', 'Luciana Sofia', 'Diego Alonso', 'Valeria Jimena', 'Gabriel Sebastián', 'Adriana Nicole'];
-
-      for (let i = 0; i < total; i++) {
-        const ape = apellidosMock[i % apellidosMock.length] ?? `Estudiante ${i + 1}`;
-        const nom = nombresMock[i % nombresMock.length] ?? `Alumno ${i + 1}`;
-        alumnos.push({
-          matriculaId: `mat-${i + 1}`,
-          nombreCompleto: `${ape}, ${nom}`,
-          documento: `7123456${i + 1}`,
-        });
-      }
-    }
-
     const nuevoMapa = new Map<string, EstudianteConsolidacionCompetencia[]>();
     const nuevaListaResumen: CompetenciaBimestreResumen[] = [];
 
-    // 3. Para cada competencia, construir la lista de estudiantes y aportes
+    // 5. Para cada competencia, identificar entregables aportantes reales y consolidar notas
     catalogoCompetencias.forEach((comp, idx) => {
       const codigo = `C${idx + 1}`;
-      const itemsAportantes = props.itemsArbol.filter((item) => {
-        // En AC-H16 y AC-H11: Si es padre, el padre aporta directamente si coincide su competencia
-        return item.competenciaNombre === comp.nombre;
-      });
+      const compNombreNorm = comp.nombre.trim().toLowerCase();
 
-      // Si no hay items directamente vinculados por nombre exacto pero hay hojas
-      const tieneEntregables = itemsAportantes.length > 0 || (idx === 0 && props.itemsArbol.length > 0);
+      interface ItemAportante {
+        id: string;
+        titulo: string;
+        esPadre: boolean;
+        peso: number;
+        hijos?: HojaCursoNotas[];
+      }
+
+      const aportantesComp: ItemAportante[] = [];
+
+      for (const item of props.itemsArbol) {
+        const itemCompNorm = item.competenciaNombre?.trim().toLowerCase();
+        if (item.tipo === 'PADRE') {
+          if (itemCompNorm === compNombreNorm) {
+            // El padre completo aporta como una sola evidencia consolidada
+            aportantesComp.push({
+              id: item.id,
+              titulo: item.titulo,
+              esPadre: true,
+              peso: item.peso,
+              hijos: item.hijos ?? [],
+            });
+          } else {
+            // Si el padre no tiene competencia, revisar si alguno de sus hijos la tiene individualmente
+            for (const hijo of item.hijos ?? []) {
+              const hijoCompNorm = hijo.competencia?.nombre?.trim().toLowerCase();
+              if (hijoCompNorm === compNombreNorm || hijo.competencia?.id === comp.id) {
+                aportantesComp.push({
+                  id: hijo.id,
+                  titulo: hijo.titulo,
+                  esPadre: false,
+                  peso: hijo.pesoComponente,
+                });
+              }
+            }
+          }
+        } else {
+          // HOJA_RAIZ
+          if (
+            itemCompNorm === compNombreNorm ||
+            item.hoja?.competencia?.id === comp.id ||
+            item.hoja?.competencia?.nombre?.trim().toLowerCase() === compNombreNorm
+          ) {
+            aportantesComp.push({
+              id: item.id,
+              titulo: item.titulo,
+              esPadre: false,
+              peso: item.peso,
+            });
+          }
+        }
+      }
 
       const listaEstudiantesComp: EstudianteConsolidacionCompetencia[] = [];
 
-      for (let estIdx = 0; estIdx < alumnos.length; estIdx++) {
-        const alu = alumnos[estIdx]!;
-        const partes = alu.nombreCompleto.split(', ');
-        const ape = partes[0] ?? 'Apellido';
-        const nom = partes[1] ?? 'Nombre';
-        const [apePat = 'Apellido', apeMat = 'Materno'] = ape.split(' ');
+      for (const alu of alumnos) {
+        // Generar aportes correspondientes con las calificaciones reales de este estudiante
+        const aportesEstudiante: AporteCompetencia[] = aportantesComp.map((ap) => {
+          let estadoAporte: 'CALIFICADO' | 'PENDIENTE' | 'EXONERADO' = 'PENDIENTE';
+          let notaFinal: number | null = null;
+          let nivelFinal: NivelLogroCNEB | null = null;
 
-        // Generar aportes correspondientes para este estudiante
-        const aportesEstudiante = (tieneEntregables ? (itemsAportantes.length > 0 ? itemsAportantes : props.itemsArbol.slice(0, 3)) : []).map(
-          (item, apIdx) => {
-            // Generar calificaciones verosímiles o empates controlados
-            // Si es Saire Vargas (estIdx = 4), forzamos un caso bimodal para ilustrar la resolución colegiada (Mockup Pág. 11/12)
-            let nota: number = 15;
-            let nivel: NivelLogroCNEB = 'A';
-            let estadoAporte: 'CALIFICADO' | 'PENDIENTE' | 'EXONERADO' = 'CALIFICADO';
-
-            if (estIdx === 4 && apIdx === 0) {
-              nota = 16.0;
-              nivel = 'A';
-            } else if (estIdx === 4 && apIdx === 1) {
-              nota = 13.0;
-              nivel = 'B';
-            } else if (estIdx === 1) {
-              nota = 18.5;
-              nivel = 'AD';
-            } else if (estIdx === 2) {
-              nota = 16.0;
-              nivel = 'A';
-            } else if (estIdx === 3 && apIdx === 0) {
-              estadoAporte = 'EXONERADO';
-            } else {
-              nota = 15.0 - apIdx * 1.5;
-              nivel = determinarNivelCNEB(nota) ?? 'B';
+          if (ap.esPadre && ap.hijos && ap.hijos.length > 0) {
+            // Consolidar aritméticamente el resultado del entregable padre
+            const notasHijosPadre: Record<string, NotaHijoEstudiante> = {};
+            for (const hijo of ap.hijos) {
+              const notaHijo = alu.notasHojas[hijo.id];
+              notasHijosPadre[hijo.id] = {
+                hojaId: hijo.id,
+                hojaTitulo: hijo.titulo,
+                peso: hijo.pesoComponente,
+                pesoRelativo: hijo.pesoComponente,
+                nota: notaHijo?.nota ?? null,
+                nivel: notaHijo?.nivel ?? null,
+                exonerado: notaHijo?.exonerado ?? false,
+                motivoExoneracion: notaHijo?.motivoExoneracion ?? null,
+              };
             }
 
-            return {
-              id: `aporte-${comp.id}-${alu.matriculaId}-${item.id}`,
-              entregableId: item.id,
-              entregableTitulo: item.titulo,
-              esPadre: item.tipo === 'PADRE',
-              cursoNombre: props.curso.curso,
-              docenteNombre: props.curso.docente,
-              notaOriginal: estadoAporte === 'CALIFICADO' ? nota : null,
-              nivelLogro: estadoAporte === 'CALIFICADO' ? nivel : null,
-              estado: estadoAporte,
-              peso: item.peso,
-            };
-          },
-        );
+            const resultadoPadre = consolidarEstudiantePadre(
+              {
+                matriculaId: alu.matriculaId,
+                codigo: alu.codigo,
+                nombre: alu.nombreCompleto,
+              },
+              notasHijosPadre,
+              tipoRegistroCalculo,
+            );
+
+            if (resultadoPadre.estado === 'EXONERADO') {
+              estadoAporte = 'EXONERADO';
+            } else if (resultadoPadre.estado === 'PENDIENTE') {
+              estadoAporte = 'PENDIENTE';
+            } else {
+              estadoAporte = 'CALIFICADO';
+              notaFinal = resultadoPadre.promedioPonderado;
+              nivelFinal =
+                (resultadoPadre.nivelLogro as NivelLogroCNEB) ??
+                determinarNivelCNEB(resultadoPadre.promedioPonderado);
+            }
+          } else {
+            // Hoja individual real
+            const notaHoja = alu.notasHojas[ap.id];
+            if (notaHoja) {
+              if (notaHoja.exonerado) {
+                estadoAporte = 'EXONERADO';
+              } else if (notaHoja.nota !== null && notaHoja.nota !== undefined) {
+                estadoAporte = 'CALIFICADO';
+                notaFinal = notaHoja.nota;
+                nivelFinal =
+                  (notaHoja.nivel as NivelLogroCNEB) ?? determinarNivelCNEB(notaHoja.nota);
+              } else if (notaHoja.nivel) {
+                estadoAporte = 'CALIFICADO';
+                nivelFinal = notaHoja.nivel as NivelLogroCNEB;
+              } else {
+                estadoAporte = 'PENDIENTE';
+              }
+            } else {
+              estadoAporte = 'PENDIENTE';
+            }
+          }
+
+          return {
+            id: `aporte-${comp.id}-${alu.matriculaId}-${ap.id}`,
+            entregableId: ap.id,
+            entregableTitulo: ap.titulo,
+            esPadre: ap.esPadre,
+            cursoNombre: props.curso.curso,
+            docenteNombre: props.curso.docente,
+            notaOriginal: estadoAporte === 'CALIFICADO' ? notaFinal : null,
+            nivelLogro: estadoAporte === 'CALIFICADO' ? nivelFinal : null,
+            estado: estadoAporte,
+            peso: ap.peso,
+          };
+        });
+
+        // Preservar validación docente previa en memoria si existe
+        const estudianteExistente = estudiantesMap.value
+          .get(comp.id)
+          ?.find((e) => e.matriculaId === alu.matriculaId);
 
         const consolidado = consolidarEstudianteCompetencia({
           matriculaId: alu.matriculaId,
-          nombres: nom,
-          apellidoPaterno: apePat,
-          apellidoMaterno: apeMat,
+          nombres: alu.nombres,
+          apellidoPaterno: alu.apellidoPaterno,
+          apellidoMaterno: alu.apellidoMaterno,
           documento: alu.documento,
           aportes: aportesEstudiante,
+          nivelManual:
+            estudianteExistente?.estadoValidacion === 'VALIDADO'
+              ? estudianteExistente.nivelFinal
+              : undefined,
+          observacionManual: estudianteExistente?.observacion,
+          ultimoDocente: estudianteExistente?.ultimoDocente,
+          fechaModificacion: estudianteExistente?.fechaModificacion,
         });
 
         listaEstudiantesComp.push(consolidado);
@@ -258,8 +454,8 @@ async function cargarDatos(): Promise<void> {
         nombre: comp.nombre,
         descripcion: comp.descripcion ?? 'Desarrollo de capacidades curriculares.',
         cursosAportantes: [props.curso.curso],
-        totalEntregables: tieneEntregables ? itemsAportantes.length || 3 : 0,
-        entregablesCompletados: tieneEntregables ? itemsAportantes.length || 3 : 0,
+        totalEntregables: aportantesComp.length,
+        entregablesCompletados: aportantesComp.length,
         estudiantes: listaEstudiantesComp,
       });
 

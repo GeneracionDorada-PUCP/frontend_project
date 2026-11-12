@@ -2,6 +2,7 @@ import { flushPromises, mount } from '@vue/test-utils';
 import { createMemoryHistory, createRouter } from 'vue-router';
 import { AxiosError, AxiosHeaders } from 'axios';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import BaseSelect from '@/shared/components/forms/BaseSelect.vue';
 import CursosAsignadosView from '../views/CursosAsignadosView.vue';
 import { instalarApiEntregablesPrueba } from './fixtures/entregablesHttp';
 
@@ -76,5 +77,45 @@ describe('Cursos asignados desde la sesión del docente', () => {
     const { wrapper } = await abrir();
     expect(wrapper.text()).toContain('No tienes cursos asignados.');
     expect(wrapper.findAll('.tarjeta')).toHaveLength(0);
+  });
+
+  it('filtra cursos por grado y permite restablecer con limpiar filtros', async () => {
+    const { wrapper } = await abrir();
+    const selects = wrapper.findAllComponents(BaseSelect);
+    const selectGrado = selects.find((s) => s.props('etiqueta') === 'Grado')!;
+    expect(selectGrado.exists()).toBe(true);
+
+    // Los cursos de la prueba son de 3.º Secundaria
+    await selectGrado.setValue('3');
+    await flushPromises();
+    expect(wrapper.findAll('.tarjeta')).toHaveLength(3);
+
+    // Grado 1 no tiene cursos en la prueba
+    await selectGrado.setValue('1');
+    await flushPromises();
+    expect(wrapper.findAll('.tarjeta')).toHaveLength(0);
+    expect(wrapper.text()).toContain('No se encontraron cursos con ese criterio.');
+
+    // Limpiar filtros restaura todos los cursos
+    const botonLimpiar = wrapper.findAll('button').find((b) => b.text().includes('Limpiar filtros'))!;
+    await botonLimpiar.trigger('click');
+    await flushPromises();
+    expect(wrapper.findAll('.tarjeta')).toHaveLength(3);
+  });
+
+  it('propaga el periodoId seleccionado al ingresar al curso', async () => {
+    const { wrapper, router } = await abrir();
+    const selects = wrapper.findAllComponents(BaseSelect);
+    const selectPeriodo = selects.find((s) => s.props('etiqueta') === 'Periodo lectivo')!;
+    expect(selectPeriodo.exists()).toBe(true);
+
+    await selectPeriodo.setValue('periodo-abierto');
+    await flushPromises();
+
+    await wrapper.findAll('.tarjeta button')[0]!.trigger('click');
+    await flushPromises();
+
+    expect(router.currentRoute.value.params.asignacionCursoId).toBe('asignacion-a');
+    expect(router.currentRoute.value.query.periodoId).toBe('periodo-abierto');
   });
 });

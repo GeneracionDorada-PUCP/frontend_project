@@ -2,8 +2,8 @@
 
 declare module '*.vue' {
   import type { DefineComponent } from 'vue';
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any, @typescript-eslint/no-empty-object-type
-  const component: DefineComponent<{}, {}, any>;
+  // oxlint-disable-next-line typescript/no-explicit-any -- forma estándar de declarar el tipo de un archivo .vue.
+  const component: DefineComponent<{}, {}, any>; // eslint-disable-line @typescript-eslint/no-empty-object-type
   export default component;
 }
 

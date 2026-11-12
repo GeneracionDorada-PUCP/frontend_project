@@ -158,10 +158,25 @@ const puedeGuardarClase = computed(
     !store.guardando,
 );
 
-async function consultarDisponibilidad(): Promise<void> {
+/** Quita lo mostrado de la consulta anterior: avisos, docentes disponibles y docente elegido. */
+function reiniciarDisponibilidad(): void {
   limpiar();
   disponibilidad.value = null;
   docenteId.value = null;
+}
+
+/** Si el curso ya tiene docente en este horario, es el único y queda elegido. */
+function docenteElegidoPorDefecto(
+  respuesta: Awaited<ReturnType<typeof store.consultarDisponibilidad>>,
+): string | null {
+  const fijo = respuesta.docentes.find(
+    (d) => d.docente.id === respuesta.docenteFijoId && d.cruces.length === 0,
+  );
+  return fijo?.docente.id ?? null;
+}
+
+async function consultarDisponibilidad(): Promise<void> {
+  reiniciarDisponibilidad();
   if (typeof cursoId.value !== 'string' || franjasElegidas.value.length === 0) {
     consultandoDisponibilidad.value = false;
     return;
@@ -179,12 +194,7 @@ async function consultarDisponibilidad(): Promise<void> {
       return;
     }
     disponibilidad.value = respuesta;
-
-    // Si el curso ya tiene docente en este horario, es el único y queda elegido.
-    const fijo = respuesta.docentes.find(
-      (d) => d.docente.id === respuesta.docenteFijoId && d.cruces.length === 0,
-    );
-    docenteId.value = fijo?.docente.id ?? null;
+    docenteId.value = docenteElegidoPorDefecto(respuesta);
   } catch (error) {
     if (numero === consultaVigente) {
       mostrarError(error);
@@ -302,19 +312,23 @@ async function handleCambiarDocente(): Promise<void> {
   }
 }
 
+/** Qué pasa con el docente del curso al liberar la clase que se está viendo. */
+function efectoDeLiberarEnElDocente(componenteId: string): string {
+  // Si es la última clase del curso, este queda libre y se podrá elegir otro docente.
+  const horasDelCurso = store.vista?.cursos.find(
+    (curso) => curso.componenteId === componenteId,
+  )?.horasAsignadas;
+  return horasDelCurso === franjasClase.value.length
+    ? 'Es la última clase del curso: al volver a colocarlo podrá elegir otro docente.'
+    : 'El curso conserva su docente mientras tenga otras clases.';
+}
+
 async function handleLiberar(): Promise<void> {
   const clase = claseActual.value;
   if (!clase) {
     return;
   }
-  // Si es la última clase del curso, este queda libre y se podrá elegir otro docente.
-  const horasDelCurso = store.vista?.cursos.find(
-    (curso) => curso.componenteId === clase.componenteId,
-  )?.horasAsignadas;
-  const efectoEnElDocente =
-    horasDelCurso === franjasClase.value.length
-      ? 'Es la última clase del curso: al volver a colocarlo podrá elegir otro docente.'
-      : 'El curso conserva su docente mientras tenga otras clases.';
+  const efectoEnElDocente = efectoDeLiberarEnElDocente(clase.componenteId);
 
   const aceptado = await confirmar({
     titulo: 'Liberar clase',

@@ -23,6 +23,7 @@ const JERARQUIA_ROLES = [
 /**
  * Store de Pinia para la gestion del estado global de autenticacion y sesion del usuario.
  */
+// oxlint-disable-next-line max-lines-per-function -- el setup de Pinia reúne el estado y las acciones del módulo; cada acción interna sí cumple el límite.
 export const useAuthStore = defineStore('auth', () => {
   const usuario = ref<Usuario | null>(null);
   const token = ref<string | null>(null);

@@ -4,6 +4,7 @@ import { computed, ref } from 'vue';
 import { asistenciaService } from '@/modules/asistencia/services/asistenciaService';
 import type { ArchivoReporte, ReporteDeAsistencia } from '@/modules/asistencia/types/Asistencia';
 
+// oxlint-disable-next-line max-lines-per-function -- el setup de Pinia reúne el estado y las acciones del módulo; cada acción interna sí cumple el límite.
 export const useReporteAsistenciaStore = defineStore('reporteAsistencia', () => {
   const reporte = ref<ReporteDeAsistencia | null>(null);
   const cargando = ref(false);

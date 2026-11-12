@@ -206,7 +206,7 @@ describe('Evaluaciones y notas', () => {
 
     const wrapper = await montar();
     expect(wrapper.text()).toContain('Listo para cerrar');
-    await boton(wrapper, 'Finalizar curso')!.trigger('click');
+    await boton(wrapper, 'Cerrar notas')!.trigger('click');
     await wrapper.get('.confirmar-cierre').trigger('click');
     await flushPromises();
 
@@ -229,7 +229,7 @@ describe('Evaluaciones y notas', () => {
 
     expect(wrapper.text()).toContain('Faltan requisitos para cerrar');
     expect(wrapper.text()).toContain('La competencia "X" no tiene entregables.');
-    const btnCerrar = boton(wrapper, 'Finalizar curso');
+    const btnCerrar = boton(wrapper, 'Cerrar notas');
     expect(btnCerrar).toBeDefined();
     expect(btnCerrar!.attributes('disabled')).toBeDefined();
     const wrap = wrapper.find('.tarjeta-curso__cierre-wrap');

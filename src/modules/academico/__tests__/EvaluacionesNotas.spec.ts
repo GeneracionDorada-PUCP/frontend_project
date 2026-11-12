@@ -236,6 +236,32 @@ describe('Evaluaciones y notas', () => {
     expect(wrap.attributes('title')).toContain('La competencia "X" no tiene entregables.');
   });
 
+  it('con empates bimodal muestra mensaje general en la tarjeta sin listar nombres individuales de alumnos', async () => {
+    preparar(
+      [curso(completo)],
+      validacion({
+        puedeFinalizar: false,
+        motivos: [
+          {
+            codigo: 'NOTA_PENDIENTE',
+            estudiante: 'Alvarez Rosas, Belen',
+            competencia: 'Indaga mediante métodos científicos',
+            mensaje:
+              'Alvarez Rosas, Belen no tiene resultado oficial o tiene un empate bimodal sin resolver en "Indaga mediante métodos científicos". Debe resolver el empate y validar la competencia en la fase colegiada antes de finalizar el curso.',
+          },
+        ],
+      }),
+    );
+
+    const wrapper = await montar();
+
+    expect(wrapper.text()).toContain('Faltan requisitos para cerrar');
+    expect(wrapper.text()).toContain(
+      'Existen estudiantes con empates bimodal o competencias pendientes de resolución colegiada.',
+    );
+    expect(wrapper.text()).not.toContain('Alvarez Rosas, Belen');
+  });
+
   it('un curso finalizado solo ofrece ver resultados', async () => {
     preparar([
       curso({

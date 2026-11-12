@@ -37,9 +37,32 @@ const textoAccion = computed(() => {
   }
   return soloConsulta.value ? 'Ver resultados' : 'Registrar notas';
 });
-const primerMotivo = computed(() =>
-  situacion.value === 'REQUISITOS' ? (props.validacion?.motivos[0]?.mensaje ?? null) : null,
-);
+const primerMotivo = computed(() => {
+  if (situacion.value !== 'REQUISITOS') {
+    return null;
+  }
+  const motivos = props.validacion?.motivos ?? [];
+  if (motivos.length === 0) {
+    return null;
+  }
+  const tieneEmpates = motivos.some(
+    (m) =>
+      m.codigo === 'NOTA_PENDIENTE' &&
+      (!m.hojas || m.hojas.length === 0 || m.mensaje.includes('empate bimodal') || m.mensaje.includes('resultado oficial')),
+  );
+  if (tieneEmpates) {
+    return 'Existen estudiantes con empates bimodal o competencias pendientes de resolución colegiada.';
+  }
+  const tieneNotasPendientes = motivos.some((m) => m.codigo === 'NOTA_PENDIENTE');
+  if (tieneNotasPendientes) {
+    return 'Existen estudiantes con entregables pendientes de calificar.';
+  }
+  const tieneExoneraciones = motivos.some((m) => m.codigo === 'EXONERACION_NO_VERIFICABLE');
+  if (tieneExoneraciones) {
+    return 'Existen estudiantes con exoneraciones que requieren regularización.';
+  }
+  return motivos[0]?.mensaje ?? null;
+});
 const pendientesEstudiantes = computed(
   () => props.curso.estudiantes - props.curso.estudiantesCompletos,
 );
@@ -59,8 +82,30 @@ const motivoNoFinalizable = computed<string | null>(() => {
     return 'No se puede finalizar el curso: no hay entregables creados en este periodo.';
   }
   if (situacion.value === 'REQUISITOS') {
+    const motivos = props.validacion?.motivos ?? [];
+    if (motivos.length > 0) {
+      const tieneEmpates = motivos.some(
+        (m) =>
+          m.codigo === 'NOTA_PENDIENTE' &&
+          (!m.hojas || m.hojas.length === 0 || m.mensaje.includes('empate bimodal') || m.mensaje.includes('resultado oficial')),
+      );
+      if (tieneEmpates) {
+        return 'No se puede finalizar el curso: existen estudiantes con empates bimodal o competencias pendientes de resolución colegiada.';
+      }
+      const tieneNotasPendientes = motivos.some((m) => m.codigo === 'NOTA_PENDIENTE');
+      if (tieneNotasPendientes) {
+        return 'No se puede finalizar el curso: existen estudiantes con entregables pendientes de calificar.';
+      }
+      const tieneExoneraciones = motivos.some((m) => m.codigo === 'EXONERACION_NO_VERIFICABLE');
+      if (tieneExoneraciones) {
+        return 'No se puede finalizar el curso: existen estudiantes con exoneraciones que requieren regularización.';
+      }
+      return (
+        motivos[0]?.mensaje ??
+        'No se puede finalizar el curso: faltan evaluar competencias exigibles del grado y/o publicar entregables en borrador.'
+      );
+    }
     return (
-      props.validacion?.motivos[0]?.mensaje ??
       'No se puede finalizar el curso: faltan evaluar competencias exigibles del grado y/o publicar entregables en borrador.'
     );
   }

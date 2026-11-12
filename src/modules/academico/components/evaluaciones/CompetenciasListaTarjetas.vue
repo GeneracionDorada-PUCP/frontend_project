@@ -593,8 +593,8 @@ const metricas = computed(() => {
 
 .competencias-area__criterio-leyenda {
   display: flex;
-  flex-wrap: wrap;
-  gap: var(--espacio-md);
+  flex-direction: column;
+  gap: 0.375rem;
   margin: 0;
   padding: 0;
   list-style: none;

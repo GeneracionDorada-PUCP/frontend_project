@@ -686,7 +686,6 @@ watch(
         @volver="competenciaSeleccionadaId = null"
         @abrir-detalle="handleAbrirDetalleEstudiante"
         @actualizar-nivel="handleActualizarNivelEstudiante"
-        @guardar-competencia="handleGuardarCompetencia"
       />
 
       <!-- Panel Lateral / Drawer de Detalle y Empate Bimodal (Mockups Págs. 12 y 14) -->

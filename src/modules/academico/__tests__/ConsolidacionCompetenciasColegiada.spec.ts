@@ -462,8 +462,15 @@ describe('ConsolidacionCompetenciasColegiada (AC-H11)', () => {
     });
     await flushPromises();
 
-    // Presionar Guardar para la competencia
-    matriz.vm.$emit('guardarCompetencia');
+    // Guardar para la competencia desde el Drawer de detalle
+    const drawer = wrapper.findComponent({ name: 'DrawerDetalleCompetenciaEstudiante' });
+    expect(drawer.exists()).toBe(true);
+
+    drawer.vm.$emit('guardar', {
+      matriculaId: 'm1',
+      nivel: 'A',
+      observacion: 'Participación destacada en clase',
+    });
     await flushPromises();
 
     // Verificar que se invocó guardar con el payload de validación
@@ -572,8 +579,13 @@ describe('ConsolidacionCompetenciasColegiada (AC-H11)', () => {
     lista.vm.$emit('seleccionarCompetencia', 'c1');
     await flushPromises();
 
-    const matriz = wrapper.findComponent({ name: 'MatrizConsolidacionCompetencia' });
-    matriz.vm.$emit('guardarCompetencia');
+    const drawer = wrapper.findComponent({ name: 'DrawerDetalleCompetenciaEstudiante' });
+    expect(drawer.exists()).toBe(true);
+    drawer.vm.$emit('guardar', {
+      matriculaId: 'm1',
+      nivel: 'A',
+      observacion: 'Participación destacada en clase',
+    });
     await flushPromises();
 
     // NO debe mostrar éxito falso

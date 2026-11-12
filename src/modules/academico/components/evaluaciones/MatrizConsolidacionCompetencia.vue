@@ -6,7 +6,6 @@ import {
   CheckCircle2,
   Clock,
   Eye,
-  Save,
   Search,
 } from '@lucide/vue';
 import BaseBoton from '@/shared/components/forms/BaseBoton.vue';
@@ -109,6 +108,7 @@ function handleCambioNivel(est: EstudianteConsolidacionCompetencia, nivel: Nivel
     nivel,
     observacion: est.observacion,
   });
+  emit('abrirDetalle', est);
 }
 </script>
 
@@ -137,17 +137,6 @@ function handleCambioNivel(est: EstudianteConsolidacionCompetencia, nivel: Nivel
             <strong>{{ cursosAportantes.join(', ') || 'Cursos del área' }}</strong>
           </p>
         </div>
-      </div>
-
-      <div class="matriz-comp__header-der">
-        <BaseBoton
-          variante="primario"
-          :icono="Save"
-          :deshabilitado="finalizada || guardando"
-          @click="emit('guardarCompetencia')"
-        >
-          {{ guardando ? 'Guardando…' : 'Guardar para la competencia' }}
-        </BaseBoton>
       </div>
     </header>
 

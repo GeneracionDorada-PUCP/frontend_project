@@ -6,11 +6,8 @@ import {
   CheckCircle2,
   Clock,
   Eye,
-  FileCheck2,
   Lock,
   Search,
-  SlidersHorizontal,
-  UserCheck,
 } from '@lucide/vue';
 import BaseBoton from '@/shared/components/forms/BaseBoton.vue';
 import type {

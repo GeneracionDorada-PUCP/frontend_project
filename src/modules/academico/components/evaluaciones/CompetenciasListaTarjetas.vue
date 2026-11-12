@@ -8,7 +8,6 @@ import {
   CheckCircle2,
   Clock,
   Eye,
-  Info,
   Layers,
   Users,
 } from '@lucide/vue';

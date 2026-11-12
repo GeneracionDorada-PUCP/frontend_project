@@ -1,13 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
-import {
-  AlertTriangle,
-  Award,
-  CheckCircle2,
-  RefreshCw,
-} from '@lucide/vue';
+import { RefreshCw } from '@lucide/vue';
 import BaseAlerta from '@/shared/components/feedback/BaseAlerta.vue';
-import BaseBoton from '@/shared/components/forms/BaseBoton.vue';
 import { useErrorApi } from '@/shared/composables/useErrorApi';
 import { calificacionesService } from '../../services/calificacionesService';
 import { consolidacionNotasService } from '../../services/consolidacionNotasService';
@@ -24,7 +18,6 @@ import type {
   NivelLogroCNEB,
 } from '../../types/ConsolidacionCompetencias';
 import {
-  calcularModaNiveles,
   calcularResumenCompetencia,
   consolidarEstudianteCompetencia,
   determinarNivelCNEB,

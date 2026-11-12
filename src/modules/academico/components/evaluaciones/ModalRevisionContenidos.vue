@@ -3,7 +3,6 @@ import { computed } from 'vue';
 import {
   AlertTriangle,
   Award,
-  BookOpen,
   CheckCircle2,
   Clock,
   FileCheck,
@@ -14,7 +13,6 @@ import {
   Users,
 } from '@lucide/vue';
 
-import BaseAlerta from '@/shared/components/feedback/BaseAlerta.vue';
 import BaseBoton from '@/shared/components/forms/BaseBoton.vue';
 import BaseModal from '@/shared/components/overlays/BaseModal.vue';
 import type {

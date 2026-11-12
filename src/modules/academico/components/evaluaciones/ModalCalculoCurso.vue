@@ -7,8 +7,6 @@ import {
   CheckCircle2,
   ChevronDown,
   ChevronUp,
-  FileText,
-  FolderOpen,
   Info,
   Search,
   ShieldCheck,
@@ -31,7 +29,6 @@ import {
   consolidarEstudianteCurso,
   consolidarEstudiantePadre,
 } from '../../utils/calculoPadre';
-import { porcentajePeso } from '../../utils/periodosEtiquetas';
 
 interface Props {
   curso: ResumenCursoNotas;

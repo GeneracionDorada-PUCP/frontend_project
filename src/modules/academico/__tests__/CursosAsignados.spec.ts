@@ -103,19 +103,21 @@ describe('Cursos asignados desde la sesión del docente', () => {
     expect(wrapper.findAll('.tarjeta')).toHaveLength(3);
   });
 
-  it('propaga el periodoId seleccionado al ingresar al curso', async () => {
-    const { wrapper, router } = await abrir();
+  it('filtra cursos por año lectivo', async () => {
+    const { wrapper } = await abrir();
     const selects = wrapper.findAllComponents(BaseSelect);
-    const selectPeriodo = selects.find((s) => s.props('etiqueta') === 'Periodo lectivo')!;
-    expect(selectPeriodo.exists()).toBe(true);
+    const selectAnio = selects.find((s) => s.props('etiqueta') === 'Año lectivo')!;
+    expect(selectAnio.exists()).toBe(true);
 
-    await selectPeriodo.setValue('periodo-abierto');
+    // Los cursos de prueba son del año 'anio-prueba' (2026)
+    await selectAnio.setValue('anio-prueba');
     await flushPromises();
+    expect(wrapper.findAll('.tarjeta')).toHaveLength(3);
 
-    await wrapper.findAll('.tarjeta button')[0]!.trigger('click');
+    // Año no existente
+    await selectAnio.setValue('otro-anio');
     await flushPromises();
-
-    expect(router.currentRoute.value.params.asignacionCursoId).toBe('asignacion-a');
-    expect(router.currentRoute.value.query.periodoId).toBe('periodo-abierto');
+    expect(wrapper.findAll('.tarjeta')).toHaveLength(0);
+    expect(wrapper.text()).toContain('No se encontraron cursos con ese criterio.');
   });
 });

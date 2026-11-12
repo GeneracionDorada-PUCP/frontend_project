@@ -13,17 +13,14 @@ import TarjetaCursoAcademico from '../components/TarjetaCursoAcademico.vue';
 
 import { useErrorApi } from '@/shared/composables/useErrorApi';
 import { entregablesService } from '../services/entregablesService';
-import { periodoAcademicoService } from '../services/periodoAcademicoService';
-import type { CursoAsignado, PeriodoAcademicoApiDto } from '../types/EntregablesApi';
-import { etiquetaPeriodo } from '../utils/periodosEtiquetas';
+import type { CursoAsignado } from '../types/EntregablesApi';
 
 const router = useRouter();
 const busqueda = ref('');
-const periodoFiltro = ref<string>('');
+const anioFiltro = ref<string>('');
 const gradoFiltro = ref<string>('');
 
 const cursos = ref<CursoAsignado[]>([]);
-const periodos = ref<PeriodoAcademicoApiDto[]>([]);
 const cargando = ref(true);
 const { mensaje, manejarError, limpiarError } = useErrorApi();
 
@@ -32,16 +29,6 @@ async function cargarCursos(): Promise<void> {
   limpiarError();
   try {
     cursos.value = await entregablesService.listarCursos();
-
-    // Cargar los periodos académicos del año escolar activo
-    const anioId = cursos.value[0]?.anioEscolarId;
-    if (anioId) {
-      try {
-        periodos.value = await periodoAcademicoService.listarPeriodos(anioId);
-      } catch {
-        periodos.value = [];
-      }
-    }
   } catch (error) {
     manejarError(error);
   } finally {
@@ -51,24 +38,32 @@ async function cargarCursos(): Promise<void> {
 
 onMounted(cargarCursos);
 
-const opcionesPeriodos = computed<OpcionSelect[]>(() => {
-  if (!periodos.value.length) {
+const aniosDisponibles = computed<Array<{ id: string; anio: number }>>(() => {
+  const mapa = new Map<string, number>();
+  for (const c of cursos.value) {
+    if (c.anioEscolarId && c.anioEscolar) {
+      mapa.set(c.anioEscolarId, c.anioEscolar);
+    }
+  }
+  return [...mapa.entries()]
+    .map(([id, anio]) => ({ id, anio }))
+    .sort((a, b) => b.anio - a.anio);
+});
+
+const opcionesAnios = computed<OpcionSelect[]>(() => {
+  if (!aniosDisponibles.value.length) {
+    const anioActual = new Date().getFullYear();
     return [
-      { valor: '', etiqueta: 'Todos los periodos' },
-      { valor: '1', etiqueta: 'Bimestre 1' },
-      { valor: '2', etiqueta: 'Bimestre 2' },
-      { valor: '3', etiqueta: 'Bimestre 3' },
-      { valor: '4', etiqueta: 'Bimestre 4' },
+      { valor: '', etiqueta: 'Todos los años' },
+      { valor: String(anioActual), etiqueta: String(anioActual) },
     ];
   }
 
   return [
-    { valor: '', etiqueta: 'Todos los periodos' },
-    ...periodos.value.map((periodo) => ({
-      valor: periodo.id,
-      etiqueta: `${etiquetaPeriodo(periodo.orden, periodos.value.length)}${
-        periodo.estado === 'ABIERTO' ? ' · En curso' : ''
-      }`,
+    { valor: '', etiqueta: 'Todos los años' },
+    ...aniosDisponibles.value.map((a) => ({
+      valor: a.id,
+      etiqueta: String(a.anio),
     })),
   ];
 });
@@ -100,7 +95,6 @@ function coincideGrado(gradoCurso: string, valorFiltro: string): boolean {
 
 const cursosFiltrados = computed(() => {
   const texto = busqueda.value.trim().toLowerCase();
-  const periodoSel = periodos.value.find((p) => p.id === periodoFiltro.value);
 
   return cursos.value.filter((curso) => {
     // Filtro por texto de búsqueda libre
@@ -111,13 +105,13 @@ const cursosFiltrados = computed(() => {
       }
     }
 
-    // Filtro por grado
-    if (!coincideGrado(curso.grado, gradoFiltro.value)) {
+    // Filtro por año lectivo
+    if (anioFiltro.value && curso.anioEscolarId !== anioFiltro.value) {
       return false;
     }
 
-    // Filtro por periodo lectivo (año escolar coherente)
-    if (periodoSel && curso.anioEscolarId && curso.anioEscolarId !== periodoSel.anioEscolarId) {
+    // Filtro por grado
+    if (!coincideGrado(curso.grado, gradoFiltro.value)) {
       return false;
     }
 
@@ -127,7 +121,7 @@ const cursosFiltrados = computed(() => {
 
 function limpiarFiltros(): void {
   busqueda.value = '';
-  periodoFiltro.value = '';
+  anioFiltro.value = '';
   gradoFiltro.value = '';
 }
 
@@ -135,7 +129,6 @@ async function handleIngresarCurso(asignacionCursoId: string): Promise<void> {
   await router.push({
     name: 'docente-registro-entregables',
     params: { asignacionCursoId },
-    query: periodoFiltro.value ? { periodoId: periodoFiltro.value } : {},
   });
 }
 </script>
@@ -164,7 +157,7 @@ async function handleIngresarCurso(asignacionCursoId: string): Promise<void> {
     </BaseAlerta>
 
     <template v-else>
-      <!-- Barra de filtros con periodo lectivo y grado similar a Evaluaciones y notas -->
+      <!-- Barra de filtros con año lectivo y grado similar a Evaluaciones y notas -->
       <div class="cursos-filtros academico-panel">
         <div class="cursos-filtros__busqueda">
           <BaseInput
@@ -176,13 +169,13 @@ async function handleIngresarCurso(asignacionCursoId: string): Promise<void> {
           />
         </div>
 
-        <div class="cursos-filtros__selector cursos-filtros__selector--periodo">
+        <div class="cursos-filtros__selector cursos-filtros__selector--anio">
           <BaseSelect
-            id="filtro-periodo"
-            v-model="periodoFiltro"
-            etiqueta="Periodo lectivo"
-            :opciones="opcionesPeriodos"
-            placeholder="Todos los periodos"
+            id="filtro-anio"
+            v-model="anioFiltro"
+            etiqueta="Año lectivo"
+            :opciones="opcionesAnios"
+            placeholder="Todos los años"
           />
         </div>
 
@@ -237,7 +230,7 @@ async function handleIngresarCurso(asignacionCursoId: string): Promise<void> {
         "
         :descripcion="
           cursos.length
-            ? 'Prueba con otro curso, grado o periodo.'
+            ? 'Prueba con otro curso, grado o año lectivo.'
             : 'Tus cursos aparecerán aquí cuando se registren tus asignaciones.'
         "
         :texto-accion="cursos.length ? 'Limpiar filtros' : undefined"
@@ -267,9 +260,14 @@ async function handleIngresarCurso(asignacionCursoId: string): Promise<void> {
   min-width: 140px;
 }
 
-.cursos-filtros__selector--periodo {
-  flex: 0 1 240px;
-  min-width: 190px;
+.cursos-filtros__selector--anio {
+  flex: 0 1 180px;
+  min-width: 140px;
+}
+
+.cursos-filtros__selector--grado {
+  flex: 0 1 180px;
+  min-width: 140px;
 }
 
 .cursos-filtros__contador {

@@ -18,9 +18,12 @@ interface Props {
   areaNombre: string;
   periodoNombre: string;
   competencias: CompetenciaBimestreResumen[];
+  finalizada?: boolean;
 }
 
-const props = defineProps<Props>();
+const props = withDefaults(defineProps<Props>(), {
+  finalizada: false,
+});
 
 const emit = defineEmits<{
   seleccionarCompetencia: [competenciaId: string];
@@ -48,6 +51,7 @@ const metricas = computed(() => {
   const totalExonerados = lista.reduce((acc, c) => acc + c.exonerados, 0);
 
   const puedeFinalizar =
+    !props.finalizada &&
     trabajadas > 0 &&
     totalEmpates === 0 &&
     validadosEval === totalEstudiantesEval;
@@ -138,12 +142,12 @@ const metricas = computed(() => {
 
         <BaseBoton
           v-if="metricas.trabajadas > 0"
-          variante="primario"
+          :variante="finalizada ? 'secundario' : 'primario'"
           :deshabilitado="!metricas.puedeFinalizar"
           :icono="CheckCircle2"
-          @click="emit('abrirFinalizacionFase')"
+          @click="!finalizada && emit('abrirFinalizacionFase')"
         >
-          Finalizar fase de competencias
+          {{ finalizada ? 'Fase de competencias finalizada' : 'Finalizar fase de competencias' }}
         </BaseBoton>
       </header>
 

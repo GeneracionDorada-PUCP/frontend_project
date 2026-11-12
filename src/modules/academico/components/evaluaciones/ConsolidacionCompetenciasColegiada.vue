@@ -93,7 +93,11 @@ async function cargarDatos(): Promise<void> {
       })
       .catch(() => null);
 
-    if (preview?.origen === 'PERSISTIDO') {
+    if (
+      preview?.origen === 'PERSISTIDO' ||
+      props.curso.estadoFinalizacion === 'FINALIZADO' ||
+      props.curso.periodoEstado === 'CERRADO'
+    ) {
       finalizada.value = true;
     }
 
@@ -642,6 +646,9 @@ watch(
   <div class="colegiada">
     <BaseAlerta v-if="mensaje" :tipo="tipoAlerta">{{ mensaje }}</BaseAlerta>
     <BaseAlerta v-if="mensajeExito" tipo="exito">{{ mensajeExito }}</BaseAlerta>
+    <BaseAlerta v-else-if="finalizada" tipo="info">
+      Fase de competencias colegiada finalizada en modo solo lectura. Las notas y observaciones están protegidas contra modificaciones.
+    </BaseAlerta>
 
     <div v-if="cargando" class="colegiada__cargando" role="status">
       <RefreshCw :size="18" class="icono-giratorio" aria-hidden="true" />
@@ -655,6 +662,7 @@ watch(
         :area-nombre="curso.areaCurricular ?? curso.curso"
         :periodo-nombre="periodoNombre"
         :competencias="competenciasLista"
+        :finalizada="finalizada"
         @seleccionar-competencia="competenciaSeleccionadaId = $event"
         @abrir-finalizacion-fase="modalFinalizarAbierto = true"
       />

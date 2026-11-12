@@ -168,6 +168,75 @@ describe('BaseSelect', () => {
     expect(wrapper.find('input[type="search"]').exists()).toBe(false);
   });
 
+  describe('teclas de la lista', () => {
+    /** Envía una tecla al control y dice si la página evitó su comportamiento por defecto. */
+    function presionar(control: Element, key: string): boolean {
+      const evento = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true });
+      control.dispatchEvent(evento);
+      return evento.defaultPrevented;
+    }
+
+    it('las flechas abren la lista cerrada, sin mover la opción activa de inmediato', async () => {
+      for (const tecla of ['ArrowDown', 'ArrowUp']) {
+        const wrapper = montar();
+        const control = wrapper.find('[role="combobox"]');
+
+        expect(presionar(control.element, tecla)).toBe(true);
+        await wrapper.vm.$nextTick();
+
+        expect(wrapper.find('[role="listbox"]').exists()).toBe(true);
+      }
+    });
+
+    it('la barra espaciadora elige la opción activa cuando no hay buscador', async () => {
+      const wrapper = montar();
+      const control = wrapper.find('[role="combobox"]');
+
+      await control.trigger('keydown', { key: 'ArrowDown' });
+      await control.trigger('keydown', { key: 'ArrowDown' });
+      expect(presionar(control.element, ' ')).toBe(true);
+
+      expect(wrapper.emitted('update:modelValue')?.[0]).toEqual([2]);
+    });
+
+    it('con buscador, el espacio, Inicio y Fin quedan para el texto', async () => {
+      const wrapper = montar({ opciones: muchasOpciones });
+      const control = wrapper.find('[role="combobox"]');
+      await control.trigger('click');
+
+      for (const tecla of [' ', 'Home', 'End']) {
+        expect(presionar(control.element, tecla)).toBe(false);
+      }
+      expect(wrapper.emitted('update:modelValue')).toBeUndefined();
+    });
+
+    it('Tab cierra la lista sin quitarle el foco al siguiente elemento', async () => {
+      const wrapper = montar();
+      const control = wrapper.find('[role="combobox"]');
+      await control.trigger('click');
+      const otro = document.createElement('input');
+      document.body.appendChild(otro);
+      otro.focus();
+
+      await control.trigger('keydown', { key: 'Tab' });
+
+      expect(wrapper.find('[role="listbox"]').exists()).toBe(false);
+      expect(document.activeElement).toBe(otro);
+      otro.remove();
+    });
+
+    it('con la lista cerrada, Enter, Espacio, Escape, Inicio y Fin no hacen nada', async () => {
+      const wrapper = montar();
+      const control = wrapper.find('[role="combobox"]');
+
+      for (const tecla of ['Enter', ' ', 'Escape', 'Home', 'End']) {
+        expect(presionar(control.element, tecla)).toBe(false);
+      }
+      expect(wrapper.emitted('update:modelValue')).toBeUndefined();
+      expect(wrapper.find('[role="listbox"]').exists()).toBe(false);
+    });
+  });
+
   it('muestra un buscador con más de 8 opciones y filtra sin tildes ni mayúsculas', async () => {
     const wrapper = montar({ opciones: muchasOpciones });
 

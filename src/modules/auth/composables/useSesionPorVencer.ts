@@ -1,4 +1,4 @@
-import { computed, onScopeDispose, ref, watch } from 'vue';
+import { computed, onScopeDispose, ref, watch, type Ref } from 'vue';
 import { useRouter } from 'vue-router';
 
 import { useAuthStore } from '@/modules/auth/stores/authStore';
@@ -12,6 +12,17 @@ import {
 /** `extender`: se puede alargar la sesión; `limite`: ya se alargó y hay que iniciar sesión de nuevo. */
 export type ModoSesionPorVencer = 'ninguno' | 'extender' | 'limite';
 
+/** Hora actual en milisegundos, actualizada cada segundo hasta que termina el ámbito del componente. */
+function useAhoraEnMs(): Ref<number> {
+  // Se mira el reloj una vez por segundo: basta para una cuenta regresiva en minutos y segundos.
+  const ahoraMs = ref(Date.now());
+  const temporizador = setInterval(() => {
+    ahoraMs.value = Date.now();
+  }, 1000);
+  onScopeDispose(() => clearInterval(temporizador));
+  return ahoraMs;
+}
+
 /**
  * Vigila cuánto le queda al token de la sesión. Cuando entra en el tiempo de aviso (proporcional a la
  * duración del token) indica si se puede extender la sesión o si ya llegó al límite, y al vencer cierra
@@ -21,12 +32,7 @@ export function useSesionPorVencer() {
   const authStore = useAuthStore();
   const router = useRouter();
 
-  // Se mira el reloj una vez por segundo: basta para una cuenta regresiva en minutos y segundos.
-  const ahoraMs = ref(Date.now());
-  const temporizador = setInterval(() => {
-    ahoraMs.value = Date.now();
-  }, 1000);
-  onScopeDispose(() => clearInterval(temporizador));
+  const ahoraMs = useAhoraEnMs();
 
   const sesion = computed(() => leerSesionDeToken(authStore.token));
 

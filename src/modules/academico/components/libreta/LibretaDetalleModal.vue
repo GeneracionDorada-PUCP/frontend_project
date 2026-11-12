@@ -1,12 +1,26 @@
 <script setup lang="ts">
-import { BookOpen, Calendar, FileText, Layers } from '@lucide/vue';
+import { computed, ref, watch } from 'vue';
+import {
+  Award,
+  BookOpen,
+  Calendar,
+  ChevronDown,
+  ChevronRight,
+  FileText,
+  FolderOpen,
+  Layers,
+} from '@lucide/vue';
 
 import BaseBoton from '@/shared/components/forms/BaseBoton.vue';
 import BaseModal from '@/shared/components/overlays/BaseModal.vue';
-import type { SeccionDetalleLibreta, UnidadLibreta } from '../../types/LibretaNotas';
+import type {
+  EstadoCeldaLibreta,
+  HojaLibreta,
+  SeccionDetalleLibreta,
+  UnidadLibreta,
+} from '../../types/LibretaNotas';
 import { formatearFecha, porcentajePeso } from '../../utils/periodosEtiquetas';
 import LibretaCelda from './LibretaCelda.vue';
-import LibretaUnidadAcordion from './LibretaUnidadAcordion.vue';
 
 interface Props {
   titulo: string;
@@ -16,13 +30,110 @@ interface Props {
   periodoEtiqueta?: string;
 }
 
-withDefaults(defineProps<Props>(), {
+const props = withDefaults(defineProps<Props>(), {
   secciones: () => [],
   unidades: () => [],
   periodoEtiqueta: undefined,
 });
 
 const abierto = defineModel<boolean>({ default: false });
+
+/** IDs de entregables agrupadores / padres expandidos */
+const expandidos = ref<Set<string>>(new Set());
+
+interface NodoArbolLibreta {
+  esPadre: boolean;
+  id: string;
+  titulo: string;
+  descripcion?: string | null;
+  peso: number | null;
+  pesoPorcentaje: number;
+  competencia?: { id: string; nombre: string } | null;
+  fechaLimite?: string | null;
+  resultado?: string | null;
+  estadoResultado?: EstadoCeldaLibreta;
+  hijos?: HojaLibreta[];
+  subunidades?: UnidadLibreta[];
+}
+
+/**
+ * Normaliza las unidades del curso para presentar el Árbol de Entregables del Bimestre:
+ * - Los entregables raíz sin padre se muestran directamente como hojas de Nivel 1.
+ * - Los entregables agrupadores o unidades se muestran como carpetas desplegables de Nivel 1.
+ * - Nunca se muestra un encabezado artificial de 'Entregables sin unidad'.
+ */
+const elementosArbol = computed<NodoArbolLibreta[]>(() => {
+  if (!props.unidades || props.unidades.length === 0) {
+    return [];
+  }
+  const lista: NodoArbolLibreta[] = [];
+
+  for (const u of props.unidades) {
+    if (u.id === null) {
+      // Hojas directas en la raíz del curso
+      for (const h of u.hojas) {
+        lista.push({
+          esPadre: false,
+          id: h.id,
+          titulo: h.titulo,
+          descripcion: h.descripcion,
+          peso: h.pesoComponente,
+          pesoPorcentaje: 0,
+          competencia: h.competencia,
+          fechaLimite: h.fechaLimite,
+          resultado: h.resultado,
+          estadoResultado: h.estadoResultado,
+        });
+      }
+    } else {
+      // Entregable padre (agrupador de Nivel 1)
+      lista.push({
+        esPadre: true,
+        id: u.id,
+        titulo: u.titulo,
+        descripcion: u.descripcion,
+        peso: u.pesoComponente,
+        pesoPorcentaje: 0,
+        resultado: u.resultado,
+        hijos: u.hojas,
+        subunidades: u.subunidades,
+      });
+    }
+  }
+
+  // Ponderación porcentual sobre la suma de pesos directos del curso
+  const pesos = lista.map((i) => i.peso ?? 1);
+  for (const item of lista) {
+    item.pesoPorcentaje = porcentajePeso(item.peso ?? 1, pesos);
+  }
+
+  return lista;
+});
+
+// Inicializar todos los padres expandidos por defecto
+watch(
+  elementosArbol,
+  (nodos) => {
+    const nuevos = new Set<string>();
+    for (const n of nodos) {
+      if (n.esPadre) {
+        nuevos.add(n.id);
+      }
+    }
+    expandidos.value = nuevos;
+  },
+  { immediate: true },
+);
+
+function togglePadre(id: string): void {
+  const s = new Set(expandidos.value);
+  if (s.has(id)) {
+    s.delete(id);
+  } else {
+    s.add(id);
+  }
+  expandidos.value = s;
+}
 </script>
 
 <template>
@@ -38,16 +149,161 @@ const abierto = defineModel<boolean>({ default: false });
 
       <slot name="filtros" />
 
-      <!-- Caso 1: Unidades completas con árbol jerárquico (Desglose por curso) -->
-      <div v-if="unidades.length > 0" class="detalle__unidades-lista">
-        <LibretaUnidadAcordion
-          v-for="unidad in unidades"
-          :key="unidad.id ?? 'sin-unidad'"
-          :unidad="unidad"
-        />
+      <!-- CASO 1: ÁRBOL DE ENTREGABLES DEL BIMESTRE (Para Cursos) -->
+      <div v-if="elementosArbol.length > 0" class="arbol-libreta">
+        <div class="arbol-libreta__cabecera">
+          <span class="arbol-libreta__th arbol-libreta__th--estructura">Entregable / Estructura</span>
+          <span class="arbol-libreta__th arbol-libreta__th--peso">Ponderación Curso</span>
+          <span class="arbol-libreta__th arbol-libreta__th--comp">Competencia Asociada</span>
+          <span class="arbol-libreta__th arbol-libreta__th--nota">Calificación</span>
+        </div>
+
+        <div class="arbol-libreta__filas">
+          <template v-for="item in elementosArbol" :key="item.id">
+            <!-- 1.1 PADRE: Carpeta expandible de Nivel 1 -->
+            <template v-if="item.esPadre">
+              <div class="arbol-fila arbol-fila--padre">
+                <div class="arbol-fila__col-estructura">
+                  <button
+                    type="button"
+                    class="arbol-fila__btn-toggle"
+                    :aria-expanded="expandidos.has(item.id)"
+                    :title="expandidos.has(item.id) ? 'Colapsar entregable' : 'Expandir entregable'"
+                    @click="togglePadre(item.id)"
+                  >
+                    <ChevronDown v-if="expandidos.has(item.id)" :size="16" aria-hidden="true" />
+                    <ChevronRight v-else :size="16" aria-hidden="true" />
+                  </button>
+                  <span class="arbol-fila__icono arbol-fila__icono--padre">
+                    <FolderOpen :size="18" aria-hidden="true" />
+                  </span>
+                  <div class="arbol-fila__textos">
+                    <strong class="arbol-fila__titulo-padre">{{ item.titulo }}</strong>
+                    <small class="arbol-fila__subtexto">
+                      {{ item.hijos?.length ?? 0 }}
+                      {{ (item.hijos?.length ?? 0) === 1 ? 'hoja evaluable' : 'hojas evaluables' }}
+                    </small>
+                  </div>
+                </div>
+
+                <div class="arbol-fila__col-peso">
+                  <strong>{{ item.peso !== null ? `${item.peso} pts` : '—' }}</strong>
+                  <small>({{ item.pesoPorcentaje }}% del curso)</small>
+                </div>
+
+                <div class="arbol-fila__col-comp">
+                  <span
+                    v-if="item.hijos?.[0]?.competencia"
+                    class="arbol-fila__tag-comp"
+                    :title="item.hijos[0].competencia.nombre"
+                  >
+                    <Award :size="12" aria-hidden="true" />
+                    {{ item.hijos[0].competencia.nombre }}
+                  </span>
+                  <span v-else class="texto-apagado">—</span>
+                </div>
+
+                <div class="arbol-fila__col-nota">
+                  <span v-if="item.resultado" class="arbol-fila__nota-padre">
+                    NOTA: <strong>{{ item.resultado }}</strong>
+                  </span>
+                  <span v-else class="texto-apagado">—</span>
+                </div>
+              </div>
+
+              <!-- Hojas descendientes del padre -->
+              <template v-if="expandidos.has(item.id)">
+                <div
+                  v-for="hijo in item.hijos"
+                  :key="hijo.id"
+                  class="arbol-fila arbol-fila--hijo"
+                >
+                  <div class="arbol-fila__col-estructura arbol-fila__col-estructura--hijo">
+                    <span class="arbol-fila__guia-arbol" aria-hidden="true">└─</span>
+                    <span class="arbol-fila__icono arbol-fila__icono--hoja">
+                      <FileText :size="16" aria-hidden="true" />
+                    </span>
+                    <div class="arbol-fila__textos">
+                      <span class="arbol-fila__titulo-hoja">{{ hijo.titulo }}</span>
+                      <small v-if="hijo.descripcion" class="arbol-fila__subtexto">
+                        {{ hijo.descripcion }}
+                      </small>
+                    </div>
+                  </div>
+
+                  <div class="arbol-fila__col-peso">
+                    <strong>{{ hijo.pesoComponente }} pts</strong>
+                    <small>
+                      ({{ porcentajePeso(hijo.pesoComponente, (item.hijos ?? []).map((h) => h.pesoComponente)) }}% del padre)
+                    </small>
+                  </div>
+
+                  <div class="arbol-fila__col-comp">
+                    <span
+                      v-if="hijo.competencia"
+                      class="arbol-fila__tag-comp"
+                      :title="hijo.competencia.nombre"
+                    >
+                      <Award :size="12" aria-hidden="true" />
+                      {{ hijo.competencia.nombre }}
+                    </span>
+                    <span v-else class="texto-apagado">Sin competencia directa</span>
+                  </div>
+
+                  <div class="arbol-fila__col-nota">
+                    <LibretaCelda :estado="hijo.estadoResultado" :resultado="hijo.resultado" />
+                    <template v-if="hijo.estadoResultado === 'VACIO'">—</template>
+                  </div>
+                </div>
+              </template>
+            </template>
+
+            <!-- 1.2 HOJA RAÍZ: Entregable directo en la raíz del curso -->
+            <template v-else>
+              <div class="arbol-fila arbol-fila--raiz">
+                <div class="arbol-fila__col-estructura">
+                  <span class="arbol-fila__espacio-toggle" aria-hidden="true" />
+                  <span class="arbol-fila__icono arbol-fila__icono--hoja">
+                    <FileText :size="18" aria-hidden="true" />
+                  </span>
+                  <div class="arbol-fila__textos">
+                    <strong class="arbol-fila__titulo-hoja arbol-fila__titulo-hoja--raiz">
+                      {{ item.titulo }}
+                    </strong>
+                    <small v-if="item.descripcion" class="arbol-fila__subtexto">
+                      {{ item.descripcion }}
+                    </small>
+                  </div>
+                </div>
+
+                <div class="arbol-fila__col-peso">
+                  <strong>{{ item.peso !== null ? `${item.peso} pts` : '—' }}</strong>
+                  <small>({{ item.pesoPorcentaje }}% del curso)</small>
+                </div>
+
+                <div class="arbol-fila__col-comp">
+                  <span
+                    v-if="item.competencia"
+                    class="arbol-fila__tag-comp"
+                    :title="item.competencia.nombre"
+                  >
+                    <Award :size="12" aria-hidden="true" />
+                    {{ item.competencia.nombre }}
+                  </span>
+                  <span v-else class="texto-apagado">Sin competencia directa</span>
+                </div>
+
+                <div class="arbol-fila__col-nota">
+                  <LibretaCelda :estado="item.estadoResultado!" :resultado="item.resultado" />
+                  <template v-if="item.estadoResultado === 'VACIO'">—</template>
+                </div>
+              </div>
+            </template>
+          </template>
+        </div>
       </div>
 
-      <!-- Caso 2: Secciones con hojas (Desglose por competencia o personalizado) -->
+      <!-- CASO 2: SECCIONES DE COMPETENCIA (Para Desglose por Competencia) -->
       <template v-else-if="secciones.length > 0">
         <section v-for="seccion in secciones" :key="seccion.id" class="detalle__seccion">
           <header class="detalle__seccion-header">
@@ -84,9 +340,7 @@ const abierto = defineModel<boolean>({ default: false });
                 </p>
 
                 <div class="detalle__hoja-chips">
-                  <span class="detalle__chip">
-                    Peso: {{ hoja.pesoComponente }}
-                  </span>
+                  <span class="detalle__chip">Peso: {{ hoja.pesoComponente }}</span>
                   <span class="detalle__chip-sep">·</span>
                   <span class="detalle__chip">
                     Aporte:
@@ -116,7 +370,7 @@ const abierto = defineModel<boolean>({ default: false });
         </section>
       </template>
 
-      <!-- Estado vacío cuando no hay ni unidades ni secciones -->
+      <!-- Estado vacío cuando no hay ni árbol ni secciones -->
       <div v-else class="detalle__vacio-box">
         <FileText :size="32" class="detalle__vacio-icono" aria-hidden="true" />
         <p class="detalle__vacio-texto">No hay entregables evaluables para mostrar.</p>
@@ -162,11 +416,235 @@ const abierto = defineModel<boolean>({ default: false });
   font-weight: 600;
 }
 
-.detalle__unidades-lista {
-  display: grid;
-  gap: var(--espacio-md);
+/* ÁRBOL DE ENTREGABLES DEL BIMESTRE */
+.arbol-libreta {
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio);
+  background: var(--color-superficie);
+  overflow: hidden;
 }
 
+.arbol-libreta__cabecera {
+  display: grid;
+  grid-template-columns: 2fr 130px 180px 110px;
+  gap: var(--espacio-sm);
+  padding: 10px 14px;
+  background: #f1f5f9;
+  border-bottom: 1px solid var(--color-borde);
+}
+
+.arbol-libreta__th {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  color: var(--color-texto-secundario);
+}
+
+.arbol-libreta__th--peso,
+.arbol-libreta__th--nota {
+  text-align: center;
+}
+
+.arbol-libreta__filas {
+  display: grid;
+}
+
+.arbol-fila {
+  display: grid;
+  grid-template-columns: 2fr 130px 180px 110px;
+  gap: var(--espacio-sm);
+  align-items: center;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--color-borde);
+  transition: background 0.12s ease;
+}
+
+.arbol-fila:last-child {
+  border-bottom: 0;
+}
+
+.arbol-fila:hover {
+  background: #f8fafc;
+}
+
+.arbol-fila--padre {
+  background: #ffffff;
+  font-weight: 600;
+}
+
+.arbol-fila--hijo {
+  background: #fafafa;
+}
+
+.arbol-fila--raiz {
+  background: #ffffff;
+}
+
+.arbol-fila__col-estructura {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.arbol-fila__col-estructura--hijo {
+  padding-left: 20px;
+}
+
+.arbol-fila__btn-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 1px solid #cbd5e1;
+  border-radius: 4px;
+  background: #ffffff;
+  color: #475569;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: all 0.15s ease;
+}
+
+.arbol-fila__btn-toggle:hover {
+  background: #f1f5f9;
+  border-color: #94a3b8;
+}
+
+.arbol-fila__espacio-toggle {
+  width: 24px;
+  flex-shrink: 0;
+}
+
+.arbol-fila__guia-arbol {
+  color: #94a3b8;
+  font-family: monospace;
+  font-size: 14px;
+  margin-right: 2px;
+}
+
+.arbol-fila__icono {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 6px;
+  flex-shrink: 0;
+}
+
+.arbol-fila__icono--padre {
+  background: #eff6ff;
+  color: #2563eb;
+}
+
+.arbol-fila__icono--hoja {
+  background: #f1f5f9;
+  color: #64748b;
+}
+
+.arbol-fila__textos {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.arbol-fila__titulo-padre {
+  font-size: 14px;
+  font-weight: 700;
+  color: #1e293b;
+  margin: 0;
+}
+
+.arbol-fila__titulo-hoja {
+  font-size: 13px;
+  font-weight: 500;
+  color: #1e293b;
+}
+
+.arbol-fila__titulo-hoja--raiz {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.arbol-fila__subtexto {
+  font-size: 11px;
+  color: var(--color-texto-secundario);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.arbol-fila__col-peso {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  font-size: 13px;
+}
+
+.arbol-fila__col-peso strong {
+  color: var(--color-texto);
+}
+
+.arbol-fila__col-peso small {
+  font-size: 11px;
+  color: var(--color-texto-secundario);
+}
+
+.arbol-fila__col-comp {
+  min-width: 0;
+}
+
+.arbol-fila__tag-comp {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  max-width: 100%;
+  padding: 2px 8px;
+  background: #f8fafc;
+  color: #334155;
+  border: 1px solid #e2e8f0;
+  border-radius: 4px;
+  font-size: 11px;
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.arbol-fila__col-nota {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.arbol-fila__nota-padre {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  font-weight: 600;
+  color: #2563eb;
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+  padding: 3px 8px;
+  border-radius: 6px;
+}
+
+.arbol-fila__nota-padre strong {
+  font-size: 13px;
+}
+
+.texto-apagado {
+  color: #94a3b8;
+  font-size: 12px;
+}
+
+/* SECCIONES DE COMPETENCIA */
 .detalle__seccion {
   border: 1px solid var(--color-borde);
   border-radius: var(--radio);

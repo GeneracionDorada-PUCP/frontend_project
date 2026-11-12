@@ -517,18 +517,18 @@ describe('Libreta del estudiante', () => {
     expect(wrapper.find('.selector-periodos').exists()).toBe(false);
   });
 
-  it('agrupa las competencias por área curricular en bloques colapsables y permite consultar su detalle por bimestre', async () => {
+  it('agrupa las competencias por área curricular en la tabla oficial y permite consultar su detalle por bimestre', async () => {
     const wrapper = montarLibreta();
 
     await wrapper.findAll('.libreta__vista')[1]!.trigger('click');
 
     // Debe agrupar por el área (Ciencia)
-    expect(wrapper.find('.libreta-area-card').exists()).toBe(true);
-    expect(wrapper.text()).toContain('Ciencia');
+    expect(wrapper.find('.libreta__col-area').exists()).toBe(true);
+    expect(wrapper.find('.libreta__area-nombre').text()).toBe('Ciencia');
     expect(wrapper.text()).toContain('Indaga mediante métodos científicos');
 
     // Click en la celda AD del I Bimestre
-    const btnCompetencia = wrapper.find('.libreta-area-card button.libreta__celda-btn');
+    const btnCompetencia = wrapper.find('button.libreta__celda-btn--competencia');
     expect(btnCompetencia.exists()).toBe(true);
     await btnCompetencia.trigger('click');
 

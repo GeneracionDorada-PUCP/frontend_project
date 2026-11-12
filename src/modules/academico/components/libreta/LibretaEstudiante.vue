@@ -311,6 +311,38 @@ function competenciasCompletasDeArea(competencias: CompetenciaLibreta[]): number
   return competencias.filter((c) => c.completo).length;
 }
 
+function calificacionFinalCompetencia(competencia: CompetenciaLibreta): string {
+  if (competencia.calificacionFinal) {
+    return competencia.calificacionFinal;
+  }
+  // Si todos los periodos están evaluados o completos, calcular moda
+  const bimestresValidos = competencia.bimestres.filter(
+    (b) =>
+      (b.estado === 'CALIFICADO' || b.estado === 'EXONERADO') &&
+      (b.nivelLogro || b.resultado),
+  );
+  if (
+    bimestresValidos.length === competencia.bimestres.length &&
+    competencia.bimestres.length > 0
+  ) {
+    const niveles = bimestresValidos.map((b) => b.nivelLogro ?? b.resultado!);
+    const frecuencias = new Map<string, number>();
+    for (const n of niveles) {
+      frecuencias.set(n, (frecuencias.get(n) ?? 0) + 1);
+    }
+    let mejorNivel = niveles[niveles.length - 1];
+    let maxFrec = 0;
+    for (const [nivel, frec] of frecuencias.entries()) {
+      if (frec > maxFrec) {
+        maxFrec = frec;
+        mejorNivel = nivel;
+      }
+    }
+    return mejorNivel;
+  }
+  return '';
+}
+
 const cursoSeleccionadoCurva = ref(
   props.asignacionCursoId ?? props.libreta.cursos[0]?.asignacionCursoId ?? '',
 );
@@ -795,106 +827,98 @@ async function handleDescargar(): Promise<void> {
           </li>
         </ul>
       </div>
-      <!-- Agrupación por Área Curricular -->
-      <div class="libreta__areas-lista">
-        <article
-          v-for="grupo in gruposPorArea"
-          :key="grupo.area"
-          class="libreta-area-card"
-        >
-          <!-- Cabecera colapsable del Área Curricular -->
-          <button
-            type="button"
-            class="libreta-area-header"
-            :aria-expanded="grupo.expandido"
-            @click="toggleArea(grupo.area)"
-          >
-            <div class="libreta-area-header__izq">
-              <component
-                :is="grupo.expandido ? ChevronDown : ChevronRight"
-                :size="20"
-                class="libreta-area-icono"
-                aria-hidden="true"
-              />
-              <BookOpen :size="18" class="libreta-area-simbolo" aria-hidden="true" />
-              <h3 class="libreta-area-titulo">{{ grupo.area }}</h3>
-              <span class="libreta-area-contador">
-                {{ grupo.competencias.length }} {{ grupo.competencias.length === 1 ? 'competencia' : 'competencias' }}
-              </span>
-            </div>
-
-            <div class="libreta-area-header__der">
-              <span class="libreta-area-estado-texto">
-                {{ competenciasCompletasDeArea(grupo.competencias) }} de {{ grupo.competencias.length }} completadas
-              </span>
-            </div>
-          </button>
-
-          <!-- Tabla de competencias del Área (desplegable) -->
-          <div v-if="grupo.expandido" class="libreta__tabla libreta__tabla--area">
-            <table>
-              <thead>
-                <tr>
-                  <th class="izquierda">Competencia</th>
-                  <th v-if="!modoCurso" class="izquierda">Curso y docente</th>
-                  <th v-for="periodo in periodosVisibles" :key="periodo.id">
-                    {{ etiquetaPeriodoRomano(periodo.orden, totalPeriodos) }}
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr
-                  v-for="competencia in grupo.competencias"
-                  :key="competencia.competenciaId"
+      <!-- Tabla Consolidada por Área Curricular y Competencia (Formato Oficial MINEDU / CNEB) -->
+      <div class="libreta__tabla libreta__tabla--competencias-oficial">
+        <table>
+          <thead>
+            <tr>
+              <th class="izquierda libreta__th-area">Área</th>
+              <th class="izquierda libreta__th-competencia">Criterios de evaluación</th>
+              <th v-for="periodo in periodosVisibles" :key="periodo.id">
+                {{ etiquetaPeriodoRomano(periodo.orden, totalPeriodos) }}
+              </th>
+              <th class="columna-final">Final</th>
+            </tr>
+          </thead>
+          <tbody>
+            <template v-for="grupo in gruposPorArea" :key="grupo.area">
+              <tr
+                v-for="(competencia, idx) in grupo.competencias"
+                :key="competencia.competenciaId"
+                class="libreta__fila-competencia"
+              >
+                <!-- Columna Área con Rowspan vertical -->
+                <td
+                  v-if="idx === 0"
+                  :rowspan="grupo.competencias.length"
+                  class="libreta__col-area"
                 >
-                  <td class="izquierda">
-                    <strong class="libreta__competencia-nombre">{{ competencia.competencia }}</strong>
-                  </td>
-                  <td v-if="!modoCurso" class="izquierda libreta__docente">
-                    {{ competencia.cursos.join(', ') }}
-                    <small>{{ competencia.docentes.join(', ') }}</small>
-                  </td>
-                  <td
-                    v-for="celda in celdasPeriodosVisibles(competencia)"
-                    :key="celda.periodoAcademicoId"
-                    class="libreta__td-celda"
-                  >
-                    <button
-                      v-if="celda.estado === 'CALIFICADO' || celda.estado === 'PENDIENTE'"
-                      type="button"
-                      class="libreta__celda-btn libreta__celda-btn--competencia"
-                      :aria-label="`Ver detalle de ${competencia.competencia} en ${etiquetaPeriodoRomano(celda.orden, totalPeriodos)}`"
-                      :title="`Ver detalle de ${competencia.competencia} en ${etiquetaPeriodoRomano(celda.orden, totalPeriodos)}`"
-                      @click="abrirDetalleBimestreCompetencia(competencia, celda)"
-                    >
-                      <span
-                        v-if="celda.estado === 'CALIFICADO'"
-                        class="libreta__nivel"
-                        :class="`libreta__nivel--${(celda.nivelLogro ?? celda.resultado ?? '').toLowerCase()}`"
-                        :title="celda.resultado ?? undefined"
-                      >
-                        {{ celda.nivelLogro ?? celda.resultado }}
-                      </span>
-                      <LibretaCelda v-else :estado="celda.estado" />
-                    </button>
-                    <div v-else class="libreta__celda-estatica">
-                      <LibretaCelda :estado="celda.estado" />
-                    </div>
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        </article>
+                  <strong class="libreta__area-nombre">{{ grupo.area }}</strong>
+                </td>
 
-        <!-- Estado vacío si no hay competencias -->
-        <div v-if="!gruposPorArea.length" class="libreta-area-vacia">
-          {{
-            modoCurso
-              ? 'Este curso aún no tiene competencias evaluables en este periodo.'
-              : 'Los cursos del estudiante aún no tienen competencias configuradas.'
-          }}
-        </div>
+                <!-- Columna Criterios de evaluación (Competencia) -->
+                <td class="izquierda libreta__col-competencia">
+                  <strong class="libreta__competencia-nombre">{{ competencia.competencia }}</strong>
+                  <small v-if="!modoCurso" class="libreta__competencia-docente">
+                    {{ competencia.cursos.join(', ') }}
+                    <template v-if="competencia.docentes.length">· {{ competencia.docentes.join(', ') }}</template>
+                  </small>
+                </td>
+
+                <!-- Columnas de Bimestres evaluativos -->
+                <td
+                  v-for="celda in celdasPeriodosVisibles(competencia)"
+                  :key="celda.periodoAcademicoId"
+                  class="libreta__td-celda"
+                >
+                  <button
+                    v-if="celda.estado === 'CALIFICADO' || celda.estado === 'PENDIENTE'"
+                    type="button"
+                    class="libreta__celda-btn libreta__celda-btn--competencia"
+                    :aria-label="`Ver detalle de ${competencia.competencia} en ${etiquetaPeriodoRomano(celda.orden, totalPeriodos)}`"
+                    :title="`Ver detalle de ${competencia.competencia} en ${etiquetaPeriodoRomano(celda.orden, totalPeriodos)}`"
+                    @click="abrirDetalleBimestreCompetencia(competencia, celda)"
+                  >
+                    <span
+                      v-if="celda.estado === 'CALIFICADO'"
+                      class="libreta__nivel"
+                      :class="`libreta__nivel--${(celda.nivelLogro ?? celda.resultado ?? '').toLowerCase()}`"
+                      :title="celda.resultado ?? undefined"
+                    >
+                      {{ celda.nivelLogro ?? celda.resultado }}
+                    </span>
+                    <LibretaCelda v-else :estado="celda.estado" />
+                  </button>
+                  <div v-else class="libreta__celda-estatica">
+                    <LibretaCelda :estado="celda.estado" />
+                  </div>
+                </td>
+
+                <!-- Columna Calificación Final de la Competencia -->
+                <td class="columna-final libreta__td-final">
+                  <span
+                    v-if="calificacionFinalCompetencia(competencia)"
+                    class="libreta__nivel"
+                    :class="`libreta__nivel--${calificacionFinalCompetencia(competencia).toLowerCase()}`"
+                  >
+                    {{ calificacionFinalCompetencia(competencia) }}
+                  </span>
+                  <span v-else class="texto-apagado">—</span>
+                </td>
+              </tr>
+            </template>
+
+            <tr v-if="!gruposPorArea.length">
+              <td :colspan="periodosVisibles.length + 3">
+                {{
+                  modoCurso
+                    ? 'Este curso aún no tiene competencias evaluables en este periodo.'
+                    : 'Los cursos del estudiante aún no tienen competencias configuradas.'
+                }}
+              </td>
+            </tr>
+          </tbody>
+        </table>
       </div>
       <p class="libreta__nota">
         <Info :size="15" aria-hidden="true" />
@@ -1208,100 +1232,61 @@ small {
   min-height: 28px;
 }
 
-/* Áreas Curriculares en Competencias */
-.libreta__areas-lista {
-  display: grid;
-  gap: var(--espacio-lg);
-}
-
-.libreta-area-card {
+/* Tabla Oficial de Competencias (Formato CNEB / MINEDU) */
+.libreta__tabla--competencias-oficial {
   border: 1px solid var(--color-borde);
   border-radius: var(--radio-modal);
   background: var(--color-superficie);
-  overflow: hidden;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
 }
 
-.libreta-area-header {
-  width: 100%;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--espacio-sm);
-  padding: var(--espacio-md) var(--espacio-lg);
-  border: 0;
-  border-bottom: 1px solid var(--color-borde);
-  background: #f8fafc;
-  cursor: pointer;
-  text-align: left;
-  transition: background 0.15s ease;
-}
-
-.libreta-area-header:hover {
-  background: #f1f5f9;
-}
-
-.libreta-area-header__izq {
-  display: flex;
-  align-items: center;
-  gap: var(--espacio-sm);
-}
-
-.libreta-area-icono {
-  color: #64748b;
-  transition: transform 0.2s ease;
-}
-
-.libreta-area-simbolo {
-  color: var(--color-primario);
-}
-
-.libreta-area-titulo {
-  margin: 0;
-  font-size: 16px;
-  font-weight: 700;
-  color: var(--color-texto);
-}
-
-.libreta-area-contador {
-  display: inline-flex;
-  padding: 2px 8px;
-  border-radius: 9999px;
+.libreta__th-area {
+  width: 180px;
   background: #e2e8f0;
-  color: #475569;
-  font-size: 12px;
-  font-weight: 600;
+  color: #1e293b;
+  font-weight: 700;
 }
 
-.libreta-area-header__der {
-  display: flex;
-  align-items: center;
+.libreta__col-area {
+  background: #f8fafc;
+  border-right: 2px solid #e2e8f0;
+  border-bottom: 2px solid #e2e8f0;
+  vertical-align: middle;
+  text-align: center;
+  padding: var(--espacio-md) var(--espacio-sm);
+  width: 180px;
 }
 
-.libreta-area-estado-texto {
-  font-size: var(--texto-pequeno);
-  color: var(--color-texto-secundario);
-  font-weight: 500;
+.libreta__area-nombre {
+  display: block;
+  font-size: 13px;
+  font-weight: 700;
+  color: #1e293b;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  line-height: 1.4;
 }
 
-.libreta__tabla--area {
-  padding: var(--espacio-xs);
+.libreta__col-competencia {
+  vertical-align: middle;
 }
 
 .libreta__competencia-nombre {
   display: block;
   font-weight: 600;
   color: var(--color-texto);
+  line-height: 1.3;
 }
 
-.libreta-area-vacia {
-  padding: var(--espacio-xl);
-  text-align: center;
+.libreta__competencia-docente {
+  display: block;
+  margin-top: 3px;
   color: var(--color-texto-secundario);
-  font-size: var(--texto-secundario);
+  font-size: var(--texto-pequeno);
+}
+
+.libreta__fila-competencia:hover {
   background: #f8fafc;
-  border-radius: var(--radio);
 }
 
 .sr-only {

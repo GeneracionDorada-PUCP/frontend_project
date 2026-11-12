@@ -481,6 +481,7 @@ async function cargarDatos(): Promise<void> {
     competenciasLista.value = nuevaListaResumen;
   } catch (error) {
     manejarError(error);
+    throw error;
   } finally {
     cargando.value = false;
   }
@@ -519,13 +520,16 @@ function handleAbrirDetalleEstudiante(est: EstudianteConsolidacionCompetencia): 
   drawerDetalleAbierto.value = true;
 }
 
-function handleGuardarDesdeDrawer(payload: {
+async function handleGuardarDesdeDrawer(payload: {
   matriculaId: string;
   nivel: NivelLogroCNEB;
   observacion: string;
-}): void {
+}): Promise<void> {
   handleActualizarNivelEstudiante(payload);
-  drawerDetalleAbierto.value = false;
+  const guardado = await handleGuardarCompetencia();
+  if (guardado) {
+    drawerDetalleAbierto.value = false;
+  }
 }
 
 function actualizarResumenCompetencia(compId: string): void {
@@ -548,9 +552,9 @@ function actualizarResumenCompetencia(compId: string): void {
   });
 }
 
-async function handleGuardarCompetencia(): Promise<void> {
+async function handleGuardarCompetencia(): Promise<boolean> {
   if (!competenciaSeleccionadaId.value || !competenciaActiva.value) {
-    return;
+    return false;
   }
   guardandoCompetencia.value = true;
   limpiarError();
@@ -581,8 +585,10 @@ async function handleGuardarCompetencia(): Promise<void> {
 
     actualizarResumenCompetencia(competenciaSeleccionadaId.value);
     mensajeExito.value = `Los cambios de la competencia ${competenciaActiva.value.codigo} se guardaron exitosamente en el servidor.`;
+    return true;
   } catch (error) {
     manejarError(error);
+    return false;
   } finally {
     guardandoCompetencia.value = false;
   }
@@ -691,6 +697,7 @@ watch(
         :competencia-codigo="competenciaActiva?.codigo ?? ''"
         :periodo-nombre="periodoNombre"
         :finalizada="finalizada"
+        :guardando="guardandoCompetencia"
         @guardar="handleGuardarDesdeDrawer"
       />
 

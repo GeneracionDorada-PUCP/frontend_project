@@ -81,6 +81,14 @@ const pendientes = computed(() => props.curso.registrosExigidos - props.curso.re
         </p>
       </section>
 
+      <div v-if="validacion && !validacion.puedeFinalizar" class="cierre__aviso cierre__aviso--borradores">
+        <AlertTriangle :size="18" aria-hidden="true" />
+        <span>
+          <strong>No se puede finalizar el curso:</strong>
+          {{ validacion.motivos[0]?.mensaje ?? 'Existen empates bimodal o competencias pendientes de resolución colegiada.' }}
+        </span>
+      </div>
+
       <div v-if="curso.entregablesBorrador > 0" class="cierre__aviso cierre__aviso--borradores">
         <AlertTriangle :size="18" aria-hidden="true" />
         <span>
@@ -106,7 +114,12 @@ const pendientes = computed(() => props.curso.registrosExigidos - props.curso.re
 
     <template #pie>
       <BaseBoton variante="cancelar" data-autofocus @click="abierto = false">Cancelar</BaseBoton>
-      <BaseBoton :icono="Lock" :cargando="finalizando" @click="emit('confirmar')">
+      <BaseBoton
+        :icono="Lock"
+        :cargando="finalizando"
+        :deshabilitado="Boolean(validacion && !validacion.puedeFinalizar)"
+        @click="emit('confirmar')"
+      >
         Confirmar y cerrar curso
       </BaseBoton>
     </template>

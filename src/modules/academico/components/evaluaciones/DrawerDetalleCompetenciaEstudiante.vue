@@ -20,10 +20,12 @@ interface Props {
   competenciaCodigo: string;
   periodoNombre: string;
   finalizada?: boolean;
+  guardando?: boolean;
 }
 
 const props = withDefaults(defineProps<Props>(), {
   finalizada: false,
+  guardando: false,
 });
 
 const emit = defineEmits<{
@@ -104,7 +106,6 @@ function handleGuardar(): void {
     nivel: nivelSeleccionado.value,
     observacion: justificacion.value.trim(),
   });
-  cerrar();
 }
 </script>
 
@@ -330,10 +331,11 @@ function handleGuardar(): void {
         <BaseBoton
           variante="primario"
           :icono="CheckCircle2"
-          :deshabilitado="finalizada || estudiante.bloqueadoPorPendiente"
+          :deshabilitado="finalizada || estudiante.bloqueadoPorPendiente || guardando"
+          :cargando="guardando"
           @click="handleGuardar"
         >
-          Guardar y validar resultado
+          {{ guardando ? 'Guardando...' : 'Guardar y validar resultado' }}
         </BaseBoton>
       </footer>
     </aside>

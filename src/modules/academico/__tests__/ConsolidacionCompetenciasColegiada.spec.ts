@@ -708,4 +708,124 @@ describe('ConsolidacionCompetenciasColegiada (AC-H11)', () => {
     expect(wrapper.text()).toContain('Zavala Algo, Juan');
     expect(wrapper.text()).toContain('Validado');
   });
+
+  it('al confirmar en el Drawer de detalle, persiste inmediatamente al backend y cierra el modal', async () => {
+    const hoja1: HojaCursoNotas = {
+      id: 'h1',
+      titulo: 'Primera evaluación',
+      descripcion: null,
+      estado: 'HABILITADO',
+      fechaLimite: null,
+      pesoComponente: 1,
+      unidad: null,
+      competencia: {
+        id: 'c1',
+        nombre: 'Explica el mundo físico basándose en conocimientos científicos',
+      },
+      total: 1,
+      calificados: 1,
+      exonerados: 0,
+      pendientes: 0,
+      noVerificables: 0,
+    };
+
+    vi.mocked(calificacionesService.obtener).mockResolvedValue({
+      curso: 'Ciencia y Tecnología',
+      seccion: '4to A',
+      anio: 2026,
+      entregable: {
+        id: 'h1',
+        titulo: 'Primera evaluación',
+        fechaLimite: '2026-11-20',
+        peso: 1,
+        competencia: 'Explica el mundo físico basándose en conocimientos científicos',
+      },
+      configuracion: {
+        tipoRegistro: 'CUALITATIVO',
+        minimo: null,
+        maximo: null,
+        niveles: ['AD', 'A', 'B', 'C'],
+      },
+      estudiantes: [
+        {
+          matriculaId: 'm1',
+          codigo: 'EST-001',
+          nombre: 'Zavala Algo, Juan',
+          nota: null,
+          nivel: 'B',
+          estado: 'CALIFICADA',
+        },
+      ],
+    });
+
+    vi.mocked(consolidacionNotasService.guardar).mockResolvedValue({
+      asignacionCursoId: 'asig-1',
+      periodoAcademicoId: 'per-1',
+      anioEscolarId: 'anio-1',
+      anio: 2026,
+      tipoRegistro: 'CUALITATIVO' as never,
+      periodoEstado: 'ABIERTO' as never,
+      resultados: [],
+      notasPersistidas: 1,
+      completo: true,
+      observaciones: [],
+      origen: 'CALCULADO',
+    });
+
+    const wrapper = mount(ConsolidacionCompetenciasColegiada, {
+      props: {
+        curso: cursoMock,
+        periodoId: 'per-1',
+        periodoNombre: 'Bimestre 2',
+        cobertura: coberturaMock,
+        itemsArbol: [
+          {
+            tipo: 'HOJA_RAIZ',
+            id: 'h1',
+            titulo: 'Primera evaluación',
+            descripcion: '',
+            peso: 1,
+            pesoCursoPorcentaje: 100,
+            competenciaNombre: 'Explica el mundo físico basándose en conocimientos científicos',
+            total: 1,
+            calificados: 1,
+            porcentaje: 100,
+            hoja: hoja1,
+          },
+        ],
+        hojas: [hoja1],
+      },
+    });
+
+    await flushPromises();
+
+    const lista = wrapper.findComponent({ name: 'CompetenciasListaTarjetas' });
+    lista.vm.$emit('seleccionarCompetencia', 'c1');
+    await flushPromises();
+
+    const drawer = wrapper.findComponent({ name: 'DrawerDetalleCompetenciaEstudiante' });
+    expect(drawer.exists()).toBe(true);
+
+    drawer.vm.$emit('guardar', {
+      matriculaId: 'm1',
+      nivel: 'A',
+      observacion: 'Acordado en reunión de área',
+    });
+    await flushPromises();
+
+    expect(consolidacionNotasService.guardar).toHaveBeenCalledWith(
+      {
+        asignacionCursoId: 'asig-1',
+        periodoAcademicoId: 'per-1',
+      },
+      [
+        {
+          matriculaId: 'm1',
+          competenciaId: 'c1',
+          nivel: 'A',
+          observacion: 'Acordado en reunión de área',
+        },
+      ],
+    );
+  });
 });

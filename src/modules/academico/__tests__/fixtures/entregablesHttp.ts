@@ -73,6 +73,14 @@ export function instalarApiEntregablesPrueba() {
     if (url === '/periodo-academico') {
       return { data: structuredClone(periodos) };
     }
+    if (url === '/anio-escolar') {
+      return {
+        data: [
+          { id: 'anio-prueba', anio: 2026, activo: 'ACTIVO' },
+          { id: 'anio-2025', anio: 2025, activo: 'CERRADO' },
+        ],
+      };
+    }
     if (url === '/entregable') {
       return {
         data: structuredClone(

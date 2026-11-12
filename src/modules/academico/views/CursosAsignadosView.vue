@@ -13,6 +13,7 @@ import TarjetaCursoAcademico from '../components/TarjetaCursoAcademico.vue';
 
 import { useErrorApi } from '@/shared/composables/useErrorApi';
 import { entregablesService } from '../services/entregablesService';
+import { evaluacionesNotasService } from '../services/evaluacionesNotasService';
 import type { CursoAsignado } from '../types/EntregablesApi';
 
 const router = useRouter();
@@ -21,14 +22,44 @@ const anioFiltro = ref<string>('');
 const gradoFiltro = ref<string>('');
 
 const cursos = ref<CursoAsignado[]>([]);
+const anios = ref<Array<{ id: string; anio: number }>>([]);
 const cargando = ref(true);
 const { mensaje, manejarError, limpiarError } = useErrorApi();
+
+async function cargarAnios(): Promise<void> {
+  try {
+    const aniosBd = await evaluacionesNotasService.listarAnios();
+    if (aniosBd.length) {
+      anios.value = aniosBd
+        .map((a) => ({ id: a.id, anio: a.anio }))
+        .sort((a, b) => b.anio - a.anio);
+      return;
+    }
+  } catch {
+    // Si falla el endpoint global de años, no interrumpe la carga de cursos
+  }
+}
 
 async function cargarCursos(): Promise<void> {
   cargando.value = true;
   limpiarError();
   try {
-    cursos.value = await entregablesService.listarCursos();
+    const [listaCursos] = await Promise.all([
+      entregablesService.listarCursos(),
+      cargarAnios(),
+    ]);
+    cursos.value = listaCursos;
+
+    // Si la BD no devolvió años globales o falló, respaldar con los años presentes en los cursos
+    if (!anios.value.length) {
+      const mapa = new Map<string, { id: string; anio: number }>();
+      for (const c of listaCursos) {
+        if (c.anioEscolarId && c.anioEscolar) {
+          mapa.set(c.anioEscolarId, { id: c.anioEscolarId, anio: c.anioEscolar });
+        }
+      }
+      anios.value = [...mapa.values()].sort((a, b) => b.anio - a.anio);
+    }
   } catch (error) {
     manejarError(error);
   } finally {
@@ -38,20 +69,8 @@ async function cargarCursos(): Promise<void> {
 
 onMounted(cargarCursos);
 
-const aniosDisponibles = computed<Array<{ id: string; anio: number }>>(() => {
-  const mapa = new Map<string, number>();
-  for (const c of cursos.value) {
-    if (c.anioEscolarId && c.anioEscolar) {
-      mapa.set(c.anioEscolarId, c.anioEscolar);
-    }
-  }
-  return [...mapa.entries()]
-    .map(([id, anio]) => ({ id, anio }))
-    .sort((a, b) => b.anio - a.anio);
-});
-
 const opcionesAnios = computed<OpcionSelect[]>(() => {
-  if (!aniosDisponibles.value.length) {
+  if (!anios.value.length) {
     const anioActual = new Date().getFullYear();
     return [
       { valor: '', etiqueta: 'Todos los años' },
@@ -61,7 +80,7 @@ const opcionesAnios = computed<OpcionSelect[]>(() => {
 
   return [
     { valor: '', etiqueta: 'Todos los años' },
-    ...aniosDisponibles.value.map((a) => ({
+    ...anios.value.map((a) => ({
       valor: a.id,
       etiqueta: String(a.anio),
     })),

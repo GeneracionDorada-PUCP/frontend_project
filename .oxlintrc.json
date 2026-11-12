@@ -19,6 +19,12 @@
   },
   "overrides": [
     {
+      "files": ["**/*.spec.ts", "**/__tests__/**"],
+      "rules": {
+        "max-lines-per-function": "off"
+      }
+    },
+    {
       "files": ["src/**/*.vue"],
       "rules": {
         "no-restricted-imports": [

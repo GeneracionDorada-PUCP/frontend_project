@@ -13,6 +13,7 @@ import { obtenerCodigoError } from '@/shared/api/errores';
 
 const SIN_JORNADA: CodigoErrorJornada = 'JORNADA_NO_CONFIGURADA';
 
+// oxlint-disable-next-line max-lines-per-function -- el setup de Pinia reúne el estado y las acciones del módulo; cada acción interna sí cumple el límite.
 export const useConfiguracionHorarioStore = defineStore('configuracionHorario', () => {
   const anios = ref<AnioEscolar[]>([]);
   const configuracion = ref<ConfiguracionHorario | null>(null);

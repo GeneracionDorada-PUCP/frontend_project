@@ -930,37 +930,53 @@ function obtenerApreciacionPeriodo(periodoId: string): string | null {
     </section>
 
     <!-- SECCIONES COMPLEMENTARIAS: Asistencia, Comportamiento y Apreciaciones (Tutor / Director) -->
-    <section v-if="!modoCurso" class="libreta__panel libreta__panel--adicionales" aria-label="Asistencia y Comportamiento">
+    <div v-if="!modoCurso" class="libreta__paneles-complementarios">
       <!-- 1. Resumen de asistencia del estudiante (Imagen 1) -->
-      <div class="libreta__subseccion-asistencia">
+      <section class="libreta__panel" aria-label="Resumen de asistencia del estudiante">
         <header class="libreta__panel-cabecera">
           <h4>Resumen de asistencia del estudiante</h4>
           <p>Consolidado de inasistencias y tardanzas registradas por periodo académico.</p>
         </header>
-        <div class="libreta__tabla libreta__tabla--asistencia-oficial">
-          <table class="libreta__tabla-asistencia-minedu">
+        <div class="libreta__tabla">
+          <table>
             <thead>
               <tr>
-                <th rowspan="2" class="centro libreta__th-periodo-asistencia">Periodo</th>
-                <th colspan="2" class="centro libreta__th-grupo-inasistencias">Inasistencias</th>
-                <th colspan="2" class="centro libreta__th-grupo-tardanzas">Tardanzas</th>
+                <th rowspan="2" class="centro">PERIODO</th>
+                <th colspan="2" class="centro">INASISTENCIAS</th>
+                <th colspan="2" class="centro">TARDANZAS</th>
               </tr>
-              <tr>
-                <th class="centro">Justificadas</th>
-                <th class="centro">Injustificadas</th>
-                <th class="centro">Justificadas</th>
-                <th class="centro">Injustificadas</th>
+              <tr class="libreta__th-subfila">
+                <th class="centro">JUSTIFICADAS</th>
+                <th class="centro">INJUSTIFICADAS</th>
+                <th class="centro">JUSTIFICADAS</th>
+                <th class="centro">INJUSTIFICADAS</th>
               </tr>
             </thead>
             <tbody>
               <tr v-for="periodo in periodosVisibles" :key="periodo.id">
-                <td class="centro libreta__td-periodo-numero">
-                  <strong>{{ periodo.orden }}</strong>
+                <td class="centro">
+                  <strong>{{ etiquetaPeriodo(periodo.orden, totalPeriodos) }}</strong>
                 </td>
-                <td class="centro">{{ obtenerAsistenciaPeriodo(periodo.id)?.inasistenciasJustificadas ?? 0 }}</td>
-                <td class="centro">{{ obtenerAsistenciaPeriodo(periodo.id)?.inasistenciasInjustificadas ?? 0 }}</td>
-                <td class="centro">{{ obtenerAsistenciaPeriodo(periodo.id)?.tardanzasJustificadas ?? 0 }}</td>
-                <td class="centro">{{ obtenerAsistenciaPeriodo(periodo.id)?.tardanzasInjustificadas ?? 0 }}</td>
+                <td class="centro">
+                  <span class="libreta__valor-pill">
+                    {{ obtenerAsistenciaPeriodo(periodo.id)?.inasistenciasJustificadas ?? 0 }}
+                  </span>
+                </td>
+                <td class="centro">
+                  <span class="libreta__valor-pill">
+                    {{ obtenerAsistenciaPeriodo(periodo.id)?.inasistenciasInjustificadas ?? 0 }}
+                  </span>
+                </td>
+                <td class="centro">
+                  <span class="libreta__valor-pill">
+                    {{ obtenerAsistenciaPeriodo(periodo.id)?.tardanzasJustificadas ?? 0 }}
+                  </span>
+                </td>
+                <td class="centro">
+                  <span class="libreta__valor-pill">
+                    {{ obtenerAsistenciaPeriodo(periodo.id)?.tardanzasInjustificadas ?? 0 }}
+                  </span>
+                </td>
               </tr>
               <tr v-if="!periodosVisibles.length">
                 <td colspan="5" class="centro texto-apagado">No hay periodos académicos disponibles.</td>
@@ -968,37 +984,39 @@ function obtenerApreciacionPeriodo(periodoId: string): string | null {
             </tbody>
           </table>
         </div>
-      </div>
+      </section>
 
       <!-- 2. Comportamiento (Imagen 2 - Superior) -->
-      <div class="libreta__subseccion-comportamiento">
-        <div class="libreta__tabla libreta__tabla--comportamiento-oficial">
-          <table class="libreta__tabla-comportamiento-minedu">
+      <section class="libreta__panel" aria-label="Calificación de comportamiento">
+        <header class="libreta__panel-cabecera">
+          <h4>Comportamiento</h4>
+          <p>Calificación cualitativa del estudiante por periodo según la escala nacional CNEB.</p>
+        </header>
+        <div class="libreta__tabla">
+          <table>
             <thead>
-              <tr class="libreta__tr-comportamiento-encabezado">
-                <th class="izquierda libreta__th-comportamiento-nombre">
-                  COMPORTAMIENTO*
-                </th>
+              <tr>
+                <th class="izquierda">COMPORTAMIENTO*</th>
                 <th
                   v-for="periodo in periodosVisibles"
                   :key="periodo.id"
-                  class="centro libreta__th-comp-columna"
+                  class="centro"
                 >
-                  {{ etiquetaPeriodoRomano(periodo.orden, totalPeriodos) }}
+                  {{ etiquetaPeriodoRomano(periodo.orden, totalPeriodos) }} BIMESTRE
                 </th>
-                <th class="centro libreta__th-comp-columna">Final</th>
-                <th class="centro libreta__th-comp-obs">Obs.</th>
+                <th class="centro columna-final">FINAL</th>
+                <th class="centro">OBSERVACIÓN</th>
               </tr>
             </thead>
             <tbody>
               <tr>
-                <td class="izquierda libreta__td-comp-descripcion">
+                <td class="izquierda">
                   <small>*AD = Muy Bueno / A = Bueno / B = Regular / C = Deficiente</small>
                 </td>
                 <td
                   v-for="periodo in periodosVisibles"
                   :key="periodo.id"
-                  class="centro libreta__td-comp-resultado"
+                  class="centro"
                 >
                   <span
                     v-if="obtenerComportamientoPeriodo(periodo.id)"
@@ -1009,7 +1027,7 @@ function obtenerApreciacionPeriodo(periodoId: string): string | null {
                   </span>
                   <span v-else class="texto-apagado">—</span>
                 </td>
-                <td class="centro libreta__td-comp-resultado">
+                <td class="centro columna-final">
                   <span
                     v-if="comportamientoFinal"
                     class="libreta__nivel"
@@ -1019,58 +1037,63 @@ function obtenerApreciacionPeriodo(periodoId: string): string | null {
                   </span>
                   <span v-else class="texto-apagado">—</span>
                 </td>
-                <td class="centro libreta__td-comp-obs-texto">
+                <td class="centro">
                   {{ observacionComportamiento || '—' }}
                 </td>
               </tr>
             </tbody>
           </table>
         </div>
-      </div>
+      </section>
 
       <!-- 3. Apreciaciones del tutor sobre el comportamiento del estudiante (Imagen 2 - Inferior) -->
-      <div class="libreta__subseccion-apreciaciones">
-        <div class="libreta__tabla libreta__tabla--apreciaciones-oficial">
-          <table class="libreta__tabla-apreciaciones-minedu">
+      <section class="libreta__panel" aria-label="Apreciaciones del tutor">
+        <header class="libreta__panel-cabecera">
+          <h4>Apreciaciones del tutor sobre el comportamiento</h4>
+          <p>Observaciones cualitativas registradas por el docente tutor en cada periodo.</p>
+        </header>
+        <div class="libreta__tabla">
+          <table>
             <thead>
-              <tr class="libreta__tr-apreciacion-encabezado">
-                <th class="izquierda libreta__th-apreciacion-titulo-principal">
-                  APRECIACIONES DEL TUTOR SOBRE EL COMPORTAMIENTO DEL ESTUDIANTE
-                </th>
-                <th class="centro libreta__th-apreciacion-firma">
-                  FIRMA
-                </th>
+              <tr>
+                <th class="izquierda libreta__th-apreciacion-periodo">PERIODO</th>
+                <th class="izquierda">APRECIACIONES DEL TUTOR SOBRE EL COMPORTAMIENTO DEL ESTUDIANTE</th>
+                <th class="centro libreta__th-apreciacion-firma">FIRMA</th>
               </tr>
             </thead>
             <tbody>
               <tr v-for="periodo in periodosVisibles" :key="periodo.id">
-                <td class="libreta__td-apreciacion-detalle">
-                  <div class="libreta__apreciacion-item-fila">
-                    <span class="libreta__apreciacion-orden-indicador">{{ periodo.orden }}ª</span>
-                    <div class="libreta__apreciacion-contenido-texto">
-                      {{ obtenerApreciacionPeriodo(periodo.id) || '—' }}
-                    </div>
-                  </div>
+                <td class="izquierda">
+                  <span class="libreta__badge-periodo">{{ periodo.orden }}ª APRECIACIÓN</span>
+                  <small>{{ etiquetaPeriodo(periodo.orden, totalPeriodos) }}</small>
                 </td>
-                <td class="centro libreta__td-apreciacion-firma-espacio">
-                  <div class="libreta__firma-cuadro-vacio"></div>
+                <td class="izquierda libreta__td-apreciacion-texto">
+                  <p class="libreta__parrafo-apreciacion">
+                    {{ obtenerApreciacionPeriodo(periodo.id) || 'Sin apreciaciones registradas para este periodo.' }}
+                  </p>
+                </td>
+                <td class="centro libreta__td-firma-espacio">
+                  <div class="libreta__firma-caja">
+                    <span class="libreta__firma-linea"></span>
+                    <span class="libreta__firma-texto">Firma del Tutor</span>
+                  </div>
                 </td>
               </tr>
             </tbody>
             <tfoot>
-              <tr class="libreta__tr-tutor-pie">
-                <td colspan="2" class="libreta__td-tutor-contenedor">
-                  <div class="libreta__tutor-identificacion">
-                    <span class="libreta__tutor-etiqueta-fija">NOMBRE DEL TUTOR</span>
-                    <strong class="libreta__tutor-nombre-completo">{{ libreta.tutor || 'Docente Tutor No Asignado' }}</strong>
+              <tr>
+                <td colspan="3" class="libreta__tfoot-tutor">
+                  <div class="libreta__tutor-pie">
+                    <span class="libreta__tutor-chip">NOMBRE DEL TUTOR:</span>
+                    <strong class="libreta__tutor-nombre">{{ libreta.tutor || 'Docente Tutor No Asignado' }}</strong>
                   </div>
                 </td>
               </tr>
             </tfoot>
           </table>
         </div>
-      </div>
-    </section>
+      </section>
+    </div>
 
     <LibretaDetalleModal
       v-model="modalAbierto"
@@ -1817,170 +1840,125 @@ small {
 }
 
 /* ==========================================================================
-   Secciones Complementarias MINEDU: Asistencia, Comportamiento y Apreciaciones
+   Secciones Complementarias: Asistencia, Comportamiento y Apreciaciones
    ========================================================================== */
-.libreta__panel--adicionales {
+.libreta__paneles-complementarios {
   display: grid;
-  gap: var(--espacio-xl);
-  margin-top: var(--espacio-md);
+  gap: var(--espacio-lg);
+  margin-top: var(--espacio-sm);
 }
 
-.libreta__subseccion-asistencia,
-.libreta__subseccion-comportamiento,
-.libreta__subseccion-apreciaciones {
-  display: grid;
-  gap: var(--espacio-sm);
-}
-
-.libreta__tabla-asistencia-minedu,
-.libreta__tabla-comportamiento-minedu,
-.libreta__tabla-apreciaciones-minedu {
-  width: 100%;
-  border-collapse: collapse;
-  border: 1.5px solid #334155;
-  background: var(--color-superficie);
-}
-
-.libreta__tabla-asistencia-minedu th,
-.libreta__tabla-asistencia-minedu td,
-.libreta__tabla-comportamiento-minedu th,
-.libreta__tabla-comportamiento-minedu td,
-.libreta__tabla-apreciaciones-minedu th,
-.libreta__tabla-apreciaciones-minedu td {
-  border: 1px solid #334155;
-  padding: 8px 12px;
-  font-size: 13px;
-}
-
-/* Tabla 1: Asistencia */
-.libreta__th-periodo-asistencia {
-  width: 90px;
-  background: #f1f5f9;
-  font-weight: 700;
-}
-
-.libreta__th-grupo-inasistencias,
-.libreta__th-grupo-tardanzas {
-  background: #f1f5f9;
-  font-weight: 700;
-}
-
-.libreta__tabla-asistencia-minedu thead tr:last-child th {
+.libreta__th-subfila th {
   background: #f8fafc;
-  font-weight: 600;
-  font-size: 12px;
-}
-
-.libreta__td-periodo-numero {
-  background: #f8fafc;
-}
-
-/* Tabla 2: Comportamiento */
-.libreta__tr-comportamiento-encabezado th {
-  background: #bfdbfe;
-  color: #1e3a8a;
-  font-weight: 700;
-}
-
-.libreta__th-comportamiento-nombre {
-  width: 50%;
-}
-
-.libreta__th-comp-columna {
-  width: 80px;
-}
-
-.libreta__th-comp-obs {
-  width: 120px;
-}
-
-.libreta__td-comp-descripcion {
+  color: var(--color-texto-secundario);
   font-size: 11px;
-  color: #334155;
+  font-weight: 600;
+  border-bottom: 1px solid var(--color-borde);
+  text-transform: uppercase;
+}
+
+.libreta__valor-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 58px;
+  padding: 4px 10px;
+  border-radius: 6px;
   background: #f8fafc;
+  color: var(--color-texto);
+  font-size: 14px;
+  font-weight: 600;
 }
 
-.libreta__td-comp-resultado {
-  height: 40px;
-}
-
-.libreta__td-comp-obs-texto {
+.libreta__badge-periodo {
+  display: inline-flex;
+  padding: 2px 8px;
+  border-radius: 4px;
+  background: #f1f5f9;
+  color: var(--color-texto);
   font-size: 12px;
-  color: #475569;
+  font-weight: 600;
 }
 
-/* Tabla 3: Apreciaciones */
-.libreta__tr-apreciacion-encabezado th {
-  background: #bfdbfe;
-  color: #1e3a8a;
-  font-weight: 700;
+.libreta__leyenda-cneb {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 11px;
+  color: var(--color-texto-secundario);
+}
+
+.libreta__th-apreciacion-periodo {
+  width: 170px;
 }
 
 .libreta__th-apreciacion-firma {
-  width: 200px;
+  width: 190px;
 }
 
-.libreta__td-apreciacion-detalle {
-  padding: 10px 14px;
+.libreta__td-apreciacion-texto {
+  padding: 12px 16px;
+  text-align: left;
 }
 
-.libreta__apreciacion-item-fila {
-  display: flex;
-  align-items: flex-start;
-  gap: 12px;
-}
-
-.libreta__apreciacion-orden-indicador {
-  font-weight: 700;
+.libreta__parrafo-apreciacion {
+  margin: 0;
   font-size: 13px;
-  color: #1e3a8a;
-  min-width: 24px;
+  line-height: 1.5;
+  color: var(--color-texto);
 }
 
-.libreta__apreciacion-contenido-texto {
-  flex: 1;
-  font-size: 13px;
-  color: #1e293b;
-  line-height: 1.4;
-  min-height: 36px;
-}
-
-.libreta__td-apreciacion-firma-espacio {
-  width: 200px;
+.libreta__td-firma-espacio {
   vertical-align: middle;
-  background: #fcfcfd;
+  padding: 12px 16px;
 }
 
-.libreta__firma-cuadro-vacio {
-  width: 140px;
-  height: 42px;
-  margin: 0 auto;
-  border-bottom: 1px dashed #94a3b8;
-}
-
-.libreta__tr-tutor-pie td {
-  background: #f8fafc;
-  padding: 10px 14px;
-}
-
-.libreta__tutor-identificacion {
+.libreta__firma-caja {
   display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: 12px;
+  gap: 6px;
 }
 
-.libreta__tutor-etiqueta-fija {
-  background: #bfdbfe;
-  color: #1e3a8a;
-  font-weight: 700;
-  font-size: 11px;
-  padding: 4px 10px;
-  border-radius: 4px;
+.libreta__firma-linea {
+  display: block;
+  width: 120px;
+  height: 1px;
+  background: #cbd5e1;
+}
+
+.libreta__firma-texto {
+  font-size: 10px;
+  color: var(--color-texto-secundario);
+  text-transform: uppercase;
   letter-spacing: 0.5px;
 }
 
-.libreta__tutor-nombre-completo {
-  font-size: 14px;
-  color: #0f172a;
+.libreta__tfoot-tutor {
+  background: #f8fafc;
+  padding: 12px 16px;
+  border-top: 1px solid var(--color-borde);
+}
+
+.libreta__tutor-pie {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.libreta__tutor-chip {
+  display: inline-flex;
+  padding: 3px 8px;
+  border-radius: 4px;
+  background: #eff6ff;
+  color: var(--color-primario);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+}
+
+.libreta__tutor-nombre {
+  font-size: 13px;
+  color: var(--color-texto);
 }
 </style>

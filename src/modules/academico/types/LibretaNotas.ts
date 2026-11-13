@@ -74,6 +74,28 @@ export interface PeriodoLibreta {
   estado: EstadoPeriodo;
 }
 
+export interface AsistenciaPeriodoLibreta {
+  periodoAcademicoId: string;
+  orden: number;
+  inasistenciasJustificadas: number;
+  inasistenciasInjustificadas: number;
+  tardanzasJustificadas: number;
+  tardanzasInjustificadas: number;
+}
+
+export interface ComportamientoPeriodoLibreta {
+  periodoAcademicoId: string;
+  orden: number;
+  nota: string | null;
+  observacion?: string | null;
+}
+
+export interface ApreciacionTutorLibreta {
+  periodoAcademicoId: string;
+  orden: number;
+  texto: string | null;
+}
+
 export interface LibretaNotas {
   matriculaId: string;
   estudiante: {
@@ -92,6 +114,9 @@ export interface LibretaNotas {
   periodos: PeriodoLibreta[];
   cursos: CursoLibreta[];
   competencias: CompetenciaLibreta[];
+  asistencia?: AsistenciaPeriodoLibreta[];
+  comportamiento?: ComportamientoPeriodoLibreta[];
+  apreciaciones?: ApreciacionTutorLibreta[];
   resultadoAnualOficial: null;
   observaciones: string[];
 }

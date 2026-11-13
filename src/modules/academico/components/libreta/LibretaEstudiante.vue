@@ -1002,7 +1002,7 @@ function obtenerApreciacionPeriodo(periodoId: string): string | null {
                   :key="periodo.id"
                   class="centro"
                 >
-                  {{ etiquetaPeriodoRomano(periodo.orden, totalPeriodos) }} BIMESTRE
+                  {{ etiquetaPeriodoRomano(periodo.orden, totalPeriodos) }}
                 </th>
                 <th class="centro columna-final">FINAL</th>
                 <th class="centro">OBSERVACIÓN</th>

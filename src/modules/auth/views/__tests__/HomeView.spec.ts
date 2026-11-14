@@ -15,7 +15,6 @@ function crearRouter() {
     routes: [
       { path: '/', name: 'home', component: HomeView },
       { path: '/login', name: 'login', component: Vacio },
-      { path: '/recuperar-contrasena', name: 'recuperar-contrasena', component: Vacio },
     ],
   });
 }
@@ -59,12 +58,11 @@ describe('HomeView', () => {
     expect(router.currentRoute.value.path).toBe('/login');
   });
 
-  it('ofrece el enlace para recuperar la contraseña', async () => {
+  it('ya no ofrece el enlace para recuperar la contraseña: está en el login', async () => {
     const { vista } = await montar();
-    const enlace = vista.find('a.home__enlace');
 
-    expect(enlace.text()).toBe('¿Olvidó su contraseña?');
-    expect(enlace.attributes('href')).toBe('/recuperar-contrasena');
+    expect(vista.text()).not.toContain('¿Olvidó su contraseña?');
+    expect(vista.find('a[href="/recuperar-contrasena"]').exists()).toBe(false);
   });
 
   it('muestra el año actual en el pie de página', async () => {

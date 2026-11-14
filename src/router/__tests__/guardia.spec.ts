@@ -101,6 +101,30 @@ describe('guard de navegación', () => {
     expect((await irA('/no-autorizado', 'clave-pendiente')).nombre).toBe('no-autorizado');
   });
 
+  it('sin sesión deja entrar a recuperar-contrasena y a restablecer-contrasena', async () => {
+    expect((await irA('/recuperar-contrasena', 'anonimo')).nombre).toBe('recuperar-contrasena');
+    expect((await irA('/restablecer-contrasena?token=abc', 'anonimo')).nombre).toBe(
+      'restablecer-contrasena',
+    );
+  });
+
+  it('con sesión, recuperar-contrasena cuenta como pantalla de entrada y lleva al inicio', async () => {
+    expect((await irA('/recuperar-contrasena', 'con-sesion')).nombre).toBe('inicio');
+  });
+
+  it('con la clave pendiente, recuperar-contrasena lleva a primer-acceso', async () => {
+    expect((await irA('/recuperar-contrasena', 'clave-pendiente')).nombre).toBe('primer-acceso');
+  });
+
+  it.each(['con-sesion', 'clave-pendiente'] as const)(
+    'con %s, restablecer-contrasena se muestra: el enlace del correo debe poder abrirse',
+    async (estado) => {
+      const destino = await irA('/restablecer-contrasena?token=abc', estado);
+
+      expect(destino.nombre).toBe('restablecer-contrasena');
+    },
+  );
+
   it('carga la sesión guardada una sola vez, antes de la primera decisión', () => {
     expect(sesion.inicializar).toHaveBeenCalledTimes(1);
   });

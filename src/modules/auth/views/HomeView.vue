@@ -48,10 +48,6 @@ async function handleContinuar(): Promise<void> {
         <BaseAlerta tipo="info">
           Acceso reservado a usuarios autorizados. Los accesos al sistema quedan registrados.
         </BaseAlerta>
-
-        <RouterLink class="home__enlace" to="/recuperar-contrasena">
-          ¿Olvidó su contraseña?
-        </RouterLink>
       </section>
     </main>
 
@@ -189,22 +185,6 @@ async function handleContinuar(): Promise<void> {
 .home__descripcion {
   font-size: var(--texto-secundario);
   color: var(--color-texto-secundario);
-}
-
-.home__enlace {
-  font-size: var(--texto-secundario);
-  color: var(--color-primario);
-  text-align: center;
-  text-decoration: none;
-}
-
-.home__enlace:hover {
-  text-decoration: underline;
-}
-
-.home__enlace:focus-visible {
-  outline: 2px solid var(--color-primario);
-  outline-offset: 2px;
 }
 
 .home__pie {

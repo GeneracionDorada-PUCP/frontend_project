@@ -15,6 +15,7 @@ async function montar(consulta: string) {
       { path: '/login', name: 'login', component: LoginView },
       { path: '/inicio', name: 'inicio', component: Vacio },
       { path: '/primer-acceso', name: 'primer-acceso', component: Vacio },
+      { path: '/recuperar-contrasena', name: 'recuperar-contrasena', component: Vacio },
     ],
   });
   await router.push(`/login${consulta}`);
@@ -43,6 +44,15 @@ describe('LoginView', () => {
     expect(vista.find('[role="alert"], .base-alerta').text()).toContain(
       'Su sesión se cerró. Inicie sesión de nuevo.',
     );
+  });
+
+  it('ofrece «¿Olvidó su contraseña?» bajo el botón «Ingresar», hacia la recuperación', async () => {
+    const vista = await montar('');
+    const enlace = vista.find('a[href="/recuperar-contrasena"]');
+
+    expect(enlace.text()).toBe('¿Olvidó su contraseña?');
+    const html = vista.html();
+    expect(html.indexOf('Ingresar')).toBeLessThan(html.indexOf('¿Olvidó su contraseña?'));
   });
 
   it('no muestra ningún aviso al entrar normalmente', async () => {

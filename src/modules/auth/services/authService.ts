@@ -61,9 +61,58 @@ async function extenderSesion(): Promise<{ access_token: string }> {
 }
 
 /**
+ * Pide que se envíe un enlace para restablecer la contraseña. La respuesta es la misma exista o no la
+ * cuenta, para no revelar qué correos están registrados.
+ *
+ * @param correoAcceso - Correo de acceso de la cuenta.
+ * @returns Promesa con el aviso que se muestra al usuario.
+ */
+async function solicitarRecuperacion(correoAcceso: string): Promise<{ mensaje: string }> {
+  const respuesta = await http.post<{ mensaje: string }>('/auth/recuperar-contrasena', {
+    correoAcceso,
+  });
+  return respuesta.data;
+}
+
+/**
+ * Consulta si el enlace de restablecimiento sigue siendo utilizable, sin consumirlo.
+ *
+ * @param token - Token que viaja en el enlace del correo.
+ * @returns Promesa con `valido: true` si el enlace sirve.
+ */
+async function validarEnlaceRestablecimiento(token: string): Promise<{ valido: boolean }> {
+  const respuesta = await http.post<{ valido: boolean }>('/auth/restablecer-contrasena/validar', {
+    token,
+  });
+  return respuesta.data;
+}
+
+/**
+ * Cambia la contraseña con el enlace recibido por correo. El servidor consume el enlace y cierra las
+ * demás sesiones de la cuenta.
+ *
+ * @param token - Token que viaja en el enlace del correo.
+ * @param nuevaContrasena - Contraseña nueva que cumple la política del sistema.
+ * @returns Promesa con el mensaje de confirmación.
+ */
+async function restablecerContrasena(
+  token: string,
+  nuevaContrasena: string,
+): Promise<{ mensaje: string }> {
+  const respuesta = await http.post<{ mensaje: string }>('/auth/restablecer-contrasena', {
+    token,
+    nuevaContrasena,
+  });
+  return respuesta.data;
+}
+
+/**
  * Servicio encargado de la comunicacion HTTP con los endpoints del modulo de autenticacion.
  */
 export const authService = {
+  solicitarRecuperacion,
+  validarEnlaceRestablecimiento,
+  restablecerContrasena,
   login,
   me,
   logout,

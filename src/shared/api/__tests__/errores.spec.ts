@@ -42,6 +42,19 @@ describe('interpretarErrorApi', () => {
     expect(resultado.mensaje).toBe('Revise los datos ingresados e intente nuevamente.');
   });
 
+  it('trata un 429 como operación con el aviso de demasiadas solicitudes', () => {
+    const resultado = interpretarErrorApi(errorConRespuesta(429));
+
+    expect(resultado.categoria).toBe('operacion');
+    expect(resultado.mensaje).toBe('Demasiadas solicitudes. Intente nuevamente en unos minutos.');
+  });
+
+  it('en un 429 respeta el mensaje del servidor', () => {
+    const resultado = interpretarErrorApi(errorConRespuesta(429, { message: 'Intente más tarde' }));
+
+    expect(resultado.mensaje).toBe('Intente más tarde');
+  });
+
   it('clasifica un 401 como sesión', () => {
     const resultado = interpretarErrorApi(errorConRespuesta(401));
 

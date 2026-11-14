@@ -160,7 +160,37 @@ export const useAuthStore = defineStore('auth', () => {
     return respuesta.mensaje;
   }
 
+  /** Pide el enlace de restablecimiento; el aviso es el mismo exista o no la cuenta. */
+  async function solicitarRecuperacion(correoAcceso: string): Promise<string> {
+    const { mensaje } = await authService.solicitarRecuperacion(correoAcceso);
+    return mensaje;
+  }
+
+  /** Indica si el enlace de restablecimiento sigue siendo utilizable. */
+  async function validarEnlace(tokenEnlace: string): Promise<boolean> {
+    const { valido } = await authService.validarEnlaceRestablecimiento(tokenEnlace);
+    return valido;
+  }
+
+  /**
+   * Cambia la contraseña con el enlace del correo. El servidor cierra las sesiones de la cuenta, así que
+   * si este navegador tenía una abierta se descarta aquí también.
+   */
+  async function restablecerContrasena(
+    tokenEnlace: string,
+    nuevaContrasena: string,
+  ): Promise<string> {
+    const { mensaje } = await authService.restablecerContrasena(tokenEnlace, nuevaContrasena);
+    if (token.value !== null) {
+      limpiarSesion();
+    }
+    return mensaje;
+  }
+
   return {
+    solicitarRecuperacion,
+    validarEnlace,
+    restablecerContrasena,
     usuario,
     token,
     estaAutenticado,

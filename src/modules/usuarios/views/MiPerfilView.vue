@@ -48,14 +48,14 @@ const errores = reactive({
 });
 
 const apellidosCompletos = computed(() => {
-  if (!perfil.value) return '';
+  if (!perfil.value) {return '';}
   return perfil.value.apellidoMaterno
     ? `${perfil.value.apellidoPaterno} ${perfil.value.apellidoMaterno}`
     : perfil.value.apellidoPaterno;
 });
 
 function formatearFecha(fechaIso: string): string {
-  if (!fechaIso) return 'No registrada';
+  if (!fechaIso) {return 'No registrada';}
   const partes = fechaIso.slice(0, 10).split('-');
   if (partes.length === 3) {
     return `${partes[2]}/${partes[1]}/${partes[0]}`;

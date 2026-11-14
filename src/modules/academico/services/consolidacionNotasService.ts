@@ -32,12 +32,6 @@ async function consultar(
   return respuesta.data;
 }
 
-<<<<<<< HEAD
-async function guardar(parametros: ParametrosConsolidacion): Promise<ConsolidacionNotasRespuesta> {
-  const respuesta = await http.post<ConsolidacionNotasRespuesta>('/consolidaciones-notas/guardar', {}, {
-    params: parametros,
-  });
-=======
 async function guardar(
   parametros: ParametrosConsolidacion,
   validaciones?: ValidacionCompetenciaEstudiantePayload[],
@@ -49,7 +43,6 @@ async function guardar(
       params: parametros,
     },
   );
->>>>>>> develop
   return respuesta.data;
 }
 

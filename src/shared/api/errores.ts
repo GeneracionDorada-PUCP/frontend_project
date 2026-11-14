@@ -98,6 +98,14 @@ const REGLAS_POR_ESTADO = new Map<number, ReglaPorEstado>([
       conDetalles: false,
     },
   ],
+  [
+    429,
+    {
+      categoria: 'operacion',
+      mensajePorDefecto: 'Demasiadas solicitudes. Intente nuevamente en unos minutos.',
+      conDetalles: false,
+    },
+  ],
   [409, REGLA_DE_NEGOCIO],
   [422, REGLA_DE_NEGOCIO],
 ]);

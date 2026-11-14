@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 
+import MarcoAuth from '@/modules/auth/components/MarcoAuth.vue';
 import { useAuthStore } from '@/modules/auth/stores/authStore';
 import { elegirDestinoTrasLogin } from '@/modules/auth/utils/elegirDestinoTrasLogin';
 import BaseAlerta from '@/shared/components/feedback/BaseAlerta.vue';
@@ -41,7 +42,7 @@ async function handleSubmit(): Promise<void> {
 </script>
 
 <template>
-  <main class="login">
+  <MarcoAuth>
     <form class="login__form" @submit.prevent="handleSubmit">
       <h1 class="login__titulo">Iniciar sesión</h1>
       <p class="login__subtitulo">Sistema de Gestión Escolar</p>
@@ -72,40 +73,46 @@ async function handleSubmit(): Promise<void> {
       </BaseAlerta>
 
       <BaseBoton tipo="submit" :cargando="cargando">Ingresar</BaseBoton>
+
+      <RouterLink class="login__enlace" to="/recuperar-contrasena">
+        ¿Olvidó su contraseña?
+      </RouterLink>
     </form>
-  </main>
+  </MarcoAuth>
 </template>
 
 <style scoped>
-.login {
-  display: flex;
-  min-height: 100vh;
-  align-items: center;
-  justify-content: center;
-  padding: var(--espacio-lg);
-  background-color: var(--color-fondo);
-}
-
 .login__form {
   display: flex;
   flex-direction: column;
   gap: var(--espacio-lg);
-  width: 100%;
-  max-width: 400px;
-  padding: var(--espacio-xl);
-  background-color: var(--color-superficie);
-  border: 1px solid var(--color-borde);
-  border-radius: var(--radio);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
 }
 
 .login__titulo {
   font-size: var(--texto-titulo);
   color: var(--color-texto);
+  text-align: center;
 }
 
 .login__subtitulo {
-  margin-bottom: var(--espacio-sm);
+  margin-top: calc(var(--espacio-sm) * -1);
   color: var(--color-texto-secundario);
+  text-align: center;
+}
+
+.login__enlace {
+  font-size: var(--texto-secundario);
+  color: var(--color-primario);
+  text-align: center;
+  text-decoration: none;
+}
+
+.login__enlace:hover {
+  text-decoration: underline;
+}
+
+.login__enlace:focus-visible {
+  outline: 2px solid var(--color-primario);
+  outline-offset: 2px;
 }
 </style>

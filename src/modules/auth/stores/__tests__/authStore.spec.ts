@@ -13,6 +13,9 @@ vi.mock('@/modules/auth/services/authService', () => ({
     logout: vi.fn<() => Promise<unknown>>(),
     cambiarPasswordInicial: vi.fn<() => Promise<unknown>>(),
     extenderSesion: vi.fn<() => Promise<unknown>>(),
+    solicitarRecuperacion: vi.fn<() => Promise<unknown>>(),
+    validarEnlaceRestablecimiento: vi.fn<() => Promise<unknown>>(),
+    restablecerContrasena: vi.fn<() => Promise<unknown>>(),
   },
 }));
 
@@ -332,6 +335,81 @@ describe('useAuthStore', () => {
       await expect(store.extenderSesion()).rejects.toBe(error);
 
       expect(store.token).toBe('token-viejo');
+    });
+  });
+
+  describe('recuperación de contraseña', () => {
+    it('solicitarRecuperacion delega en el servicio y devuelve el mensaje', async () => {
+      vi.mocked(authService.solicitarRecuperacion).mockResolvedValueOnce({ mensaje: 'Revise' });
+      const store = useAuthStore();
+
+      const mensaje = await store.solicitarRecuperacion('ana@colegio.edu.pe');
+
+      expect(authService.solicitarRecuperacion).toHaveBeenCalledWith('ana@colegio.edu.pe');
+      expect(mensaje).toBe('Revise');
+    });
+
+    it('solicitarRecuperacion propaga el error del servicio (por ejemplo, el 429)', async () => {
+      const error = new Error('429');
+      vi.mocked(authService.solicitarRecuperacion).mockRejectedValueOnce(error);
+
+      await expect(useAuthStore().solicitarRecuperacion('ana@colegio.edu.pe')).rejects.toBe(error);
+    });
+
+    it('validarEnlace devuelve si el enlace sirve', async () => {
+      vi.mocked(authService.validarEnlaceRestablecimiento).mockResolvedValueOnce({ valido: false });
+      const store = useAuthStore();
+
+      const valido = await store.validarEnlace('token-abc');
+
+      expect(authService.validarEnlaceRestablecimiento).toHaveBeenCalledWith('token-abc');
+      expect(valido).toBe(false);
+    });
+
+    it('restablecerContrasena delega en el servicio y devuelve el mensaje', async () => {
+      vi.mocked(authService.restablecerContrasena).mockResolvedValueOnce({ mensaje: 'Listo' });
+      const store = useAuthStore();
+
+      const mensaje = await store.restablecerContrasena('token-abc', 'Clave2026!');
+
+      expect(authService.restablecerContrasena).toHaveBeenCalledWith('token-abc', 'Clave2026!');
+      expect(mensaje).toBe('Listo');
+    });
+
+    it('restablecerContrasena limpia la sesión del navegador si había una: el servidor ya la cerró', async () => {
+      vi.mocked(authService.restablecerContrasena).mockResolvedValueOnce({ mensaje: 'Listo' });
+      const store = useAuthStore();
+      store.usuario = usuarioPrueba;
+      store.token = 'token-activo';
+      localStorage.setItem('auth_token', 'token-activo');
+
+      await store.restablecerContrasena('token-abc', 'Clave2026!');
+
+      expect(store.token).toBeNull();
+      expect(store.usuario).toBeNull();
+      expect(localStorage.getItem('auth_token')).toBeNull();
+    });
+
+    it('restablecerContrasena no toca el almacenamiento si no había sesión en esta pestaña', async () => {
+      vi.mocked(authService.restablecerContrasena).mockResolvedValueOnce({ mensaje: 'Listo' });
+      localStorage.setItem('auth_token', 'token-de-otra-pestana');
+
+      await useAuthStore().restablecerContrasena('token-abc', 'Clave2026!');
+
+      expect(localStorage.getItem('auth_token')).toBe('token-de-otra-pestana');
+    });
+
+    it('restablecerContrasena conserva la sesión si el servidor rechaza el cambio', async () => {
+      vi.mocked(authService.restablecerContrasena).mockRejectedValueOnce(new Error('enlace'));
+      const store = useAuthStore();
+      store.usuario = usuarioPrueba;
+      store.token = 'token-activo';
+
+      await expect(store.restablecerContrasena('token-abc', 'Clave2026!')).rejects.toThrow(
+        'enlace',
+      );
+
+      expect(store.token).toBe('token-activo');
     });
   });
 });

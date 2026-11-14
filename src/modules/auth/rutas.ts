@@ -6,6 +6,8 @@ import type { MetaRuta } from '@/shared/router/tipos';
 const HomeView = () => import('./views/HomeView.vue');
 const LoginView = () => import('./views/LoginView.vue');
 const PrimerAccesoView = () => import('./views/PrimerAccesoView.vue');
+const RecuperarContrasenaView = () => import('./views/RecuperarContrasenaView.vue');
+const RestablecerContrasenaView = () => import('./views/RestablecerContrasenaView.vue');
 const MenuPrincipalView = () => import('./views/MenuPrincipalView.vue');
 
 /** Rutas públicas o de acceso especial del módulo auth (sin layout). */
@@ -21,6 +23,19 @@ export const rutasAuthPublicas: RouteRecordRaw[] = [
     name: 'login',
     component: LoginView,
     meta: { titulo: 'Iniciar sesión', publica: true } satisfies MetaRuta,
+  },
+  {
+    path: '/recuperar-contrasena',
+    name: 'recuperar-contrasena',
+    component: RecuperarContrasenaView,
+    meta: { titulo: 'Recuperar contraseña', publica: true } satisfies MetaRuta,
+  },
+  {
+    // Se abre desde el enlace del correo, con o sin sesión en el navegador.
+    path: '/restablecer-contrasena',
+    name: 'restablecer-contrasena',
+    component: RestablecerContrasenaView,
+    meta: { titulo: 'Crear nueva contraseña', publica: true } satisfies MetaRuta,
   },
   {
     path: '/primer-acceso',

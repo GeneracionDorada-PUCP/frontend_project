@@ -17,9 +17,14 @@ export type DestinoParaGuardia = Pick<
   'name' | 'path' | 'fullPath' | 'meta'
 >;
 
-/** Pantallas de entrada (login y raíz) a las que una sesión abierta no vuelve. */
+/** Pantallas de entrada (login, raíz y pedir el enlace de recuperación) a las que una sesión abierta no vuelve. */
 function esPantallaDeEntrada(destino: DestinoParaGuardia): boolean {
-  return destino.name === 'login' || destino.name === 'home' || destino.path === '/';
+  return (
+    destino.name === 'login' ||
+    destino.name === 'home' ||
+    destino.name === 'recuperar-contrasena' ||
+    destino.path === '/'
+  );
 }
 
 /** Una ruta sin roles la visita cualquier sesión; con roles, basta con tener uno de ellos. */

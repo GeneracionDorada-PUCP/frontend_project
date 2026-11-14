@@ -178,3 +178,57 @@ describe('MiPerfilView (TR-H14 y TR-H17)', () => {
     expect(router.currentRoute.value.name).toBe('mi-perfil');
   });
 });
+
+describe('MiPerfilView: tarjeta «Seguridad» (TR-H16)', () => {
+  beforeEach(() => {
+    setActivePinia(createPinia());
+    vi.restoreAllMocks();
+  });
+
+  async function montarConRouter() {
+    vi.spyOn(perfilService, 'obtenerMiPerfil').mockResolvedValue({ ...PERFIL_BASE });
+    const router = createRouter({
+      history: createMemoryHistory(),
+      routes: [
+        { path: '/mi-perfil', name: 'mi-perfil', component: { template: '<div />' } },
+        {
+          path: '/mi-perfil/cambiar-contrasena',
+          name: 'cambiar-contrasena',
+          component: { template: '<div />' },
+        },
+      ],
+    });
+    await router.push('/mi-perfil');
+    const wrapper = mount(MiPerfilView, { global: { plugins: [router] } });
+    await flushPromises();
+    return { wrapper, router };
+  }
+
+  it('muestra la tarjeta con su título, su descripción y el botón «Cambiar contraseña»', async () => {
+    const { wrapper } = await montarConRouter();
+
+    const tarjeta = wrapper.get('[aria-labelledby="titulo-seguridad"]');
+    expect(tarjeta.get('h2').text()).toBe('Seguridad');
+    expect(tarjeta.text()).toContain(
+      'Proteja su cuenta cambiando su contraseña de acceso cuando lo necesite.',
+    );
+    expect(wrapper.get('[data-testid="btn-cambiar-contrasena"]').text()).toBe('Cambiar contraseña');
+  });
+
+  it('el botón lleva a la página «Cambiar contraseña»', async () => {
+    const { wrapper, router } = await montarConRouter();
+
+    await wrapper.get('[data-testid="btn-cambiar-contrasena"]').trigger('click');
+    await flushPromises();
+
+    expect(router.currentRoute.value.name).toBe('cambiar-contrasena');
+  });
+
+  it('no muestra la tarjeta mientras carga el perfil', () => {
+    vi.spyOn(perfilService, 'obtenerMiPerfil').mockReturnValue(new Promise(() => {}));
+
+    const wrapper = mount(MiPerfilView);
+
+    expect(wrapper.find('[data-testid="btn-cambiar-contrasena"]').exists()).toBe(false);
+  });
+});

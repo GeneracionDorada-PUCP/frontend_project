@@ -46,6 +46,45 @@ describe('useReglasContrasena', () => {
     expect(reglas('', '').formularioValido.value).toBe(false);
   });
 
+  describe('con la contraseña actual', () => {
+    function conActual(nueva: string, actual: string, confirmacion = nueva) {
+      return useReglasContrasena(ref(nueva), ref(confirmacion), ref(actual));
+    }
+
+    it('sin contraseña actual, «distinta de la actual» vale siempre true y no afecta a la validez', () => {
+      expect(reglas('Clave2026!', 'Clave2026!').distintaDeLaActual.value).toBe(true);
+      expect(reglas('', '').distintaDeLaActual.value).toBe(true);
+      expect(reglas('Clave2026!', 'Clave2026!').formularioValido.value).toBe(true);
+    });
+
+    it('la nueva igual a la actual no es distinta', () => {
+      expect(conActual('Clave2026!', 'Clave2026!').distintaDeLaActual.value).toBe(false);
+    });
+
+    it('la nueva distinta de la actual sí lo es', () => {
+      expect(conActual('Clave2026!', 'Otra2026!').distintaDeLaActual.value).toBe(true);
+    });
+
+    it('la nueva vacía no cuenta como distinta', () => {
+      expect(conActual('', 'Otra2026!').distintaDeLaActual.value).toBe(false);
+    });
+
+    it('el formulario no es válido si la nueva es igual a la actual, aunque cumpla todo lo demás', () => {
+      expect(conActual('Clave2026!', 'Clave2026!').formularioValido.value).toBe(false);
+      expect(conActual('Clave2026!', 'Otra2026!').formularioValido.value).toBe(true);
+    });
+
+    it('reacciona cuando cambia la contraseña actual', () => {
+      const actual = ref('Clave2026!');
+      const resultado = useReglasContrasena(ref('Clave2026!'), ref('Clave2026!'), actual);
+
+      expect(resultado.formularioValido.value).toBe(false);
+      actual.value = 'Otra2026!';
+
+      expect(resultado.formularioValido.value).toBe(true);
+    });
+  });
+
   it('se actualiza cuando cambian los valores', () => {
     const nueva = ref('');
     const confirmacion = ref('');

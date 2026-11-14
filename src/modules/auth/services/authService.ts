@@ -51,6 +51,25 @@ async function cambiarPasswordInicial(
 }
 
 /**
+ * Cambia la contraseña de la sesión abierta, comprobando la actual. El servidor cierra las demás sesiones
+ * de la cuenta y entrega un token nuevo para esta: el anterior es de antes del cambio y ya no se acepta.
+ *
+ * @param contrasenaActual - Contraseña con la que la persona accede hoy.
+ * @param nuevaContrasena - Contraseña nueva que cumple la política del sistema.
+ * @returns Promesa con el mensaje de confirmación y el token que reemplaza al actual.
+ */
+async function cambiarContrasena(
+  contrasenaActual: string,
+  nuevaContrasena: string,
+): Promise<{ mensaje: string; access_token: string }> {
+  const respuesta = await http.post<{ mensaje: string; access_token: string }>(
+    '/auth/cambiar-contrasena',
+    { contrasenaActual, nuevaContrasena },
+  );
+  return respuesta.data;
+}
+
+/**
  * Pide al servidor un token nuevo para la sesión en curso (solo se permite una vez por sesión).
  *
  * @returns Promesa con el token que reemplaza al actual.
@@ -117,5 +136,6 @@ export const authService = {
   me,
   logout,
   cambiarPasswordInicial,
+  cambiarContrasena,
   extenderSesion,
 };

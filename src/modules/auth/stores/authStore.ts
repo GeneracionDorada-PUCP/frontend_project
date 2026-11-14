@@ -148,10 +148,12 @@ export const useAuthStore = defineStore('auth', () => {
   }
 
   /**
-   * Cambia la contraseña inicial del usuario autenticado y marca la cuenta como activa.
+   * Cambia la contraseña inicial del usuario autenticado y marca la cuenta como activa. El token con el
+   * que inició sesión es anterior al cambio y el servidor ya no lo acepta: se reemplaza por el nuevo.
    */
   async function cambiarPasswordInicial(nuevaContrasena: string): Promise<string> {
     const respuesta = await authService.cambiarPasswordInicial(nuevaContrasena);
+    guardarToken(respuesta.access_token);
     if (usuario.value) {
       usuario.value.debeCambiarPassword = false;
     }

@@ -90,4 +90,28 @@ describe('authService', () => {
       expect(http.post).toHaveBeenCalledWith('/auth/logout');
     });
   });
+
+  describe('cambiarPasswordInicial', () => {
+    it("llama a http.post con '/auth/cambiar-password-inicial' y la contraseña nueva", async () => {
+      vi.mocked(http.post).mockResolvedValueOnce({
+        data: { mensaje: 'Contraseña actualizada', access_token: 'token-nuevo' },
+      });
+
+      await authService.cambiarPasswordInicial('ClaveNueva2026!');
+
+      expect(http.post).toHaveBeenCalledWith('/auth/cambiar-password-inicial', {
+        nuevaContrasena: 'ClaveNueva2026!',
+      });
+    });
+
+    it('retorna el mensaje y el token nuevo que entrega el backend', async () => {
+      vi.mocked(http.post).mockResolvedValueOnce({
+        data: { mensaje: 'Contraseña actualizada', access_token: 'token-nuevo' },
+      });
+
+      const resultado = await authService.cambiarPasswordInicial('ClaveNueva2026!');
+
+      expect(resultado).toEqual({ mensaje: 'Contraseña actualizada', access_token: 'token-nuevo' });
+    });
+  });
 });

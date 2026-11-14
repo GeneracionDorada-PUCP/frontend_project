@@ -125,6 +125,28 @@ describe('guard de navegación', () => {
     },
   );
 
+  it('sin sesión, la página de cambiar contraseña lleva al login recordando a dónde iba', async () => {
+    const destino = await irA('/mi-perfil/cambiar-contrasena', 'anonimo');
+
+    expect(destino.nombre).toBe('login');
+    expect(destino.redirigir).toBe('/mi-perfil/cambiar-contrasena');
+  });
+
+  it.each([['Docente'], ['Tutor'], ['Apoderado']])(
+    'con sesión de %s, la página de cambiar contraseña se muestra',
+    async (rol) => {
+      expect((await irA('/mi-perfil/cambiar-contrasena', 'con-sesion', [rol])).nombre).toBe(
+        'cambiar-contrasena',
+      );
+    },
+  );
+
+  it('con la clave pendiente, la página de cambiar contraseña lleva a primer-acceso', async () => {
+    expect((await irA('/mi-perfil/cambiar-contrasena', 'clave-pendiente')).nombre).toBe(
+      'primer-acceso',
+    );
+  });
+
   it('carga la sesión guardada una sola vez, antes de la primera decisión', () => {
     expect(sesion.inicializar).toHaveBeenCalledTimes(1);
   });

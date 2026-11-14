@@ -12,6 +12,7 @@ vi.mock('@/modules/auth/services/authService', () => ({
     me: vi.fn<() => Promise<unknown>>(),
     logout: vi.fn<() => Promise<unknown>>(),
     cambiarPasswordInicial: vi.fn<() => Promise<unknown>>(),
+    cambiarContrasena: vi.fn<() => Promise<unknown>>(),
     extenderSesion: vi.fn<() => Promise<unknown>>(),
     solicitarRecuperacion: vi.fn<() => Promise<unknown>>(),
     validarEnlaceRestablecimiento: vi.fn<() => Promise<unknown>>(),
@@ -335,6 +336,56 @@ describe('useAuthStore', () => {
       await expect(store.extenderSesion()).rejects.toBe(error);
 
       expect(store.token).toBe('token-viejo');
+    });
+  });
+
+  describe('cambiarContrasena', () => {
+    it('llama al servicio con la actual y la nueva, y devuelve el mensaje', async () => {
+      vi.mocked(authService.cambiarContrasena).mockResolvedValueOnce({
+        mensaje: 'Contraseña cambiada correctamente',
+        access_token: 'token-nuevo',
+      });
+      const store = useAuthStore();
+
+      const mensaje = await store.cambiarContrasena('ClaveActual2026!', 'ClaveNueva2026!');
+
+      expect(authService.cambiarContrasena).toHaveBeenCalledWith(
+        'ClaveActual2026!',
+        'ClaveNueva2026!',
+      );
+      expect(mensaje).toBe('Contraseña cambiada correctamente');
+    });
+
+    it('reemplaza el token de la sesión por el nuevo y no toca al usuario: quien cambia su contraseña se queda dentro', async () => {
+      vi.mocked(authService.cambiarContrasena).mockResolvedValueOnce({
+        mensaje: 'ok',
+        access_token: 'token-nuevo',
+      });
+      const store = useAuthStore();
+      store.usuario = usuarioPrueba;
+      store.token = 'token-viejo';
+      localStorage.setItem('auth_token', 'token-viejo');
+
+      await store.cambiarContrasena('ClaveActual2026!', 'ClaveNueva2026!');
+
+      expect(store.token).toBe('token-nuevo');
+      expect(localStorage.getItem('auth_token')).toBe('token-nuevo');
+      expect(store.usuario).toEqual(usuarioPrueba);
+      expect(store.estaAutenticado).toBe(true);
+    });
+
+    it('si el servidor rechaza el cambio, propaga el error y conserva el token actual', async () => {
+      const error = new Error('La contraseña actual es incorrecta');
+      vi.mocked(authService.cambiarContrasena).mockRejectedValueOnce(error);
+      const store = useAuthStore();
+      store.usuario = usuarioPrueba;
+      store.token = 'token-viejo';
+      localStorage.setItem('auth_token', 'token-viejo');
+
+      await expect(store.cambiarContrasena('mala', 'ClaveNueva2026!')).rejects.toBe(error);
+
+      expect(store.token).toBe('token-viejo');
+      expect(localStorage.getItem('auth_token')).toBe('token-viejo');
     });
   });
 

@@ -9,6 +9,7 @@ const PrimerAccesoView = () => import('./views/PrimerAccesoView.vue');
 const RecuperarContrasenaView = () => import('./views/RecuperarContrasenaView.vue');
 const RestablecerContrasenaView = () => import('./views/RestablecerContrasenaView.vue');
 const MenuPrincipalView = () => import('./views/MenuPrincipalView.vue');
+const CambiarContrasenaView = () => import('./views/CambiarContrasenaView.vue');
 
 /** Rutas públicas o de acceso especial del módulo auth (sin layout). */
 export const rutasAuthPublicas: RouteRecordRaw[] = [
@@ -52,5 +53,12 @@ export const rutasAuthPrivadas: RouteRecordRaw[] = [
     name: 'inicio',
     component: MenuPrincipalView,
     meta: { titulo: 'Inicio', icono: House, menu: true, orden: 1 } satisfies MetaRuta,
+  },
+  {
+    // Se llega desde la tarjeta «Seguridad» de Mi Perfil, por eso no tiene entrada propia en el menú.
+    path: 'mi-perfil/cambiar-contrasena',
+    name: 'cambiar-contrasena',
+    component: CambiarContrasenaView,
+    meta: { titulo: 'Cambiar contraseña' } satisfies MetaRuta,
   },
 ];

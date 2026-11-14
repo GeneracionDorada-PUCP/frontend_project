@@ -160,6 +160,20 @@ export const useAuthStore = defineStore('auth', () => {
     return respuesta.mensaje;
   }
 
+  /**
+   * Cambia la contraseña de la sesión abierta. El servidor cierra las demás sesiones y entrega un token
+   * nuevo para esta, que reemplaza al guardado: así la persona que cambia su contraseña no queda fuera.
+   * Los errores se propagan sin captura para que la vista los traduzca con `useErrorApi`.
+   */
+  async function cambiarContrasena(
+    contrasenaActual: string,
+    nuevaContrasena: string,
+  ): Promise<string> {
+    const respuesta = await authService.cambiarContrasena(contrasenaActual, nuevaContrasena);
+    guardarToken(respuesta.access_token);
+    return respuesta.mensaje;
+  }
+
   /** Pide el enlace de restablecimiento; el aviso es el mismo exista o no la cuenta. */
   async function solicitarRecuperacion(correoAcceso: string): Promise<string> {
     const { mensaje } = await authService.solicitarRecuperacion(correoAcceso);
@@ -205,5 +219,6 @@ export const useAuthStore = defineStore('auth', () => {
     extenderSesion,
     inicializar,
     cambiarPasswordInicial,
+    cambiarContrasena,
   };
 });

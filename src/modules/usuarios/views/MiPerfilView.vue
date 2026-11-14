@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue';
+import { useRouter } from 'vue-router';
 import {
   Check,
   LoaderCircle,
@@ -9,6 +10,7 @@ import {
   Pencil,
   Phone,
   Shield,
+  ShieldCheck,
   User,
   X,
 } from '@lucide/vue';
@@ -28,6 +30,7 @@ import {
 } from '../services/perfilService';
 
 const toast = useToast();
+const router = useRouter();
 const { mensaje: errorApi, tipoAlerta, manejarError, limpiarError } = useErrorApi();
 
 const cargando = ref(true);
@@ -163,6 +166,11 @@ async function guardarCambios(): Promise<void> {
   } finally {
     guardando.value = false;
   }
+}
+
+/** Lleva a la página donde se cambia la contraseña de acceso. */
+function irACambiarContrasena(): void {
+  void router.push({ name: 'cambiar-contrasena' });
 }
 
 onMounted(() => {
@@ -387,7 +395,36 @@ onMounted(() => {
           </div>
         </form>
       </article>
+
     </div>
+
+    <!-- SECCIÓN 3: SEGURIDAD (CAMBIO DE CONTRASEÑA - TR-H16) -->
+    <article
+      v-if="perfil"
+      class="mi-perfil__tarjeta"
+      aria-labelledby="titulo-seguridad"
+    >
+      <header class="mi-perfil__cabecera-tarjeta mi-perfil__cabecera-tarjeta--sin-borde">
+        <div class="mi-perfil__titulo-bloque">
+          <ShieldCheck class="mi-perfil__icono-seccion" aria-hidden="true" />
+          <div>
+            <h2 id="titulo-seguridad" class="mi-perfil__subtitulo">Seguridad</h2>
+            <p class="mi-perfil__descripcion">
+              Proteja su cuenta cambiando su contraseña de acceso cuando lo necesite.
+            </p>
+          </div>
+        </div>
+
+        <BaseBoton
+          variante="secundario"
+          :icono="Lock"
+          data-testid="btn-cambiar-contrasena"
+          @click="irACambiarContrasena"
+        >
+          Cambiar contraseña
+        </BaseBoton>
+      </header>
+    </article>
   </section>
 </template>
 
@@ -453,6 +490,12 @@ onMounted(() => {
   justify-content: space-between;
   padding-bottom: var(--espacio-md);
   border-bottom: 1px solid var(--color-borde);
+}
+
+/* La cabecera de la tarjeta de seguridad no lleva cuerpo debajo: sin división ni relleno. */
+.mi-perfil__cabecera-tarjeta--sin-borde {
+  padding-bottom: 0;
+  border-bottom: none;
 }
 
 .mi-perfil__titulo-bloque {

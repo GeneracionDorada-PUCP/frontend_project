@@ -14,6 +14,11 @@ export interface ReglasContrasena {
   tieneSimbolo: ComputedRef<boolean>;
   /** La confirmación no está vacía y es igual a la contraseña. */
   contrasenasCoinciden: ComputedRef<boolean>;
+  /**
+   * La contraseña nueva no está vacía y es distinta de la actual. Sin contraseña actual (primer acceso y
+   * restablecimiento) no hay con qué comparar y vale siempre `true`.
+   */
+  distintaDeLaActual: ComputedRef<boolean>;
   /** Se cumplen todos los requisitos y la confirmación coincide. */
   formularioValido: ComputedRef<boolean>;
 }
@@ -41,18 +46,27 @@ function reglasDeComposicion(nueva: Ref<string>): ReglasDeComposicion {
  *
  * @param nueva - Contraseña nueva que se está escribiendo.
  * @param confirmacion - Confirmación de la contraseña nueva.
+ * @param actual - Contraseña actual, solo cuando quien cambia ya tiene una (cambio desde el perfil); la nueva
+ * debe ser distinta de ella.
  */
 export function useReglasContrasena(
   nueva: Ref<string>,
   confirmacion: Ref<string>,
+  actual?: Ref<string>,
 ): ReglasContrasena {
   const composicion = reglasDeComposicion(nueva);
   const contrasenasCoinciden = computed(
     () => nueva.value.length > 0 && nueva.value === confirmacion.value,
   );
+  const distintaDeLaActual = computed(
+    () => actual === undefined || (nueva.value.length > 0 && nueva.value !== actual.value),
+  );
   const formularioValido = computed(
-    () => Object.values(composicion).every((regla) => regla.value) && contrasenasCoinciden.value,
+    () =>
+      Object.values(composicion).every((regla) => regla.value) &&
+      contrasenasCoinciden.value &&
+      distintaDeLaActual.value,
   );
 
-  return { ...composicion, contrasenasCoinciden, formularioValido };
+  return { ...composicion, contrasenasCoinciden, distintaDeLaActual, formularioValido };
 }

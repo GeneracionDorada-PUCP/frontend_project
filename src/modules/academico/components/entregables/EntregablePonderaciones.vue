@@ -31,10 +31,12 @@ const filas = ref(
     .map((e) => ({
       id: e.id,
       nombre: e.nombre,
+      estado: e.estado,
       anterior: e.peso,
       nuevo: String(e.peso),
     })),
 );
+const hayBorradores = computed(() => filas.value.some((f) => f.estado === 'BORRADOR'));
 const pesosValidos = computed(
   () =>
     filas.value.length > 0 &&
@@ -59,11 +61,15 @@ onMounted(() => dialogo.value?.showModal());
 onBeforeUnmount(() => dialogo.value?.close());
 
 function cancelar(): void {
-  if (!props.guardando) emit('cancelar');
+  if (!props.guardando) {
+    emit('cancelar');
+  }
 }
 
 function guardar(): void {
-  if (!puedeGuardar.value) return;
+  if (!puedeGuardar.value) {
+    return;
+  }
   if (!confirmando.value) {
     confirmando.value = true;
     return;
@@ -109,6 +115,9 @@ function guardar(): void {
         <BaseAlerta v-if="!periodoActivo" tipo="advertencia">
           El periodo está cerrado o su estado no está disponible. No se pueden modificar los pesos.
         </BaseAlerta>
+        <BaseAlerta v-if="hayBorradores" tipo="info">
+          Los entregables en <strong>Borrador</strong> no contribuyen a la fórmula ni al promedio publicado actual hasta que sean publicados (peso efectivo 0% en la nota actual). El peso modificado aquí se guardará y entrará en vigor al momento de su publicación.
+        </BaseAlerta>
         <div class="tabla-contenedor">
           <table>
             <caption class="sr-only">
@@ -125,7 +134,10 @@ function guardar(): void {
             <tbody>
               <tr v-for="(fila, indice) in filas" :key="fila.id">
                 <th scope="row">
-                  {{ fila.nombre }} <small>(N{{ indice + 1 }})</small>
+                  <div class="fila-entregable-info">
+                    <span>{{ fila.nombre }} <small>(N{{ indice + 1 }})</small></span>
+                    <span v-if="fila.estado === 'BORRADOR'" class="chip-borrador">Borrador</span>
+                  </div>
                 </th>
                 <td><span class="etiqueta-celda">Peso anterior</span>{{ fila.anterior }}</td>
                 <td>
@@ -299,5 +311,21 @@ small {
     color: var(--color-texto-secundario);
     font-size: var(--texto-pequeno);
   }
+}
+.fila-entregable-info {
+  display: flex;
+  align-items: center;
+  gap: var(--espacio-sm, 0.5rem);
+}
+.chip-borrador {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.125rem 0.5rem;
+  font-size: 0.75rem;
+  font-weight: 500;
+  border-radius: 9999px;
+  background: #f1f5f9;
+  color: #475569;
+  border: 1px solid #cbd5e1;
 }
 </style>

@@ -3,7 +3,10 @@ import { computed, ref } from 'vue';
 
 import { configuracionEvaluacionService } from '@/modules/academico/services/configuracionEvaluacionService';
 import { periodosConfiguracionService } from '@/modules/academico/services/periodosConfiguracionService';
-import type { PeriodoAcademico, PeriodoAcademicoConfiguracion } from '@/modules/academico/types/PeriodosAcademicos';
+import type {
+  PeriodoAcademico,
+  PeriodoAcademicoConfiguracion,
+} from '@/modules/academico/types/PeriodosAcademicos';
 import type {
   ConfiguracionEvaluacion,
   GuardarConfiguracionEvaluacionDto,
@@ -48,11 +51,16 @@ export const useConfiguracionAcademicaStore = defineStore('configuracionAcademic
   );
 
   async function cargarPeriodos(anioId: string): Promise<void> {
-    if (Object.prototype.hasOwnProperty.call(periodosPorAnio.value, anioId)) return;
+    if (Object.prototype.hasOwnProperty.call(periodosPorAnio.value, anioId)) {
+      return;
+    }
     periodosPorAnio.value[anioId] = await periodosConfiguracionService.listar(anioId);
   }
 
-  function guardarBorradorPeriodos(anioId: string, periodos: PeriodoAcademicoConfiguracion[]): void {
+  function guardarBorradorPeriodos(
+    anioId: string,
+    periodos: PeriodoAcademicoConfiguracion[],
+  ): void {
     borradoresPeriodosPorAnio.value[anioId] = periodos.map((periodo) => ({ ...periodo }));
   }
 
@@ -64,11 +72,16 @@ export const useConfiguracionAcademicaStore = defineStore('configuracionAcademic
     };
   }
 
-  async function guardarPeriodos(anioId: string, periodos: PeriodoAcademicoConfiguracion[]): Promise<PeriodoAcademico[]> {
+  async function guardarPeriodos(
+    anioId: string,
+    periodos: PeriodoAcademicoConfiguracion[],
+  ): Promise<PeriodoAcademico[]> {
     const guardados = await periodosConfiguracionService.guardar(anioId, periodos);
     periodosPorAnio.value[anioId] = guardados;
     borradoresPeriodosPorAnio.value[anioId] = guardados.map(({ orden, fechaInicio, fechaFin }) => ({
-      orden, fechaInicio: fechaInicio.slice(0, 10), fechaFin: fechaFin.slice(0, 10),
+      orden,
+      fechaInicio: fechaInicio.slice(0, 10),
+      fechaFin: fechaFin.slice(0, 10),
     }));
     return guardados;
   }

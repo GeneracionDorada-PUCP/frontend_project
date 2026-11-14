@@ -88,7 +88,9 @@ const cargandoCursos = ref(false);
 let teniaCorreoInicial = false;
 
 async function cargarCursos(): Promise<void> {
-  if (cursos.value.length > 0) return;
+  if (cursos.value.length > 0) {
+    return;
+  }
   cargandoCursos.value = true;
   try {
     cursos.value = await usuariosService.listarCursos();
@@ -104,7 +106,9 @@ function inicializarFormulario(): void {
   credencialesGeneradas.value = null;
   copiado.value = false;
 
-  if (!props.persona) return;
+  if (!props.persona) {
+    return;
+  }
 
   const p = props.persona.persona;
   nombres.value = p.nombres || '';
@@ -132,7 +136,9 @@ function inicializarFormulario(): void {
     if (doc.componentesCurriculares && doc.componentesCurriculares.length > 0) {
       componentesCurricularesIds.value = doc.componentesCurriculares.map((c) => c.id);
     } else if (doc.docente_componente && doc.docente_componente.length > 0) {
-      componentesCurricularesIds.value = doc.docente_componente.map((dc) => dc.componente_curricular_id);
+      componentesCurricularesIds.value = doc.docente_componente.map(
+        (dc) => dc.componente_curricular_id,
+      );
     } else {
       componentesCurricularesIds.value = [];
     }
@@ -162,7 +168,9 @@ function alternarCurso(cursoId: string): void {
 }
 
 async function handleGuardar(): Promise<void> {
-  if (!props.persona) return;
+  if (!props.persona) {
+    return;
+  }
   limpiarError();
 
   if (!nombres.value.trim() || !apellidoPaterno.value.trim()) {
@@ -318,7 +326,8 @@ async function handleGuardar(): Promise<void> {
       </div>
 
       <div class="modal-warning">
-        ⚠️ <strong>Importante:</strong> Copia o anota estas credenciales antes de cerrar esta ventana. No se volverán a mostrar por motivos de seguridad.
+        ⚠️ <strong>Importante:</strong> Copia o anota estas credenciales antes de cerrar esta
+        ventana. No se volverán a mostrar por motivos de seguridad.
       </div>
     </div>
 

@@ -62,7 +62,9 @@ export interface CompetenciaLibreta {
   competencia: string;
   cursos: string[];
   docentes: string[];
+  areaCurricular?: string | null;
   bimestres: CeldaCompetenciaLibreta[];
+  calificacionFinal?: string | null;
   completo: boolean;
 }
 

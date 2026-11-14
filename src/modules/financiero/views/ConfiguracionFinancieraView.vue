@@ -1,4 +1,3 @@
-
 <script setup lang="ts">
 import { computed, nextTick, onMounted, ref, watch } from 'vue';
 
@@ -86,16 +85,11 @@ const errorFechaBase = ref('');
 function handleAutocompletarFechas(): void {
   errorFechaBase.value = '';
 
-  if (
-    !modoEdicion.value ||
-    !configuracion.value ||
-    !fechaBaseCronograma.value
-  ) {
+  if (!modoEdicion.value || !configuracion.value || !fechaBaseCronograma.value) {
     return;
   }
 
-  const [anioTexto, mesTexto, diaTexto] =
-    fechaBaseCronograma.value.split('-');
+  const [anioTexto, mesTexto, diaTexto] = fechaBaseCronograma.value.split('-');
 
   const anio = Number(anioTexto);
   const mes = Number(mesTexto);
@@ -108,20 +102,17 @@ function handleAutocompletarFechas(): void {
     cantidad > 12 ||
     formulario.value.cronograma.length !== cantidad
   ) {
-    errorFechaBase.value =
-      'Primero indica un número válido de pensiones.';
+    errorFechaBase.value = 'Primero indica un número válido de pensiones.';
     return;
   }
 
   if (anio !== configuracion.value.anio) {
-    errorFechaBase.value =
-      'La fecha debe pertenecer al año escolar seleccionado.';
+    errorFechaBase.value = 'La fecha debe pertenecer al año escolar seleccionado.';
     return;
   }
 
   if (mes + cantidad - 1 > 12) {
-    errorFechaBase.value =
-      'Las fechas generadas no pueden superar diciembre del año escolar.';
+    errorFechaBase.value = 'Las fechas generadas no pueden superar diciembre del año escolar.';
     return;
   }
 
@@ -129,8 +120,7 @@ function handleAutocompletarFechas(): void {
     mesInicio.value = mes;
     handleCambiarMesInicio();
   } else if (mesInicio.value !== mes) {
-    errorFechaBase.value =
-      'La fecha inicial debe corresponder al mes de inicio de pensiones.';
+    errorFechaBase.value = 'La fecha inicial debe corresponder al mes de inicio de pensiones.';
     return;
   }
 
@@ -138,9 +128,7 @@ function handleAutocompletarFechas(): void {
     const mesCuota = mes + indice;
 
     // Último día del mes correspondiente.
-    const ultimoDia = new Date(
-      Date.UTC(anio, mesCuota, 0),
-    ).getUTCDate();
+    const ultimoDia = new Date(Date.UTC(anio, mesCuota, 0)).getUTCDate();
 
     // Ajustar el día si el mes tiene menos días.
     const diaCuota = Math.min(dia, ultimoDia);
@@ -148,8 +136,7 @@ function handleAutocompletarFechas(): void {
     const diaFormateado = String(diaCuota).padStart(2, '0');
     const mesFormateado = String(mesCuota).padStart(2, '0');
 
-    cuota.fechaVencimiento =
-      `${diaFormateado}/${mesFormateado}/${anio}`;
+    cuota.fechaVencimiento = `${diaFormateado}/${mesFormateado}/${anio}`;
   });
 }
 
@@ -165,7 +152,7 @@ function handleCambiarMesInicio(): void {
   }
 
   formulario.value.cronograma.forEach((cuota, indice) => {
-    const nombreMes = meses[mesInicio.value as number + indice - 1];
+    const nombreMes = meses[(mesInicio.value as number) + indice - 1];
 
     if (nombreMes) {
       cuota.concepto = `Pensión ${nombreMes} ${anio}`;
@@ -189,12 +176,9 @@ function convertirFechaParaPantalla(fecha: string): string {
 function handleInputFecha(event: Event, indice: number): void {
   const input = event.target as HTMLInputElement;
 
-  const digitos = input.value
-    .replace(/\D/g, '')
-    .slice(0, 8);
+  const digitos = input.value.replace(/\D/g, '').slice(0, 8);
 
-  const eliminando =
-    (event as InputEvent).inputType?.startsWith('delete') ?? false;
+  const eliminando = (event as InputEvent).inputType?.startsWith('delete') ?? false;
 
   let fecha = digitos.slice(0, 2);
 
@@ -217,9 +201,7 @@ function handleInputFecha(event: Event, indice: number): void {
   marcarEditado(`fecha-${indice}`);
 }
 
-function prepararFormulario(
-  datos: ConfiguracionFinanciera,
-): FormularioFinanciero {
+function prepararFormulario(datos: ConfiguracionFinanciera): FormularioFinanciero {
   return {
     montoMatricula: datos.montoMatricula?.toString() ?? '',
     montoPension: datos.montoPension?.toString() ?? '',
@@ -230,9 +212,7 @@ function prepararFormulario(
     cronograma: datos.cronograma.map((cuota) => ({
       numeroCuota: cuota.numeroCuota,
       concepto: cuota.concepto,
-      fechaVencimiento: convertirFechaParaPantalla(
-        cuota.fechaVencimiento,
-      ),
+      fechaVencimiento: convertirFechaParaPantalla(cuota.fechaVencimiento),
     })),
   };
 }
@@ -243,9 +223,7 @@ function marcarEditado(campo: string): void {
   camposEditados.value[campo] = true;
 }
 
-const hayCamposEditados = computed(
-  () => Object.keys(camposEditados.value).length > 0,
-);
+const hayCamposEditados = computed(() => Object.keys(camposEditados.value).length > 0);
 
 /**
  * Valida importes con un máximo de dos decimales.
@@ -258,11 +236,7 @@ function esDecimalValido(valor: string, maximo?: number): boolean {
 
   const numero = Number(valor.replace(',', '.'));
 
-  return (
-    Number.isFinite(numero) &&
-    numero >= 0 &&
-    (maximo === undefined || numero <= maximo)
-  );
+  return Number.isFinite(numero) && numero >= 0 && (maximo === undefined || numero <= maximo);
 }
 
 /**
@@ -276,10 +250,7 @@ function esEnteroNoNegativo(valor: string): boolean {
  * Verifica que la fecha exista y corresponda al año escolar.
  * Recibe DD/MM/AAAA.
  */
-function obtenerFechaValida(
-  valor: string,
-  anioEscolar: number | undefined,
-): number | null {
+function obtenerFechaValida(valor: string, anioEscolar: number | undefined): number | null {
   const partes = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(valor);
 
   if (!partes || anioEscolar === undefined) {
@@ -320,35 +291,21 @@ const erroresFormulario = computed(() => {
     Number(datos.numeroPensiones) <= 12;
 
   const cronograma = datos.cronograma.map((cuota, indice) => {
-    const fechaActual = obtenerFechaValida(
-      cuota.fechaVencimiento,
-      anio,
-    );
+    const fechaActual = obtenerFechaValida(cuota.fechaVencimiento, anio);
 
     const fechaAnterior =
-      indice > 0
-        ? obtenerFechaValida(
-            datos.cronograma[indice - 1]!.fechaVencimiento,
-            anio,
-          )
-        : null;
+      indice > 0 ? obtenerFechaValida(datos.cronograma[indice - 1]!.fechaVencimiento, anio) : null;
 
     let errorFecha = '';
 
     if (fechaActual === null) {
       errorFecha = `Ingresa una fecha válida del año ${anio ?? ''} en formato DD/MM/AAAA.`;
-    } else if (
-      fechaAnterior !== null &&
-      fechaActual <= fechaAnterior
-    ) {
-      errorFecha =
-        'La fecha debe ser posterior a la cuota anterior.';
+    } else if (fechaAnterior !== null && fechaActual <= fechaAnterior) {
+      errorFecha = 'La fecha debe ser posterior a la cuota anterior.';
     }
 
     return {
-      concepto: cuota.concepto.trim()
-        ? ''
-        : 'Ingresa el concepto de la pensión.',
+      concepto: cuota.concepto.trim() ? '' : 'Ingresa el concepto de la pensión.',
       fechaVencimiento: errorFecha,
     };
   });
@@ -362,27 +319,22 @@ const erroresFormulario = computed(() => {
       ? ''
       : 'Ingresa un monto válido con máximo dos decimales.',
 
-    numeroPensiones: numeroPensionesValido
-      ? ''
-      : 'El número de pensiones debe estar entre 1 y 12.',
+    numeroPensiones: numeroPensionesValido ? '' : 'El número de pensiones debe estar entre 1 y 12.',
 
     porcentajeMora:
-      !datos.aplicaMora ||
-      esDecimalValido(datos.porcentajeMora, 100)
+      !datos.aplicaMora || esDecimalValido(datos.porcentajeMora, 100)
         ? ''
         : 'La tasa debe estar entre 0 % y 100 %, con máximo dos decimales.',
 
     diasGracia:
-      !datos.aplicaMora ||
-      esEnteroNoNegativo(datos.diasGracia)
+      !datos.aplicaMora || esEnteroNoNegativo(datos.diasGracia)
         ? ''
         : 'Ingresa un número entero no negativo.',
 
     cronograma,
 
     cronogramaGeneral:
-      numeroPensionesValido &&
-      datos.cronograma.length !== Number(datos.numeroPensiones)
+      numeroPensionesValido && datos.cronograma.length !== Number(datos.numeroPensiones)
         ? 'La cantidad de cuotas no coincide con el número de pensiones.'
         : '',
   };
@@ -398,17 +350,14 @@ const formularioValido = computed(() => {
     !!configuracion.value &&
     !errorFechaBase.value &&
     mesInicio.value !== '' &&
-    Number(mesInicio.value) +
-      Number(formulario.value.numeroPensiones) - 1 <= 12 &&
+    Number(mesInicio.value) + Number(formulario.value.numeroPensiones) - 1 <= 12 &&
     !errores.montoMatricula &&
     !errores.montoPension &&
     !errores.numeroPensiones &&
     !errores.porcentajeMora &&
     !errores.diasGracia &&
     !errores.cronogramaGeneral &&
-    errores.cronograma.every(
-      (cuota) => !cuota.concepto && !cuota.fechaVencimiento,
-    )
+    errores.cronograma.every((cuota) => !cuota.concepto && !cuota.fechaVencimiento)
   );
 });
 
@@ -430,10 +379,7 @@ watch(
     }
 
     // Evitar que el cronograma sobrepase diciembre.
-    if (
-      mesInicio.value !== '' &&
-      mesInicio.value + cantidad - 1 > 12
-    ) {
+    if (mesInicio.value !== '' && mesInicio.value + cantidad - 1 > 12) {
       mesInicio.value = '';
     }
 
@@ -443,28 +389,18 @@ watch(
       return;
     }
 
-    formulario.value.cronograma = Array.from(
-      { length: cantidad },
-      (_, indice) => {
-        const mes =
-          mesInicio.value !== ''
-            ? meses[mesInicio.value + indice - 1]
-            : undefined;
+    formulario.value.cronograma = Array.from({ length: cantidad }, (_, indice) => {
+      const mes = mesInicio.value !== '' ? meses[mesInicio.value + indice - 1] : undefined;
 
-        const conceptoGenerado =
-          mes && configuracion.value
-            ? `Pensión ${mes} ${configuracion.value.anio}`
-            : '';
+      const conceptoGenerado =
+        mes && configuracion.value ? `Pensión ${mes} ${configuracion.value.anio}` : '';
 
-        return {
-          numeroCuota: indice + 1,
-          concepto:
-            cuotasActuales[indice]?.concepto ?? conceptoGenerado,
-          fechaVencimiento:
-            cuotasActuales[indice]?.fechaVencimiento ?? '',
-        };
-      },
-    );
+      return {
+        numeroCuota: indice + 1,
+        concepto: cuotasActuales[indice]?.concepto ?? conceptoGenerado,
+        fechaVencimiento: cuotasActuales[indice]?.fechaVencimiento ?? '',
+      };
+    });
   },
 );
 
@@ -519,18 +455,14 @@ async function cargarConfiguracion(): Promise<void> {
 
   try {
     const resultado =
-      await configuracionFinancieraService.obtenerConfiguracionFinanciera(
-        anioEscolarId,
-      );
+      await configuracionFinancieraService.obtenerConfiguracionFinanciera(anioEscolarId);
 
     if (numeroConsulta === consultaActual) {
       configuracion.value = resultado;
 
       const primeraFecha = resultado.cronograma[0]?.fechaVencimiento;
 
-      mesInicio.value = primeraFecha
-        ? Number(primeraFecha.slice(5, 7))
-        : '';
+      mesInicio.value = primeraFecha ? Number(primeraFecha.slice(5, 7)) : '';
 
       fechaBaseCronograma.value = primeraFecha ?? '';
 
@@ -539,8 +471,7 @@ async function cargarConfiguracion(): Promise<void> {
     }
   } catch {
     if (numeroConsulta === consultaActual) {
-      errorConfiguracion.value =
-        'No se pudo recuperar la configuración financiera.';
+      errorConfiguracion.value = 'No se pudo recuperar la configuración financiera.';
     }
   } finally {
     if (numeroConsulta === consultaActual) {
@@ -567,18 +498,16 @@ function handleEditar(): void {
   mensajeGuardado.value = '';
 }
 
-
 function handleCancelar(): void {
-  if (!configuracion.value) return;
+  if (!configuracion.value) {
+    return;
+  }
 
   formulario.value = prepararFormulario(configuracion.value);
 
-  const primeraFecha =
-    configuracion.value.cronograma[0]?.fechaVencimiento;
+  const primeraFecha = configuracion.value.cronograma[0]?.fechaVencimiento;
 
-  mesInicio.value = primeraFecha
-    ? Number(primeraFecha.slice(5, 7))
-    : '';
+  mesInicio.value = primeraFecha ? Number(primeraFecha.slice(5, 7)) : '';
 
   fechaBaseCronograma.value = primeraFecha ?? '';
   errorFechaBase.value = '';
@@ -614,19 +543,15 @@ async function handleGuardar(): Promise<void> {
 
   const anio = configuracion.value.anio;
 
-  const confirmado = window.confirm(
-    `¿Deseas guardar la configuración financiera del año ${anio}?`,
-  );
+  const confirmado = window.confirm(`¿Deseas guardar la configuración financiera del año ${anio}?`);
 
-  if (!confirmado) return;
+  if (!confirmado) {
+    return;
+  }
 
   const datos: GuardarConfiguracionFinanciera = {
-    montoMatricula: Number(
-      formulario.value.montoMatricula.replace(',', '.'),
-    ),
-    montoPension: Number(
-      formulario.value.montoPension.replace(',', '.'),
-    ),
+    montoMatricula: Number(formulario.value.montoMatricula.replace(',', '.')),
+    montoPension: Number(formulario.value.montoPension.replace(',', '.')),
     numeroPensiones: Number(formulario.value.numeroPensiones),
 
     aplicaMora: formulario.value.aplicaMora,
@@ -635,16 +560,12 @@ async function handleGuardar(): Promise<void> {
       ? Number(formulario.value.porcentajeMora.replace(',', '.'))
       : 0,
 
-    diasGracia: formulario.value.aplicaMora
-      ? Number(formulario.value.diasGracia)
-      : 0,
+    diasGracia: formulario.value.aplicaMora ? Number(formulario.value.diasGracia) : 0,
 
     cronograma: formulario.value.cronograma.map((cuota) => ({
       numeroCuota: cuota.numeroCuota,
       concepto: cuota.concepto.trim(),
-      fechaVencimiento: convertirFechaParaApi(
-        cuota.fechaVencimiento,
-      ),
+      fechaVencimiento: convertirFechaParaApi(cuota.fechaVencimiento),
     })),
   };
 
@@ -653,21 +574,17 @@ async function handleGuardar(): Promise<void> {
   errorGuardado.value = '';
 
   try {
-    const resultado =
-      await configuracionFinancieraService.guardarConfiguracionFinanciera(
-        anioSeleccionadoId.value,
-        datos,
-      );
+    const resultado = await configuracionFinancieraService.guardarConfiguracionFinanciera(
+      anioSeleccionadoId.value,
+      datos,
+    );
 
     configuracion.value = resultado;
     formulario.value = prepararFormulario(resultado);
 
-    const primeraFecha =
-      resultado.cronograma[0]?.fechaVencimiento;
+    const primeraFecha = resultado.cronograma[0]?.fechaVencimiento;
 
-    mesInicio.value = primeraFecha
-      ? Number(primeraFecha.slice(5, 7))
-      : '';
+    mesInicio.value = primeraFecha ? Number(primeraFecha.slice(5, 7)) : '';
 
     fechaBaseCronograma.value = primeraFecha ?? '';
     errorFechaBase.value = '';
@@ -675,16 +592,12 @@ async function handleGuardar(): Promise<void> {
     modoEdicion.value = false;
     camposEditados.value = {};
 
-    mensajeGuardado.value =
-      'La configuración financiera se guardó correctamente.';
+    mensajeGuardado.value = 'La configuración financiera se guardó correctamente.';
   } catch (error: unknown) {
-    let mensaje =
-      'No se pudo guardar la configuración financiera.';
+    let mensaje = 'No se pudo guardar la configuración financiera.';
 
     if (isAxiosError(error)) {
-      const respuesta = error.response?.data as
-        | { message?: string | string[] }
-        | undefined;
+      const respuesta = error.response?.data as { message?: string | string[] } | undefined;
 
       if (Array.isArray(respuesta?.message)) {
         mensaje = respuesta.message.join(' ');
@@ -711,7 +624,6 @@ async function handleGuardar(): Promise<void> {
     guardando.value = false;
   }
 }
-
 </script>
 
 <template>
@@ -721,8 +633,7 @@ async function handleGuardar(): Promise<void> {
       <div>
         <h1>Configuración financiera</h1>
         <p>
-          Define los montos de matrícula, pensiones, mora y
-          fechas de vencimiento del año escolar.
+          Define los montos de matrícula, pensiones, mora y fechas de vencimiento del año escolar.
         </p>
       </div>
 
@@ -734,11 +645,7 @@ async function handleGuardar(): Promise<void> {
           v-model="anioSeleccionadoId"
           :disabled="cargandoAnios || aniosEscolares.length === 0 || guardando"
         >
-          <option
-            v-for="anio in aniosEscolares"
-            :key="anio.id"
-            :value="anio.id"
-          >
+          <option v-for="anio in aniosEscolares" :key="anio.id" :value="anio.id">
             {{ anio.anio }}
           </option>
         </select>
@@ -760,8 +667,7 @@ async function handleGuardar(): Promise<void> {
 
     <template v-else-if="configuracion">
       <div v-if="!configuracion.configurado" class="mensaje advertencia">
-        El año {{ configuracion.anio }} todavía no tiene
-        una configuración financiera registrada.
+        El año {{ configuracion.anio }} todavía no tiene una configuración financiera registrada.
       </div>
 
       <div
@@ -781,13 +687,13 @@ async function handleGuardar(): Promise<void> {
         <!-- Montos -->
         <section class="tarjeta">
           <h2>Montos de pago</h2>
-          <p class="descripcion">
-            Establece los importes correspondientes al año escolar.
-          </p>
+          <p class="descripcion">Establece los importes correspondientes al año escolar.</p>
 
           <div class="grilla">
             <div class="campo">
-              <label for="monto-matricula">Monto de matrícula (S/) <span class="obligatorio" aria-hidden="true">*</span> </label>
+              <label for="monto-matricula"
+                >Monto de matrícula (S/) <span class="obligatorio" aria-hidden="true">*</span>
+              </label>
               <input
                 id="monto-matricula"
                 v-model="formulario.montoMatricula"
@@ -806,7 +712,9 @@ async function handleGuardar(): Promise<void> {
             </div>
 
             <div class="campo">
-              <label for="monto-pension">Pensión mensual (S/) <span class="obligatorio" aria-hidden="true">*</span> </label>
+              <label for="monto-pension"
+                >Pensión mensual (S/) <span class="obligatorio" aria-hidden="true">*</span>
+              </label>
               <input
                 id="monto-pension"
                 v-model="formulario.montoPension"
@@ -825,7 +733,9 @@ async function handleGuardar(): Promise<void> {
             </div>
 
             <div class="campo">
-              <label for="numero-pensiones">Número de pensiones <span class="obligatorio" aria-hidden="true">*</span> </label>
+              <label for="numero-pensiones"
+                >Número de pensiones <span class="obligatorio" aria-hidden="true">*</span>
+              </label>
               <input
                 id="numero-pensiones"
                 v-model="formulario.numeroPensiones"
@@ -849,24 +759,20 @@ async function handleGuardar(): Promise<void> {
         <!-- Mora -->
         <section class="tarjeta">
           <h2>Configuración de mora</h2>
-          <p class="descripcion">
-            Define las condiciones aplicables a las pensiones vencidas.
-          </p>
+          <p class="descripcion">Define las condiciones aplicables a las pensiones vencidas.</p>
 
           <div class="campo-mora">
             <label class="opcion-mora">
-              <input
-                v-model="formulario.aplicaMora"
-                type="checkbox"
-                :disabled="!modoEdicion"
-              />
+              <input v-model="formulario.aplicaMora" type="checkbox" :disabled="!modoEdicion" />
               Aplicar mora a las pensiones vencidas
             </label>
           </div>
 
           <div v-if="formulario.aplicaMora" class="grilla">
             <div class="campo">
-              <label for="porcentaje-mora">Tasa de mora mensual (%) <span class="obligatorio" aria-hidden="true">*</span> </label>
+              <label for="porcentaje-mora"
+                >Tasa de mora mensual (%) <span class="obligatorio" aria-hidden="true">*</span>
+              </label>
               <input
                 id="porcentaje-mora"
                 v-model="formulario.porcentajeMora"
@@ -885,7 +791,9 @@ async function handleGuardar(): Promise<void> {
             </div>
 
             <div class="campo">
-              <label for="dias-gracia">Días de gracia <span class="obligatorio" aria-hidden="true">*</span> </label>
+              <label for="dias-gracia"
+                >Días de gracia <span class="obligatorio" aria-hidden="true">*</span>
+              </label>
               <input
                 id="dias-gracia"
                 v-model="formulario.diasGracia"
@@ -909,12 +817,12 @@ async function handleGuardar(): Promise<void> {
       <!-- Cronograma -->
       <section class="tarjeta">
         <h2>Cronograma de pensiones</h2>
-        <p class="descripcion">
-          Fechas de vencimiento de cada pensión del año escolar.
-        </p>
+        <p class="descripcion">Fechas de vencimiento de cada pensión del año escolar.</p>
         <div class="cronograma__controles">
           <div class="campo selector-mes">
-            <label for="mes-inicio">Mes de inicio de pensiones <span class="obligatorio" aria-hidden="true">*</span> </label>
+            <label for="mes-inicio"
+              >Mes de inicio de pensiones <span class="obligatorio" aria-hidden="true">*</span>
+            </label>
 
             <select
               id="mes-inicio"
@@ -937,15 +845,11 @@ async function handleGuardar(): Promise<void> {
               </option>
             </select>
 
-            <small>
-              Los conceptos se completarán automáticamente y podrás editarlos.
-            </small>
+            <small> Los conceptos se completarán automáticamente y podrás editarlos. </small>
           </div>
 
           <div class="campo fecha-base">
-            <label for="fecha-base">
-              Autocompletar fechas de vencimiento desde
-            </label>
+            <label for="fecha-base"> Autocompletar fechas de vencimiento desde </label>
 
             <input
               id="fecha-base"
@@ -956,8 +860,7 @@ async function handleGuardar(): Promise<void> {
             />
 
             <small>
-              Las demás fechas se completarán automáticamente,
-              aumentando un mes por pensión.
+              Las demás fechas se completarán automáticamente, aumentando un mes por pensión.
             </small>
 
             <small v-if="errorFechaBase" class="texto-error">
@@ -982,12 +885,9 @@ async function handleGuardar(): Promise<void> {
                 </th>
               </tr>
             </thead>
- 
+
             <tbody>
-              <tr
-                v-for="(cuota, indice) in formulario.cronograma"
-                :key="cuota.numeroCuota"
-              >
+              <tr v-for="(cuota, indice) in formulario.cronograma" :key="cuota.numeroCuota">
                 <td>{{ cuota.numeroCuota }}</td>
 
                 <td>
@@ -1037,8 +937,7 @@ async function handleGuardar(): Promise<void> {
 
               <tr v-if="formulario.cronograma.length === 0">
                 <td colspan="3" class="sin-datos">
-                  Indica el número de pensiones para configurar
-                  sus fechas de vencimiento.
+                  Indica el número de pensiones para configurar sus fechas de vencimiento.
                 </td>
               </tr>
             </tbody>
@@ -1047,14 +946,10 @@ async function handleGuardar(): Promise<void> {
       </section>
 
       <!-- Acciones de guardado -->
-      <div
-        v-if="hayCamposEditados && formularioValido"
-        class="mensaje informacion"
-      >
-        Los datos ingresados son válidos.
-        Todavía no se han guardado los cambios.
+      <div v-if="hayCamposEditados && formularioValido" class="mensaje informacion">
+        Los datos ingresados son válidos. Todavía no se han guardado los cambios.
       </div>
-      
+
       <div
         v-if="errorGuardado"
         ref="alertaErrorGuardado"
@@ -1067,11 +962,7 @@ async function handleGuardar(): Promise<void> {
 
       <div class="acciones">
         <button
-          v-if="
-            configuracion.configurado &&
-            configuracion.puedeEditar &&
-            !modoEdicion
-          "
+          v-if="configuracion.configurado && configuracion.puedeEditar && !modoEdicion"
           type="button"
           @click="handleEditar"
         >
@@ -1088,11 +979,7 @@ async function handleGuardar(): Promise<void> {
             Cancelar
           </button>
 
-          <button
-            type="button"
-            :disabled="guardando || !formularioValido"
-            @click="handleGuardar"
-          >
+          <button type="button" :disabled="guardando || !formularioValido" @click="handleGuardar">
             {{
               guardando
                 ? 'Guardando...'

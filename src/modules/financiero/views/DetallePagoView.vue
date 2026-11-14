@@ -153,31 +153,24 @@ onMounted(async () => {
 
           <div class="detalle-pago__total">
             <dt>
-              {{ cobro.estado === 'PAGADO'
-                ? 'Total pagado:'
-                : 'Total a pagar:' }}
+              {{ cobro.estado === 'PAGADO' ? 'Total pagado:' : 'Total a pagar:' }}
             </dt>
             <dd>{{ formatearSoles(cobro.montoTotal) }}</dd>
           </div>
+        </dl>
+      </section>
 
-          </dl>
-          </section>
-
-          <!-- Nota informativa debajo del desglose -->
-          <div
-            v-if="
-              cobro.tipoPago === 'PENSION' &&
-              cobro.mora > 0 &&
-              cobro.estado !== 'PAGADO'
-            "
-            class="detalle-pago__nota-mora"
-          >
-            <Info aria-hidden="true" />
-            <p>
-              La mora se calcula diariamente según los días de atraso.
-              El importe total puede aumentar hasta que se realice el pago.
-            </p>
-          </div>
+      <!-- Nota informativa debajo del desglose -->
+      <div
+        v-if="cobro.tipoPago === 'PENSION' && cobro.mora > 0 && cobro.estado !== 'PAGADO'"
+        class="detalle-pago__nota-mora"
+      >
+        <Info aria-hidden="true" />
+        <p>
+          La mora se calcula diariamente según los días de atraso. El importe total puede aumentar
+          hasta que se realice el pago.
+        </p>
+      </div>
 
       <BaseAlerta v-if="!cobro.pagable && cobro.motivoNoPagable" tipo="info">
         {{ cobro.motivoNoPagable }}

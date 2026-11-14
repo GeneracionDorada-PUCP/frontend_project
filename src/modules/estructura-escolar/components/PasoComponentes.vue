@@ -14,7 +14,10 @@ import BaseBoton from '@/shared/components/forms/BaseBoton.vue';
 import { useErrorApi } from '@/shared/composables/useErrorApi';
 
 const emit = defineEmits<{ anterior: []; siguiente: [] }>();
-const props = withDefaults(defineProps<{ anioEscolarId: string; anio: number; soloLectura?: boolean }>(), { soloLectura: false });
+const props = withDefaults(
+  defineProps<{ anioEscolarId: string; anio: number; soloLectura?: boolean }>(),
+  { soloLectura: false },
+);
 
 const store = useComponentesCurricularesStore();
 const { mensaje, detalles, tipoAlerta, manejarError, limpiarError } = useErrorApi();
@@ -99,7 +102,8 @@ async function handleEliminar(componente: ComponenteCurricular): Promise<void> {
       {{ avisoExito }}
     </BaseAlerta>
     <BaseAlerta v-if="soloLectura" tipo="info">
-      Vista histórica del año {{ anio }}. Se muestran los cursos que estuvieron vigentes durante ese año.
+      Vista histórica del año {{ anio }}. Se muestran los cursos que estuvieron vigentes durante ese
+      año.
     </BaseAlerta>
 
     <FormularioComponenteCurricular
@@ -120,7 +124,9 @@ async function handleEliminar(componente: ComponenteCurricular): Promise<void> {
           Cursos vigentes en {{ anio }}
           <span class="listado__cantidad">({{ store.componentes.length }})</span>
         </h3>
-        <p class="listado__subtitulo">Estructura que conformará el registro de notas y actas del periodo.</p>
+        <p class="listado__subtitulo">
+          Estructura que conformará el registro de notas y actas del periodo.
+        </p>
       </header>
       <TablaComponentesCurriculares
         :componentes="store.componentes"
@@ -133,7 +139,7 @@ async function handleEliminar(componente: ComponenteCurricular): Promise<void> {
 
     <div class="acciones">
       <BaseBoton variante="secundario" :icono="ArrowLeft" @click="emit('anterior')">
-      Paso anterior: Periodos académicos
+        Paso anterior: Periodos académicos
       </BaseBoton>
       <BaseBoton :icono="ArrowRight" posicion-icono="derecha" @click="emit('siguiente')">
         Continuar a Paso 4: Resumen y confirmación

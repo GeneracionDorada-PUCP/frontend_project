@@ -198,7 +198,9 @@ describe('LibretaOficialCurso', () => {
     await flushPromises();
 
     expect(wrapper.text()).toContain('Consolidado oficial de notas');
-    expect(wrapper.text()).toContain('Calificaciones definitivas e inmutables calculadas para este periodo escolar');
+    expect(wrapper.text()).toContain(
+      'Calificaciones definitivas e inmutables calculadas para este periodo escolar',
+    );
     expect(wrapper.text()).toContain('FILTRO DE SELECCIÓN ESTUDIANTIL');
     expect(wrapper.text()).toContain('NÓMINA DEL SALÓN: 3° DE SECUNDARIA · SECCIÓN A');
     expect(wrapper.text()).toContain('Promedio Aula:');
@@ -247,7 +249,9 @@ describe('LibretaOficialCurso', () => {
     expect(wrapper.text()).toContain('Prof. Ana Torres');
     expect(wrapper.text()).toContain('Curva Bimestral por Asignatura');
     // Verifica cambios UX solicitados por el usuario
-    expect(wrapper.text()).not.toContain('Exclusivamente notas de curso, sin mezclar competencias ni fórmulas.');
+    expect(wrapper.text()).not.toContain(
+      'Exclusivamente notas de curso, sin mezclar competencias ni fórmulas.',
+    );
     expect(wrapper.text()).not.toContain('CURSO / ASIGNATURA');
     expect(wrapper.find('.libreta-curva-leyenda').exists()).toBe(false);
     // Debe excluir la ponderación académica del área según solicitud del usuario
@@ -486,8 +490,9 @@ describe('LibretaOficialCurso', () => {
     (botonesBimestre[1] as HTMLButtonElement).click();
     await flushPromises();
 
-    expect(document.body.textContent).toContain('No se registran entregables ni evaluaciones para el Bimestre 2');
+    expect(document.body.textContent).toContain(
+      'No se registran entregables ni evaluaciones para el Bimestre 2',
+    );
     expect(document.body.textContent).not.toContain('Trabajo Bimestre 1');
   });
 });
-

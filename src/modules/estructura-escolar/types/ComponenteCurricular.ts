@@ -34,7 +34,10 @@ export interface CreateComponenteCurricularDto {
   anioEscolarId: string;
 }
 
-export type ComponenteCurricularFormularioDto = Omit<CreateComponenteCurricularDto, 'anioEscolarId'>;
+export type ComponenteCurricularFormularioDto = Omit<
+  CreateComponenteCurricularDto,
+  'anioEscolarId'
+>;
 
 /** Cuerpo de `PATCH /componente-curricular/:id`. Todos los campos son opcionales. */
 export type UpdateComponenteCurricularDto = Partial<CreateComponenteCurricularDto>;

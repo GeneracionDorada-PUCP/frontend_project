@@ -267,17 +267,32 @@ describe('useAuthStore', () => {
     it('llama a authService.cambiarPasswordInicial y actualiza debeCambiarPassword a false', async () => {
       vi.mocked(authService.cambiarPasswordInicial).mockResolvedValueOnce({
         mensaje: 'Contraseña actualizada',
+        access_token: 'token-nuevo',
       });
       const store = useAuthStore();
       store.usuario = { ...usuarioPrueba, debeCambiarPassword: true };
 
       const mensaje = await store.cambiarPasswordInicial('NuevaClaveSegura2026!');
 
-      expect(authService.cambiarPasswordInicial).toHaveBeenCalledWith(
-        'NuevaClaveSegura2026!',
-      );
+      expect(authService.cambiarPasswordInicial).toHaveBeenCalledWith('NuevaClaveSegura2026!');
       expect(mensaje).toBe('Contraseña actualizada');
       expect(store.debeCambiarPassword).toBe(false);
+    });
+
+    it('reemplaza el token de la sesión por el nuevo: el anterior es de antes del cambio y ya no se acepta', async () => {
+      vi.mocked(authService.cambiarPasswordInicial).mockResolvedValueOnce({
+        mensaje: 'Contraseña actualizada',
+        access_token: 'token-nuevo',
+      });
+      const store = useAuthStore();
+      store.token = 'token-viejo';
+      localStorage.setItem('auth_token', 'token-viejo');
+      store.usuario = { ...usuarioPrueba, debeCambiarPassword: true };
+
+      await store.cambiarPasswordInicial('NuevaClaveSegura2026!');
+
+      expect(store.token).toBe('token-nuevo');
+      expect(localStorage.getItem('auth_token')).toBe('token-nuevo');
     });
   });
 
@@ -296,7 +311,9 @@ describe('useAuthStore', () => {
 
   describe('extenderSesion', () => {
     it('pide el token nuevo al servidor y lo guarda en la sesión y en el navegador', async () => {
-      vi.mocked(authService.extenderSesion).mockResolvedValueOnce({ access_token: 'token-extendido' });
+      vi.mocked(authService.extenderSesion).mockResolvedValueOnce({
+        access_token: 'token-extendido',
+      });
       const store = useAuthStore();
       store.token = 'token-viejo';
 

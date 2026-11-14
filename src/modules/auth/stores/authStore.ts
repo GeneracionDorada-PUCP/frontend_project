@@ -23,6 +23,7 @@ const JERARQUIA_ROLES = [
 /**
  * Store de Pinia para la gestion del estado global de autenticacion y sesion del usuario.
  */
+// oxlint-disable-next-line max-lines-per-function -- el setup de Pinia reúne el estado y las acciones del módulo; cada acción interna sí cumple el límite.
 export const useAuthStore = defineStore('auth', () => {
   const usuario = ref<Usuario | null>(null);
   const token = ref<string | null>(null);
@@ -89,7 +90,10 @@ export const useAuthStore = defineStore('auth', () => {
     token.value = null;
     // Las pestañas comparten el almacenamiento: si otra pestaña ya guardó un token distinto del que
     // falló (por ejemplo, otra cuenta), ese token no es de esta sesión y no se borra.
-    if (tokenInvalido === undefined || localStorage.getItem(CLAVE_STORAGE_TOKEN) === tokenInvalido) {
+    if (
+      tokenInvalido === undefined ||
+      localStorage.getItem(CLAVE_STORAGE_TOKEN) === tokenInvalido
+    ) {
       localStorage.removeItem(CLAVE_STORAGE_TOKEN);
     }
   }
@@ -144,10 +148,12 @@ export const useAuthStore = defineStore('auth', () => {
   }
 
   /**
-   * Cambia la contraseña inicial del usuario autenticado y marca la cuenta como activa.
+   * Cambia la contraseña inicial del usuario autenticado y marca la cuenta como activa. El token con el
+   * que inició sesión es anterior al cambio y el servidor ya no lo acepta: se reemplaza por el nuevo.
    */
   async function cambiarPasswordInicial(nuevaContrasena: string): Promise<string> {
     const respuesta = await authService.cambiarPasswordInicial(nuevaContrasena);
+    guardarToken(respuesta.access_token);
     if (usuario.value) {
       usuario.value.debeCambiarPassword = false;
     }

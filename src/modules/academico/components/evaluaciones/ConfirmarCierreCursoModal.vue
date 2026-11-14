@@ -67,7 +67,12 @@ const pendientes = computed(() => props.curso.registrosExigidos - props.curso.re
           <div v-if="curso.entregablesBorrador > 0">
             <dt>Entregables en borrador</dt>
             <dd class="cierre__borradores-conteo">
-              {{ curso.entregablesBorrador }} {{ curso.entregablesBorrador === 1 ? 'borrador sin publicar' : 'borradores sin publicar' }}
+              {{ curso.entregablesBorrador }}
+              {{
+                curso.entregablesBorrador === 1
+                  ? 'borrador sin publicar'
+                  : 'borradores sin publicar'
+              }}
             </dd>
           </div>
         </dl>
@@ -76,12 +81,25 @@ const pendientes = computed(() => props.curso.registrosExigidos - props.curso.re
         </p>
       </section>
 
+      <div v-if="validacion && !validacion.puedeFinalizar" class="cierre__aviso cierre__aviso--borradores">
+        <AlertTriangle :size="18" aria-hidden="true" />
+        <span>
+          <strong>No se pueden cerrar las notas:</strong>
+          {{ validacion.motivos[0]?.mensaje ?? 'Existen notas pendientes o requisitos sin completar.' }}
+        </span>
+      </div>
+
       <div v-if="curso.entregablesBorrador > 0" class="cierre__aviso cierre__aviso--borradores">
         <AlertTriangle :size="18" aria-hidden="true" />
         <span>
           <strong>Entregables en borrador:</strong> Este curso tiene
-          <strong>{{ curso.entregablesBorrador }} {{ curso.entregablesBorrador === 1 ? 'entregable en borrador' : 'entregables en borrador' }}</strong>.
-          Una vez confirmado el cierre, no se podrán publicar, calificar ni modificar; quedarán archivados permanentemente.
+          <strong
+            >{{ curso.entregablesBorrador }}
+            {{
+              curso.entregablesBorrador === 1 ? 'entregable en borrador' : 'entregables en borrador'
+            }}</strong
+          >. Una vez confirmado el cierre, no se podrán publicar, calificar ni modificar; quedarán
+          archivados permanentemente.
         </span>
       </div>
 
@@ -96,8 +114,13 @@ const pendientes = computed(() => props.curso.registrosExigidos - props.curso.re
 
     <template #pie>
       <BaseBoton variante="cancelar" data-autofocus @click="abierto = false">Cancelar</BaseBoton>
-      <BaseBoton :icono="Lock" :cargando="finalizando" @click="emit('confirmar')">
-        Confirmar y cerrar curso
+      <BaseBoton
+        :icono="Lock"
+        :cargando="finalizando"
+        :deshabilitado="Boolean(validacion && !validacion.puedeFinalizar)"
+        @click="emit('confirmar')"
+      >
+        Confirmar y cerrar notas
       </BaseBoton>
     </template>
   </BaseModal>

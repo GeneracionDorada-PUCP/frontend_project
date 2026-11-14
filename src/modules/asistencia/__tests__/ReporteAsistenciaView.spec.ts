@@ -88,7 +88,13 @@ function reporte(parcial: Partial<ReporteDeAsistencia> = {}): ReporteDeAsistenci
         porcentajeAsistencia: 100,
         incidencias: 0,
       }),
-      alumno('3', { diasConRegistro: 0, porcentajeAsistencia: null, incidencias: 0, presentes: 0, inasistencias: 0 }),
+      alumno('3', {
+        diasConRegistro: 0,
+        porcentajeAsistencia: null,
+        incidencias: 0,
+        presentes: 0,
+        inasistencias: 0,
+      }),
     ],
     ...parcial,
   };
@@ -187,7 +193,15 @@ describe('ReporteAsistenciaView: encabezado y filtros', () => {
 
   it('con «Todo el año» elegido, el desplegable lo muestra seleccionado', async () => {
     const wrapper = await montar(
-      reporte({ periodo: { id: ID_PERIODO_ANIO, orden: 0, inicio: '2026-03-01', fin: '2026-12-18', seleccionable: true } }),
+      reporte({
+        periodo: {
+          id: ID_PERIODO_ANIO,
+          orden: 0,
+          inicio: '2026-03-01',
+          fin: '2026-12-18',
+          seleccionable: true,
+        },
+      }),
     );
 
     expect(wrapper.findComponent(BaseSelect).props('modelValue')).toBe(ID_PERIODO_ANIO);
@@ -248,7 +262,9 @@ describe('ReporteAsistenciaView: elección de periodo', () => {
   });
 
   it('si el año no tiene periodos, el desplegable no ofrece nada', async () => {
-    const wrapper = await montar(reporte({ periodos: [], periodo: null, fechaCorte: null, alumnos: [] }));
+    const wrapper = await montar(
+      reporte({ periodos: [], periodo: null, fechaCorte: null, alumnos: [] }),
+    );
 
     expect(wrapper.findComponent(BaseSelect).props('opciones')).toEqual([]);
   });
@@ -256,7 +272,9 @@ describe('ReporteAsistenciaView: elección de periodo', () => {
 
 describe('ReporteAsistenciaView: reintentar', () => {
   it('si falla la primera carga ofrece «Reintentar» y al pulsarlo vuelve a pedir el reporte', async () => {
-    vi.mocked(asistenciaService.obtenerReporte).mockRejectedValueOnce(errorApi(500, 'Error interno.'));
+    vi.mocked(asistenciaService.obtenerReporte).mockRejectedValueOnce(
+      errorApi(500, 'Error interno.'),
+    );
     const pinia = createPinia();
     setActivePinia(pinia);
     const wrapper = mount(ReporteAsistenciaView, {
@@ -279,11 +297,15 @@ describe('ReporteAsistenciaView: reintentar', () => {
 
   it('tras fallar un cambio de periodo, «Reintentar» pide ese periodo y «Exportar» queda deshabilitado', async () => {
     const wrapper = await montar(reporte());
-    vi.mocked(asistenciaService.obtenerReporte).mockRejectedValueOnce(errorApi(500, 'Error interno.'));
+    vi.mocked(asistenciaService.obtenerReporte).mockRejectedValueOnce(
+      errorApi(500, 'Error interno.'),
+    );
     wrapper.findComponent(BaseSelect).vm.$emit('update:modelValue', 'p2');
     await flushPromises();
     expect(boton(wrapper, 'Exportar a Excel')?.attributes('disabled')).toBeDefined();
-    vi.mocked(asistenciaService.obtenerReporte).mockResolvedValueOnce(reporte({ periodo: PERIODOS[1]! }));
+    vi.mocked(asistenciaService.obtenerReporte).mockResolvedValueOnce(
+      reporte({ periodo: PERIODOS[1]! }),
+    );
 
     await boton(wrapper, 'Reintentar')?.trigger('click');
     await flushPromises();
@@ -343,7 +365,9 @@ describe('ReporteAsistenciaView: tarjetas y tabla', () => {
 
   it('un alumno sin registros muestra guion en el porcentaje y en justificadas', async () => {
     const wrapper = await montar(reporte());
-    const celdas = filas(wrapper)[2]!.findAll('td').map((celda) => celda.text());
+    const celdas = filas(wrapper)[2]!
+      .findAll('td')
+      .map((celda) => celda.text());
 
     expect(celdas.slice(-2)).toEqual(['—', '—']);
   });
@@ -382,7 +406,11 @@ describe('ReporteAsistenciaView: estados', () => {
 
   it('sin sección de tutor muestra la alerta del servidor y ninguna tabla', async () => {
     vi.mocked(asistenciaService.obtenerReporte).mockRejectedValue(
-      errorApi(403, 'No tiene una sección asignada como tutor en el año escolar activo.', 'SIN_SECCION_TUTOR'),
+      errorApi(
+        403,
+        'No tiene una sección asignada como tutor en el año escolar activo.',
+        'SIN_SECCION_TUTOR',
+      ),
     );
     const pinia = createPinia();
     setActivePinia(pinia);
@@ -393,14 +421,18 @@ describe('ReporteAsistenciaView: estados', () => {
     montados.push(wrapper);
     await flushPromises();
 
-    expect(wrapper.find('[role="alert"]').text()).toContain('No tiene una sección asignada como tutor');
+    expect(wrapper.find('[role="alert"]').text()).toContain(
+      'No tiene una sección asignada como tutor',
+    );
     expect(filas(wrapper)).toHaveLength(0);
     expect(wrapper.findComponent(BaseSelect).exists()).toBe(false);
   });
 
   it('un error de carga con un reporte anterior en la tienda no lo muestra como vigente', async () => {
     const wrapper = await montar(reporte());
-    vi.mocked(asistenciaService.obtenerReporte).mockRejectedValueOnce(errorApi(500, 'Error interno.'));
+    vi.mocked(asistenciaService.obtenerReporte).mockRejectedValueOnce(
+      errorApi(500, 'Error interno.'),
+    );
 
     wrapper.findComponent(BaseSelect).vm.$emit('update:modelValue', 'p2');
     await flushPromises();
@@ -483,7 +515,10 @@ describe('ReporteAsistenciaView: pestañas', () => {
   it('«Registro diario» lleva a la pantalla del día', async () => {
     const wrapper = await montar(reporte());
 
-    await wrapper.find('nav[aria-label="Secciones de asistencia"]').findAll('a')[0]!.trigger('click');
+    await wrapper
+      .find('nav[aria-label="Secciones de asistencia"]')
+      .findAll('a')[0]!
+      .trigger('click');
     await flushPromises();
 
     expect(router.currentRoute.value.name).toBe('tutor-asistencia');

@@ -72,7 +72,9 @@ const pestanaActiva = ref<PestanaModulo>('entregables');
 
 const nombreDocente = computed(() => {
   const u = authStore.usuario;
-  if (!u) return 'Prof. Docente Asignado';
+  if (!u) {
+    return 'Prof. Docente Asignado';
+  }
   const primerNombre = u.nombres ? u.nombres.split(' ')[0] : '';
   const apellido = u.apellidoPaterno || u.apellidoMaterno || '';
   const completo = [primerNombre, apellido].filter(Boolean).join(' ');
@@ -91,9 +93,7 @@ const {
 } = storeToRefs(entregablesStore);
 const asignacion = ref<CursoAsignado | null>(null);
 const periodosAnio = ref<PeriodoAcademicoApiDto[]>([]);
-const periodosOrdenados = computed(() =>
-  [...periodosAnio.value].sort((a, b) => a.orden - b.orden),
-);
+const periodosOrdenados = computed(() => [...periodosAnio.value].sort((a, b) => a.orden - b.orden));
 const periodoSeleccionadoId = ref<string>('');
 const competencias = ref<CompetenciaCurso[]>([]);
 const competenciasMap = computed(() => {
@@ -153,7 +153,9 @@ function handleCerrarDetalle(): void {
 
 const cursoSeleccionado = computed(() => {
   const curso = asignacion.value;
-  if (!curso) return null;
+  if (!curso) {
+    return null;
+  }
   return {
     ...curso,
     periodoAcademicoId: periodoSeleccionado.value?.id ?? '',
@@ -195,9 +197,13 @@ const participacionEnPadre = computed(() => {
   const vistos = new Set<string>();
   while (pendientes.length) {
     const item = pendientes.pop()!;
-    if (vistos.has(item.id)) continue;
+    if (vistos.has(item.id)) {
+      continue;
+    }
     vistos.add(item.id);
-    if (item.id === entregableSeleccionadoId.value) return item.porcentajeEnPadre;
+    if (item.id === entregableSeleccionadoId.value) {
+      return item.porcentajeEnPadre;
+    }
     pendientes.push(...(item.subEntregables ?? []));
   }
   return null;
@@ -230,9 +236,7 @@ interface GrupoUnidadCompetencia {
   entregables: ItemEntregableCompetencia[];
 }
 
-function agruparEntregablesPorUnidad(
-  entregablesComp: Entregable[],
-): GrupoUnidadCompetencia[] {
+function agruparEntregablesPorUnidad(entregablesComp: Entregable[]): GrupoUnidadCompetencia[] {
   const gruposMap = new Map<string, { unidadNombre: string; items: ItemEntregableCompetencia[] }>();
 
   for (const ent of entregablesComp) {
@@ -325,7 +329,9 @@ const motivoContratoSeleccionado = computed(() =>
 );
 
 function puedePublicarEntregable(id: string): boolean {
-  if (cargando.value) return false;
+  if (cargando.value) {
+    return false;
+  }
   const elegibilidad = evaluarPublicacion(entregables.value, id, contextoPublicacion.value);
   return (
     elegibilidad.elegible &&
@@ -334,27 +340,35 @@ function puedePublicarEntregable(id: string): boolean {
 }
 function handlePublicar(entregable?: Entregable): void {
   const id = entregable?.id ?? entregableSeleccionadoId.value;
-  if (!id || !puedePublicarEntregable(id)) return;
+  if (!id || !puedePublicarEntregable(id)) {
+    return;
+  }
   retornoPublicacionId.value = entregableSeleccionadoId.value;
   publicacionId.value = id;
   entregableSeleccionadoId.value = null;
   entregablesStore.mensajeError = null;
 }
 function handleCancelarPublicacion(): void {
-  if (cargando.value) return;
+  if (cargando.value) {
+    return;
+  }
   entregableSeleccionadoId.value = retornoPublicacionId.value;
   retornoPublicacionId.value = null;
   publicacionId.value = null;
 }
 function handleNavegarPublicacion(entregable: Entregable): void {
-  if (cargando.value) return;
+  if (cargando.value) {
+    return;
+  }
   publicacionId.value = null;
   retornoPublicacionId.value = null;
   handleVerDetalle(entregable);
 }
 async function handleConfirmarPublicacion(): Promise<void> {
   const actual = entregableAPublicar.value;
-  if (!actual || cargando.value || !elegibilidadConfirmacion.value.elegible) return;
+  if (!actual || cargando.value || !elegibilidadConfirmacion.value.elegible) {
+    return;
+  }
   const confirmado = await entregablesStore.publicar(actual.id);
   if (
     confirmado &&
@@ -380,11 +394,18 @@ const puedeAgregarHijo = computed(
 
 function handleAgregarSubentregable(): void {
   const padre = nodoSeleccionado.value;
-  if (!padre || !puedeAgregarHijo.value) return;
+  if (!padre || !puedeAgregarHijo.value) {
+    return;
+  }
+  const comp = padre.entregable.competenciaId
+    ? competencias.value.find((c) => c.id === padre.entregable.competenciaId)
+    : null;
   padreCreacion.value = {
     id: padre.entregable.id,
     nombre: padre.entregable.nombre,
     nivelHijo: padre.nivel + 1,
+    competenciaId: padre.entregable.competenciaId ?? null,
+    competenciaNombre: comp?.nombre ?? null,
   };
   entregablesStore.mensajeError = null;
   borrador.value = null;
@@ -396,9 +417,40 @@ const entregableEnEdicion = computed(() =>
     ? jerarquia.value.porId.get(edicionId.value)?.entregable
     : undefined,
 );
+const padreEdicion = computed<ContextoPadreEntregable | null>(() => {
+  if (!entregableEnEdicion.value?.entregablePadreId) {
+    return null;
+  }
+  const nodoPadre = jerarquia.value.porId.get(entregableEnEdicion.value.entregablePadreId);
+  if (!nodoPadre) {
+    return null;
+  }
+  const comp = nodoPadre.entregable.competenciaId
+    ? competencias.value.find((c) => c.id === nodoPadre.entregable.competenciaId)
+    : null;
+  return {
+    id: nodoPadre.entregable.id,
+    nombre: nodoPadre.entregable.nombre,
+    nivelHijo: nodoPadre.nivel + 1,
+    competenciaId: nodoPadre.entregable.competenciaId ?? null,
+    competenciaNombre: comp?.nombre ?? null,
+  };
+});
+const hijosTienenCompetencia = computed<boolean>(() => {
+  if (!edicionId.value) {
+    return false;
+  }
+  const nodo = jerarquia.value.porId.get(edicionId.value);
+  if (!nodo || nodo.hijos.length === 0) {
+    return false;
+  }
+  return nodo.hijos.some((h) => Boolean(h.entregable.competenciaId));
+});
 const rutaEdicion = computed(() => obtenerRutaEntregable(jerarquia.value, edicionId.value ?? ''));
 const esHojaEdicion = computed(() => {
-  if (!edicionId.value) return true;
+  if (!edicionId.value) {
+    return true;
+  }
   const nodo = jerarquia.value.porId.get(edicionId.value);
   return (nodo?.hijos.length ?? 0) === 0;
 });
@@ -416,16 +468,24 @@ function puedeModificarHijo(hijo: Entregable): boolean {
   return actual?.entregablePadreId === entregableSeleccionadoId.value && puedeModificarNodo(actual);
 }
 function handleEditarHijo(hijo: Entregable): void {
-  if (!puedeModificarHijo(hijo)) return;
+  if (!puedeModificarHijo(hijo)) {
+    return;
+  }
   const padreId = entregableSeleccionadoId.value;
   handleEditar(hijo);
-  if (edicionId.value === hijo.id) retornoEdicionId.value = padreId;
+  if (edicionId.value === hijo.id) {
+    retornoEdicionId.value = padreId;
+  }
 }
 function handleEliminarHijo(hijo: Entregable): void {
-  if (!puedeModificarHijo(hijo)) return;
+  if (!puedeModificarHijo(hijo)) {
+    return;
+  }
   const padreId = entregableSeleccionadoId.value;
   handleEliminar(hijo);
-  if (eliminacionId.value === hijo.id) retornoEliminacionId.value = padreId;
+  if (eliminacionId.value === hijo.id) {
+    retornoEliminacionId.value = padreId;
+  }
 }
 const valoresEdicion = computed<DatosFormularioEntregable | null>(() => {
   const item = entregableEnEdicion.value;
@@ -440,8 +500,12 @@ const rutaEliminacion = computed(() =>
 
 function handleEliminar(entregable: Entregable): void {
   const actual = jerarquia.value.porId.get(entregable.id)?.entregable;
-  if (cargando.value || !puedeEditarPeriodo.value || actual?.estado !== 'BORRADOR') return;
-  if (restriccionModificarEstructura(entregables.value, actual.id)) return;
+  if (cargando.value || !puedeEditarPeriodo.value || actual?.estado !== 'BORRADOR') {
+    return;
+  }
+  if (restriccionModificarEstructura(entregables.value, actual.id)) {
+    return;
+  }
   retornoEliminacionId.value = entregableSeleccionadoId.value === actual.id ? actual.id : null;
   entregablesStore.mensajeError = null;
   entregableSeleccionadoId.value = null;
@@ -449,8 +513,12 @@ function handleEliminar(entregable: Entregable): void {
 }
 
 function handleCancelarEliminacion(): void {
-  if (cargando.value) return;
-  if (retornoEliminacionId.value) entregableSeleccionadoId.value = retornoEliminacionId.value;
+  if (cargando.value) {
+    return;
+  }
+  if (retornoEliminacionId.value) {
+    entregableSeleccionadoId.value = retornoEliminacionId.value;
+  }
   retornoEliminacionId.value = null;
   eliminacionId.value = null;
   entregablesStore.mensajeError = null;
@@ -458,8 +526,9 @@ function handleCancelarEliminacion(): void {
 
 async function handleConfirmarEliminacion(): Promise<void> {
   const actual = entregableAEliminar.value;
-  if (!actual || actual.estado !== 'BORRADOR' || cargando.value || !puedeEditarPeriodo.value)
+  if (!actual || actual.estado !== 'BORRADOR' || cargando.value || !puedeEditarPeriodo.value) {
     return;
+  }
   const eliminado = await entregablesStore.eliminar(actual.id);
   if (
     eliminado &&
@@ -479,8 +548,12 @@ async function handleConfirmarEliminacion(): Promise<void> {
 
 function handleEditar(entregable: Entregable): void {
   const actual = jerarquia.value.porId.get(entregable.id)?.entregable;
-  if (cargando.value || !puedeEditarPeriodo.value || actual?.estado !== 'BORRADOR') return;
-  if (restriccionModificarEstructura(entregables.value, actual.id)) return;
+  if (cargando.value || !puedeEditarPeriodo.value || actual?.estado !== 'BORRADOR') {
+    return;
+  }
+  if (restriccionModificarEstructura(entregables.value, actual.id)) {
+    return;
+  }
   retornoEdicionId.value = entregableSeleccionadoId.value === actual.id ? actual.id : null;
   entregablesStore.mensajeError = null;
   entregableSeleccionadoId.value = null;
@@ -488,9 +561,15 @@ function handleEditar(entregable: Entregable): void {
 }
 
 function handleCancelarEdicion(datos?: DatosFormularioEntregable): void {
-  if (cargando.value) return;
-  if (edicionId.value && datos) edicionesPendientes.value[edicionId.value] = { ...datos };
-  if (retornoEdicionId.value) entregableSeleccionadoId.value = retornoEdicionId.value;
+  if (cargando.value) {
+    return;
+  }
+  if (edicionId.value && datos) {
+    edicionesPendientes.value[edicionId.value] = { ...datos };
+  }
+  if (retornoEdicionId.value) {
+    entregableSeleccionadoId.value = retornoEdicionId.value;
+  }
   retornoEdicionId.value = null;
   edicionId.value = null;
   entregablesStore.mensajeError = null;
@@ -498,8 +577,9 @@ function handleCancelarEdicion(datos?: DatosFormularioEntregable): void {
 
 async function handleGuardarEdicion(datos: EditarEntregablePayload): Promise<void> {
   const actual = entregableEnEdicion.value;
-  if (!actual || actual.estado !== 'BORRADOR' || cargando.value || !puedeEditarPeriodo.value)
+  if (!actual || actual.estado !== 'BORRADOR' || cargando.value || !puedeEditarPeriodo.value) {
     return;
+  }
   const guardado = await entregablesStore.editar(actual.id, datos);
   if (
     guardado &&
@@ -509,7 +589,9 @@ async function handleGuardarEdicion(datos: EditarEntregablePayload): Promise<voi
   ) {
     delete edicionesPendientes.value[actual.id];
     edicionId.value = null;
-    if (retornoEdicionId.value) entregableSeleccionadoId.value = retornoEdicionId.value;
+    if (retornoEdicionId.value) {
+      entregableSeleccionadoId.value = retornoEdicionId.value;
+    }
     retornoEdicionId.value = null;
   }
 }
@@ -550,9 +632,13 @@ watch(
     limpiarError();
     try {
       const cursos = await entregablesService.listarCursos();
-      if (!vigente) return;
+      if (!vigente) {
+        return;
+      }
       const curso = cursos.find((c) => c.id === String(id ?? ''));
-      if (!curso) return;
+      if (!curso) {
+        return;
+      }
       asignacion.value = curso;
       try {
         competencias.value = await entregablesService.listarCompetencias(curso.id);
@@ -564,7 +650,9 @@ watch(
       } catch {
         periodosAnio.value = [];
       }
-      if (!vigente) return;
+      if (!vigente) {
+        return;
+      }
 
       const queryPeriodoId =
         typeof route.query.periodoId === 'string' ? route.query.periodoId : null;
@@ -582,7 +670,9 @@ watch(
         curso.estadoAnioEscolar ?? '',
         periodoIdInicial || undefined,
       );
-      if (!vigente) return;
+      if (!vigente) {
+        return;
+      }
       let finalizado = false;
       try {
         const estadoAsignacion = await finalizacionCursoService.consultarEstado(
@@ -593,25 +683,36 @@ watch(
       } catch {
         finalizado = false;
       }
-      if (!vigente) return;
+      if (!vigente) {
+        return;
+      }
       cursoFinalizadoEnPeriodo.value = finalizado;
       contextoPeriodo.value = contexto;
     } catch (error) {
       if (vigente) {
-        if (error instanceof ErrorContextoPeriodo) errorContexto.value = error.message;
-        else manejarError(error);
+        if (error instanceof ErrorContextoPeriodo) {
+          errorContexto.value = error.message;
+        } else {
+          manejarError(error);
+        }
       }
     } finally {
-      if (vigente) cargandoContexto.value = false;
+      if (vigente) {
+        cargandoContexto.value = false;
+      }
     }
   },
   { immediate: true },
 );
 
 async function handleSeleccionarPeriodo(idPeriodo: string): Promise<void> {
-  if (cargando.value || periodoSeleccionadoId.value === idPeriodo) return;
+  if (cargando.value || periodoSeleccionadoId.value === idPeriodo) {
+    return;
+  }
   const curso = asignacion.value;
-  if (!curso) return;
+  if (!curso) {
+    return;
+  }
 
   cerrarModales();
   periodoSeleccionadoId.value = idPeriodo;
@@ -637,22 +738,29 @@ async function handleSeleccionarPeriodo(idPeriodo: string): Promise<void> {
     cursoFinalizadoEnPeriodo.value = finalizado;
     contextoPeriodo.value = contexto;
   } catch (error) {
-    if (error instanceof ErrorContextoPeriodo) errorContexto.value = error.message;
-    else manejarError(error);
+    if (error instanceof ErrorContextoPeriodo) {
+      errorContexto.value = error.message;
+    } else {
+      manejarError(error);
+    }
   } finally {
     cargandoContexto.value = false;
   }
 }
 
 function handleAbrirPonderaciones(): void {
-  if (cargando.value || !puedeEditarPeriodo.value || entregablesRaiz.value.length === 0) return;
+  if (cargando.value || !puedeEditarPeriodo.value || entregablesRaiz.value.length === 0) {
+    return;
+  }
   entregablesStore.mensajeError = null;
   ponderacionesAbiertas.value = true;
 }
 
 async function handleGuardarPonderaciones(ponderaciones: PonderacionEntregable[]): Promise<void> {
   const curso = cursoSeleccionado.value;
-  if (!curso || !puedeEditarPeriodo.value || cargando.value) return;
+  if (!curso || !puedeEditarPeriodo.value || cargando.value) {
+    return;
+  }
   const periodoAcademicoId = curso.periodoAcademicoId;
   const guardado = await entregablesStore.reponderar({
     asignacionCursoId: curso.id,
@@ -663,8 +771,9 @@ async function handleGuardarPonderaciones(ponderaciones: PonderacionEntregable[]
     guardado &&
     cursoSeleccionado.value?.id === curso.id &&
     periodoId.value === periodoAcademicoId
-  )
+  ) {
     ponderacionesAbiertas.value = false;
+  }
 }
 
 watch(
@@ -683,7 +792,9 @@ watch(
 );
 
 function handleMostrarFormulario(): void {
-  if (cargando.value || !puedeEditarPeriodo.value) return;
+  if (cargando.value || !puedeEditarPeriodo.value) {
+    return;
+  }
   entregablesStore.mensajeError = null;
   borrador.value = null;
   padreCreacion.value = null;
@@ -700,8 +811,12 @@ function handleVolverEditar(): void {
 }
 
 function handleCancelar(): void {
-  if (cargando.value) return;
-  if (padreCreacion.value) entregableSeleccionadoId.value = padreCreacion.value.id;
+  if (cargando.value) {
+    return;
+  }
+  if (padreCreacion.value) {
+    entregableSeleccionadoId.value = padreCreacion.value.id;
+  }
   pasoRegistro.value = 'cerrado';
   borrador.value = null;
   padreCreacion.value = null;
@@ -802,10 +917,13 @@ async function handleConfirmarGuardar(): Promise<void> {
     <!-- Banner del curso según Figma -->
     <header class="academico-panel curso-banner-card" aria-label="Información del curso">
       <h1 class="curso-banner-card__titulo">
-        {{ cursoSeleccionado.nombre }} — {{ cursoSeleccionado.grado }} {{ cursoSeleccionado.seccion }}
+        {{ cursoSeleccionado.nombre }} — {{ cursoSeleccionado.grado }}
+        {{ cursoSeleccionado.seccion }}
       </h1>
       <div class="curso-banner-card__detalles">
-        <span>Docente a cargo: <strong>{{ nombreDocente }}</strong></span>
+        <span
+          >Docente a cargo: <strong>{{ nombreDocente }}</strong></span
+        >
         <span v-if="cursoSeleccionado.areaCurricular" class="curso-banner-card__meta">
           Área curricular: <strong>{{ cursoSeleccionado.areaCurricular }}</strong>
         </span>
@@ -826,7 +944,15 @@ async function handleConfirmarGuardar(): Promise<void> {
         <!-- Oculto visualmente a petición del usuario, preservado para accesibilidad y pruebas -->
         <span id="periodo-entregables" class="sr-only" role="status">
           Periodo académico: <strong>{{ cursoSeleccionado.periodoNombre }}</strong> ·
-          {{ cursoFinalizadoEnPeriodo ? 'Finalizado' : estadoPeriodo === 'ABIERTO' ? 'Abierto' : estadoPeriodo === 'POR_ABRIR' ? 'Por abrir' : 'Cerrado' }}
+          {{
+            cursoFinalizadoEnPeriodo
+              ? 'Finalizado'
+              : estadoPeriodo === 'ABIERTO'
+                ? 'Abierto'
+                : estadoPeriodo === 'POR_ABRIR'
+                  ? 'Por abrir'
+                  : 'Cerrado'
+          }}
         </span>
       </div>
     </header>
@@ -864,12 +990,19 @@ async function handleConfirmarGuardar(): Promise<void> {
     <!-- Pestaña Entregables -->
     <template v-if="pestanaActiva === 'entregables'">
       <BaseAlerta v-if="cursoFinalizadoEnPeriodo" tipo="advertencia">
-        Este curso ha sido finalizado para este periodo académico. El registro se encuentra en modo de solo lectura y no admite modificaciones en entregables ni ponderaciones.
+        Este curso ha sido finalizado para este periodo académico. El registro se encuentra en modo
+        de solo lectura y no admite modificaciones en entregables ni ponderaciones.
       </BaseAlerta>
       <BaseAlerta v-else-if="!puedeEditarPeriodo" tipo="advertencia">
         {{ contextoPeriodo?.aviso }}
-        Estado del periodo: {{ estadoPeriodo === 'CERRADO' ? 'Cerrado' : estadoPeriodo === 'POR_ABRIR' ? 'Por abrir' : 'No disponible' }}. La
-        creación de entregables y la modificación de ponderaciones están bloqueadas.
+        Estado del periodo:
+        {{
+          estadoPeriodo === 'CERRADO'
+            ? 'Cerrado'
+            : estadoPeriodo === 'POR_ABRIR'
+              ? 'Por abrir'
+              : 'No disponible'
+        }}. La creación de entregables y la modificación de ponderaciones están bloqueadas.
       </BaseAlerta>
       <BaseAlerta v-if="errorResumen" tipo="error"
         >No se pudo consultar el resumen: {{ errorResumen }}</BaseAlerta
@@ -889,11 +1022,7 @@ async function handleConfirmarGuardar(): Promise<void> {
           </div>
         </template>
       </EntregableResumenPonderaciones>
-      <section
-        v-else
-        class="academico-panel academico-barra"
-        aria-label="Administrar entregables"
-      >
+      <section v-else class="academico-panel academico-barra" aria-label="Administrar entregables">
         <div class="academico-barra__texto">
           <h2>Entregables del periodo</h2>
         </div>
@@ -998,8 +1127,8 @@ async function handleConfirmarGuardar(): Promise<void> {
           <h2>Competencias y entregables asociados</h2>
           <p class="academico-ayuda">
             Cobertura curricular para el <strong>{{ cursoSeleccionado?.periodoNombre }}</strong> en
-            {{ cursoSeleccionado?.areaCurricular || 'el área formativa' }}. Cada entregable hoja evaluado
-            contribuye a la consolidación de la competencia.
+            {{ cursoSeleccionado?.areaCurricular || 'el área formativa' }}. Cada entregable hoja
+            evaluado contribuye a la consolidación de la competencia.
           </p>
         </div>
       </div>
@@ -1012,11 +1141,7 @@ async function handleConfirmarGuardar(): Promise<void> {
       </div>
 
       <div v-else class="lista-competencias">
-        <article
-          v-for="(comp, index) in competencias"
-          :key="comp.id"
-          class="tarjeta-competencia"
-        >
+        <article v-for="(comp, index) in competencias" :key="comp.id" class="tarjeta-competencia">
           <header
             class="tarjeta-competencia__cabecera"
             :aria-expanded="esCompetenciaAbierta(comp.id)"
@@ -1026,9 +1151,7 @@ async function handleConfirmarGuardar(): Promise<void> {
             @keydown.enter.space.prevent="toggleCompetencia(comp.id)"
           >
             <div class="tarjeta-competencia__cabecera-izq">
-              <div class="tarjeta-competencia__insignia">
-                C{{ index + 1 }}
-              </div>
+              <div class="tarjeta-competencia__insignia">C{{ index + 1 }}</div>
               <div class="tarjeta-competencia__info">
                 <h3 class="tarjeta-competencia__titulo">
                   Competencia {{ index + 1 }}: {{ comp.nombre }}
@@ -1047,7 +1170,9 @@ async function handleConfirmarGuardar(): Promise<void> {
             <button
               type="button"
               class="tarjeta-competencia__toggle"
-              :aria-label="esCompetenciaAbierta(comp.id) ? 'Colapsar competencia' : 'Expandir competencia'"
+              :aria-label="
+                esCompetenciaAbierta(comp.id) ? 'Colapsar competencia' : 'Expandir competencia'
+              "
               @click.stop="toggleCompetencia(comp.id)"
             >
               <component
@@ -1065,8 +1190,9 @@ async function handleConfirmarGuardar(): Promise<void> {
             >
               <p class="tarjeta-competencia__sin-entregables">
                 No hay entregables asociados a esta competencia en el
-                {{ cursoSeleccionado?.periodoNombre ?? 'periodo seleccionado' }}. Al registrar o editar un entregable hoja,
-                selecciona esta competencia para vincular su calificación.
+                {{ cursoSeleccionado?.periodoNombre ?? 'periodo seleccionado' }}. Al registrar o
+                editar un entregable hoja, selecciona esta competencia para vincular su
+                calificación.
               </p>
             </div>
 
@@ -1105,10 +1231,7 @@ async function handleConfirmarGuardar(): Promise<void> {
                           <span class="tarjeta-competencia__fila-nombre">
                             {{ item.entregable.nombre }}
                           </span>
-                          <span
-                            v-if="item.etiqueta"
-                            class="tarjeta-competencia__fila-badge"
-                          >
+                          <span v-if="item.etiqueta" class="tarjeta-competencia__fila-badge">
                             {{ item.etiqueta }}
                           </span>
                         </div>
@@ -1165,7 +1288,9 @@ async function handleConfirmarGuardar(): Promise<void> {
       :periodo-nombre="cursoSeleccionado.periodoNombre"
       :guardando="cargando"
       :mensaje-error="mensajeError"
-      :competencia-nombre="borrador?.competenciaId ? (competenciasMap[borrador.competenciaId] ?? null) : null"
+      :competencia-nombre="
+        borrador?.competenciaId ? (competenciasMap[borrador.competenciaId] ?? null) : null
+      "
       @confirmar="handleConfirmarGuardar"
       @volver-editar="handleVolverEditar"
       @cancelar="handleCancelar"
@@ -1177,6 +1302,8 @@ async function handleConfirmarGuardar(): Promise<void> {
       modo="editar"
       :ruta="rutaEdicion"
       :valores-iniciales="valoresEdicion"
+      :padre="padreEdicion"
+      :hijos-tienen-competencia="hijosTienenCompetencia"
       :curso-nombre="cursoSeleccionado.nombre"
       :seccion-nombre="cursoSeleccionado.seccion"
       :periodo-nombre="cursoSeleccionado.periodoNombre"
@@ -1486,7 +1613,9 @@ async function handleConfirmarGuardar(): Promise<void> {
   background: #ffffff;
   border: 1px solid #e2e8f0;
   border-radius: 16px;
-  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -2px rgba(0, 0, 0, 0.05);
+  box-shadow:
+    0 4px 6px -1px rgba(0, 0, 0, 0.05),
+    0 2px 4px -2px rgba(0, 0, 0, 0.05);
   overflow: hidden;
   transition: border-color 0.15s ease-in-out;
 }

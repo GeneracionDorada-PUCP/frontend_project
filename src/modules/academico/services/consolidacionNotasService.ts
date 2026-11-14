@@ -1,12 +1,17 @@
 import { http } from '@/shared/api/http';
-import type { ConsolidacionNotasRespuesta } from '../types/ConsolidacionNotas';
+import type {
+  ConsolidacionNotasRespuesta,
+  ValidacionCompetenciaEstudiantePayload,
+} from '../types/ConsolidacionNotas';
 
 interface ParametrosConsolidacion {
   asignacionCursoId: string;
   periodoAcademicoId: string;
 }
 
-async function previsualizar(parametros: ParametrosConsolidacion): Promise<ConsolidacionNotasRespuesta> {
+async function previsualizar(
+  parametros: ParametrosConsolidacion,
+): Promise<ConsolidacionNotasRespuesta> {
   const respuesta = await http.get<ConsolidacionNotasRespuesta>('/consolidaciones-notas/preview', {
     params: parametros,
   });
@@ -27,10 +32,24 @@ async function consultar(
   return respuesta.data;
 }
 
+<<<<<<< HEAD
 async function guardar(parametros: ParametrosConsolidacion): Promise<ConsolidacionNotasRespuesta> {
   const respuesta = await http.post<ConsolidacionNotasRespuesta>('/consolidaciones-notas/guardar', {}, {
     params: parametros,
   });
+=======
+async function guardar(
+  parametros: ParametrosConsolidacion,
+  validaciones?: ValidacionCompetenciaEstudiantePayload[],
+): Promise<ConsolidacionNotasRespuesta> {
+  const respuesta = await http.post<ConsolidacionNotasRespuesta>(
+    '/consolidaciones-notas/guardar',
+    validaciones && validaciones.length > 0 ? { validaciones } : {},
+    {
+      params: parametros,
+    },
+  );
+>>>>>>> develop
   return respuesta.data;
 }
 

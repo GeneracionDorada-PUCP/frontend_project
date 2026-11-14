@@ -61,7 +61,9 @@ async function abrir() {
 }
 function boton(wrapper: Pick<VueWrapper, 'findAll'>, texto: string) {
   const encontrado = wrapper.findAll('button').find((item) => item.text() === texto);
-  if (!encontrado) throw new Error(`No se encontró el botón ${texto}`);
+  if (!encontrado) {
+    throw new Error(`No se encontró el botón ${texto}`);
+  }
   return encontrado;
 }
 async function editar(wrapper: VueWrapper) {
@@ -390,7 +392,11 @@ describe('3C.2: eliminación lógica de borradores', () => {
       expect(store.entregables.map((item) => item.id)).toEqual([original.id, 'hijo']);
       expect(store.resumen).toEqual(resumenAntes);
       expect(api.registros).toHaveLength(2);
-      expect(api.registros.every((item) => item.fechaEliminacion == null)).toBe(true);
+      expect(
+        api.registros.every(
+          (item) => item.fechaEliminacion === null || item.fechaEliminacion === undefined,
+        ),
+      ).toBe(true);
       expect(api.eliminar).toHaveBeenCalledTimes(1);
       expect(boton(confirmacion, 'Confirmar eliminación').attributes('disabled')).toBeUndefined();
     },

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { ArrowRight, Save, X } from '@lucide/vue';
 import BaseBoton from '@/shared/components/forms/BaseBoton.vue';
 import BaseAlerta from '@/shared/components/feedback/BaseAlerta.vue';
@@ -26,6 +26,7 @@ interface Props {
   ruta?: Entregable[];
   competencias?: CompetenciaCurso[];
   esHoja?: boolean;
+  hijosTienenCompetencia?: boolean;
 }
 
 const props = withDefaults(defineProps<Props>(), {
@@ -36,6 +37,7 @@ const props = withDefaults(defineProps<Props>(), {
   ruta: () => [],
   competencias: () => [],
   esHoja: true,
+  hijosTienenCompetencia: false,
 });
 
 const emit = defineEmits<{
@@ -54,6 +56,18 @@ const competenciaId = ref<string | null>(props.valoresIniciales?.competenciaId ?
 const errorFormulario = ref<string | null>(null);
 const peso = ref<number | string>(props.valoresIniciales?.peso ?? 1);
 
+const padreTieneCompetencia = computed(() => Boolean(props.padre?.competenciaId));
+const padreCompetenciaNombre = computed(() => {
+  if (!props.padre?.competenciaId) {
+    return '';
+  }
+  if (props.padre.competenciaNombre) {
+    return props.padre.competenciaNombre;
+  }
+  const comp = props.competencias.find((c) => c.id === props.padre?.competenciaId);
+  return comp?.nombre ?? 'Competencia asociada al padre';
+});
+
 onMounted(() => {
   dialogo.value?.showModal();
   campoNombre.value?.focus();
@@ -64,20 +78,29 @@ onBeforeUnmount(() => {
 });
 
 function handleCancelar(): void {
-  if (props.guardando) return;
+  if (props.guardando) {
+    return;
+  }
   if (props.modo === 'editar') {
     emit('cancelar', {
       nombre: nombre.value,
       descripcion: descripcion.value,
       fechaLimite: fechaLimite.value || null,
-      peso: props.valoresIniciales?.peso ?? 1,
-      competenciaId: props.esHoja ? (competenciaId.value || null) : null,
+      peso: Number(peso.value) || (props.valoresIniciales?.peso ?? 1),
+      competenciaId:
+        padreTieneCompetencia.value || props.hijosTienenCompetencia
+          ? null
+          : competenciaId.value || null,
     });
-  } else emit('cancelar');
+  } else {
+    emit('cancelar');
+  }
 }
 
 function handleContinuar(): void {
-  if (props.guardando) return;
+  if (props.guardando) {
+    return;
+  }
   errorFormulario.value = null;
 
   if (!nombre.value.trim()) {
@@ -90,11 +113,7 @@ function handleContinuar(): void {
     return;
   }
 
-  if (
-    props.modo === 'crear' &&
-    props.padre &&
-    (typeof peso.value !== 'number' || !esPesoValido(peso.value))
-  ) {
+  if (typeof peso.value !== 'number' || !esPesoValido(peso.value)) {
     errorFormulario.value = 'El peso debe ser un número entre 0 y 100.';
     return;
   }
@@ -106,16 +125,26 @@ function handleContinuar(): void {
   };
 
   if (props.modo === 'editar') {
-    const datosEdicion: EditarEntregablePayload = { ...datosBase };
-    if (props.esHoja && competenciaId.value !== (props.valoresIniciales?.competenciaId ?? null)) {
+    const datosEdicion: EditarEntregablePayload = {
+      ...datosBase,
+      ...(Number(peso.value) !== (props.valoresIniciales?.peso ?? 1)
+        ? { peso: Number(peso.value) }
+        : {}),
+    };
+    if (padreTieneCompetencia.value || props.hijosTienenCompetencia) {
+      datosEdicion.competenciaId = null;
+    } else if (competenciaId.value !== (props.valoresIniciales?.competenciaId ?? null)) {
       datosEdicion.competenciaId = competenciaId.value || null;
     }
     emit('guardar', datosEdicion);
   } else {
-    const compFinal = props.esHoja && competenciaId.value ? competenciaId.value : undefined;
+    const compFinal =
+      !padreTieneCompetencia.value && props.esHoja && competenciaId.value
+        ? competenciaId.value
+        : undefined;
     emit('continuar', {
       ...datosBase,
-      peso: props.padre ? Number(peso.value) : 1,
+      peso: Number(peso.value),
       ...(compFinal ? { competenciaId: compFinal } : {}),
     });
   }
@@ -221,7 +250,7 @@ function handleContinuar(): void {
           </div>
 
           <div class="campo">
-            <template v-if="modo === 'crear' && padre">
+            <template v-if="modo === 'crear'">
               <label for="entregable-peso">Peso relativo</label>
               <input
                 id="entregable-peso"
@@ -235,15 +264,50 @@ function handleContinuar(): void {
               />
             </template>
             <template v-else>
-              <span>{{
-                modo === 'editar' ? 'Peso relativo actual' : 'Peso relativo inicial'
-              }}</span>
-              <strong>{{ modo === 'editar' ? valoresIniciales?.peso : 1 }}</strong>
+              <span>Peso relativo actual</span>
+              <strong>{{ valoresIniciales?.peso ?? 1 }}</strong>
             </template>
           </div>
         </div>
 
-        <div v-if="esHoja && competencias.length > 0" class="campo">
+        <BaseAlerta tipo="info" class="informacion-peso">
+          <strong>¿Qué significa el peso?</strong>
+          <p v-if="padre">
+            Indica la importancia del subentregable dentro del grupo de hijos de su padre. El valor
+            inicial es 1. Los pesos de los hermanos no necesitan sumar 100.
+          </p>
+          <p v-else>
+            Determina la importancia relativa del entregable en el promedio del curso. El
+            valor inicial es 1. No necesita sumar 100 con los demás entregables.
+          </p>
+        </BaseAlerta>
+
+        <!-- Caso A: El entregable padre ya tiene una competencia asociada -->
+        <div v-if="padreTieneCompetencia" class="campo campo-aviso-competencia">
+          <label>Competencia curricular</label>
+          <div class="bloque-aviso-bloqueado" role="status">
+            <span class="icono-aviso" aria-hidden="true">ℹ️</span>
+            <div class="contenido-aviso">
+              <p class="titulo-aviso">
+                Asociada al entregable padre: <strong>{{ padreCompetenciaNombre }}</strong>
+              </p>
+              <p class="descripcion-aviso">
+                Este subentregable contribuye al cálculo de la calificación del padre y alimenta su competencia asociada. No admite una competencia individual.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Caso B: Nodo compuesto (no es hoja) -->
+        <div v-else-if="!esHoja" class="campo">
+          <span class="pista-campo aviso-no-hoja">
+            Las competencias curriculares solo pueden asociarse a entregables hoja (sin
+            subentregables).
+          </span>
+        </div>
+
+        <!-- Caso C: Selector disponible para entregables hoja -->
+        <div v-else-if="competencias.length > 0" class="campo">
           <label for="entregable-competencia">
             Competencia curricular (opcional para entregables hoja)
           </label>
@@ -259,28 +323,7 @@ function handleContinuar(): void {
             </option>
           </select>
         </div>
-        <div v-else-if="!esHoja" class="campo">
-          <span class="pista-campo aviso-no-hoja">
-            Las competencias curriculares solo pueden asociarse a entregables hoja (sin subentregables).
-          </span>
-        </div>
 
-        <BaseAlerta tipo="info" class="informacion-peso">
-          <strong>¿Qué significa el peso?</strong>
-          <p v-if="modo === 'crear' && padre">
-            Indica la importancia del subentregable dentro del grupo de hijos de su padre. El valor
-            inicial es 1. Los pesos de los hermanos no necesitan sumar 100.
-          </p>
-          <p v-else-if="modo === 'crear'">
-            Determina la importancia relativa del entregable en el promedio ponderado del curso. El
-            valor inicial es 1. Podrás ajustarlo en Configurar ponderaciones tras crear el
-            entregable.
-          </p>
-          <p v-else>
-            El peso se ajusta desde Configurar ponderaciones. Aquí solo se guardan los datos
-            pedagógicos del borrador.
-          </p>
-        </BaseAlerta>
 
         <BaseAlerta v-if="errorFormulario" tipo="error">
           {{ errorFormulario }}
@@ -357,6 +400,39 @@ function handleContinuar(): void {
 }
 .obligatorio {
   color: var(--color-error);
+}
+.campo-aviso-competencia label {
+  font-size: var(--texto-pequeno);
+  font-weight: 600;
+  color: var(--color-texto-primario);
+  margin-bottom: var(--espacio-xs);
+  display: block;
+}
+.bloque-aviso-bloqueado {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--espacio-sm);
+  padding: var(--espacio-sm) var(--espacio-md);
+  background-color: #f0fdf4;
+  border: 1px solid #bbf7d0;
+  border-radius: var(--radio-sm);
+}
+.bloque-aviso-bloqueado .icono-aviso {
+  font-size: 1rem;
+  line-height: 1.25;
+  flex-shrink: 0;
+}
+.bloque-aviso-bloqueado .titulo-aviso {
+  margin: 0;
+  font-size: var(--texto-pequeno);
+  font-weight: 600;
+  color: #166534;
+}
+.bloque-aviso-bloqueado .descripcion-aviso {
+  margin: 0.2rem 0 0;
+  font-size: 0.8125rem;
+  color: #15803d;
+  line-height: 1.35;
 }
 @media (max-width: 600px) {
   .campos-dobles {

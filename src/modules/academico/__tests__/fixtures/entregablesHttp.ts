@@ -42,8 +42,8 @@ export function instalarApiEntregablesPrueba() {
       (e) =>
         e.asignacionCursoId === asignacionCursoId &&
         e.periodoAcademicoId === periodoAcademicoId &&
-        e.fechaEliminacion == null &&
-        e.entregablePadreId == null,
+        (e.fechaEliminacion === null || e.fechaEliminacion === undefined) &&
+        (e.entregablePadreId === null || e.entregablePadreId === undefined),
     );
     const totalPesoPadres = raices.reduce((suma, e) => suma + e.pesoComponente, 0);
     return {
@@ -67,40 +67,62 @@ export function instalarApiEntregablesPrueba() {
   const get = vi.spyOn(http, 'get').mockImplementation(async (url, config) => {
     const params = config?.params as
       { asignacionCursoId?: string; periodoAcademicoId?: string } | undefined;
-    if (url === '/docentes/me/asignaciones') return { data: structuredClone(asignaciones) };
-    if (url === '/periodo-academico') return { data: structuredClone(periodos) };
-    if (url === '/entregable')
+    if (url === '/docentes/me/asignaciones') {
+      return { data: structuredClone(asignaciones) };
+    }
+    if (url === '/periodo-academico') {
+      return { data: structuredClone(periodos) };
+    }
+    if (url === '/anio-escolar') {
+      return {
+        data: [
+          { id: 'anio-prueba', anio: 2026, activo: 'ACTIVO' },
+          { id: 'anio-2025', anio: 2025, activo: 'CERRADO' },
+        ],
+      };
+    }
+    if (url === '/entregable') {
       return {
         data: structuredClone(
           registros.filter(
             (e) =>
               e.asignacionCursoId === params?.asignacionCursoId &&
               e.periodoAcademicoId === params?.periodoAcademicoId &&
-              e.fechaEliminacion == null,
+              (e.fechaEliminacion === null || e.fechaEliminacion === undefined),
           ),
         ),
       };
+    }
     const ruta = url.match(/^\/entregable\/asignacion\/([^/]+)\/periodo\/([^/]+)\/resumen$/);
-    if (ruta) return { data: resumen(ruta[1]!, ruta[2]!) };
+    if (ruta) {
+      return { data: resumen(ruta[1]!, ruta[2]!) };
+    }
     const porCompetencias = url.match(/^\/entregable\/asignacion\/([^/]+)\/competencias$/);
-    if (porCompetencias) return { data: [] };
+    if (porCompetencias) {
+      return { data: [] };
+    }
     const porAsignacion = url.match(/^\/entregable\/asignacion\/([^/]+)$/);
-    if (porAsignacion)
+    if (porAsignacion) {
       return {
         data: structuredClone(
           registros.filter(
             (item) =>
               item.asignacionCursoId === decodeURIComponent(porAsignacion[1]!) &&
-              item.fechaEliminacion == null,
+              (item.fechaEliminacion === null || item.fechaEliminacion === undefined),
           ),
         ),
       };
+    }
     const detalle = url.match(/^\/entregable\/([^/]+)$/);
     if (detalle) {
       const registro = registros.find(
-        (item) => item.id === decodeURIComponent(detalle[1]!) && item.fechaEliminacion == null,
+        (item) =>
+          item.id === decodeURIComponent(detalle[1]!) &&
+          (item.fechaEliminacion === null || item.fechaEliminacion === undefined),
       );
-      if (!registro) throw new Error('Entregable padre no encontrado');
+      if (!registro) {
+        throw new Error('Entregable padre no encontrado');
+      }
       return { data: structuredClone(registro) };
     }
     const estadoAsignacion = url.match(
@@ -125,7 +147,9 @@ export function instalarApiEntregablesPrueba() {
   });
   const post = vi.spyOn(http, 'post').mockImplementation(async (url, payload) => {
     const data = payload as CrearEntregableApiDto;
-    if (url !== '/entregable') throw new Error(`POST inesperado: ${url}`);
+    if (url !== '/entregable') {
+      throw new Error(`POST inesperado: ${url}`);
+    }
     const creado = { ...structuredClone(data), competenciaId: null, id: crypto.randomUUID() };
     registros.push(creado);
     return { data: structuredClone(creado) };
@@ -137,16 +161,26 @@ export function instalarApiEntregablesPrueba() {
         estado?: EntregableApiDto['estado'];
       };
       const registro = registros.find((item) => item.id === decodeURIComponent(rutaEdicion[1]!))!;
-      if (datos.titulo !== undefined) registro.titulo = datos.titulo;
-      if (datos.descripcion !== undefined) registro.descripcion = datos.descripcion;
+      if (datos.titulo !== undefined) {
+        registro.titulo = datos.titulo;
+      }
+      if (datos.descripcion !== undefined) {
+        registro.descripcion = datos.descripcion;
+      }
       // Reproduce el coalescente del backend, incluido el alias necesario para null.
       const fecha = datos.fechaLimite ?? datos.fecha_limite;
-      if (fecha !== undefined) registro.fechaLimite = fecha;
-      if (datos.estado !== undefined) registro.estado = datos.estado;
+      if (fecha !== undefined) {
+        registro.fechaLimite = fecha;
+      }
+      if (datos.estado !== undefined) {
+        registro.estado = datos.estado;
+      }
       return { data: structuredClone(registro) };
     }
     const data = payload as ReponderarEntregablesApiDto;
-    if (url !== '/entregable/reponderar') throw new Error(`PATCH inesperado: ${url}`);
+    if (url !== '/entregable/reponderar') {
+      throw new Error(`PATCH inesperado: ${url}`);
+    }
     data.items.forEach((item) => {
       registros.find((e) => e.id === item.id)!.pesoComponente = item.pesoComponente;
     });
@@ -154,7 +188,9 @@ export function instalarApiEntregablesPrueba() {
   });
   const eliminar = vi.spyOn(http, 'delete').mockImplementation(async (url) => {
     const ruta = url.match(/^\/entregable\/([^/]+)$/);
-    if (!ruta) throw new Error(`DELETE inesperado: ${url}`);
+    if (!ruta) {
+      throw new Error(`DELETE inesperado: ${url}`);
+    }
     const registro = registros.find((item) => item.id === decodeURIComponent(ruta[1]!))!;
     registro.fechaEliminacion = new Date().toISOString();
     return { data: structuredClone(registro) };

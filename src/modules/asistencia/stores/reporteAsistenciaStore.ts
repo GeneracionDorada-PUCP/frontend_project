@@ -4,6 +4,7 @@ import { computed, ref } from 'vue';
 import { asistenciaService } from '@/modules/asistencia/services/asistenciaService';
 import type { ArchivoReporte, ReporteDeAsistencia } from '@/modules/asistencia/types/Asistencia';
 
+// oxlint-disable-next-line max-lines-per-function -- el setup de Pinia reúne el estado y las acciones del módulo; cada acción interna sí cumple el límite.
 export const useReporteAsistenciaStore = defineStore('reporteAsistencia', () => {
   const reporte = ref<ReporteDeAsistencia | null>(null);
   const cargando = ref(false);
@@ -14,7 +15,9 @@ export const useReporteAsistenciaStore = defineStore('reporteAsistencia', () => 
 
   /** Periodo que muestra el reporte; `null` mientras no haya cargado o si ningún periodo ha empezado. */
   const periodoElegidoId = computed(() => reporte.value?.periodo?.id ?? null);
-  const hayDatos = computed(() => reporte.value?.periodo != null);
+  const hayDatos = computed(
+    () => reporte.value?.periodo !== null && reporte.value?.periodo !== undefined,
+  );
 
   /** Sin `periodoId` el servidor elige el periodo en curso; `ID_PERIODO_ANIO` acumula todo el año. */
   async function cargar(periodoId?: string): Promise<void> {

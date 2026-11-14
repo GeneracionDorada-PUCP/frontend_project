@@ -99,8 +99,9 @@ const errorCodigo = computed(() => {
     ...(props.codigosReservados ?? []),
     ...props.componentes.map((item) => item.codigo),
   ];
-  const duplicado = codigosConocidos.some((item) => item.trim().toUpperCase() === codigoNormalizado)
-    && codigoActual !== codigoNormalizado;
+  const duplicado =
+    codigosConocidos.some((item) => item.trim().toUpperCase() === codigoNormalizado) &&
+    codigoActual !== codigoNormalizado;
   return duplicado ? 'Este código interno ya está registrado en el catálogo de cursos.' : '';
 });
 

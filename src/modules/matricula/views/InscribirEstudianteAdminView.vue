@@ -7,8 +7,13 @@ import BaseAlerta from '@/shared/components/feedback/BaseAlerta.vue';
 import BaseBoton from '@/shared/components/forms/BaseBoton.vue';
 import BaseInput from '@/shared/components/forms/BaseInput.vue';
 import { useErrorApi } from '@/shared/composables/useErrorApi';
-import CampoSeleccion, { type OpcionSeleccion } from '@/modules/matricula/components/CampoSeleccion.vue';
-import { matriculaService, type DatosRegistroEstudianteAdmin } from '@/modules/matricula/services/matriculaService';
+import CampoSeleccion, {
+  type OpcionSeleccion,
+} from '@/modules/matricula/components/CampoSeleccion.vue';
+import {
+  matriculaService,
+  type DatosRegistroEstudianteAdmin,
+} from '@/modules/matricula/services/matriculaService';
 import { useMatriculaStore } from '@/modules/matricula/stores/matriculaStore';
 import { validarRegistroAdmin } from '@/modules/matricula/utils/validacionesMatricula';
 
@@ -25,13 +30,15 @@ const modoApoderado = ref<'CREAR' | 'EXISTENTE'>('CREAR');
 // Buscador de Apoderado Existente
 const queryBusqueda = ref('');
 const buscandoApoderados = ref(false);
-const resultadosApoderados = ref<Array<{
-  apoderadoId: string;
-  dni: string;
-  nombreCompleto: string;
-  correo: string;
-  telefono: string;
-}>>([]);
+const resultadosApoderados = ref<
+  Array<{
+    apoderadoId: string;
+    dni: string;
+    nombreCompleto: string;
+    correo: string;
+    telefono: string;
+  }>
+>([]);
 const apoderadoSeleccionado = ref<{
   apoderadoId: string;
   dni: string;
@@ -44,7 +51,9 @@ const apoderadoSeleccionado = ref<{
 const mostrarModal = ref(false);
 const credencialesGeneradas = ref<{ correo: string; contrasenaTemporal: string } | null>(null);
 
-const formulario = ref<DatosRegistroEstudianteAdmin & { modoApoderado?: string; apoderadoId?: string }>({
+const formulario = ref<
+  DatosRegistroEstudianteAdmin & { modoApoderado?: string; apoderadoId?: string }
+>({
   dniEstudiante: '',
   nombresEstudiante: '',
   apellidoPaternoEstudiante: '',
@@ -120,7 +129,7 @@ watch(queryBusqueda, (val) => {
   }, 300);
 });
 
-function seleccionarApoderado(item: typeof resultadosApoderados.value[0]) {
+function seleccionarApoderado(item: (typeof resultadosApoderados.value)[0]) {
   apoderadoSeleccionado.value = item;
   formulario.value.apoderadoId = item.apoderadoId;
 }
@@ -174,7 +183,10 @@ function cerrarYVolver(): void {
 
     <header class="encabezado">
       <h1>Inscribir Nuevo Estudiante (Administrador)</h1>
-      <p>Crea el registro del estudiante, la matrícula pendiente y gestiona la asignación del apoderado.</p>
+      <p>
+        Crea el registro del estudiante, la matrícula pendiente y gestiona la asignación del
+        apoderado.
+      </p>
     </header>
 
     <BaseAlerta v-if="avisoValidacion" tipo="advertencia">{{ avisoValidacion }}</BaseAlerta>
@@ -186,13 +198,55 @@ function cerrarYVolver(): void {
       <fieldset class="seccion">
         <legend>1. Datos del Estudiante</legend>
         <div class="grilla">
-          <BaseInput v-model="formulario.dniEstudiante" etiqueta="DNI Estudiante" obligatorio maxlength="8" inputmode="numeric" :error="errores.dniEstudiante" />
-          <BaseInput v-model="formulario.nombresEstudiante" etiqueta="Nombres" obligatorio maxlength="100" :error="errores.nombresEstudiante" />
-          <BaseInput v-model="formulario.apellidoPaternoEstudiante" etiqueta="Apellido Paterno" obligatorio maxlength="100" :error="errores.apellidoPaternoEstudiante" />
-          <BaseInput v-model="formulario.apellidoMaternoEstudiante" etiqueta="Apellido Materno" maxlength="100" :error="errores.apellidoMaternoEstudiante" />
-          <BaseInput v-model="formulario.fechaNacimientoEstudiante" tipo="date" etiqueta="Fecha Nacimiento" obligatorio :error="errores.fechaNacimientoEstudiante" />
-          <CampoSeleccion v-model="formulario.generoEstudiante" etiqueta="Género" :opciones="OPCIONES_GENERO" placeholder="Sin especificar" />
-          <CampoSeleccion v-model="formulario.gradoId" etiqueta="Grado Destino" :opciones="grados" obligatorio placeholder="Seleccione Grado" :error="errores.gradoId" />
+          <BaseInput
+            v-model="formulario.dniEstudiante"
+            etiqueta="DNI Estudiante"
+            obligatorio
+            maxlength="8"
+            inputmode="numeric"
+            :error="errores.dniEstudiante"
+          />
+          <BaseInput
+            v-model="formulario.nombresEstudiante"
+            etiqueta="Nombres"
+            obligatorio
+            maxlength="100"
+            :error="errores.nombresEstudiante"
+          />
+          <BaseInput
+            v-model="formulario.apellidoPaternoEstudiante"
+            etiqueta="Apellido Paterno"
+            obligatorio
+            maxlength="100"
+            :error="errores.apellidoPaternoEstudiante"
+          />
+          <BaseInput
+            v-model="formulario.apellidoMaternoEstudiante"
+            etiqueta="Apellido Materno"
+            maxlength="100"
+            :error="errores.apellidoMaternoEstudiante"
+          />
+          <BaseInput
+            v-model="formulario.fechaNacimientoEstudiante"
+            tipo="date"
+            etiqueta="Fecha Nacimiento"
+            obligatorio
+            :error="errores.fechaNacimientoEstudiante"
+          />
+          <CampoSeleccion
+            v-model="formulario.generoEstudiante"
+            etiqueta="Género"
+            :opciones="OPCIONES_GENERO"
+            placeholder="Sin especificar"
+          />
+          <CampoSeleccion
+            v-model="formulario.gradoId"
+            etiqueta="Grado Destino"
+            :opciones="grados"
+            obligatorio
+            placeholder="Seleccione Grado"
+            :error="errores.gradoId"
+          />
         </div>
       </fieldset>
 
@@ -202,7 +256,10 @@ function cerrarYVolver(): void {
 
         <!-- Radio Buttons Circulares -->
         <div class="modo-selector">
-          <label class="tarjeta-radio" :class="{ 'tarjeta-radio--activa': modoApoderado === 'CREAR' }">
+          <label
+            class="tarjeta-radio"
+            :class="{ 'tarjeta-radio--activa': modoApoderado === 'CREAR' }"
+          >
             <input type="radio" v-model="modoApoderado" value="CREAR" name="modoApoderado" />
             <div class="radio-contenido">
               <strong>Crear nuevo apoderado</strong>
@@ -210,23 +267,66 @@ function cerrarYVolver(): void {
             </div>
           </label>
 
-          <label class="tarjeta-radio" :class="{ 'tarjeta-radio--activa': modoApoderado === 'EXISTENTE' }">
+          <label
+            class="tarjeta-radio"
+            :class="{ 'tarjeta-radio--activa': modoApoderado === 'EXISTENTE' }"
+          >
             <input type="radio" v-model="modoApoderado" value="EXISTENTE" name="modoApoderado" />
             <div class="radio-contenido">
               <strong>Vincular apoderado existente (Hermano/Familiar)</strong>
-              <span>Busca a un apoderado ya registrado en el colegio para vincularlo sin crear credenciales duplicadas.</span>
+              <span
+                >Busca a un apoderado ya registrado en el colegio para vincularlo sin crear
+                credenciales duplicadas.</span
+              >
             </div>
           </label>
         </div>
 
         <!-- OPCIÓN A: CREAR NUEVO APODERADO -->
         <div v-if="modoApoderado === 'CREAR'" class="grilla margen-top">
-          <BaseInput v-model="formulario.dniApoderado" etiqueta="DNI Apoderado" obligatorio maxlength="8" inputmode="numeric" :error="errores.dniApoderado" />
-          <BaseInput v-model="formulario.nombresApoderado" etiqueta="Nombres" obligatorio maxlength="100" :error="errores.nombresApoderado" />
-          <BaseInput v-model="formulario.apellidoPaternoApoderado" etiqueta="Apellido Paterno" obligatorio maxlength="100" :error="errores.apellidoPaternoApoderado" />
-          <BaseInput v-model="formulario.apellidoMaternoApoderado" etiqueta="Apellido Materno" maxlength="100" :error="errores.apellidoMaternoApoderado" />
-          <BaseInput v-model="formulario.fechaNacimientoApoderado" tipo="date" etiqueta="Fecha Nacimiento" obligatorio :error="errores.fechaNacimientoApoderado" />
-          <BaseInput v-model="formulario.correoApoderado" tipo="email" etiqueta="Correo de Acceso" obligatorio maxlength="150" :error="errores.correoApoderado" />
+          <BaseInput
+            v-model="formulario.dniApoderado"
+            etiqueta="DNI Apoderado"
+            obligatorio
+            maxlength="8"
+            inputmode="numeric"
+            :error="errores.dniApoderado"
+          />
+          <BaseInput
+            v-model="formulario.nombresApoderado"
+            etiqueta="Nombres"
+            obligatorio
+            maxlength="100"
+            :error="errores.nombresApoderado"
+          />
+          <BaseInput
+            v-model="formulario.apellidoPaternoApoderado"
+            etiqueta="Apellido Paterno"
+            obligatorio
+            maxlength="100"
+            :error="errores.apellidoPaternoApoderado"
+          />
+          <BaseInput
+            v-model="formulario.apellidoMaternoApoderado"
+            etiqueta="Apellido Materno"
+            maxlength="100"
+            :error="errores.apellidoMaternoApoderado"
+          />
+          <BaseInput
+            v-model="formulario.fechaNacimientoApoderado"
+            tipo="date"
+            etiqueta="Fecha Nacimiento"
+            obligatorio
+            :error="errores.fechaNacimientoApoderado"
+          />
+          <BaseInput
+            v-model="formulario.correoApoderado"
+            tipo="email"
+            etiqueta="Correo de Acceso"
+            obligatorio
+            maxlength="150"
+            :error="errores.correoApoderado"
+          />
           <BaseInput
             v-model="formulario.telefonoApoderado"
             tipo="tel"
@@ -237,7 +337,13 @@ function cerrarYVolver(): void {
             ayuda="Exactamente 9 dígitos numéricos"
             :error="errores.telefonoApoderado"
           />
-          <CampoSeleccion v-model="formulario.parentesco" etiqueta="Parentesco" :opciones="OPCIONES_PARENTESCO" obligatorio :error="errores.parentesco" />
+          <CampoSeleccion
+            v-model="formulario.parentesco"
+            etiqueta="Parentesco"
+            :opciones="OPCIONES_PARENTESCO"
+            obligatorio
+            :error="errores.parentesco"
+          />
         </div>
 
         <!-- OPCIÓN B: BUSCAR Y VINCULAR APODERADO EXISTENTE -->
@@ -260,14 +366,23 @@ function cerrarYVolver(): void {
               v-for="item in resultadosApoderados"
               :key="item.apoderadoId"
               class="item-resultado"
-              :class="{ 'item-resultado--seleccionado': apoderadoSeleccionado?.apoderadoId === item.apoderadoId }"
+              :class="{
+                'item-resultado--seleccionado':
+                  apoderadoSeleccionado?.apoderadoId === item.apoderadoId,
+              }"
               @click="seleccionarApoderado(item)"
             >
               <div class="item-info">
                 <strong>{{ item.nombreCompleto }}</strong>
-                <span>DNI: {{ item.dni }} | Correo: {{ item.correo }} | Teléfono: {{ item.telefono }}</span>
+                <span
+                  >DNI: {{ item.dni }} | Correo: {{ item.correo }} | Teléfono:
+                  {{ item.telefono }}</span
+                >
               </div>
-              <CheckCircle v-if="apoderadoSeleccionado?.apoderadoId === item.apoderadoId" class="icono-check" />
+              <CheckCircle
+                v-if="apoderadoSeleccionado?.apoderadoId === item.apoderadoId"
+                class="icono-check"
+              />
             </div>
           </div>
 
@@ -281,12 +396,21 @@ function cerrarYVolver(): void {
             <div>
               <h3>Apoderado Seleccionado:</h3>
               <p><strong>Nombre:</strong> {{ apoderadoSeleccionado.nombreCompleto }}</p>
-              <p><strong>DNI:</strong> {{ apoderadoSeleccionado.dni }} | <strong>Correo:</strong> {{ apoderadoSeleccionado.correo }}</p>
+              <p>
+                <strong>DNI:</strong> {{ apoderadoSeleccionado.dni }} | <strong>Correo:</strong>
+                {{ apoderadoSeleccionado.correo }}
+              </p>
             </div>
           </div>
 
           <div class="margen-top">
-            <CampoSeleccion v-model="formulario.parentesco" etiqueta="Parentesco con el nuevo estudiante" :opciones="OPCIONES_PARENTESCO" obligatorio :error="errores.parentesco" />
+            <CampoSeleccion
+              v-model="formulario.parentesco"
+              etiqueta="Parentesco con el nuevo estudiante"
+              :opciones="OPCIONES_PARENTESCO"
+              obligatorio
+              :error="errores.parentesco"
+            />
           </div>
         </div>
       </fieldset>
@@ -379,7 +503,7 @@ function cerrarYVolver(): void {
   background-color: #f8fafc;
 }
 
-.tarjeta-radio input[type="radio"] {
+.tarjeta-radio input[type='radio'] {
   margin-top: 0.25rem;
   width: 1.15rem;
   height: 1.15rem;
@@ -546,7 +670,9 @@ function cerrarYVolver(): void {
   border-radius: 1rem;
   max-width: 500px;
   width: 90%;
-  box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
+  box-shadow:
+    0 20px 25px -5px rgba(0, 0, 0, 0.1),
+    0 8px 10px -6px rgba(0, 0, 0, 0.1);
   text-align: center;
 }
 

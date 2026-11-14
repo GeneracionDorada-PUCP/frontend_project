@@ -92,10 +92,7 @@ const mensajeBloqueo = computed(() => {
   return '';
 });
 const editable = computed(
-  () =>
-    anioSeleccionado.value !== null &&
-    !store.cargando &&
-    motivoBloqueo.value === null,
+  () => anioSeleccionado.value !== null && !store.cargando && motivoBloqueo.value === null,
 );
 const puedeGuardar = computed(
   () =>
@@ -359,10 +356,7 @@ onMounted(async () => {
     <div class="acciones">
       <BaseBoton variante="secundario" :deshabilitado="store.guardando" @click="handleCancelar"
         >Volver a Administración</BaseBoton
-      ><BaseBoton
-        :deshabilitado="!puedeGuardar"
-        :cargando="store.guardando"
-        @click="handleGuardar"
+      ><BaseBoton :deshabilitado="!puedeGuardar" :cargando="store.guardando" @click="handleGuardar"
         >Guardar</BaseBoton
       >
     </div>

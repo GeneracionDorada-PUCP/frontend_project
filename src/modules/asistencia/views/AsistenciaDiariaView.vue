@@ -97,7 +97,8 @@ onBeforeRouteLeave(() => {
   }
   return confirmar({
     titulo: 'Salir sin guardar',
-    mensaje: 'Tiene cambios sin guardar en la asistencia de hoy. Si sale de esta pantalla, se perderán.',
+    mensaje:
+      'Tiene cambios sin guardar en la asistencia de hoy. Si sale de esta pantalla, se perderán.',
     textoConfirmar: 'Salir',
     textoCancelar: 'Seguir aquí',
     peligro: true,
@@ -237,7 +238,11 @@ onBeforeUnmount(() => clearTimeout(temporizadorFecha));
     >
       <template v-if="mostrarDia && insignia" #acciones>
         <BaseBadgeEstado v-bind="insignia" />
-        <BaseBadgeEstado v-if="store.modo === 'consulta'" estado="justificado" etiqueta="Solo lectura" />
+        <BaseBadgeEstado
+          v-if="store.modo === 'consulta'"
+          estado="justificado"
+          etiqueta="Solo lectura"
+        />
       </template>
     </PageHeader>
 

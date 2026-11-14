@@ -68,17 +68,22 @@ const badgeAnio = computed(() =>
 function mostrarError(uso: ReturnType<typeof useErrorApi>, error: unknown): void {
   uso.manejarError(error);
   if (axios.isAxiosError(error)) {
-    if (error.response?.status === 401)
+    if (error.response?.status === 401) {
       uso.mensaje.value = 'Su sesión no es válida. Inicie sesión nuevamente.';
-    if (error.response?.status === 403)
+    }
+    if (error.response?.status === 403) {
       uso.mensaje.value = 'No tiene permisos para configurar las secciones.';
-    if (error.response?.status === 404)
+    }
+    if (error.response?.status === 404) {
       uso.mensaje.value =
         'No se encontró el año, grado, sección o docente solicitado. Actualice la información.';
+    }
   }
 }
 async function cargarCatalogos(): Promise<void> {
-  if (!puedeGestionar.value) return;
+  if (!puedeGestionar.value) {
+    return;
+  }
   catalogosListos.value = false;
   errorConsulta.limpiarError();
   try {
@@ -91,7 +96,9 @@ async function cargarCatalogos(): Promise<void> {
 onMounted(cargarCatalogos);
 
 watch([() => route.query.anio, catalogosListos], async ([solicitado, listo]) => {
-  if (!listo || !puedeGestionar.value) return;
+  if (!listo || !puedeGestionar.value) {
+    return;
+  }
   if (solicitado === undefined) {
     const conservado = store.anios.find((a) => a.id === store.anioSeleccionadoId);
     const elegido =
@@ -99,15 +106,20 @@ watch([() => route.query.anio, catalogosListos], async ([solicitado, listo]) => 
       store.anios.find((a) => a.activo === 'ACTIVO') ??
       store.anios.find((a) => a.activo === 'POR_ABRIR') ??
       store.anios[0];
-    if (elegido) await router.replace({ query: { ...route.query, anio: elegido.id } });
-    else await store.seleccionarAnio(null);
+    if (elegido) {
+      await router.replace({ query: { ...route.query, anio: elegido.id } });
+    } else {
+      await store.seleccionarAnio(null);
+    }
     return;
   }
   formularioAbierto.value = false;
   exito.value = '';
   errorConsulta.limpiarError();
   errorAnio.value = '';
-    if (solicitado !== store.anioSeleccionadoId) expandidos.value = new Set();
+  if (solicitado !== store.anioSeleccionadoId) {
+    expandidos.value = new Set();
+  }
   if (typeof solicitado !== 'string' || !store.anios.some((a) => a.id === solicitado)) {
     await store.seleccionarAnio(null);
     errorAnio.value =
@@ -117,25 +129,34 @@ watch([() => route.query.anio, catalogosListos], async ([solicitado, listo]) => 
   try {
     await store.seleccionarAnio(solicitado);
   } catch (error) {
-    if (store.anioSeleccionadoId === solicitado) mostrarError(errorConsulta, error);
+    if (store.anioSeleccionadoId === solicitado) {
+      mostrarError(errorConsulta, error);
+    }
   }
 });
 
 onBeforeRouteLeave(() => !store.guardando);
 onBeforeRouteUpdate(() => !store.guardando);
 function elegirAnio(valor: ValorSelect): void {
-  if (store.guardando || typeof valor !== 'string' || valor === store.anioSeleccionadoId) return;
+  if (store.guardando || typeof valor !== 'string' || valor === store.anioSeleccionadoId) {
+    return;
+  }
   void router.replace({ query: { ...route.query, anio: valor } });
 }
 async function actualizar(): Promise<void> {
-  if (cargando.value || store.guardando) return;
+  if (cargando.value || store.guardando) {
+    return;
+  }
   // Revalida también años y grados: la base es compartida y su catálogo puede haber cambiado.
   await cargarCatalogos();
 }
 function alternarGrado(id: string): void {
   const nuevos = new Set(expandidos.value);
-  if (nuevos.has(id)) nuevos.delete(id);
-  else nuevos.add(id);
+  if (nuevos.has(id)) {
+    nuevos.delete(id);
+  } else {
+    nuevos.add(id);
+  }
   expandidos.value = nuevos;
 }
 async function cargarDocentes(): Promise<void> {
@@ -144,17 +165,26 @@ async function cargarDocentes(): Promise<void> {
   errorDocentes.limpiarError();
   try {
     const lista = await usuariosService.listarDocentes({ activo: true });
-    if (vigente === consultaDocentes) docentes.value = lista;
+    if (vigente === consultaDocentes) {
+      docentes.value = lista;
+    }
   } catch (error) {
-    if (vigente === consultaDocentes) mostrarError(errorDocentes, error);
+    if (vigente === consultaDocentes) {
+      mostrarError(errorDocentes, error);
+    }
   } finally {
-    if (vigente === consultaDocentes) cargandoDocentes.value = false;
+    if (vigente === consultaDocentes) {
+      cargandoDocentes.value = false;
+    }
   }
 }
 function abrirFormulario(seccion: SeccionGradoAnio | null = null, gradoId = ''): void {
-  if (!puedeGestionar.value || !store.listadoDisponible || cargando.value || store.guardando)
+  if (!puedeGestionar.value || !store.listadoDisponible || cargando.value || store.guardando) {
     return;
-  if (!seccion && !puedeAgregar.value) return;
+  }
+  if (!seccion && !puedeAgregar.value) {
+    return;
+  }
   seccionEdicion.value = seccion;
   gradoInicialId.value = gradoId;
   errorGuardado.limpiarError();
@@ -164,15 +194,18 @@ function abrirFormulario(seccion: SeccionGradoAnio | null = null, gradoId = ''):
 }
 async function guardar(datos: DatosFormulario): Promise<void> {
   const anio = store.anioSeleccionado;
-  if (!puedeGestionar.value || !anio || !formularioAbierto.value || store.guardando) return;
+  if (!puedeGestionar.value || !anio || !formularioAbierto.value || store.guardando) {
+    return;
+  }
   errorGuardado.limpiarError();
   try {
     const actual = seccionEdicion.value;
     let guardada: SeccionGradoAnio | null;
     if (actual) {
       const cambios: EditarSeccionDto = { nombre: datos.nombre, aforo: Number(datos.aforo) };
-      if (datos.tutorDocenteId !== (actual.tutorDocenteId ?? ''))
+      if (datos.tutorDocenteId !== (actual.tutorDocenteId ?? '')) {
         cambios.tutorDocenteId = datos.tutorDocenteId || null;
+      }
       guardada = await store.editar(actual.id, cambios);
     } else {
       guardada = await store.crear({
@@ -183,7 +216,9 @@ async function guardar(datos: DatosFormulario): Promise<void> {
         tutorDocenteId: datos.tutorDocenteId || null,
       });
     }
-    if (!guardada) return;
+    if (!guardada) {
+      return;
+    }
     formularioAbierto.value = false;
     expandidos.value.add(guardada.gradoId);
     exito.value = `Sección ${guardada.nombre} guardada para el año escolar ${anio.anio}.`;

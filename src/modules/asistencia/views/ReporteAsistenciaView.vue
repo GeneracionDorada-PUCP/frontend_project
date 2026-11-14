@@ -219,7 +219,9 @@ onMounted(() => cargar());
             <p class="reporte__pie">
               <span>
                 Sección: {{ seccion }}
-                <template v-if="auth.nombreCompleto"> — Tutor a cargo: {{ auth.nombreCompleto }}</template>
+                <template v-if="auth.nombreCompleto">
+                  — Tutor a cargo: {{ auth.nombreCompleto }}</template
+                >
               </span>
               <span v-if="reporte.fechaCorte">
                 Datos actualizados al {{ fechaLarga(reporte.fechaCorte) }}

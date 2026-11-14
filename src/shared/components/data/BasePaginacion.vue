@@ -28,7 +28,9 @@ const paginas = computed(() => {
           .sort((a, b) => a - b);
   const resultado: Array<number | '…'> = [];
   numeros.forEach((n, i) => {
-    if (i > 0 && n > numeros[i - 1]! + 1) resultado.push('…');
+    if (i > 0 && n > numeros[i - 1]! + 1) {
+      resultado.push('…');
+    }
     resultado.push(n);
   });
   return resultado;
@@ -54,7 +56,12 @@ function ir(pagina: number): void {
       class="base-paginacion__controles"
       :aria-label="etiqueta"
     >
-      <BaseBoton variante="secundario" :icono="ChevronLeft" :deshabilitado="actual <= 1" @click="ir(actual - 1)">
+      <BaseBoton
+        variante="secundario"
+        :icono="ChevronLeft"
+        :deshabilitado="actual <= 1"
+        @click="ir(actual - 1)"
+      >
         Anterior
       </BaseBoton>
       <div v-if="totalPaginas" class="base-paginacion__paginas">

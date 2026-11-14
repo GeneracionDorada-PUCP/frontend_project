@@ -202,4 +202,30 @@ describe('RegistroNotasEntregable', () => {
       (wrapper.get('input[aria-label="Nota de Flores, Mateo"]').element as HTMLInputElement).value,
     ).toBe('15');
   });
+
+  it('valida rango de notas e impide guardar valores mayores a 20 o menores a 0', async () => {
+    const guardar = vi.spyOn(calificacionesService, 'guardar');
+    const wrapper = await montar();
+
+    const inputMateo = wrapper.get('input[aria-label="Nota de Flores, Mateo"]');
+    await inputMateo.setValue('11111111');
+    await flushPromises();
+
+    expect(wrapper.text()).toContain('Existen calificaciones fuera del rango permitido');
+    expect(inputMateo.classes()).toContain('input--invalido');
+    expect(botonGuardar(wrapper).attributes('disabled')).toBeDefined();
+
+    await botonGuardar(wrapper).trigger('click');
+    expect(guardar).not.toHaveBeenCalled();
+
+    await inputMateo.setValue('-5');
+    await flushPromises();
+    expect(botonGuardar(wrapper).attributes('disabled')).toBeDefined();
+    expect(guardar).not.toHaveBeenCalled();
+
+    await inputMateo.setValue('17');
+    await flushPromises();
+    expect(inputMateo.classes()).not.toContain('input--invalido');
+    expect(botonGuardar(wrapper).attributes('disabled')).toBeUndefined();
+  });
 });

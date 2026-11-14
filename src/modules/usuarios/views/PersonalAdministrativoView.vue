@@ -132,7 +132,9 @@ const docentesFiltrados = computed(() => {
   }
 
   const query = busqueda.value.toLowerCase().trim();
-  if (!query) return lista;
+  if (!query) {
+    return lista;
+  }
 
   return lista.filter((d) => {
     const nombres =
@@ -151,10 +153,16 @@ const docentesFiltrados = computed(() => {
 
 const estudiantesFiltrados = computed(() => {
   let lista = estudiantes.value;
-  if (filtroEstadoDocente.value === 'activos') lista = lista.filter((e) => e.activo !== false);
-  if (filtroEstadoDocente.value === 'inactivos') lista = lista.filter((e) => e.activo === false);
+  if (filtroEstadoDocente.value === 'activos') {
+    lista = lista.filter((e) => e.activo !== false);
+  }
+  if (filtroEstadoDocente.value === 'inactivos') {
+    lista = lista.filter((e) => e.activo === false);
+  }
   const query = busqueda.value.toLowerCase().trim();
-  if (!query) return lista;
+  if (!query) {
+    return lista;
+  }
 
   return lista.filter((e) => {
     const nombres =
@@ -173,10 +181,16 @@ const estudiantesFiltrados = computed(() => {
 
 const apoderadosFiltrados = computed(() => {
   let lista = apoderados.value;
-  if (filtroEstadoDocente.value === 'activos') lista = lista.filter((a) => a.activo !== false);
-  if (filtroEstadoDocente.value === 'inactivos') lista = lista.filter((a) => a.activo === false);
+  if (filtroEstadoDocente.value === 'activos') {
+    lista = lista.filter((a) => a.activo !== false);
+  }
+  if (filtroEstadoDocente.value === 'inactivos') {
+    lista = lista.filter((a) => a.activo === false);
+  }
   const query = busqueda.value.toLowerCase().trim();
-  if (!query) return lista;
+  if (!query) {
+    return lista;
+  }
 
   return lista.filter((a) => {
     const nombres =
@@ -194,8 +208,12 @@ const apoderadosFiltrados = computed(() => {
 });
 
 const conteoFiltrado = computed(() => {
-  if (tabActivo.value === 'docente') return docentesFiltrados.value.length;
-  if (tabActivo.value === 'estudiante') return estudiantesFiltrados.value.length;
+  if (tabActivo.value === 'docente') {
+    return docentesFiltrados.value.length;
+  }
+  if (tabActivo.value === 'estudiante') {
+    return estudiantesFiltrados.value.length;
+  }
   return apoderadosFiltrados.value.length;
 });
 
@@ -213,20 +231,24 @@ watch([busqueda, filtroEstadoDocente, tabActivo], () => {
 });
 
 watch([filtroAnioDocente, filtroComponenteDocente], async ([anio, componente], [anioAnterior]) => {
-  if (tabActivo.value !== 'docente' || (anio === anioAnterior && componente === undefined)) return;
+  if (tabActivo.value !== 'docente' || (anio === anioAnterior && componente === undefined)) {
+    return;
+  }
   pagina.value = 1;
   if (anio && anio !== anioAnterior) {
     componentesDocente.value = await usuariosService.listarCursosPorAnio(anio);
-    conflictoComponenteDocente.value = filtroComponenteDocente.value &&
+    conflictoComponenteDocente.value =
+      filtroComponenteDocente.value &&
       !componentesDocente.value.some((curso) => curso.id === filtroComponenteDocente.value)
-      ? 'El curso seleccionado no está vigente en el año elegido. Corrige el curso para aplicar ese filtro.'
-      : '';
+        ? 'El curso seleccionado no está vigente en el año elegido. Corrige el curso para aplicar ese filtro.'
+        : '';
   }
   if (!anio) {
     componentesDocente.value = [];
     conflictoComponenteDocente.value = '';
   } else if (componente && !componentesDocente.value.some((curso) => curso.id === componente)) {
-    conflictoComponenteDocente.value = 'El curso seleccionado no está vigente en el año elegido. Corrige el curso para aplicar ese filtro.';
+    conflictoComponenteDocente.value =
+      'El curso seleccionado no está vigente en el año elegido. Corrige el curso para aplicar ese filtro.';
   } else {
     conflictoComponenteDocente.value = '';
   }
@@ -236,7 +258,9 @@ watch([filtroAnioDocente, filtroComponenteDocente], async ([anio, componente], [
         ? { activo: filtroEstadoDocente.value === 'activos' }
         : {}),
       ...(anio ? { anioEscolarId: anio } : {}),
-      ...(componente && !conflictoComponenteDocente.value ? { componenteCurricularId: componente } : {}),
+      ...(componente && !conflictoComponenteDocente.value
+        ? { componenteCurricularId: componente }
+        : {}),
     });
   } catch (error) {
     manejarError(error);
@@ -459,10 +483,19 @@ function formatearNombre(persona: {
             />
           </div>
           <div class="filtro-select">
-            <BaseSelect v-model="filtroEstadoDocente" etiqueta="Estado" :opciones="opcionesFiltroDocente" />
+            <BaseSelect
+              v-model="filtroEstadoDocente"
+              etiqueta="Estado"
+              :opciones="opcionesFiltroDocente"
+            />
           </div>
           <div class="filtros-acciones filtros-comunes-acciones">
-            <BaseBoton variante="secundario" :cargando="cargando" :icono="RefreshCw" @click="cargarDatos">
+            <BaseBoton
+              variante="secundario"
+              :cargando="cargando"
+              :icono="RefreshCw"
+              @click="cargarDatos"
+            >
               Actualizar
             </BaseBoton>
           </div>
@@ -476,24 +509,40 @@ function formatearNombre(persona: {
       >
         <div class="filtros-bloque-cabecera">
           <div>
-            <h3 id="filtros-habilitaciones-titulo" class="filtros-bloque-titulo">Habilitaciones docentes</h3>
+            <h3 id="filtros-habilitaciones-titulo" class="filtros-bloque-titulo">
+              Habilitaciones docentes
+            </h3>
             <p class="filtros-ayuda">Filtra cursos vigentes y docentes habilitados para enseñar.</p>
           </div>
-          <BaseBoton variante="secundario" :deshabilitado="!filtroAnioDocente && !filtroComponenteDocente" @click="limpiarFiltrosDocentes">
+          <BaseBoton
+            variante="secundario"
+            :deshabilitado="!filtroAnioDocente && !filtroComponenteDocente"
+            @click="limpiarFiltrosDocentes"
+          >
             Limpiar filtros
           </BaseBoton>
         </div>
         <div class="filtros-comunes-controles">
           <div class="filtro-select">
-            <BaseSelect v-model="filtroAnioDocente" etiqueta="Año escolar" :opciones="opcionesAnioDocente" />
+            <BaseSelect
+              v-model="filtroAnioDocente"
+              etiqueta="Año escolar"
+              :opciones="opcionesAnioDocente"
+            />
           </div>
           <div class="filtro-select">
-            <BaseSelect v-model="filtroComponenteDocente" etiqueta="Curso que puede enseñar" :opciones="opcionesComponenteDocente" :deshabilitado="!filtroAnioDocente" />
+            <BaseSelect
+              v-model="filtroComponenteDocente"
+              etiqueta="Curso que puede enseñar"
+              :opciones="opcionesComponenteDocente"
+              :deshabilitado="!filtroAnioDocente"
+            />
           </div>
         </div>
-        <p v-if="conflictoComponenteDocente" class="filtros-conflicto" role="alert">{{ conflictoComponenteDocente }}</p>
+        <p v-if="conflictoComponenteDocente" class="filtros-conflicto" role="alert">
+          {{ conflictoComponenteDocente }}
+        </p>
       </section>
-
     </div>
 
     <!-- Feedback de Error -->
@@ -519,7 +568,10 @@ function formatearNombre(persona: {
           <BaseEstadoVacio
             mensaje="No se encontraron docentes"
             :descripcion="
-              busqueda || filtroEstadoDocente !== 'todos' || filtroAnioDocente || filtroComponenteDocente
+              busqueda ||
+              filtroEstadoDocente !== 'todos' ||
+              filtroAnioDocente ||
+              filtroComponenteDocente
                 ? 'Prueba modificando tus términos de búsqueda o filtros.'
                 : 'Aún no hay docentes registrados en la institución.'
             "
@@ -788,8 +840,8 @@ function formatearNombre(persona: {
       v-model:abierto="modalDetalleAbierto"
       :tipo="tabActivo"
       :persona="personaSeleccionada"
-      @gestionarCursos="abrirAsignarCursos"
-      @gestionarTutoria="abrirAsignarTutoria"
+      @gestionar-cursos="abrirAsignarCursos"
+      @gestionar-tutoria="abrirAsignarTutoria"
       @editar="abrirModalEditar"
     />
 

@@ -37,17 +37,38 @@ const textoAccion = computed(() => {
   }
   return soloConsulta.value ? 'Ver resultados' : 'Registrar notas';
 });
-const primerMotivo = computed(() =>
-  situacion.value === 'REQUISITOS' ? (props.validacion?.motivos[0]?.mensaje ?? null) : null,
-);
+const primerMotivo = computed(() => {
+  if (situacion.value !== 'REQUISITOS') {
+    return null;
+  }
+  const motivos = props.validacion?.motivos ?? [];
+  if (motivos.length === 0) {
+    return null;
+  }
+  const tieneEmpates = motivos.some(
+    (m) =>
+      m.codigo === 'NOTA_PENDIENTE' &&
+      (m.mensaje.includes('empate bimodal') || m.mensaje.includes('resolución colegiada')),
+  );
+  if (tieneEmpates) {
+    return 'Existen estudiantes con empates bimodal o competencias pendientes de resolución colegiada.';
+  }
+  const tieneNotasPendientes = motivos.some((m) => m.codigo === 'NOTA_PENDIENTE');
+  if (tieneNotasPendientes) {
+    return 'Existen estudiantes con entregables pendientes de calificar.';
+  }
+  const tieneExoneraciones = motivos.some((m) => m.codigo === 'EXONERACION_NO_VERIFICABLE');
+  if (tieneExoneraciones) {
+    return 'Existen estudiantes con exoneraciones que requieren regularización.';
+  }
+  return motivos[0]?.mensaje ?? null;
+});
 const pendientesEstudiantes = computed(
   () => props.curso.estudiantes - props.curso.estudiantesCompletos,
 );
 
 const mostrarBotonCierre = computed(() => {
-  return (
-    props.curso.estadoFinalizacion !== 'FINALIZADO' && props.curso.periodoEstado !== 'CERRADO'
-  );
+  return props.curso.estadoFinalizacion !== 'FINALIZADO' && props.curso.periodoEstado !== 'CERRADO';
 });
 
 const motivoNoFinalizable = computed<string | null>(() => {
@@ -58,19 +79,41 @@ const motivoNoFinalizable = computed<string | null>(() => {
     return 'El periodo académico aún no ha iniciado.';
   }
   if (situacion.value === 'SIN_ENTREGABLES') {
-    return 'No se puede finalizar el curso: no hay entregables creados en este periodo.';
+    return 'No se pueden cerrar las notas: no hay entregables creados en este periodo.';
   }
   if (situacion.value === 'REQUISITOS') {
+    const motivos = props.validacion?.motivos ?? [];
+    if (motivos.length > 0) {
+      const tieneEmpates = motivos.some(
+        (m) =>
+          m.codigo === 'NOTA_PENDIENTE' &&
+          (m.mensaje.includes('empate bimodal') || m.mensaje.includes('resolución colegiada')),
+      );
+      if (tieneEmpates) {
+        return 'No se pueden cerrar las notas: existen estudiantes con empates bimodal o competencias pendientes de resolución colegiada.';
+      }
+      const tieneNotasPendientes = motivos.some((m) => m.codigo === 'NOTA_PENDIENTE');
+      if (tieneNotasPendientes) {
+        return 'No se pueden cerrar las notas: existen estudiantes con entregables pendientes de calificar.';
+      }
+      const tieneExoneraciones = motivos.some((m) => m.codigo === 'EXONERACION_NO_VERIFICABLE');
+      if (tieneExoneraciones) {
+        return 'No se pueden cerrar las notas: existen estudiantes con exoneraciones que requieren regularización.';
+      }
+      return (
+        motivos[0]?.mensaje ??
+        'No se pueden cerrar las notas: faltan evaluar competencias exigibles del grado y/o publicar entregables en borrador.'
+      );
+    }
     return (
-      props.validacion?.motivos[0]?.mensaje ??
-      'No se puede finalizar el curso: faltan evaluar competencias exigibles del grado y/o publicar entregables en borrador.'
+      'No se pueden cerrar las notas: faltan evaluar competencias exigibles del grado y/o publicar entregables en borrador.'
     );
   }
   const pendientes =
     pendientesEstudiantes.value > 0
       ? ` (${pendientesEstudiantes.value} estudiantes con notas pendientes)`
       : '';
-  return `No se puede finalizar el curso: faltan registrar notas${pendientes} y/o evaluar todas las competencias del grado.`;
+  return `No se pueden cerrar las notas: faltan registrar notas${pendientes} y/o evaluar todas las competencias del grado.`;
 });
 </script>
 
@@ -152,7 +195,7 @@ const motivoNoFinalizable = computed<string | null>(() => {
           :deshabilitado="situacion !== 'LISTO'"
           @click="situacion === 'LISTO' && emit('cerrar')"
         >
-          Finalizar curso
+          Cerrar notas
         </BaseBoton>
       </div>
     </div>

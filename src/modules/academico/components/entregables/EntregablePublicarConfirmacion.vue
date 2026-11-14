@@ -23,26 +23,40 @@ const props = defineProps<{
   mensajeError: string | null;
 }>();
 const emit = defineEmits<{ cancelar: []; confirmar: []; navegar: [entregable: Entregable] }>();
-const enviada = ref(false);
+const enviado = ref(false);
+const motivoElegibilidad = computed(() => {
+  if (props.guardando || enviado.value) {
+    return null;
+  }
+  return props.elegibilidad.motivo;
+});
 const permitido = computed(
-  () => props.compatible && props.elegibilidad.elegible && !props.guardando && !enviada.value,
+  () => props.compatible && props.elegibilidad.elegible && !props.guardando && !enviado.value,
 );
 watch(
   () => props.guardando,
   (guardando, anterior) => {
-    if (anterior && !guardando) enviada.value = false;
+    if (anterior && !guardando) {
+      enviado.value = false;
+    }
   },
 );
 function confirmar(): void {
-  if (!permitido.value) return;
-  enviada.value = true;
+  if (!permitido.value) {
+    return;
+  }
+  enviado.value = true;
   emit('confirmar');
 }
 function cancelar(): void {
-  if (!props.guardando) emit('cancelar');
+  if (!props.guardando) {
+    emit('cancelar');
+  }
 }
 function navegar(entregable: Entregable): void {
-  if (!props.guardando) emit('navegar', entregable);
+  if (!props.guardando) {
+    emit('navegar', entregable);
+  }
 }
 </script>
 
@@ -93,7 +107,7 @@ function navegar(entregable: Entregable): void {
           </div>
           <div>
             <dt>Estado actual</dt>
-            <dd><EntregableEstado :estado="entregable.estado" /></dd>
+            <dd><EntregableEstado :estado="guardando ? 'BORRADOR' : entregable.estado" /></dd>
           </div>
           <div>
             <dt>Estado de destino</dt>
@@ -131,8 +145,8 @@ function navegar(entregable: Entregable): void {
         </ul>
       </section>
       <BaseAlerta v-if="!compatible" tipo="advertencia">{{ motivoContrato }}</BaseAlerta>
-      <BaseAlerta v-if="elegibilidad.motivo" tipo="advertencia">{{
-        elegibilidad.motivo
+      <BaseAlerta v-if="motivoElegibilidad" tipo="advertencia">{{
+        motivoElegibilidad
       }}</BaseAlerta>
       <BaseAlerta v-if="mensajeError" tipo="error">{{ mensajeError }}</BaseAlerta>
     </div>

@@ -1,4 +1,5 @@
 import { http } from '@/shared/api/http';
+import { actualizarMiPerfil, obtenerMiPerfil } from './perfilService';
 import type {
   AnioEscolarItem,
   ApoderadoItem,
@@ -170,4 +171,8 @@ export const usuariosService = {
       return null;
     }
   },
+
+  // --- MI PERFIL (TR-H14 / TR-H17) ---
+  obtenerMiPerfil,
+  actualizarMiPerfil,
 };

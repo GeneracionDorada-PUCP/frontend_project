@@ -1,12 +1,13 @@
-import { UserCog } from '@lucide/vue';
+import { User, UserCog } from '@lucide/vue';
 import type { RouteRecordRaw } from 'vue-router';
 
 import type { MetaRuta } from '@/shared/router/tipos';
 
 const PersonalAdministrativoView = () => import('./views/PersonalAdministrativoView.vue');
+const MiPerfilView = () => import('./views/MiPerfilView.vue');
 
 /**
- * Ruta privada del módulo de usuarios para el Administrador.
+ * Rutas privadas del módulo de usuarios.
  */
 export const rutasUsuariosPrivadas: RouteRecordRaw[] = [
   {
@@ -19,6 +20,17 @@ export const rutasUsuariosPrivadas: RouteRecordRaw[] = [
       roles: ['Administrador'],
       menu: true,
       orden: 6,
+    } satisfies MetaRuta,
+  },
+  {
+    path: 'mi-perfil',
+    name: 'mi-perfil',
+    component: MiPerfilView,
+    meta: {
+      titulo: 'Mi Perfil',
+      icono: User,
+      menu: true,
+      orden: 99,
     } satisfies MetaRuta,
   },
 ];

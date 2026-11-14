@@ -200,6 +200,35 @@ describe('Evaluaciones y notas', () => {
     expect(verificar).not.toHaveBeenCalled();
   });
 
+  it('no muestra "Faltan requisitos para cerrar" mientras la validación de cierre aún está cargando', async () => {
+    const { verificar } = preparar([curso(completo)], validacion());
+    let resolverVerificar!: (valor: VerificacionFinalizacionCurso) => void;
+    verificar.mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          resolverVerificar = resolve;
+        }),
+    );
+
+    const wrapper = mount(CalificacionesView, {
+      global: { stubs: { RouterLink: true } },
+    });
+    await flushPromises();
+
+    expect(wrapper.text()).toContain('Cargando cursos asignados…');
+    expect(wrapper.text()).not.toContain('Faltan requisitos para cerrar');
+
+    resolverVerificar({
+      estado: 'EN_PROCESO',
+      periodoEstado: 'ABIERTO',
+      validacion: validacion(),
+    } as VerificacionFinalizacionCurso);
+    await flushPromises();
+
+    expect(wrapper.text()).toContain('Listo para cerrar');
+    expect(boton(wrapper, 'Finalizar curso')?.attributes('disabled')).toBeUndefined();
+  });
+
   it('habilita cerrar desde la tarjeta cuando A4 confirma que se puede', async () => {
     const { finalizar, resumir } = preparar([curso(completo)], validacion());
     finalizar.mockResolvedValue({} as never);

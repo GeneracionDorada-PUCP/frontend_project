@@ -632,4 +632,53 @@ describe('Consulta de libretas', () => {
 
     expect(wrapper.text()).toContain('Sin permiso');
   });
+
+  it('en modo general muestra los apartados de asistencia, comportamiento y apreciaciones del tutor', async () => {
+    const libretaConAsistencia: LibretaNotas = {
+      ...libreta,
+      tutor: 'Prof. Mario Vargas',
+      asistencia: [
+        {
+          periodoAcademicoId: 'p1',
+          orden: 1,
+          inasistenciasJustificadas: 2,
+          inasistenciasInjustificadas: 1,
+          tardanzasJustificadas: 3,
+          tardanzasInjustificadas: 0,
+        },
+      ],
+      comportamiento: [
+        {
+          periodoAcademicoId: 'p1',
+          orden: 1,
+          nota: 'AD',
+        },
+      ],
+      apreciaciones: [
+        {
+          periodoAcademicoId: 'p1',
+          orden: 1,
+          texto: 'Excelente desempeño y participación constante.',
+        },
+      ],
+    };
+
+    const wrapper = mount(LibretaEstudiante, {
+      props: {
+        libreta: libretaConAsistencia,
+      },
+      global: {
+        stubs: {
+          LibretaDocumento: { template: '<div class="documento-stub" />' },
+          Teleport: true,
+        },
+      },
+    });
+
+    expect(wrapper.text()).toContain('Resumen de asistencia del estudiante');
+    expect(wrapper.text()).toContain('COMPORTAMIENTO*');
+    expect(wrapper.text()).toContain('APRECIACIONES DEL TUTOR SOBRE EL COMPORTAMIENTO DEL ESTUDIANTE');
+    expect(wrapper.text()).toContain('Prof. Mario Vargas');
+    expect(wrapper.text()).toContain('Excelente desempeño y participación constante.');
+  });
 });

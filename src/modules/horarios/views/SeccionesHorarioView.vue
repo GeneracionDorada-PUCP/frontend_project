@@ -3,9 +3,9 @@ import { computed, onMounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { CalendarDays, CalendarX, LoaderCircle, Search } from '@lucide/vue';
 
+import { opcionesDeAnios } from '@/modules/estructura-escolar/utils/estadoAnio';
 import { useArmadoHorarioStore } from '@/modules/horarios/stores/armadoHorarioStore';
 import type { EstadoHorario } from '@/modules/horarios/types/Horario';
-import type { EstadoAnioEscolar } from '@/modules/estructura-escolar/types/EstructuraEscolar';
 import BaseBadgeEstado from '@/shared/components/data/BaseBadgeEstado.vue';
 import BasePaginacion from '@/shared/components/data/BasePaginacion.vue';
 import type { EstadoBadge } from '@/shared/components/data/estados';
@@ -13,17 +13,10 @@ import BaseAlerta from '@/shared/components/feedback/BaseAlerta.vue';
 import BaseEstadoVacio from '@/shared/components/feedback/BaseEstadoVacio.vue';
 import BaseBoton from '@/shared/components/forms/BaseBoton.vue';
 import BaseSelect from '@/shared/components/forms/BaseSelect.vue';
-import type { InsigniaOpcion, OpcionSelect, ValorSelect } from '@/shared/components/forms/tipos';
+import type { OpcionSelect, ValorSelect } from '@/shared/components/forms/tipos';
 import PageHeader from '@/shared/components/layout/PageHeader.vue';
 import { useErrorApi } from '@/shared/composables/useErrorApi';
 import { usePaginacion } from '@/shared/composables/usePaginacion';
-
-/** Cómo se rotula cada estado de un año escolar junto a su opción en la lista. */
-const INSIGNIA_ANIO: Record<EstadoAnioEscolar, InsigniaOpcion> = {
-  ACTIVO: { estado: 'activo', etiqueta: 'Vigente' },
-  POR_ABRIR: { estado: 'pendiente', etiqueta: 'En planificación' },
-  CERRADO: { estado: 'inactivo', etiqueta: 'Cerrado' },
-};
 
 /** Valor de la opción que deja un filtro sin restringir (todos los grados o todas las secciones). */
 const SIN_FILTRO = '';
@@ -47,13 +40,7 @@ const errorAnio = ref('');
 const gradoTodos = ref(false);
 const seccionTodas = ref(false);
 
-const opcionesAnio = computed<OpcionSelect[]>(() =>
-  store.anios.map((anio) => ({
-    valor: anio.id,
-    etiqueta: String(anio.anio),
-    insignia: INSIGNIA_ANIO[anio.activo],
-  })),
-);
+const opcionesAnio = computed<OpcionSelect[]>(() => opcionesDeAnios(store.anios));
 
 const opcionesGrado = computed<OpcionSelect[]>(() => [
   { valor: SIN_FILTRO, etiqueta: 'Todos los grados' },
@@ -188,9 +175,9 @@ onMounted(async () => {
       <BaseSelect
         v-model="anioElegido"
         :opciones="opcionesAnio"
-        etiqueta="Año académico"
+        etiqueta="Año escolar"
         obligatorio
-        placeholder="-- Seleccionar --"
+        placeholder="Seleccionar año"
         :error="errorAnio"
         :deshabilitado="store.anios.length === 0"
       />

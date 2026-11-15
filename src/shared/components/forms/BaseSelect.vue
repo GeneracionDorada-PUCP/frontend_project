@@ -326,6 +326,11 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', handleClicFuer
         @keydown="handleTeclas"
       >
         <span class="base-select__texto">{{ textoMostrado }}</span>
+        <BaseBadgeEstado
+          v-if="opcionSeleccionada?.insignia"
+          v-bind="opcionSeleccionada.insignia"
+          class="base-select__insignia"
+        />
         <LoaderCircle
           v-if="cargando"
           class="base-select__flecha base-select__giro"
@@ -440,9 +445,15 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', handleClicFuer
 }
 
 .base-select__texto {
+  flex: 1;
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.base-select__insignia {
+  flex-shrink: 0;
 }
 
 .base-select__flecha {

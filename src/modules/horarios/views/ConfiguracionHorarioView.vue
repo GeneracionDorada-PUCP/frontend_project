@@ -3,6 +3,7 @@ import { computed, onMounted, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import { Plus, Trash2 } from '@lucide/vue';
 
+import { opcionesDeAnios } from '@/modules/estructura-escolar/utils/estadoAnio';
 import { useConfiguracionHorarioStore } from '@/modules/horarios/stores/configuracionHorarioStore';
 import type {
   MotivoBloqueoJornada,
@@ -21,6 +22,7 @@ import {
   type ParametrosJornada,
 } from '@/modules/horarios/utils/jornada';
 import BaseAlerta from '@/shared/components/feedback/BaseAlerta.vue';
+import BaseLoader from '@/shared/components/feedback/BaseLoader.vue';
 import BaseBoton from '@/shared/components/forms/BaseBoton.vue';
 import BaseInput from '@/shared/components/forms/BaseInput.vue';
 import BaseSelect from '@/shared/components/forms/BaseSelect.vue';
@@ -107,12 +109,7 @@ const horaFin = computed(() => {
   const pedagogicas = filas.value.filter((fila) => !fila.receso);
   return pedagogicas[pedagogicas.length - 1]?.horaFin ?? '—';
 });
-const opcionesAnios = computed(() =>
-  store.anios.map((anio) => ({
-    valor: anio.id,
-    etiqueta: `${anio.anio}${anio.activo === 'ACTIVO' ? ' · Vigente' : anio.activo === 'CERRADO' ? ' · Cerrado' : ''}`,
-  })),
-);
+const opcionesAnios = computed(() => opcionesDeAnios(store.anios));
 const horasReceso = computed(() => horasParaReceso(cantidad.value));
 const opcionesHorasReceso = computed(() =>
   horasReceso.value.map((hora) => ({ valor: hora, etiqueta: String(hora) })),
@@ -213,158 +210,165 @@ onMounted(async () => {
         { etiqueta: 'Configuración de horario' },
       ]"
     />
-    <BaseAlerta tipo="info"
-      ><strong>Regla acordada:</strong> La jornada solo se puede modificar antes de que inicien las
-      clases. Si ya existen horarios armados, cambiarlos los modificará a todos.</BaseAlerta
-    >
-    <BaseAlerta v-if="mensajeError" :tipo="tipoAlerta" class="aviso">{{ mensajeError }}</BaseAlerta>
-    <BaseAlerta v-else-if="sinAnioDisponible" tipo="error" class="aviso"
-      >No hay años escolares disponibles para configurar.</BaseAlerta
-    >
-    <BaseAlerta v-else-if="mensajeBloqueo" tipo="advertencia" class="aviso">{{
-      mensajeBloqueo
-    }}</BaseAlerta>
-    <BaseAlerta
-      v-else-if="hayConfiguracion && store.configuracion?.horariosArmados"
-      tipo="info"
-      class="aviso"
-      >Hay {{ store.configuracion.horariosArmados }} horarios armados con esta jornada; cambiar las
-      horas los modificará a todos.</BaseAlerta
-    >
-    <section class="selector-anio">
-      <BaseSelect
-        v-model="anioId"
-        etiqueta="Año escolar"
-        obligatorio
-        :opciones="opcionesAnios"
-        placeholder="Seleccionar año escolar"
-        :cargando="store.cargandoAnios"
-      />
-    </section>
-    <div v-if="anioId" class="paneles">
-      <section class="panel">
-        <h2>Parámetros de la jornada</h2>
-        <div class="campos">
-          <BaseInput
-            v-model="horaInicio"
-            tipo="time"
-            etiqueta="Hora de inicio"
-            obligatorio
-            :deshabilitado="!editable"
-          />
-          <BaseInput
-            :model-value="String(duracion)"
-            tipo="number"
-            etiqueta="Duración de la hora (min)"
-            obligatorio
-            min="1"
-            :max="MAX_DURACION_HORA_MIN"
-            :deshabilitado="!editable"
-            @update:model-value="duracion = Number($event)"
-          />
-          <BaseInput
-            :model-value="String(cantidad)"
-            tipo="number"
-            etiqueta="Cantidad de horas"
-            obligatorio
-            min="1"
-            :max="MAX_HORAS_PEDAGOGICAS"
-            :deshabilitado="!editable"
-            @update:model-value="cantidad = Number($event)"
-          />
-          <BaseInput
-            :model-value="horaFin"
-            etiqueta="Hora de fin (calculada)"
-            deshabilitado
-            ayuda="Se recalcula al escribir. Solo lectura."
-          />
-        </div>
-        <p v-if="errorValidacion" class="validacion">{{ errorValidacion }}</p>
-        <div class="separador" />
-        <div class="recesos-titulo">
-          <h3>Recesos</h3>
-          <BaseBoton
-            variante="secundario"
-            :icono="Plus"
-            :deshabilitado="!editable || horasReceso.length <= recesos.length"
-            @click="handleAgregarReceso"
-            >Agregar receso</BaseBoton
-          >
-        </div>
-        <div v-for="(receso, indice) in recesos" :key="receso.clave" class="receso-fila">
-          <BaseSelect
-            v-model="receso.despuesDeHora"
-            etiqueta="Después de la hora"
-            :opciones="opcionesHorasReceso"
-            :deshabilitado="!editable"
-          />
-          <BaseInput
-            :model-value="String(receso.duracionMin)"
-            tipo="number"
-            etiqueta="Duración (min)"
-            min="1"
-            :max="MAX_DURACION_RECESO_MIN"
-            :deshabilitado="!editable"
-            @update:model-value="receso.duracionMin = Number($event)"
-          />
-          <button
-            class="quitar"
-            type="button"
-            :disabled="!editable"
-            :aria-label="`Quitar receso ${indice + 1}`"
-            @click="handleQuitarReceso(receso.clave)"
-          >
-            <Trash2 aria-hidden="true" /><span>Quitar</span>
-          </button>
-        </div>
-        <p v-if="!hayConfiguracion && !store.cargando" class="estado-vacio">
-          Aún no hay una jornada definida para {{ anioSeleccionado?.anio }}. Revisa los valores
-          iniciales y guarda la configuración.
-        </p>
-      </section>
-      <section class="panel panel-vista">
-        <h2>Vista previa de la jornada</h2>
-        <div class="tabla-contenedor">
-          <table>
-            <thead>
-              <tr>
-                <th>#</th>
-                <th>Inicio</th>
-                <th>Fin</th>
-                <th>Tipo</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr
-                v-for="(fila, indice) in filas"
-                :key="`${fila.orden ?? 'receso'}-${indice}`"
-                :class="{ 'fila-receso': fila.receso }"
-              >
-                <td>{{ fila.orden ?? '—' }}</td>
-                <td>{{ fila.horaInicio }}</td>
-                <td>{{ fila.horaFin }}</td>
-                <td>
-                  <span v-if="fila.receso" class="insignia-receso">{{ fila.tipo }}</span
-                  ><span v-else>{{ fila.tipo }}</span>
-                </td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      </section>
-    </div>
-    <div class="acciones">
-      <BaseBoton variante="secundario" :deshabilitado="store.guardando" @click="handleCancelar"
-        >Volver a Administración</BaseBoton
-      ><BaseBoton :deshabilitado="!puedeGuardar" :cargando="store.guardando" @click="handleGuardar"
-        >Guardar</BaseBoton
+    <div class="configuracion-horario__cuerpo">
+      <BaseAlerta tipo="info"
+        ><strong>Regla acordada:</strong> La jornada solo se puede modificar antes de que inicien
+        las clases. Si ya existen horarios armados, cambiarlos los modificará a todos.</BaseAlerta
       >
+      <BaseAlerta v-if="mensajeError" :tipo="tipoAlerta" class="aviso">{{
+        mensajeError
+      }}</BaseAlerta>
+      <BaseAlerta v-else-if="sinAnioDisponible" tipo="error" class="aviso"
+        >No hay años escolares disponibles para configurar.</BaseAlerta
+      >
+      <BaseAlerta v-else-if="mensajeBloqueo" tipo="advertencia" class="aviso">{{
+        mensajeBloqueo
+      }}</BaseAlerta>
+      <BaseAlerta
+        v-else-if="hayConfiguracion && store.configuracion?.horariosArmados"
+        tipo="info"
+        class="aviso"
+        >Hay {{ store.configuracion.horariosArmados }} horarios armados con esta jornada; cambiar
+        las horas los modificará a todos.</BaseAlerta
+      >
+      <section class="selector-anio">
+        <BaseSelect
+          v-model="anioId"
+          etiqueta="Año escolar"
+          :opciones="opcionesAnios"
+          placeholder="Seleccionar año"
+          :cargando="store.cargandoAnios"
+        />
+      </section>
+      <BaseLoader v-if="anioId && store.cargando" texto="Cargando la jornada..." />
+      <div v-else-if="anioId" class="paneles">
+        <section class="panel">
+          <h2>Parámetros de la jornada</h2>
+          <div class="campos">
+            <BaseInput
+              v-model="horaInicio"
+              tipo="time"
+              etiqueta="Hora de inicio"
+              obligatorio
+              :deshabilitado="!editable"
+            />
+            <BaseInput
+              :model-value="String(duracion)"
+              tipo="number"
+              etiqueta="Duración de la hora (min)"
+              obligatorio
+              min="1"
+              :max="MAX_DURACION_HORA_MIN"
+              :deshabilitado="!editable"
+              @update:model-value="duracion = Number($event)"
+            />
+            <BaseInput
+              :model-value="String(cantidad)"
+              tipo="number"
+              etiqueta="Cantidad de horas"
+              obligatorio
+              min="1"
+              :max="MAX_HORAS_PEDAGOGICAS"
+              :deshabilitado="!editable"
+              @update:model-value="cantidad = Number($event)"
+            />
+            <BaseInput
+              :model-value="horaFin"
+              etiqueta="Hora de fin (calculada)"
+              deshabilitado
+              ayuda="Se recalcula al escribir. Solo lectura."
+            />
+          </div>
+          <p v-if="errorValidacion" class="validacion">{{ errorValidacion }}</p>
+          <div class="separador" />
+          <div class="recesos-titulo">
+            <h3>Recesos</h3>
+            <BaseBoton
+              variante="secundario"
+              :icono="Plus"
+              :deshabilitado="!editable || horasReceso.length <= recesos.length"
+              @click="handleAgregarReceso"
+              >Agregar receso</BaseBoton
+            >
+          </div>
+          <div v-for="(receso, indice) in recesos" :key="receso.clave" class="receso-fila">
+            <BaseSelect
+              v-model="receso.despuesDeHora"
+              etiqueta="Después de la hora"
+              :opciones="opcionesHorasReceso"
+              :deshabilitado="!editable"
+            />
+            <BaseInput
+              :model-value="String(receso.duracionMin)"
+              tipo="number"
+              etiqueta="Duración (min)"
+              min="1"
+              :max="MAX_DURACION_RECESO_MIN"
+              :deshabilitado="!editable"
+              @update:model-value="receso.duracionMin = Number($event)"
+            />
+            <button
+              class="quitar"
+              type="button"
+              :disabled="!editable"
+              :aria-label="`Quitar receso ${indice + 1}`"
+              @click="handleQuitarReceso(receso.clave)"
+            >
+              <Trash2 aria-hidden="true" /><span>Quitar</span>
+            </button>
+          </div>
+          <p v-if="!hayConfiguracion && !store.cargando" class="estado-vacio">
+            Aún no hay una jornada definida para {{ anioSeleccionado?.anio }}. Revise los valores
+            iniciales y guarde la configuración.
+          </p>
+        </section>
+        <section class="panel panel-vista">
+          <h2>Vista previa de la jornada</h2>
+          <div class="tabla-contenedor">
+            <table>
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>Inicio</th>
+                  <th>Fin</th>
+                  <th>Tipo</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr
+                  v-for="(fila, indice) in filas"
+                  :key="`${fila.orden ?? 'receso'}-${indice}`"
+                  :class="{ 'fila-receso': fila.receso }"
+                >
+                  <td>{{ fila.orden ?? '—' }}</td>
+                  <td>{{ fila.horaInicio }}</td>
+                  <td>{{ fila.horaFin }}</td>
+                  <td>
+                    <span v-if="fila.receso" class="insignia-receso">{{ fila.tipo }}</span
+                    ><span v-else>{{ fila.tipo }}</span>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+      <div class="acciones">
+        <BaseBoton variante="secundario" :deshabilitado="store.guardando" @click="handleCancelar"
+          >Volver a Administración</BaseBoton
+        ><BaseBoton
+          :deshabilitado="!puedeGuardar"
+          :cargando="store.guardando"
+          @click="handleGuardar"
+          >Guardar</BaseBoton
+        >
+      </div>
     </div>
   </main>
 </template>
 
 <style scoped>
-.configuracion-horario {
+.configuracion-horario__cuerpo {
   display: flex;
   flex-direction: column;
   gap: var(--espacio-lg);
@@ -373,7 +377,7 @@ onMounted(async () => {
   margin-top: calc(var(--espacio-sm) * -1);
 }
 .selector-anio {
-  max-width: 340px;
+  max-width: 240px;
 }
 .paneles {
   display: grid;

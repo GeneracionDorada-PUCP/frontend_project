@@ -299,7 +299,7 @@ describe('BaseSelect', () => {
     expect(wrapper.find('[role="combobox"]').attributes('aria-busy')).toBeUndefined();
   });
 
-  it('muestra la insignia de estado de una opción en la lista, no en el control cerrado', async () => {
+  it('muestra la insignia de estado de una opción en la lista', async () => {
     const wrapper = montar({
       modelValue: 1,
       opciones: [
@@ -311,14 +311,46 @@ describe('BaseSelect', () => {
         { valor: 2, etiqueta: 'Comunicación' },
       ],
     });
-    expect(wrapper.find('[role="combobox"]').text()).toBe('Matemática');
-
     await wrapper.find('[role="combobox"]').trigger('click');
     const opciones = wrapper.findAll('[role="option"]');
 
     expect(opciones[0]?.find('.base-badge-estado').text()).toBe('Borrador');
     expect(opciones[1]?.find('.base-badge-estado').exists()).toBe(false);
     expect(opciones[0]?.find('.base-select__texto-opcion').text()).toBe('Matemática');
+  });
+
+  it('la opción elegida muestra su insignia también en el control cerrado', () => {
+    const wrapper = montar({
+      modelValue: 1,
+      opciones: [
+        {
+          valor: 1,
+          etiqueta: 'Matemática',
+          insignia: { estado: 'pendiente', etiqueta: 'Borrador' },
+        },
+      ],
+    });
+
+    const control = wrapper.find('[role="combobox"]');
+    expect(control.find('.base-select__texto').text()).toBe('Matemática');
+    expect(control.find('.base-badge-estado').text()).toBe('Borrador');
+  });
+
+  it('el control cerrado no muestra insignia si la opción elegida no la tiene o no hay elegida', () => {
+    const sinInsignia = montar({
+      modelValue: 2,
+      opciones: [
+        { valor: 1, etiqueta: 'Matemática', insignia: { estado: 'activo' } },
+        { valor: 2, etiqueta: 'Comunicación' },
+      ],
+    });
+    const sinElegir = montar({
+      modelValue: null,
+      opciones: [{ valor: 1, etiqueta: 'Matemática', insignia: { estado: 'activo' } }],
+    });
+
+    expect(sinInsignia.find('[role="combobox"] .base-badge-estado').exists()).toBe(false);
+    expect(sinElegir.find('[role="combobox"] .base-badge-estado').exists()).toBe(false);
   });
 
   it('una opción con insignia y seleccionada muestra ambas', async () => {

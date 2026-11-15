@@ -140,6 +140,40 @@ describe('ConfiguracionHorarioView: carga', () => {
     expect(enlaces).not.toContain('/admin/horarios');
   });
 
+  it('mientras se pide la jornada del año muestra la carga en lugar del formulario', async () => {
+    let terminar: (jornada: ReturnType<typeof jornadaDePrueba>) => void = () => undefined;
+    vi.mocked(configuracionHorarioService.consultar).mockReturnValue(
+      new Promise((resolver) => (terminar = resolver)),
+    );
+
+    const { wrapper } = await montar();
+
+    expect(wrapper.find('.base-loader').text()).toContain('Cargando la jornada...');
+    expect(wrapper.find('.paneles').exists()).toBe(false);
+
+    terminar(jornadaDePrueba());
+    await flushPromises();
+
+    expect(wrapper.find('.base-loader').exists()).toBe(false);
+    expect(wrapper.find('.paneles').exists()).toBe(true);
+  });
+
+  it('con la jornada cargada no muestra ninguna carga', async () => {
+    const { wrapper } = await montar();
+
+    expect(wrapper.find('.base-loader').exists()).toBe(false);
+  });
+
+  it('los avisos y el formulario van en un cuerpo aparte: el encabezado ya trae su propio margen', async () => {
+    const { wrapper } = await montar();
+
+    const cuerpo = wrapper.find('.configuracion-horario__cuerpo');
+    expect(cuerpo.find('.base-alerta').exists()).toBe(true);
+    expect(cuerpo.find('.paneles').exists()).toBe(true);
+    expect(wrapper.find('.page-header').element.parentElement).toBe(wrapper.find('main').element);
+    expect(cuerpo.find('.page-header').exists()).toBe(false);
+  });
+
   it('elige el año vigente y pide su jornada', async () => {
     vi.mocked(estructuraEscolarService.listarAniosEscolares).mockResolvedValue([
       ANIO_2027,

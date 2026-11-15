@@ -3,6 +3,7 @@ import { computed, onMounted, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import { Plus, Trash2 } from '@lucide/vue';
 
+import { opcionesDeAnios } from '@/modules/estructura-escolar/utils/estadoAnio';
 import { useConfiguracionHorarioStore } from '@/modules/horarios/stores/configuracionHorarioStore';
 import type {
   MotivoBloqueoJornada,
@@ -108,12 +109,7 @@ const horaFin = computed(() => {
   const pedagogicas = filas.value.filter((fila) => !fila.receso);
   return pedagogicas[pedagogicas.length - 1]?.horaFin ?? '—';
 });
-const opcionesAnios = computed(() =>
-  store.anios.map((anio) => ({
-    valor: anio.id,
-    etiqueta: `${anio.anio}${anio.activo === 'ACTIVO' ? ' · Vigente' : anio.activo === 'CERRADO' ? ' · Cerrado' : ''}`,
-  })),
-);
+const opcionesAnios = computed(() => opcionesDeAnios(store.anios));
 const horasReceso = computed(() => horasParaReceso(cantidad.value));
 const opcionesHorasReceso = computed(() =>
   horasReceso.value.map((hora) => ({ valor: hora, etiqueta: String(hora) })),
@@ -239,9 +235,8 @@ onMounted(async () => {
         <BaseSelect
           v-model="anioId"
           etiqueta="Año escolar"
-          obligatorio
           :opciones="opcionesAnios"
-          placeholder="Seleccionar año escolar"
+          placeholder="Seleccionar año"
           :cargando="store.cargandoAnios"
         />
       </section>
@@ -323,8 +318,8 @@ onMounted(async () => {
             </button>
           </div>
           <p v-if="!hayConfiguracion && !store.cargando" class="estado-vacio">
-            Aún no hay una jornada definida para {{ anioSeleccionado?.anio }}. Revisa los valores
-            iniciales y guarda la configuración.
+            Aún no hay una jornada definida para {{ anioSeleccionado?.anio }}. Revise los valores
+            iniciales y guarde la configuración.
           </p>
         </section>
         <section class="panel panel-vista">
@@ -382,7 +377,7 @@ onMounted(async () => {
   margin-top: calc(var(--espacio-sm) * -1);
 }
 .selector-anio {
-  max-width: 340px;
+  max-width: 240px;
 }
 .paneles {
   display: grid;

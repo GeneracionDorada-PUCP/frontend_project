@@ -108,7 +108,7 @@ describe('SeccionesHorarioView', () => {
 
     expect(wrapper.find('h1').text()).toBe('Horario Escolar Semanal');
     const etiquetas = wrapper.findAll('label').map((l) => l.text().replace('*', '').trim());
-    expect(etiquetas).toEqual(['Año académico', 'Grado', 'Sección']);
+    expect(etiquetas).toEqual(['Año escolar', 'Grado', 'Sección']);
     expect(wrapper.find('button[type="submit"]').text()).toBe('Buscar');
   });
 
@@ -184,16 +184,18 @@ describe('SeccionesHorarioView', () => {
     const opciones = wrapper.findAll('[role="option"]');
 
     expect(etiquetasDeOpciones(wrapper)).toEqual(['2026', '2025']);
-    expect(opciones[0]?.find('.base-badge-estado').text()).toBe('En planificación');
+    expect(opciones[0]?.find('.base-badge-estado').text()).toBe('Por abrir');
     expect(opciones[1]?.find('.base-badge-estado').text()).toBe('Cerrado');
   });
 
-  it('el año elegido se muestra solo con el número en el selector cerrado', async () => {
+  it('el año elegido se muestra en el selector cerrado con su número y su estado como pastilla', async () => {
     const { wrapper } = await montar();
 
     await elegir(wrapper, 0, '2026');
 
-    expect(wrapper.findAll('[role="combobox"]')[0]?.text()).toBe('2026');
+    const control = wrapper.findAll('[role="combobox"]')[0];
+    expect(control?.find('.base-select__texto').text()).toBe('2026');
+    expect(control?.find('.base-badge-estado').text()).toBe('Por abrir');
   });
 
   it('las opciones de sección muestran el estado de su horario como pastilla', async () => {
@@ -553,7 +555,9 @@ describe('SeccionesHorarioView', () => {
 
     await elegir(wrapper, 2, '1.° de Secundaria · Sección B');
 
-    expect(wrapper.findAll('[role="combobox"]')[2]?.text()).toBe('1.° de Secundaria · Sección B');
+    expect(wrapper.findAll('[role="combobox"]')[2]?.find('.base-select__texto').text()).toBe(
+      '1.° de Secundaria · Sección B',
+    );
   });
 
   it('cambiar el grado reinicia el selector de sección a "-- Seleccionar --"', async () => {

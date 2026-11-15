@@ -174,6 +174,58 @@ describe('ConfiguracionHorarioView: carga', () => {
     expect(cuerpo.find('.page-header').exists()).toBe(false);
   });
 
+  it('el selector de año se llama «Año escolar», como en la base de datos, y no lleva asterisco', async () => {
+    const { wrapper } = await montar();
+
+    const rotulo = wrapper.findAll('label').find((l) => l.text().startsWith('Año escolar'));
+    expect(rotulo).toBeDefined();
+    expect(rotulo?.text()).not.toContain('*');
+  });
+
+  it('cada año del selector lleva su estado como pastilla, también el que está por abrir', async () => {
+    vi.mocked(estructuraEscolarService.listarAniosEscolares).mockResolvedValue([
+      ANIO_2027,
+      ANIO_2026,
+      ANIO_2025,
+    ]);
+
+    const { wrapper } = await montar();
+    await wrapper.find('[role="combobox"]').trigger('click');
+
+    const estados = wrapper
+      .findAll('[role="option"]')
+      .map((o) => [
+        o.find('.base-select__texto-opcion').text(),
+        o.find('.base-badge-estado').text(),
+      ]);
+    expect(estados).toEqual([
+      ['2027', 'Por abrir'],
+      ['2026', 'Activo'],
+      ['2025', 'Cerrado'],
+    ]);
+  });
+
+  it('con el año ya elegido, el selector cerrado sigue mostrando su estado', async () => {
+    vi.mocked(estructuraEscolarService.listarAniosEscolares).mockResolvedValue([
+      ANIO_2027,
+      ANIO_2026,
+    ]);
+
+    const { wrapper } = await montar();
+
+    const control = wrapper.find('[role="combobox"]');
+    expect(control.find('.base-select__texto').text()).toBe('2026');
+    expect(control.find('.base-badge-estado').text()).toBe('Activo');
+  });
+
+  it('sin años disponibles el selector invita a «Seleccionar año»', async () => {
+    vi.mocked(estructuraEscolarService.listarAniosEscolares).mockResolvedValue([]);
+
+    const { wrapper } = await montar();
+
+    expect(wrapper.find('[role="combobox"]').text()).toBe('Seleccionar año');
+  });
+
   it('elige el año vigente y pide su jornada', async () => {
     vi.mocked(estructuraEscolarService.listarAniosEscolares).mockResolvedValue([
       ANIO_2027,
@@ -224,6 +276,7 @@ describe('ConfiguracionHorarioView: carga', () => {
     const { wrapper } = await montar();
 
     expect(wrapper.text()).toContain('Aún no hay una jornada definida para 2027');
+    expect(wrapper.text()).toContain('Revise los valores iniciales y guarde la configuración');
     expect(campo(wrapper, 'Hora de inicio').element.value).toBe('08:00');
     expect(campo(wrapper, 'Duración de la hora').element.value).toBe('45');
     expect(campo(wrapper, 'Cantidad de horas').element.value).toBe('8');

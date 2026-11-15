@@ -1,13 +1,14 @@
 <script setup lang="ts">
 import { GraduationCap } from '@lucide/vue';
 
-import { NOMBRE_INSTITUCION } from '@/shared/config/institucion';
+import { useInstitucionStore } from '@/shared/stores/useInstitucionStore';
 
 /**
  * Marco de las pantallas públicas de acceso (inicio de sesión y recuperación de contraseña): encabezado con la
  * marca, tarjeta con franja de color y pie. El contenido de cada pantalla, con su propio título
  * `h1`, va en el espacio por defecto, dentro de la tarjeta.
  */
+const institucion = useInstitucionStore();
 const anioActual = new Date().getFullYear();
 </script>
 
@@ -17,7 +18,7 @@ const anioActual = new Date().getFullYear();
       <span class="marco__marca-icono">
         <GraduationCap class="marco__icono-marca" aria-hidden="true" />
       </span>
-      <span class="marco__marca-nombre">{{ NOMBRE_INSTITUCION }}</span>
+      <span class="marco__marca-nombre">{{ institucion.nombre }}</span>
     </header>
 
     <main class="marco__principal">
@@ -29,7 +30,7 @@ const anioActual = new Date().getFullYear();
     </main>
 
     <footer class="marco__pie">
-      © {{ anioActual }} {{ NOMBRE_INSTITUCION }}. Todos los derechos reservados.
+      © {{ anioActual }} {{ institucion.nombre }}. Todos los derechos reservados.
     </footer>
   </div>
 </template>

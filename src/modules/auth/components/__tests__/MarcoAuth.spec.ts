@@ -1,11 +1,18 @@
 import { mount } from '@vue/test-utils';
+import { createPinia, setActivePinia } from 'pinia';
 import { describe, expect, it } from 'vitest';
 
-import { NOMBRE_INSTITUCION } from '@/shared/config/institucion';
+import { useInstitucionStore } from '@/shared/stores/useInstitucionStore';
 import MarcoAuth from '../MarcoAuth.vue';
 
+const NOMBRE_INSTITUCION = 'Colegio de Prueba';
+
 function montar() {
+  const pinia = createPinia();
+  setActivePinia(pinia);
+  useInstitucionStore().nombre = NOMBRE_INSTITUCION;
   return mount(MarcoAuth, {
+    global: { plugins: [pinia] },
     slots: { default: '<h1>Título de la pantalla</h1><p class="contenido">Hola</p>' },
   });
 }

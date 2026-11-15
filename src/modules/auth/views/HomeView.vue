@@ -4,9 +4,10 @@ import { useRouter } from 'vue-router';
 
 import BaseAlerta from '@/shared/components/feedback/BaseAlerta.vue';
 import BaseBoton from '@/shared/components/forms/BaseBoton.vue';
-import { NOMBRE_INSTITUCION } from '@/shared/config/institucion';
+import { useInstitucionStore } from '@/shared/stores/useInstitucionStore';
 
 const router = useRouter();
+const institucion = useInstitucionStore();
 const anioActual = new Date().getFullYear();
 
 async function handleContinuar(): Promise<void> {
@@ -20,7 +21,7 @@ async function handleContinuar(): Promise<void> {
       <span class="home__marca-icono">
         <GraduationCap class="home__icono-marca" aria-hidden="true" />
       </span>
-      <span class="home__marca-nombre">{{ NOMBRE_INSTITUCION }}</span>
+      <span class="home__marca-nombre">{{ institucion.nombre }}</span>
     </header>
 
     <main class="home__principal">
@@ -29,7 +30,7 @@ async function handleContinuar(): Promise<void> {
           <span class="home__escudo">
             <GraduationCap class="home__icono-escudo" aria-hidden="true" />
           </span>
-          <h1 id="home-titulo" class="home__titulo">{{ NOMBRE_INSTITUCION }}</h1>
+          <h1 id="home-titulo" class="home__titulo">{{ institucion.nombre }}</h1>
           <p class="home__lema">Gestión académica e institucional</p>
         </div>
 
@@ -52,7 +53,7 @@ async function handleContinuar(): Promise<void> {
     </main>
 
     <footer class="home__pie">
-      © {{ anioActual }} {{ NOMBRE_INSTITUCION }}. Todos los derechos reservados.
+      © {{ anioActual }} {{ institucion.nombre }}. Todos los derechos reservados.
     </footer>
   </div>
 </template>

@@ -3,7 +3,6 @@ import { computed, onMounted, reactive, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import {
   Check,
-  LoaderCircle,
   Lock,
   Mail,
   MapPin,
@@ -17,6 +16,7 @@ import {
 
 import BaseBadgeEstado from '@/shared/components/data/BaseBadgeEstado.vue';
 import BaseAlerta from '@/shared/components/feedback/BaseAlerta.vue';
+import BaseLoader from '@/shared/components/feedback/BaseLoader.vue';
 import BaseBoton from '@/shared/components/forms/BaseBoton.vue';
 import BaseInput from '@/shared/components/forms/BaseInput.vue';
 import PageHeader from '@/shared/components/layout/PageHeader.vue';
@@ -194,10 +194,7 @@ onMounted(() => {
       @cerrar="limpiarError"
     />
 
-    <div v-if="cargando" class="mi-perfil__cargando" role="status" aria-live="polite">
-      <LoaderCircle class="mi-perfil__spinner" aria-hidden="true" />
-      <p>Cargando datos de tu perfil...</p>
-    </div>
+    <BaseLoader v-if="cargando" texto="Cargando datos de su perfil..." />
 
     <div v-else-if="perfil" class="mi-perfil__grid">
       <!-- SECCIÓN 1: DATOS DE IDENTIDAD Y ACCESO (SOLO LECTURA - TR-H14 / TR-H17 CA2) -->
@@ -437,32 +434,6 @@ onMounted(() => {
 
 .mi-perfil__alerta {
   margin-bottom: var(--espacio-md);
-}
-
-.mi-perfil__cargando {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: var(--espacio-md);
-  padding: var(--espacio-xxl);
-  color: var(--color-texto-secundario);
-  background-color: var(--color-superficie);
-  border: 1px solid var(--color-borde);
-  border-radius: var(--radio);
-}
-
-.mi-perfil__spinner {
-  width: 32px;
-  height: 32px;
-  color: var(--color-primario);
-  animation: giro-spinner 1s linear infinite;
-}
-
-@keyframes giro-spinner {
-  to {
-    transform: rotate(360deg);
-  }
 }
 
 .mi-perfil__grid {

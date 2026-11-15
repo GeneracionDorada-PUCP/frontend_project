@@ -36,7 +36,8 @@ describe('MiPerfilView (TR-H14 y TR-H17)', () => {
 
     const wrapper = mount(MiPerfilView);
 
-    expect(wrapper.text()).toContain('Cargando datos de tu perfil...');
+    expect(wrapper.text()).toContain('Cargando datos de su perfil...');
+    expect(wrapper.find('.base-loader--normal').exists()).toBe(true);
   });
 
   it('muestra los datos de identidad, correo de acceso y roles en modo solo lectura (TR-H14)', async () => {

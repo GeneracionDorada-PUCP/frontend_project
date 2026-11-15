@@ -5,15 +5,18 @@ import { ArrowRight, CalendarX, FileText, Plus, X } from '@lucide/vue';
 import AppLayout from '@/shared/components/layout/AppLayout.vue';
 import PageHeader from '@/shared/components/layout/PageHeader.vue';
 import BaseBadgeEstado from '@/shared/components/data/BaseBadgeEstado.vue';
+import BasePaginacion from '@/shared/components/data/BasePaginacion.vue';
 import { ESTADOS, type EstadoBadge } from '@/shared/components/data/estados';
 import BaseAlerta from '@/shared/components/feedback/BaseAlerta.vue';
 import BaseEstadoVacio from '@/shared/components/feedback/BaseEstadoVacio.vue';
+import BaseLoader from '@/shared/components/feedback/BaseLoader.vue';
 import BaseBoton from '@/shared/components/forms/BaseBoton.vue';
 import BaseInput from '@/shared/components/forms/BaseInput.vue';
 import BaseSelect from '@/shared/components/forms/BaseSelect.vue';
 import type { OpcionSelect, ValorSelect } from '@/shared/components/forms/tipos';
 import BaseModal from '@/shared/components/overlays/BaseModal.vue';
 import { useConfirmar } from '@/shared/composables/useConfirmar';
+import { usePaginacion } from '@/shared/composables/usePaginacion';
 import { useToast } from '@/shared/composables/useToast';
 import { correo as reglaCorreo, obligatorio, validar } from '@/shared/utils/validadores';
 
@@ -22,9 +25,17 @@ const correo = ref('correo-invalido');
 const contrasena = ref('');
 const alertaVisible = ref(true);
 const modalAbierto = ref(false);
+const modalEnvioAbierto = ref(false);
 const curso = ref<ValorSelect>(null);
 const grado = ref<ValorSelect>(2);
 const resultadoConfirmacion = ref('');
+const paginaCorta = ref(1);
+const {
+  pagina: paginaLarga,
+  total: totalLarga,
+  tamanoPagina,
+  elementosPagina,
+} = usePaginacion(Array.from({ length: 47 }, (_, i) => i + 1));
 
 const toast = useToast();
 const confirmar = useConfirmar();
@@ -43,6 +54,14 @@ const grados: OpcionSelect[] = Array.from({ length: 12 }, (_, i) => ({
   valor: i + 1,
   etiqueta: `Grado ${i + 1}`,
 }));
+
+/** Abre el modal de envío con el loader grande, igual que al enviar la ficha de matrícula, y lo cierra solo. */
+function handleSimularEnvio(): void {
+  modalEnvioAbierto.value = true;
+  window.setTimeout(() => {
+    modalEnvioAbierto.value = false;
+  }, 4000);
+}
 
 async function handleEliminar(): Promise<void> {
   const aceptado = await confirmar({
@@ -200,6 +219,60 @@ async function handleEliminar(): Promise<void> {
       mensaje="Esta sección aún no tiene un horario armado."
       texto-accion="Armar horario"
     />
+
+    <h2>Carga (BaseLoader)</h2>
+    <h3>
+      Normal: tarjeta con el ícono y el texto debajo. Es la carga estándar de una pantalla o de una
+      zona
+    </h3>
+    <div class="demo-fila demo-fila--columna">
+      <BaseLoader />
+      <BaseLoader texto="Cargando la ficha..." />
+    </div>
+    <h3>
+      Grande: columna con ícono grande, sin cuadro. Se usa dentro de un modal y dentro de una
+      tarjeta
+    </h3>
+    <div class="demo-caja">
+      <BaseLoader tamano="grande" texto="Enviando ficha de datos..." />
+    </div>
+    <div class="demo-fila demo-fila--arriba">
+      <BaseBoton variante="secundario" @click="handleSimularEnvio">
+        Simular envío (modal con carga)
+      </BaseBoton>
+      <span
+        >Abre el modal como al enviar la ficha de matrícula y se cierra solo a los 4 segundos.</span
+      >
+    </div>
+    <BaseModal v-model="modalEnvioAbierto" persistente rol="alertdialog">
+      <div class="demo-modal-carga">
+        <BaseLoader tamano="grande" texto="Enviando ficha de datos..." />
+      </div>
+    </BaseModal>
+
+    <h2>Paginación (BasePaginacion)</h2>
+    <h3>
+      Con muchas páginas: la lista se pagina en el cliente con usePaginacion y se puede pulsar
+    </h3>
+    <ul class="demo-lista">
+      <li v-for="fila in elementosPagina" :key="fila">Estudiante {{ fila }}</li>
+    </ul>
+    <div class="demo-caja demo-caja--ancha">
+      <BasePaginacion
+        v-model:pagina="paginaLarga"
+        :total="totalLarga"
+        :tamano-pagina="tamanoPagina"
+        etiqueta="Paginación de estudiantes"
+      />
+    </div>
+    <h3>Con pocas filas, con la etiqueta corta que usa Horarios: «secciones»</h3>
+    <div class="demo-caja demo-caja--ancha">
+      <BasePaginacion v-model:pagina="paginaCorta" :total="8" etiqueta="secciones" />
+    </div>
+    <h3>Sin resultados</h3>
+    <div class="demo-caja demo-caja--ancha">
+      <BasePaginacion :pagina="1" :total="0" etiqueta="secciones" />
+    </div>
   </AppLayout>
 </template>
 
@@ -207,6 +280,45 @@ async function handleEliminar(): Promise<void> {
 h2 {
   margin: var(--espacio-xxl) 0 var(--espacio-lg);
   font-size: var(--texto-seccion);
+}
+
+h3 {
+  margin: var(--espacio-lg) 0 var(--espacio-sm);
+  font-size: var(--texto-normal);
+  font-weight: 500;
+  color: var(--color-texto-secundario);
+}
+
+.demo-fila--columna {
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--espacio-sm);
+}
+
+.demo-fila--arriba {
+  margin-top: var(--espacio-lg);
+}
+
+.demo-modal-carga {
+  padding: var(--espacio-lg) 0;
+}
+
+.demo-lista {
+  padding: 0;
+  margin: 0 0 var(--espacio-sm);
+  list-style: none;
+  color: var(--color-texto-secundario);
+}
+
+.demo-caja {
+  max-width: 527px;
+  background-color: var(--color-superficie);
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio-modal);
+}
+
+.demo-caja--ancha {
+  max-width: none;
 }
 
 .demo-fila {

@@ -106,19 +106,7 @@ export const rutasPlaceholder: RouteRecordRaw[] = [
   // Personal Administrativo (admin-personal-administrativo) vive en `modules/usuarios/rutas.ts`.
 
   // --- Módulos Docente ---
-  // Mis cursos y Evaluaciones/Notas viven en `modules/academico/rutas.ts`.
-  {
-    path: '/docente/horario',
-    name: 'docente-horario',
-    component: VistaEnConstruccion,
-    meta: {
-      titulo: 'Mi horario',
-      icono: Calendar,
-      roles: ['Docente'],
-      menu: true,
-      orden: 5,
-    } satisfies MetaRuta,
-  },
+  // Mis cursos y Evaluaciones/Notas viven en `modules/academico/rutas.ts`; Mi horario, en `modules/horarios/rutas.ts`.
   {
     path: '/docente/excepciones',
     name: 'docente-excepciones',

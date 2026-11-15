@@ -194,7 +194,8 @@ export function describirRango(franjas: readonly Franja[]): string {
 
 const MINUTOS_POR_HORA = 60;
 
-function aMinutos(hora: string): number {
+/** Minutos transcurridos desde la medianoche hasta una hora `HH:mm`. */
+export function aMinutos(hora: string): number {
   const [horas = 0, minutos = 0] = hora.split(':').map(Number);
   return horas * MINUTOS_POR_HORA + minutos;
 }

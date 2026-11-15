@@ -86,6 +86,7 @@ describe('RestablecerContrasenaView', () => {
     expect(vista.find('h1').text()).toBe('Crear nueva contraseña');
     expect(vista.find('form').exists()).toBe(false);
     expect(vista.text()).not.toContain('Solicitar un nuevo enlace');
+    expect(vista.get('.base-loader--grande').text()).toBe('Validando el enlace…');
   });
 
   it('sin token muestra el enlace no válido sin consultar al servidor', async () => {

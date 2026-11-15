@@ -7,6 +7,7 @@ import MarcoAuth from '@/modules/auth/components/MarcoAuth.vue';
 import FormularioNuevaContrasena from '@/modules/auth/components/FormularioNuevaContrasena.vue';
 import { useAuthStore } from '@/modules/auth/stores/authStore';
 import BaseAlerta from '@/shared/components/feedback/BaseAlerta.vue';
+import BaseLoader from '@/shared/components/feedback/BaseLoader.vue';
 import BaseBoton from '@/shared/components/forms/BaseBoton.vue';
 import { useErrorApi } from '@/shared/composables/useErrorApi';
 
@@ -86,9 +87,7 @@ async function handleSolicitarNuevo(): Promise<void> {
     <div class="restablecer">
       <h1 v-if="estado !== 'exito'" class="restablecer__titulo">Crear nueva contraseña</h1>
 
-      <p v-if="estado === 'validando'" class="restablecer__texto" role="status">
-        Validando el enlace…
-      </p>
+      <BaseLoader v-if="estado === 'validando'" tamano="grande" texto="Validando el enlace…" />
 
       <template v-else-if="estado === 'formulario'">
         <p class="restablecer__texto">Defina una nueva contraseña para su cuenta.</p>

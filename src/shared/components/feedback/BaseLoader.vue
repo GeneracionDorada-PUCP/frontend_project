@@ -22,26 +22,37 @@ withDefaults(defineProps<Props>(), {
 <style scoped>
 .base-loader {
   display: flex;
-  gap: var(--espacio-sm);
   align-items: center;
   justify-content: center;
-  padding: var(--espacio-xl) 0;
   color: var(--color-texto-secundario);
 }
 
 .base-loader__icono {
   flex-shrink: 0;
-  width: 22px;
-  height: 22px;
   color: var(--color-primario);
   animation: base-loader-giro 1s linear infinite;
 }
 
-.base-loader__texto {
-  font-size: var(--texto-secundario);
+/* Normal: tarjeta con el ícono y el texto debajo; es la carga estándar de una pantalla o de una zona. */
+.base-loader--normal {
+  flex-direction: column;
+  gap: var(--espacio-md);
+  padding: var(--espacio-xxl);
+  background-color: var(--color-superficie);
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio);
 }
 
-/* Variante grande para modales y vistas completas */
+.base-loader--normal .base-loader__icono {
+  width: 32px;
+  height: 32px;
+}
+
+.base-loader--normal .base-loader__texto {
+  font-size: var(--texto-normal);
+}
+
+/* Grande: columna sin cuadro, para modales y para el interior de una tarjeta. */
 .base-loader--grande {
   flex-direction: column;
   gap: var(--espacio-md);

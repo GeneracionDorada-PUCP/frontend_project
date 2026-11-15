@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useAuthStore } from '@/modules/auth/stores/authStore';
 import { recargarEnLogin } from '@/modules/auth/utils/recargarEnLogin';
 import LayoutAutenticado from '@/shared/components/layout/LayoutAutenticado.vue';
+import { useInstitucionStore } from '@/shared/stores/useInstitucionStore';
 
 vi.mock('@/modules/auth/utils/recargarEnLogin', () => ({
   recargarEnLogin: vi.fn<() => void>(),
@@ -15,6 +16,7 @@ vi.mock('@/modules/auth/utils/recargarEnLogin', () => ({
 const Vacio = defineComponent({ render: () => h('div') });
 // Reemplaza el layout real por un botón que emite el cierre de sesión.
 const AppLayoutFalso = defineComponent({
+  props: { nombreInstitucion: { type: String, default: '' } },
   emits: ['cerrarSesion'],
   setup:
     (_, { emit }) =>
@@ -44,6 +46,21 @@ describe('LayoutAutenticado', () => {
 
     expect(authStore.logout).toHaveBeenCalledOnce();
     expect(recargarEnLogin).toHaveBeenCalledWith(router);
+  });
+
+  it('le pasa al menú el nombre de la institución del store', () => {
+    useInstitucionStore().nombre = 'Colegio de Prueba';
+    const router = createRouter({
+      history: createMemoryHistory(),
+      routes: [{ path: '/', component: Vacio }],
+    });
+    const vista = mount(LayoutAutenticado, {
+      global: { plugins: [router], stubs: { AppLayout: AppLayoutFalso } },
+    });
+
+    expect(vista.findComponent(AppLayoutFalso).props('nombreInstitucion')).toBe(
+      'Colegio de Prueba',
+    );
   });
 
   describe('aviso de sesión por vencer', () => {

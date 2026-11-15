@@ -1,11 +1,14 @@
 import { flushPromises, mount } from '@vue/test-utils';
 import { defineComponent, h } from 'vue';
+import { createPinia, setActivePinia } from 'pinia';
 import { createMemoryHistory, createRouter } from 'vue-router';
 import { describe, expect, it } from 'vitest';
 
-import { NOMBRE_INSTITUCION } from '@/shared/config/institucion';
+import { useInstitucionStore } from '@/shared/stores/useInstitucionStore';
 
 import HomeView from '../HomeView.vue';
+
+const NOMBRE_INSTITUCION = 'Colegio de Prueba';
 
 const Vacio = defineComponent({ render: () => h('div') });
 
@@ -23,7 +26,10 @@ async function montar() {
   const router = crearRouter();
   await router.push('/');
   await router.isReady();
-  const vista = mount(HomeView, { global: { plugins: [router] } });
+  const pinia = createPinia();
+  setActivePinia(pinia);
+  useInstitucionStore().nombre = NOMBRE_INSTITUCION;
+  const vista = mount(HomeView, { global: { plugins: [router, pinia] } });
   return { vista, router };
 }
 
@@ -63,6 +69,13 @@ describe('HomeView', () => {
 
     expect(vista.text()).not.toContain('¿Olvidó su contraseña?');
     expect(vista.find('a[href="/recuperar-contrasena"]').exists()).toBe(false);
+  });
+
+  it('la marca de la cabecera y el pie llevan el nombre de la institución', async () => {
+    const { vista } = await montar();
+
+    expect(vista.find('.home__marca-nombre').text()).toBe(NOMBRE_INSTITUCION);
+    expect(vista.find('footer').text()).toContain(NOMBRE_INSTITUCION);
   });
 
   it('muestra el año actual en el pie de página', async () => {

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 
-import { NOMBRE_INSTITUCION } from '@/shared/config/institucion';
+import { useInstitucionStore } from '@/shared/stores/useInstitucionStore';
 import type { CeldaCompetenciaLibreta, LibretaNotas } from '../../types/LibretaNotas';
 import { etiquetaPeriodoRomano } from '../../utils/periodosEtiquetas';
 
@@ -10,6 +10,7 @@ interface Props {
 }
 
 const props = defineProps<Props>();
+const institucion = useInstitucionStore();
 const fechaEmision = new Date().toLocaleDateString('es-PE');
 const total = computed(() => props.libreta.periodos.length);
 
@@ -47,7 +48,7 @@ function obtenerApreciacionPeriodo(periodoId: string): string | null {
   <article class="documento">
     <header class="documento__cabecera">
       <div>
-        <strong>{{ NOMBRE_INSTITUCION }}</strong>
+        <strong>{{ institucion.nombre }}</strong>
         <span>Libreta de notas · Año lectivo {{ libreta.anio }}</span>
       </div>
       <span>Emitido: {{ fechaEmision }}</span>

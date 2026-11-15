@@ -300,7 +300,7 @@ function calificacionFinalCompetencia(competencia: CompetenciaLibreta): string {
     for (const n of niveles) {
       frecuencias.set(n, (frecuencias.get(n) ?? 0) + 1);
     }
-    let mejorNivel = niveles[niveles.length - 1];
+    let mejorNivel = niveles[niveles.length - 1] ?? '';
     let maxFrec = 0;
     for (const [nivel, frec] of frecuencias.entries()) {
       if (frec > maxFrec) {

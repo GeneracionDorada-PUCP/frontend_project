@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ChartColumn, ClipboardList } from '@lucide/vue';
+import { ChartColumn, ClipboardList, FileCheck2 } from '@lucide/vue';
 </script>
 
 <template>
@@ -19,6 +19,14 @@ import { ChartColumn, ClipboardList } from '@lucide/vue';
     >
       <ChartColumn aria-hidden="true" />
       Reporte
+    </RouterLink>
+    <RouterLink
+      :to="{ name: 'tutor-asistencia-justificaciones' }"
+      class="pestanas-asistencia__enlace"
+      exact-active-class="pestanas-asistencia__enlace--activo"
+    >
+      <FileCheck2 aria-hidden="true" />
+      Justificaciones
     </RouterLink>
   </nav>
 </template>

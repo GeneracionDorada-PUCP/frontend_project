@@ -38,7 +38,7 @@ describe('Sidebar y rutas placeholder por rol', () => {
     expect(titulos).toEqual([
       'Inicio',
       'Mis cursos',
-      'Evaluaciones/Notas',
+      'Académico',
       'Asistencia',
       'Administración',
       'Mi Perfil',

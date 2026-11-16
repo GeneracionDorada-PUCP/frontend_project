@@ -3,7 +3,6 @@ import {
   BookOpen,
   Calendar,
   ClipboardCheck,
-  CreditCard,
   FileSignature,
   KeyRound,
   UserCheck,
@@ -65,20 +64,8 @@ export const rutasPlaceholder: RouteRecordRaw[] = [
       menu: false,
     } satisfies MetaRuta,
   },
-  // Matrícula (admin-matricula) vive en `modules/matricula/rutas.ts`.
-  {
-    path: '/admin/pagos',
-    name: 'admin-pagos',
-    component: VistaEnConstruccion,
-    meta: {
-      titulo: 'Pagos',
-      icono: CreditCard,
-      roles: ['Director', 'Administrador'],
-      menuRoles: ['Administrador'],
-      menu: true,
-      orden: 4,
-    } satisfies MetaRuta,
-  },
+  // Matrícula (admin-matricula) vive en `modules/matricula/rutas.ts` y Pagos (admin-pagos) en
+  // `modules/financiero/rutas.ts`.
   {
     path: '/admin/credenciales-apoderado',
     name: 'admin-credenciales-apoderado',

@@ -122,6 +122,10 @@ const opcionesSeccion = computed(() =>
   })),
 );
 
+const seccionSeleccionada = computed(
+  () => revision.value?.seccionesDisponibles.find((s) => s.id === seccionId.value) ?? null,
+);
+
 const puedeAprobar = computed(
   () =>
     pendiente.value &&
@@ -355,6 +359,41 @@ onMounted(cargar);
 
           <TarjetaSeccion
             :paso="2"
+            titulo="Asignación de sección"
+            :descripcion="`Aula del ${revision.gradoDestino?.nombre ?? 'grado destino'} en ${revision.anio}`"
+          >
+            <div v-if="pendiente" class="revision__seccion">
+              <CampoSeleccion
+                v-model="seccionId"
+                etiqueta="Sección asignada"
+                obligatorio
+                placeholder="Seleccione la sección"
+                :opciones="opcionesSeccion"
+                ayuda="La vacante se reserva al aprobar la ficha"
+              />
+              <p v-if="seccionSeleccionada" class="revision__nota">
+                Sección {{ seccionSeleccionada.nombre }}:
+                {{ seccionSeleccionada.matriculados }} matriculados de
+                {{ seccionSeleccionada.aforo }} · {{ seccionSeleccionada.vacantes }} vacante{{
+                  seccionSeleccionada.vacantes === 1 ? '' : 's'
+                }}
+                disponible{{ seccionSeleccionada.vacantes === 1 ? '' : 's' }}
+              </p>
+            </div>
+            <BaseInput
+              v-else
+              :model-value="
+                revision.seccionAsignada
+                  ? `${revision.gradoDestino?.nombre ?? ''} — Sección ${revision.seccionAsignada.nombre}`
+                  : 'Sin sección asignada'
+              "
+              etiqueta="Sección asignada"
+              deshabilitado
+            />
+          </TarjetaSeccion>
+
+          <TarjetaSeccion
+            :paso="3"
             titulo="Datos complementarios"
             descripcion="Revisión y cotejo de cambios enviados por la familia"
           >
@@ -443,7 +482,7 @@ onMounted(cargar);
 
           <TarjetaSeccion
             v-if="revision.documentos.length > 0"
-            :paso="3"
+            :paso="4"
             titulo="Documentos del estudiante"
             descripcion="Adjuntados por la familia en PDF"
           >
@@ -543,14 +582,10 @@ onMounted(cargar);
                 }}
                 cuotas)
               </p>
-              <CampoSeleccion
-                v-model="seccionId"
-                etiqueta="Sección asignada"
-                obligatorio
-                placeholder="Seleccione la sección"
-                :opciones="opcionesSeccion"
-                :deshabilitado="!pendiente"
-              />
+              <p v-if="pendiente && !seccionId" class="orden__aviso">
+                <Info aria-hidden="true" />
+                Asigne la sección del estudiante en el paso 2 para poder aprobar.
+              </p>
               <div v-if="revision.tarifas" class="orden__fecha">
                 <span>
                   Fecha límite de pago
@@ -1331,5 +1366,25 @@ onMounted(cargar);
   .orden {
     position: static;
   }
+}
+.revision__seccion {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-sm);
+  max-width: 480px;
+}
+
+.orden__aviso {
+  display: flex;
+  gap: var(--espacio-xs);
+  align-items: flex-start;
+  font-size: var(--texto-pequeno);
+  color: var(--color-advertencia);
+}
+
+.orden__aviso svg {
+  flex-shrink: 0;
+  width: 16px;
+  height: 16px;
 }
 </style>

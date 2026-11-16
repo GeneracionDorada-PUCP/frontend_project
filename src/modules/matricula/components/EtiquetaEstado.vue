@@ -26,6 +26,7 @@ const VARIANTES: Record<string, string> = {
   PENDIENTE_PAGO: 'primario',
   MATRICULADO: 'exito',
   ANULADA: 'neutro',
+  RETIRADO: 'neutro',
   PENDIENTE: 'advertencia',
   PAGADO: 'exito',
   VENCIDO: 'error',

@@ -1,11 +1,13 @@
 import { http } from '@/shared/api/http';
 import type {
+  ContinuidadIniciada,
   DocumentoMatricula,
   FiltroListado,
   FilaProceso,
   ListadoProceso,
   Matricula,
   ResultadoMatricula,
+  ResultadoRetiro,
   ResumenProceso,
   RevisionSolicitud,
   SeccionVacantes,
@@ -174,6 +176,33 @@ async function buscarApoderados(query: string): Promise<ApoderadoResultadoBusque
   );
   return respuesta.data;
 }
+/** AD-H01: el administrador inicia la matrícula por continuidad de un estudiante. */
+async function iniciarContinuidad(
+  estudianteId: string,
+  anioEscolarId: string,
+): Promise<ContinuidadIniciada> {
+  const respuesta = await http.post<ContinuidadIniciada>('/matriculas/gestion/continuidad', {
+    estudianteId,
+    anioEscolarId,
+  });
+  return respuesta.data;
+}
+
+/** Registra el retiro del estudiante para que no continúe al año siguiente. */
+async function registrarRetiro(
+  matriculaId: string,
+  datos: { fechaRetiro: string; motivo: string },
+): Promise<ResultadoRetiro> {
+  const respuesta = await http.post<ResultadoRetiro>(`/matriculas/${matriculaId}/retiro`, datos);
+  return respuesta.data;
+}
+
+/** Revierte un retiro registrado por error. */
+async function revertirRetiro(matriculaId: string): Promise<ResultadoRetiro> {
+  const respuesta = await http.post<ResultadoRetiro>(`/matriculas/${matriculaId}/retiro/revertir`);
+  return respuesta.data;
+}
+
 // 2. Exportar la nueva función dentro del objeto matriculaService
 export const matriculaService = {
   listarAniosMatriculables,
@@ -189,4 +218,7 @@ export const matriculaService = {
   descargarDocumento,
   registrarEstudianteAdmin,
   buscarApoderados,
+  iniciarContinuidad,
+  registrarRetiro,
+  revertirRetiro,
 };

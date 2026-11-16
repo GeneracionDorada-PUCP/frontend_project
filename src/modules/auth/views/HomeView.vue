@@ -4,9 +4,10 @@ import { useRouter } from 'vue-router';
 
 import BaseAlerta from '@/shared/components/feedback/BaseAlerta.vue';
 import BaseBoton from '@/shared/components/forms/BaseBoton.vue';
-import { NOMBRE_INSTITUCION } from '@/shared/config/institucion';
+import { useInstitucionStore } from '@/shared/stores/useInstitucionStore';
 
 const router = useRouter();
+const institucion = useInstitucionStore();
 const anioActual = new Date().getFullYear();
 
 async function handleContinuar(): Promise<void> {
@@ -20,7 +21,7 @@ async function handleContinuar(): Promise<void> {
       <span class="home__marca-icono">
         <GraduationCap class="home__icono-marca" aria-hidden="true" />
       </span>
-      <span class="home__marca-nombre">{{ NOMBRE_INSTITUCION }}</span>
+      <span class="home__marca-nombre">{{ institucion.nombre }}</span>
     </header>
 
     <main class="home__principal">
@@ -29,7 +30,7 @@ async function handleContinuar(): Promise<void> {
           <span class="home__escudo">
             <GraduationCap class="home__icono-escudo" aria-hidden="true" />
           </span>
-          <h1 id="home-titulo" class="home__titulo">{{ NOMBRE_INSTITUCION }}</h1>
+          <h1 id="home-titulo" class="home__titulo">{{ institucion.nombre }}</h1>
           <p class="home__lema">Gestión académica e institucional</p>
         </div>
 
@@ -48,15 +49,11 @@ async function handleContinuar(): Promise<void> {
         <BaseAlerta tipo="info">
           Acceso reservado a usuarios autorizados. Los accesos al sistema quedan registrados.
         </BaseAlerta>
-
-        <RouterLink class="home__enlace" to="/recuperar-contrasena">
-          ¿Olvidó su contraseña?
-        </RouterLink>
       </section>
     </main>
 
     <footer class="home__pie">
-      © {{ anioActual }} {{ NOMBRE_INSTITUCION }}. Todos los derechos reservados.
+      © {{ anioActual }} {{ institucion.nombre }}. Todos los derechos reservados.
     </footer>
   </div>
 </template>
@@ -189,22 +186,6 @@ async function handleContinuar(): Promise<void> {
 .home__descripcion {
   font-size: var(--texto-secundario);
   color: var(--color-texto-secundario);
-}
-
-.home__enlace {
-  font-size: var(--texto-secundario);
-  color: var(--color-primario);
-  text-align: center;
-  text-decoration: none;
-}
-
-.home__enlace:hover {
-  text-decoration: underline;
-}
-
-.home__enlace:focus-visible {
-  outline: 2px solid var(--color-primario);
-  outline-offset: 2px;
 }
 
 .home__pie {

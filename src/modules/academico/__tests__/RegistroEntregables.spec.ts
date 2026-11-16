@@ -316,7 +316,9 @@ describe('Registro de entregables: AC09 y AC10', () => {
     expect(wrapper.text()).toContain('Estado del periodo: Cerrado');
     const configurar = wrapper
       .findAll('button')
-      .find((b) => b.text() === 'Modificar ponderación' || b.text() === 'Configurar ponderaciones')!;
+      .find(
+        (b) => b.text() === 'Modificar ponderación' || b.text() === 'Configurar ponderaciones',
+      )!;
     expect(configurar.attributes('disabled')).toBeDefined();
     await configurar.trigger('click');
     expect(wrapper.findComponent(EntregablePonderaciones).exists()).toBe(false);

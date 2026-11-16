@@ -19,10 +19,46 @@ vi.mock('@/modules/academico/services/configuracionEvaluacionService', () => ({
 }));
 
 const niveles: NivelLogro[] = [
-  { id: 'ad', nombre: 'AD', valorOrdinal: 4, orden: 1, desde: 18, hasta: 20, descripcion: 'Superior', condicion: 'APROBADO' },
-  { id: 'a', nombre: 'A', valorOrdinal: 3, orden: 2, desde: 14, hasta: 17, descripcion: 'Esperado', condicion: 'APROBADO' },
-  { id: 'b', nombre: 'B', valorOrdinal: 2, orden: 3, desde: 11, hasta: 13, descripcion: 'En proceso', condicion: 'APROBADO_REGULAR' },
-  { id: 'c', nombre: 'C', valorOrdinal: 1, orden: 4, desde: 0, hasta: 10, descripcion: 'En inicio', condicion: 'DESAPROBADO' },
+  {
+    id: 'ad',
+    nombre: 'AD',
+    valorOrdinal: 4,
+    orden: 1,
+    desde: 18,
+    hasta: 20,
+    descripcion: 'Superior',
+    condicion: 'APROBADO',
+  },
+  {
+    id: 'a',
+    nombre: 'A',
+    valorOrdinal: 3,
+    orden: 2,
+    desde: 14,
+    hasta: 17,
+    descripcion: 'Esperado',
+    condicion: 'APROBADO',
+  },
+  {
+    id: 'b',
+    nombre: 'B',
+    valorOrdinal: 2,
+    orden: 3,
+    desde: 11,
+    hasta: 13,
+    descripcion: 'En proceso',
+    condicion: 'APROBADO_REGULAR',
+  },
+  {
+    id: 'c',
+    nombre: 'C',
+    valorOrdinal: 1,
+    orden: 4,
+    desde: 0,
+    hasta: 10,
+    descripcion: 'En inicio',
+    condicion: 'DESAPROBADO',
+  },
 ];
 
 function configuracionVacia(extra: Partial<ConfiguracionEvaluacion> = {}): ConfiguracionEvaluacion {

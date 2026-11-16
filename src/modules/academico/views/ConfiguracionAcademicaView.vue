@@ -41,8 +41,9 @@ onMounted(async () => {
         ? route.query.anio
         : (store.anioSeleccionadoId ?? undefined);
     await store.inicializar(preferido);
-    if (store.anioSeleccionadoId)
+    if (store.anioSeleccionadoId) {
       await router.replace({ query: { ...route.query, anio: store.anioSeleccionadoId } });
+    }
     inicializado.value = true;
   } catch (error) {
     manejarError(error);
@@ -65,7 +66,9 @@ async function handleCambiarAnio(evento: Event): Promise<void> {
 watch(
   () => route.query.anio,
   async (id) => {
-    if (!inicializado.value || typeof id !== 'string' || id === store.anioSeleccionadoId) return;
+    if (!inicializado.value || typeof id !== 'string' || id === store.anioSeleccionadoId) {
+      return;
+    }
     if (!store.anios.some((a) => a.id === id)) {
       store.anioSeleccionadoId = null;
       store.configuracion = null;
@@ -88,7 +91,6 @@ function irAPaso(numero: number): void {
 function handleSalir(): void {
   router.push({ name: 'inicio' });
 }
-
 </script>
 
 <template>

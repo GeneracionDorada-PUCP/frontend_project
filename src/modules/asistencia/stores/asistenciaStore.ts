@@ -34,6 +34,7 @@ function porcentaje(cantidad: number, total: number): number {
   return total === 0 ? 0 : Math.round((cantidad / total) * 1000) / 10;
 }
 
+// oxlint-disable-next-line max-lines-per-function -- el setup de Pinia reúne el estado y las acciones del módulo; cada acción interna sí cumple el límite.
 export const useAsistenciaStore = defineStore('asistencia', () => {
   const dia = ref<DiaDeAsistencia | null>(null);
   const borrador = ref<Record<string, EntradaBorrador>>({});
@@ -49,11 +50,21 @@ export const useAsistenciaStore = defineStore('asistencia', () => {
       return null;
     }
     const { tipoDia, registroExiste } = dia.value;
-    if (tipoDia === 'FUERA_DEL_ANIO') return 'fueraDelAnio';
-    if (tipoDia === 'SIN_CLASES') return 'sinClases';
-    if (tipoDia === 'FUTURO') return 'futuro';
-    if (tipoDia === 'PASADO') return registroExiste ? 'consulta' : 'sinRegistro';
-    if (!registroExiste) return 'pendiente';
+    if (tipoDia === 'FUERA_DEL_ANIO') {
+      return 'fueraDelAnio';
+    }
+    if (tipoDia === 'SIN_CLASES') {
+      return 'sinClases';
+    }
+    if (tipoDia === 'FUTURO') {
+      return 'futuro';
+    }
+    if (tipoDia === 'PASADO') {
+      return registroExiste ? 'consulta' : 'sinRegistro';
+    }
+    if (!registroExiste) {
+      return 'pendiente';
+    }
     return editando.value ? 'editando' : 'registrado';
   });
 
@@ -85,7 +96,9 @@ export const useAsistenciaStore = defineStore('asistencia', () => {
     const resultado: CambioEntrada[] = [];
     for (const alumno of dia.value?.alumnos ?? []) {
       const actual = borrador.value[alumno.matriculaId];
-      if (!actual) continue;
+      if (!actual) {
+        continue;
+      }
       const cambio: CambioEntrada = { matriculaId: alumno.matriculaId };
       if (actual.estado && actual.estado !== alumno.registro?.estado) {
         cambio.estado = actual.estado;
@@ -106,8 +119,12 @@ export const useAsistenciaStore = defineStore('asistencia', () => {
     // Una sección sin alumnos no tiene nada que registrar.
     const completo =
       alumnos.length > 0 && alumnos.every((a) => borrador.value[a.matriculaId]?.estado);
-    if (modo.value === 'pendiente') return completo;
-    if (modo.value === 'editando') return completo && cambios.value.length > 0;
+    if (modo.value === 'pendiente') {
+      return completo;
+    }
+    if (modo.value === 'editando') {
+      return completo && cambios.value.length > 0;
+    }
     return false;
   });
 
@@ -155,7 +172,9 @@ export const useAsistenciaStore = defineStore('asistencia', () => {
 
   /** Solo rellena el borrador; nada se envía hasta guardar. */
   function marcarTodosPresente(): void {
-    if (!admiteMarcar.value) return;
+    if (!admiteMarcar.value) {
+      return;
+    }
     for (const entrada of Object.values(borrador.value)) {
       entrada.estado = 'PRESENTE';
     }
@@ -175,16 +194,12 @@ export const useAsistenciaStore = defineStore('asistencia', () => {
     editando.value = false;
   }
 
-  /**
-   * Registra el día (pendiente) o corrige solo lo cambiado (editando) y deja el día que devolvió
-   * el servidor, sin volver a consultarlo. Ignora la llamada si ya hay un guardado en curso, para
-   * que un doble clic no envíe dos solicitudes. Si falla, relanza el error y conserva el borrador.
-   * Si mientras guardaba se pidió otra fecha, el guardado se completa pero su respuesta se descarta.
-   */
-  async function guardar(): Promise<void> {
-    if (guardando.value || !puedeGuardar.value || !dia.value) return;
+  /** Un registro por alumno con lo marcado en el borrador; los que no tienen estado se omiten. */
+  function registrosDelBorrador(
+    alumnos: NonNullable<typeof dia.value>['alumnos'],
+  ): RegistroEntrada[] {
     const registros: RegistroEntrada[] = [];
-    for (const alumno of dia.value.alumnos) {
+    for (const alumno of alumnos) {
       const entrada = borrador.value[alumno.matriculaId];
       // `puedeGuardar` ya garantiza que todos tienen estado.
       if (entrada?.estado) {
@@ -195,6 +210,20 @@ export const useAsistenciaStore = defineStore('asistencia', () => {
         });
       }
     }
+    return registros;
+  }
+
+  /**
+   * Registra el día (pendiente) o corrige solo lo cambiado (editando) y deja el día que devolvió
+   * el servidor, sin volver a consultarlo. Ignora la llamada si ya hay un guardado en curso, para
+   * que un doble clic no envíe dos solicitudes. Si falla, relanza el error y conserva el borrador.
+   * Si mientras guardaba se pidió otra fecha, el guardado se completa pero su respuesta se descarta.
+   */
+  async function guardar(): Promise<void> {
+    if (guardando.value || !puedeGuardar.value || !dia.value) {
+      return;
+    }
+    const registros = registrosDelBorrador(dia.value.alumnos);
     const consulta = ultimaConsulta;
     guardando.value = true;
     try {

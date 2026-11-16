@@ -261,21 +261,23 @@ describe('Libreta del estudiante', () => {
     expect(wrapper.text()).toContain('No es una nota anual oficial ni una decisión de promoción');
   });
 
-  it('muestra solo los cursos; el desglose se consulta mediante Ver detalle', () => {
+  it('muestra solo los cursos; el desglose se consulta al hacer click en la celda del bimestre', () => {
     const wrapper = montarLibreta();
 
     expect(wrapper.find('.fila-entregable').exists()).toBe(false);
     expect(wrapper.text()).not.toContain('Práctica de ADN');
     expect(wrapper.text()).not.toContain('Informe');
-    expect(filaDe(wrapper, 'Biología').text()).toContain('Ver detalle');
+    const celdaBtn = filaDe(wrapper, 'Biología').find('button.libreta__celda-btn');
+    expect(celdaBtn.exists()).toBe(true);
+    expect(celdaBtn.attributes('title')).toContain('Ver detalle');
   });
 
   it('bloquea el detalle de los cursos a los que el usuario no tiene acceso', () => {
     const wrapper = montarLibreta();
 
     const fisica = filaDe(wrapper, 'Física');
-    expect(fisica.text()).toContain('Sin acceso');
-    expect(fisica.text()).not.toContain('Ver detalle');
+    expect(fisica.find('.libreta__celda-bloqueada').exists()).toBe(true);
+    expect(fisica.find('button.libreta__celda-btn').exists()).toBe(false);
     expect(wrapper.find('.libreta__expandir').exists()).toBe(false);
   });
 
@@ -499,6 +501,40 @@ describe('Libreta del estudiante', () => {
     expect(encabezados).not.toContain('II Bimestre');
     expect(encabezados).not.toContain('Curso y docente');
   });
+
+  it('al hacer click en una nota bimestral abre el modal de detalle para ese bimestre específico', async () => {
+    const wrapper = montarLibreta();
+
+    // Hacemos click en la celda de Biología (I Bimestre con 18.00)
+    const celdaBtn = filaDe(wrapper, 'Biología').findAll('button.libreta__celda-btn')[0]!;
+    await celdaBtn.trigger('click');
+
+    // Debe abrir el modal con el título y las unidades del I Bimestre sin el selector de periodos
+    expect(wrapper.text()).toContain('Biología — I Bimestre');
+    expect(wrapper.text()).toContain('Unidad 1');
+    expect(wrapper.text()).toContain('Práctica de ADN');
+    // En modo bimestre fijo, el selector de periodos en el slot no se renderiza
+    expect(wrapper.find('.selector-periodos').exists()).toBe(false);
+  });
+
+  it('agrupa las competencias por área curricular en la tabla oficial y permite consultar su detalle por bimestre', async () => {
+    const wrapper = montarLibreta();
+
+    await wrapper.findAll('.libreta__vista')[1]!.trigger('click');
+
+    // Debe agrupar por el área (Ciencia)
+    expect(wrapper.find('.libreta__col-area').exists()).toBe(true);
+    expect(wrapper.find('.libreta__area-nombre').text()).toBe('Ciencia');
+    expect(wrapper.text()).toContain('Indaga mediante métodos científicos');
+
+    // Click en la celda AD del I Bimestre
+    const btnCompetencia = wrapper.find('button.libreta__celda-btn--competencia');
+    expect(btnCompetencia.exists()).toBe(true);
+    await btnCompetencia.trigger('click');
+
+    // Debe abrir el modal para esa competencia y ese bimestre
+    expect(wrapper.text()).toContain('Indaga mediante métodos científicos — I Bimestre');
+  });
 });
 
 describe('Consulta de libretas', () => {
@@ -595,5 +631,54 @@ describe('Consulta de libretas', () => {
     await flushPromises();
 
     expect(wrapper.text()).toContain('Sin permiso');
+  });
+
+  it('en modo general muestra los apartados de asistencia, comportamiento y apreciaciones del tutor', async () => {
+    const libretaConAsistencia: LibretaNotas = {
+      ...libreta,
+      tutor: 'Prof. Mario Vargas',
+      asistencia: [
+        {
+          periodoAcademicoId: 'p1',
+          orden: 1,
+          inasistenciasJustificadas: 2,
+          inasistenciasInjustificadas: 1,
+          tardanzasJustificadas: 3,
+          tardanzasInjustificadas: 0,
+        },
+      ],
+      comportamiento: [
+        {
+          periodoAcademicoId: 'p1',
+          orden: 1,
+          nota: 'AD',
+        },
+      ],
+      apreciaciones: [
+        {
+          periodoAcademicoId: 'p1',
+          orden: 1,
+          texto: 'Excelente desempeño y participación constante.',
+        },
+      ],
+    };
+
+    const wrapper = mount(LibretaEstudiante, {
+      props: {
+        libreta: libretaConAsistencia,
+      },
+      global: {
+        stubs: {
+          LibretaDocumento: { template: '<div class="documento-stub" />' },
+          Teleport: true,
+        },
+      },
+    });
+
+    expect(wrapper.text()).toContain('Resumen de asistencia del estudiante');
+    expect(wrapper.text()).toContain('COMPORTAMIENTO*');
+    expect(wrapper.text()).toContain('APRECIACIONES DEL TUTOR SOBRE EL COMPORTAMIENTO DEL ESTUDIANTE');
+    expect(wrapper.text()).toContain('Prof. Mario Vargas');
+    expect(wrapper.text()).toContain('Excelente desempeño y participación constante.');
   });
 });

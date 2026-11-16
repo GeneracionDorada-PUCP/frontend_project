@@ -966,7 +966,8 @@ describe('AsistenciaDiariaView: fecha', () => {
 });
 
 describe('AsistenciaDiariaView: salir de la pantalla con cambios sin guardar', () => {
-  const MENSAJE = 'Tiene cambios sin guardar en la asistencia de hoy. Si sale de esta pantalla, se perderán.';
+  const MENSAJE =
+    'Tiene cambios sin guardar en la asistencia de hoy. Si sale de esta pantalla, se perderán.';
 
   /**
    * `onBeforeRouteLeave` solo actúa si la vista se muestra desde un `RouterView`: por eso aquí se monta
@@ -989,10 +990,13 @@ describe('AsistenciaDiariaView: salir de la pantalla con cambios sin guardar', (
       ],
     });
     await router.push({ name: 'tutor-asistencia' });
-    const wrapper = mount({ render: () => h(RouterView) }, {
-      global: { plugins: [pinia, router] },
-      attachTo: document.body,
-    });
+    const wrapper = mount(
+      { render: () => h(RouterView) },
+      {
+        global: { plugins: [pinia, router] },
+        attachTo: document.body,
+      },
+    );
     montados.push(wrapper);
     await flushPromises();
     return wrapper;

@@ -49,8 +49,7 @@ function validacionDeBloqueo(error: unknown): ValidacionFinalizacion | null {
     return null;
   }
   const datos = error.response?.data as
-    | { codigo?: string; detalle?: ValidacionFinalizacion }
-    | undefined;
+    { codigo?: string; detalle?: ValidacionFinalizacion } | undefined;
   if (datos?.codigo !== CODIGO_FINALIZACION_BLOQUEADA || !datos.detalle) {
     return null;
   }

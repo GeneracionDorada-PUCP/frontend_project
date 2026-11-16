@@ -37,7 +37,9 @@ const enfocadoId = ref<string | null>(null);
 watch(
   () => props.revelarId,
   (id) => {
-    if (!id) return;
+    if (!id) {
+      return;
+    }
     const ruta = obtenerRutaEntregable(props.jerarquia, id);
     expandidos.value = new Set([...expandidos.value, ...ruta.slice(0, -1).map((item) => item.id)]);
   },
@@ -45,12 +47,15 @@ watch(
 );
 const coincidencias = computed(() => {
   const texto = props.busqueda.trim().toLocaleLowerCase();
-  if (!texto) return null;
+  if (!texto) {
+    return null;
+  }
   const ids = new Set<string>();
   for (const { entregable } of props.jerarquia.porId.values()) {
     if (`${entregable.nombre} ${entregable.descripcion}`.toLocaleLowerCase().includes(texto)) {
-      for (const ancestro of obtenerRutaEntregable(props.jerarquia, entregable.id))
+      for (const ancestro of obtenerRutaEntregable(props.jerarquia, entregable.id)) {
         ids.add(ancestro.id);
+      }
     }
   }
   return ids;
@@ -65,14 +70,17 @@ const filas = computed(() => {
     const filtrados = hermanos.filter(
       (nodo) => !coincidencias.value || coincidencias.value.has(nodo.entregable.id),
     );
-    for (let i = filtrados.length - 1; i >= 0; i--)
+    for (let i = filtrados.length - 1; i >= 0; i--) {
       pendientes.push({ nodo: filtrados[i]!, posicion: i + 1, total: filtrados.length });
+    }
   }
   agregar(props.jerarquia.raices);
   while (pendientes.length) {
     const fila = pendientes.pop()!;
     visibles.push(fila);
-    if (estaExpandido(fila.nodo.entregable.id)) agregar(fila.nodo.hijos);
+    if (estaExpandido(fila.nodo.entregable.id)) {
+      agregar(fila.nodo.hijos);
+    }
   }
   return visibles;
 });
@@ -91,13 +99,18 @@ watch(
 
 function alternar(id: string) {
   const siguientes = new Set(expandidos.value);
-  if (siguientes.has(id)) siguientes.delete(id);
-  else siguientes.add(id);
+  if (siguientes.has(id)) {
+    siguientes.delete(id);
+  } else {
+    siguientes.add(id);
+  }
   expandidos.value = siguientes;
   enfocadoId.value = id;
 }
 async function enfocar(id: string | undefined) {
-  if (!id) return;
+  if (!id) {
+    return;
+  }
   enfocadoId.value = id;
   await nextTick();
   const fila = [...(arbol.value?.children ?? [])].find(
@@ -106,7 +119,9 @@ async function enfocar(id: string | undefined) {
   (fila as HTMLElement | undefined)?.focus();
 }
 function manejarTecla(evento: KeyboardEvent, nodo: NodoEntregable, indice: number) {
-  if (evento.target !== evento.currentTarget) return;
+  if (evento.target !== evento.currentTarget) {
+    return;
+  }
   const id = nodo.entregable.id;
   switch (evento.key) {
     case 'ArrowDown':
@@ -122,12 +137,18 @@ function manejarTecla(evento: KeyboardEvent, nodo: NodoEntregable, indice: numbe
       void enfocar(filas.value[filas.value.length - 1]?.nodo.entregable.id);
       break;
     case 'ArrowRight':
-      if (nodo.hijos.length && !estaExpandido(id)) alternar(id);
-      else if (nodo.hijos.length) void enfocar(filas.value[indice + 1]?.nodo.entregable.id);
+      if (nodo.hijos.length && !estaExpandido(id)) {
+        alternar(id);
+      } else if (nodo.hijos.length) {
+        void enfocar(filas.value[indice + 1]?.nodo.entregable.id);
+      }
       break;
     case 'ArrowLeft':
-      if (nodo.hijos.length && estaExpandido(id) && !coincidencias.value) alternar(id);
-      else void enfocar(nodo.entregable.entregablePadreId ?? undefined);
+      if (nodo.hijos.length && estaExpandido(id) && !coincidencias.value) {
+        alternar(id);
+      } else {
+        void enfocar(nodo.entregable.entregablePadreId ?? undefined);
+      }
       break;
     case 'Enter':
     case ' ':
@@ -160,6 +181,11 @@ function manejarTecla(evento: KeyboardEvent, nodo: NodoEntregable, indice: numbe
         v-for="({ nodo, posicion, total }, indice) in filas"
         :key="nodo.entregable.id"
         role="treeitem"
+        class="nodo-arbol"
+        :class="{
+          'nodo-arbol--hijo': nodo.nivel > 1,
+          'nodo-arbol--padre': nodo.nivel === 1,
+        }"
         :data-nodo-id="nodo.entregable.id"
         :aria-level="nodo.nivel"
         :aria-posinset="posicion"
@@ -167,7 +193,7 @@ function manejarTecla(evento: KeyboardEvent, nodo: NodoEntregable, indice: numbe
         :aria-expanded="nodo.hijos.length ? estaExpandido(nodo.entregable.id) : undefined"
         :aria-labelledby="`${arbolId}-${nodo.entregable.id}`"
         :tabindex="tabulableId === nodo.entregable.id ? 0 : -1"
-        :style="{ marginInlineStart: `calc(${nodo.nivel - 1} * var(--espacio-xl))` }"
+        :style="{ marginInlineStart: `calc(${nodo.nivel - 1} * 28px)` }"
         @focus="enfocadoId = nodo.entregable.id"
         @keydown="manejarTecla($event, nodo, indice)"
       >
@@ -183,27 +209,29 @@ function manejarTecla(evento: KeyboardEvent, nodo: NodoEntregable, indice: numbe
           >
             <ChevronDown
               v-if="estaExpandido(nodo.entregable.id)"
-              :size="18"
+              :size="16"
               aria-hidden="true"
-            /><ChevronRight v-else :size="18" aria-hidden="true" />
+            /><ChevronRight v-else :size="16" aria-hidden="true" />
           </button>
-          <FolderTree v-if="nodo.hijos.length" :size="18" aria-hidden="true" /><FileText
-            v-else
-            :size="18"
-            aria-hidden="true"
-          />
-          <span :id="`${arbolId}-${nodo.entregable.id}`">{{ nodo.entregable.nombre }}</span>
-          <span class="nodo-tipo"
-            >{{
+
+          <!-- Nombre accesible para lectores de pantalla sin duplicar visualmente el título de la tarjeta -->
+          <span :id="`${arbolId}-${nodo.entregable.id}`" class="sr-only">{{ nodo.entregable.nombre }}</span>
+
+          <span class="nodo-tipo">
+            <FolderTree v-if="nodo.hijos.length" :size="13" aria-hidden="true" />
+            <FileText v-else :size="13" aria-hidden="true" />
+            {{
               nodo.hijos.length
                 ? `Padre · ${nodo.hijos.length} ${nodo.hijos.length === 1 ? 'hijo directo' : 'hijos directos'}`
                 : 'Hoja'
             }}
-            · Nivel {{ nodo.nivel }}</span
-          >
+            · Nivel {{ nodo.nivel }}
+          </span>
         </div>
+
         <EntregableTarjeta
           :entregable="nodo.entregable"
+          :nivel="nodo.nivel"
           :gestionable="editable && nodo.nivel === 1"
           :es-hoja="nodo.hijos.length === 0"
           :cantidad-hijos="nodo.hijos.length"
@@ -226,52 +254,105 @@ function manejarTecla(evento: KeyboardEvent, nodo: NodoEntregable, indice: numbe
 <style scoped>
 .arbol-contenedor {
   overflow-x: auto;
-  padding: var(--espacio-xs);
+  padding: 4px;
 }
+
 .entregable-arbol {
-  display: grid;
-  gap: var(--espacio-lg);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
   padding: 0;
   margin: 0;
   list-style: none;
 }
-.entregable-arbol > li {
+
+.nodo-arbol {
   min-width: min(340px, 85vw);
-  border-radius: var(--radio-modal);
+  border-radius: 10px;
+  position: relative;
 }
+
+.nodo-arbol--hijo {
+  padding-left: 4px;
+}
+
+/* Conector visual tipo L para nodos anidados en la jerarquía */
+.nodo-arbol--hijo::before {
+  content: '';
+  position: absolute;
+  top: 14px;
+  left: -18px;
+  width: 14px;
+  height: 18px;
+  border-left: 2px dashed #94a3b8;
+  border-bottom: 2px dashed #94a3b8;
+  border-bottom-left-radius: 6px;
+  pointer-events: none;
+}
+
 .entregable-arbol > li:focus-visible,
 .nodo-expansion:focus-visible {
-  outline: 2px solid var(--color-primario);
+  outline: 2px solid var(--color-primario, #1e40af);
   outline-offset: 3px;
 }
+
 .nodo-contexto {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: var(--espacio-sm);
-  padding: var(--espacio-sm) 0;
-  color: var(--color-primario);
+  gap: 8px;
+  margin-bottom: 6px;
 }
-.nodo-contexto > span {
-  overflow-wrap: anywhere;
-}
+
 .nodo-tipo {
-  font-size: var(--texto-pequeno);
-  color: var(--color-texto-secundario);
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 500;
+  color: #475569;
+  background-color: #f1f5f9;
+  border: 1px solid #e2e8f0;
+  border-radius: 6px;
+  padding: 3px 8px;
+  line-height: 1.3;
 }
+
 .nodo-expansion {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 36px;
-  min-height: 36px;
-  background: var(--color-superficie);
-  color: var(--color-primario);
-  border: 1px solid var(--color-borde);
-  border-radius: var(--radio);
+  min-width: 28px;
+  min-height: 28px;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  background: #ffffff;
+  color: #1e40af;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
   cursor: pointer;
+  transition: all 0.15s ease;
 }
+
+.nodo-expansion:hover:not(:disabled) {
+  background: #f1f5f9;
+  border-color: #94a3b8;
+}
+
 .nodo-expansion:disabled {
   cursor: default;
+  opacity: 0.6;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
 }
 </style>

@@ -26,8 +26,8 @@ function handleVolver(): void {
     </header>
 
     <BaseAlerta tipo="info" titulo="Módulo en construcción" class="vista-construccion__alerta">
-      Esta funcionalidad se encuentra en desarrollo y estará disponible en las próximas entregas
-      del sistema educativo.
+      Esta funcionalidad se encuentra en desarrollo y estará disponible en las próximas entregas del
+      sistema educativo.
     </BaseAlerta>
 
     <div class="vista-construccion__acciones">

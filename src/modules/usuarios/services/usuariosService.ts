@@ -1,4 +1,5 @@
 import { http } from '@/shared/api/http';
+import { actualizarMiPerfil, obtenerMiPerfil } from './perfilService';
 import type {
   AnioEscolarItem,
   ApoderadoItem,
@@ -55,7 +56,10 @@ export const usuariosService = {
     return data;
   },
 
-  async obtenerAsignacionesDocente(id: string, anioEscolarId?: string): Promise<AsignacionDocente[]> {
+  async obtenerAsignacionesDocente(
+    id: string,
+    anioEscolarId?: string,
+  ): Promise<AsignacionDocente[]> {
     const { data } = await http.get<AsignacionDocente[]>(`/docentes/${id}/asignaciones`, {
       params: anioEscolarId ? { anioEscolarId } : undefined,
     });
@@ -102,10 +106,7 @@ export const usuariosService = {
     return data;
   },
 
-  async actualizarApoderado(
-    id: string,
-    payload: UpdateApoderadoPayload,
-  ): Promise<ApoderadoItem> {
+  async actualizarApoderado(id: string, payload: UpdateApoderadoPayload): Promise<ApoderadoItem> {
     const { data } = await http.patch<ApoderadoItem>(`/apoderados/${id}`, payload);
     return data;
   },
@@ -141,10 +142,7 @@ export const usuariosService = {
     return data;
   },
 
-  async asignarTutorSeccion(
-    seccionId: string,
-    docenteId: string | null,
-  ): Promise<unknown> {
+  async asignarTutorSeccion(seccionId: string, docenteId: string | null): Promise<unknown> {
     const { data } = await http.patch<unknown>(`/seccion-grado-anio/${seccionId}/tutor`, {
       docenteId,
     });
@@ -173,4 +171,8 @@ export const usuariosService = {
       return null;
     }
   },
+
+  // --- MI PERFIL (TR-H14 / TR-H17) ---
+  obtenerMiPerfil,
+  actualizarMiPerfil,
 };

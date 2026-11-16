@@ -12,6 +12,7 @@ import { rutasUsuariosPrivadas } from '@/modules/usuarios/rutas';
 import LayoutAutenticado from '@/shared/components/layout/LayoutAutenticado.vue';
 import type { MetaRuta } from '@/shared/router/tipos';
 
+import { decidirDestino } from './guardia';
 import { rutasDev } from './rutasDev';
 
 const rutas: RouteRecordRaw[] = [
@@ -60,42 +61,7 @@ router.beforeEach(async (to) => {
     hidratacionInicial = true;
   }
 
-  const meta = to.meta as MetaRuta;
-
-  if (authStore.estaAutenticado && (to.name === 'login' || to.name === 'home' || to.path === '/')) {
-    if (authStore.debeCambiarPassword) {
-      return { name: 'primer-acceso' };
-    }
-    return { name: 'inicio' };
-  }
-
-  if (meta.publica === true) {
-    return true;
-  }
-
-  if (!authStore.estaAutenticado) {
-    return { name: 'login', query: { redirigir: to.fullPath } };
-  }
-
-  if (authStore.debeCambiarPassword) {
-    if (to.name !== 'primer-acceso') {
-      return { name: 'primer-acceso' };
-    }
-    return true;
-  }
-
-  if (!authStore.debeCambiarPassword && to.name === 'primer-acceso') {
-    return { name: 'inicio' };
-  }
-
-  if (meta.roles && meta.roles.length > 0) {
-    const tieneAlguno = meta.roles.some((rol) => authStore.roles.includes(rol));
-    if (!tieneAlguno) {
-      return { name: 'no-autorizado' };
-    }
-  }
-
-  return true;
+  return decidirDestino(to, authStore);
 });
 
 export default router;

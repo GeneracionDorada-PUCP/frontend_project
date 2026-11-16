@@ -33,15 +33,33 @@ describe('Sidebar y rutas placeholder por rol', () => {
   });
 
   it('muestra las rutas correspondientes al rol Director', () => {
-    const titulos = obtenerTextosSidebar('Director');
+    const pinia = createPinia();
+    setActivePinia(pinia);
+
+    const wrapper = mount(AppSidebar, {
+      props: {
+        nombreInstitucion: 'Colegio San Martín',
+        roles: ['Director'],
+      },
+      global: {
+        plugins: [pinia, router],
+      },
+    });
+
+    const titulos = wrapper.findAll('.app-sidebar__enlace').map((enlace) => enlace.text());
+    const subenlaces = wrapper.findAll('.app-sidebar__subenlace').map((sub) => sub.text());
 
     expect(titulos).toEqual([
       'Inicio',
       'Mis cursos',
-      'Evaluaciones/Notas',
+      'Académico',
       'Asistencia',
       'Administración',
+      'Mi Perfil',
     ]);
+    expect(subenlaces).toEqual(
+      expect.arrayContaining(['Evaluaciones/Notas', 'Situación y promoción']),
+    );
   });
 
   it('muestra las rutas correspondientes al rol Administrador', () => {
@@ -54,13 +72,20 @@ describe('Sidebar y rutas placeholder por rol', () => {
       'Pagos',
       'Libreta de notas',
       'Personal Administrativo',
+      'Mi Perfil',
     ]);
   });
 
   it('muestra las rutas correspondientes al rol Docente', () => {
     const titulos = obtenerTextosSidebar('Docente');
 
-    expect(titulos).toEqual(['Inicio', 'Mis cursos', 'Evaluaciones/Notas', 'Mi horario']);
+    expect(titulos).toEqual([
+      'Inicio',
+      'Mis cursos',
+      'Evaluaciones/Notas',
+      'Mi horario',
+      'Mi Perfil',
+    ]);
   });
 
   it('muestra las rutas correspondientes al rol Tutor', () => {
@@ -71,6 +96,7 @@ describe('Sidebar y rutas placeholder por rol', () => {
       'Asistencia de mi tutoría',
       'Libreta de notas',
       'Justificaciones',
+      'Mi Perfil',
     ]);
   });
 
@@ -92,9 +118,10 @@ describe('Sidebar y rutas placeholder por rol', () => {
         'Asistencia de mi tutoría',
         'Libreta de notas',
         'Justificaciones',
+        'Mi Perfil',
       ]),
     );
-    expect(titulos).toHaveLength(7);
+    expect(titulos).toHaveLength(8);
   });
 
   it('el orden de los roles no cambia el menú', () => {
@@ -106,7 +133,13 @@ describe('Sidebar y rutas placeholder por rol', () => {
   it('muestra las rutas correspondientes al rol Estudiante', () => {
     const titulos = obtenerTextosSidebar('Estudiante');
 
-    expect(titulos).toEqual(['Inicio', 'Mi libreta', 'Mi horario', 'Mi asistencia']);
+    expect(titulos).toEqual([
+      'Inicio',
+      'Mi libreta',
+      'Mi horario',
+      'Mi asistencia',
+      'Mi Perfil',
+    ]);
   });
 
   it('muestra las rutas correspondientes al rol Apoderado', () => {
@@ -119,6 +152,7 @@ describe('Sidebar y rutas placeholder por rol', () => {
       'Asistencia de mi representado',
       'Matrícula',
       'Pagos y pensiones',
+      'Mi Perfil',
     ]);
   });
 });

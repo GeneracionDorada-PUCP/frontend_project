@@ -42,6 +42,19 @@ describe('interpretarErrorApi', () => {
     expect(resultado.mensaje).toBe('Revise los datos ingresados e intente nuevamente.');
   });
 
+  it('trata un 429 como operación con el aviso de demasiadas solicitudes', () => {
+    const resultado = interpretarErrorApi(errorConRespuesta(429));
+
+    expect(resultado.categoria).toBe('operacion');
+    expect(resultado.mensaje).toBe('Demasiadas solicitudes. Intente nuevamente en unos minutos.');
+  });
+
+  it('en un 429 respeta el mensaje del servidor', () => {
+    const resultado = interpretarErrorApi(errorConRespuesta(429, { message: 'Intente más tarde' }));
+
+    expect(resultado.mensaje).toBe('Intente más tarde');
+  });
+
   it('clasifica un 401 como sesión', () => {
     const resultado = interpretarErrorApi(errorConRespuesta(401));
 
@@ -78,6 +91,45 @@ describe('interpretarErrorApi', () => {
 
     expect(resultado.categoria).toBe('reglaNegocio');
     expect(resultado.mensaje).toBe('El docente ya tiene una clase en ese horario');
+  });
+
+  it('un 409 sin mensaje usa el texto de regla del sistema y conserva la lista como detalles', () => {
+    const sinMensaje = interpretarErrorApi(errorConRespuesta(409));
+    expect(sinMensaje.mensaje).toBe(
+      'La operación no se pudo completar porque no cumple una regla del sistema.',
+    );
+    expect(sinMensaje.detalles).toEqual([]);
+
+    const conLista = interpretarErrorApi(errorConRespuesta(422, { message: ['uno', 'dos'] }));
+    expect(conLista.detalles).toEqual(['uno', 'dos']);
+  });
+
+  it('un 401, un 403 y un 404 no devuelven detalles aunque el servidor mande varios mensajes', () => {
+    for (const status of [401, 403, 404]) {
+      const resultado = interpretarErrorApi(errorConRespuesta(status, { message: ['a', 'b'] }));
+      expect(resultado.detalles).toEqual([]);
+      expect(resultado.mensaje).toBe('a');
+    }
+  });
+
+  it('un estado 4xx sin regla propia es una operación fallida con su mensaje o uno genérico', () => {
+    expect(interpretarErrorApi(errorConRespuesta(429, { message: 'Demasiadas' }))).toEqual({
+      categoria: 'operacion',
+      mensaje: 'Demasiadas',
+      detalles: [],
+    });
+    expect(interpretarErrorApi(errorConRespuesta(418)).mensaje).toBe(
+      'No se pudo completar la operación. Intente nuevamente.',
+    );
+  });
+
+  it('sin mensaje, un 401 y un 403 usan su texto propio', () => {
+    expect(interpretarErrorApi(errorConRespuesta(401)).mensaje).toBe(
+      'Su sesión no es válida. Inicie sesión nuevamente.',
+    );
+    expect(interpretarErrorApi(errorConRespuesta(403)).mensaje).toBe(
+      'No tiene permisos para realizar esta acción.',
+    );
   });
 
   it('nunca muestra el texto de un error del servidor (5xx)', () => {

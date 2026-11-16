@@ -37,6 +37,7 @@ interface FiltrosBusqueda {
  * Estado del armado de horarios: la búsqueda de secciones (año, grado y sección elegidos, y sus
  * horarios) y el horario que se está armando. Los errores se propagan a la pantalla.
  */
+// oxlint-disable-next-line max-lines-per-function -- el setup de Pinia reúne el estado y las acciones del módulo; cada acción interna sí cumple el límite.
 export const useArmadoHorarioStore = defineStore('armadoHorario', () => {
   const anios = ref<AnioEscolar[]>([]);
   const grados = ref<Grado[]>([]);

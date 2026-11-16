@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { LogOut, Menu } from '@lucide/vue';
+import { useRouter } from 'vue-router';
 
 interface Props {
   usuarioNombre: string;
@@ -11,6 +12,8 @@ interface Props {
 const props = defineProps<Props>();
 
 const emit = defineEmits<{ abrirMenu: []; cerrarSesion: [] }>();
+
+const router = useRouter();
 
 const iniciales = computed(() =>
   props.usuarioNombre
@@ -23,6 +26,10 @@ const iniciales = computed(() =>
 
 function handleAbrirMenu(): void {
   emit('abrirMenu');
+}
+
+function handleIrAMiPerfil(): void {
+  void router.push({ name: 'mi-perfil' });
 }
 
 function handleCerrarSesion(): void {
@@ -44,13 +51,18 @@ function handleCerrarSesion(): void {
     <div class="app-header__sesion">
       <span v-if="anioEscolar" class="app-header__anio">{{ anioEscolar }}</span>
 
-      <div class="app-header__usuario">
+      <button
+        type="button"
+        class="app-header__usuario"
+        aria-label="Ir a Mi Perfil"
+        @click="handleIrAMiPerfil"
+      >
         <span class="app-header__avatar" aria-hidden="true">{{ iniciales }}</span>
-        <div>
+        <div class="app-header__datos">
           <p class="app-header__nombre">{{ usuarioNombre }}</p>
           <p class="app-header__rol">{{ usuarioRol }}</p>
         </div>
-      </div>
+      </button>
 
       <button type="button" class="app-header__salir" @click="handleCerrarSesion">
         <LogOut class="app-header__icono" aria-hidden="true" />
@@ -95,6 +107,22 @@ function handleCerrarSesion(): void {
   display: flex;
   align-items: center;
   gap: var(--espacio-md);
+  padding: var(--espacio-xs) var(--espacio-sm);
+  text-align: left;
+  cursor: pointer;
+  background: none;
+  border: none;
+  border-radius: var(--radio);
+  transition: background-color 150ms ease;
+}
+
+.app-header__usuario:hover {
+  background-color: var(--color-fondo);
+}
+
+.app-header__usuario:focus-visible {
+  outline: 2px solid var(--color-primario);
+  outline-offset: 2px;
 }
 
 .app-header__avatar {

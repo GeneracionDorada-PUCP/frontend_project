@@ -57,8 +57,12 @@ const bloques = ref<BloquesResumen>({
 const tituloAnio = computed(() => (anioActivo.value ? `Año escolar ${anioActivo.value.anio}` : ''));
 
 function esNoConfigurado(error: unknown): boolean {
-  if (obtenerCodigoError(error) === 'JORNADA_NO_CONFIGURADA') return true;
-  if (typeof error !== 'object' || error === null || !('response' in error)) return false;
+  if (obtenerCodigoError(error) === 'JORNADA_NO_CONFIGURADA') {
+    return true;
+  }
+  if (typeof error !== 'object' || error === null || !('response' in error)) {
+    return false;
+  }
   return (error as { response?: { status?: number } }).response?.status === 404;
 }
 
@@ -162,7 +166,9 @@ async function cargarResumen(): Promise<void> {
       return;
     }
     const activo = activos[0];
-    if (!activo) return;
+    if (!activo) {
+      return;
+    }
     anioActivo.value = activo;
     cargando.value = false;
     // Las tarjetas se actualizan de forma independiente: una consulta lenta no bloquea el panel.
@@ -184,7 +190,9 @@ async function cargarResumen(): Promise<void> {
 watch(
   esPanel,
   (visible) => {
-    if (visible) void cargarResumen();
+    if (visible) {
+      void cargarResumen();
+    }
   },
   { immediate: true },
 );
@@ -229,20 +237,88 @@ watch(
 </template>
 
 <style scoped>
-.administracion { display: flex; flex-direction: column; gap: var(--espacio-xl); max-width: 1200px; }
-.administracion__encabezado { display: flex; flex-direction: column; gap: var(--espacio-xs); }
-.administracion__encabezado h1 { margin: 0; color: var(--color-texto); font-size: var(--texto-titulo); }
-.administracion__encabezado p { margin: 0; color: var(--color-texto-secundario); }
-.administracion__eyebrow { color: var(--color-primario) !important; font-size: var(--texto-pequeno); font-weight: 700; text-transform: uppercase; }
-.administracion__anio { font-weight: 700; color: var(--color-texto) !important; }
-.administracion__grilla { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--espacio-lg); }
-.configuracion-card { display: flex; flex-direction: column; align-items: flex-start; gap: var(--espacio-sm); min-height: 180px; padding: var(--espacio-xl); border: 1px solid var(--color-borde); border-radius: var(--radio-lg); background: var(--color-superficie); color: var(--color-texto); text-decoration: none; box-shadow: var(--sombra-sm); transition: transform 0.15s ease, box-shadow 0.15s ease; }
-.configuracion-card:not(.configuracion-card--deshabilitada):hover { transform: translateY(-2px); box-shadow: var(--sombra-md); }
-.configuracion-card__icono { width: 32px; height: 32px; color: var(--color-primario); }
-.configuracion-card strong { font-size: var(--texto-subtitulo); }
-.configuracion-card--deshabilitada { opacity: 0.7; }
-.resumen-bloque { display: flex; flex-direction: column; gap: var(--espacio-xs); color: var(--color-texto-secundario); }
-.resumen-bloque__estado { font-weight: 600; }
-.resumen-bloque__estado--error { color: var(--color-error); }
-@media (max-width: 700px) { .administracion__grilla { grid-template-columns: 1fr; } }
+.administracion {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-xl);
+  max-width: 1200px;
+}
+.administracion__encabezado {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-xs);
+}
+.administracion__encabezado h1 {
+  margin: 0;
+  color: var(--color-texto);
+  font-size: var(--texto-titulo);
+}
+.administracion__encabezado p {
+  margin: 0;
+  color: var(--color-texto-secundario);
+}
+.administracion__eyebrow {
+  color: var(--color-primario) !important;
+  font-size: var(--texto-pequeno);
+  font-weight: 700;
+  text-transform: uppercase;
+}
+.administracion__anio {
+  font-weight: 700;
+  color: var(--color-texto) !important;
+}
+.administracion__grilla {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--espacio-lg);
+}
+.configuracion-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--espacio-sm);
+  min-height: 180px;
+  padding: var(--espacio-xl);
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio-lg);
+  background: var(--color-superficie);
+  color: var(--color-texto);
+  text-decoration: none;
+  box-shadow: var(--sombra-sm);
+  transition:
+    transform 0.15s ease,
+    box-shadow 0.15s ease;
+}
+.configuracion-card:not(.configuracion-card--deshabilitada):hover {
+  transform: translateY(-2px);
+  box-shadow: var(--sombra-md);
+}
+.configuracion-card__icono {
+  width: 32px;
+  height: 32px;
+  color: var(--color-primario);
+}
+.configuracion-card strong {
+  font-size: var(--texto-subtitulo);
+}
+.configuracion-card--deshabilitada {
+  opacity: 0.7;
+}
+.resumen-bloque {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-xs);
+  color: var(--color-texto-secundario);
+}
+.resumen-bloque__estado {
+  font-weight: 600;
+}
+.resumen-bloque__estado--error {
+  color: var(--color-error);
+}
+@media (max-width: 700px) {
+  .administracion__grilla {
+    grid-template-columns: 1fr;
+  }
+}
 </style>

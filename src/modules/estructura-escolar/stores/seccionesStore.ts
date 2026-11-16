@@ -65,13 +65,17 @@ export const useSeccionesStore = defineStore('secciones', () => {
   }
 
   async function seleccionarAnio(id: string | null): Promise<void> {
-    if (guardando.value) return;
+    if (guardando.value) {
+      return;
+    }
     const vigente = ++consulta;
     anioSeleccionadoId.value = id;
     listadoDisponible.value = false;
     secciones.value = [];
     cargandoSecciones.value = false;
-    if (!id || !anios.value.some((a) => a.id === id)) return;
+    if (!id || !anios.value.some((a) => a.id === id)) {
+      return;
+    }
     cargandoSecciones.value = true;
     try {
       const lista = await servicio.listarSecciones(id);
@@ -80,19 +84,28 @@ export const useSeccionesStore = defineStore('secciones', () => {
         listadoDisponible.value = true;
       }
     } finally {
-      if (consulta === vigente) cargandoSecciones.value = false;
+      if (consulta === vigente) {
+        cargandoSecciones.value = false;
+      }
     }
   }
 
   function conservarGuardada(seccion: SeccionGradoAnio): void {
-    if (seccion.anioEscolarId !== anioSeleccionadoId.value) return;
+    if (seccion.anioEscolarId !== anioSeleccionadoId.value) {
+      return;
+    }
     const indice = secciones.value.findIndex((s) => s.id === seccion.id);
-    if (indice === -1) secciones.value.push(seccion);
-    else secciones.value[indice] = seccion;
+    if (indice === -1) {
+      secciones.value.push(seccion);
+    } else {
+      secciones.value[indice] = seccion;
+    }
   }
 
   async function crear(datos: CrearSeccionDto): Promise<SeccionGradoAnio | null> {
-    if (guardando.value) return null;
+    if (guardando.value) {
+      return null;
+    }
     if (
       !listadoDisponible.value ||
       datos.anioEscolarId !== anioSeleccionadoId.value ||
@@ -111,7 +124,9 @@ export const useSeccionesStore = defineStore('secciones', () => {
   }
 
   async function editar(id: string, datos: EditarSeccionDto): Promise<SeccionGradoAnio | null> {
-    if (guardando.value) return null;
+    if (guardando.value) {
+      return null;
+    }
     if (
       !listadoDisponible.value ||
       !secciones.value.some((s) => s.id === id && s.anioEscolarId === anioSeleccionadoId.value)

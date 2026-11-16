@@ -8,7 +8,9 @@ const emit = defineEmits<{ navegar: [entregable: Entregable] }>();
 const ancestros = computed(() => {
   const ids = new Set<string>();
   return props.ruta.filter((item) => {
-    if (ids.has(item.id)) return false;
+    if (ids.has(item.id)) {
+      return false;
+    }
     ids.add(item.id);
     return true;
   });

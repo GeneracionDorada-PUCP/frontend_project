@@ -20,7 +20,7 @@ jobs:
         run: |
           @"
           VITE_API_URL=/api
-          VITE_INSTITUCION_NOMBRE=Colegio San Martín
+          VITE_INSTITUCION_NOMBRE=Colegio San Martin
           VITE_SESION_AVANZADA=true
           "@ | Out-File -FilePath .env -Encoding utf8
         shell: powershell

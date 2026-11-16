@@ -37,7 +37,9 @@ const FINANCIERA: ConfiguracionFinanciera = {
 describe('AdministracionView', () => {
   beforeEach(() => {
     vi.resetAllMocks();
-    vi.mocked(configuracionFinancieraService.obtenerConfiguracionFinanciera).mockResolvedValue(FINANCIERA);
+    vi.mocked(configuracionFinancieraService.obtenerConfiguracionFinanciera).mockResolvedValue(
+      FINANCIERA,
+    );
     vi.mocked(estructuraEscolarService.listarAniosEscolares).mockResolvedValue([POR_ABRIR, ACTIVO]);
     vi.mocked(estructuraEscolarService.listarGradosVigentes).mockResolvedValue([
       { id: 'g1', nombre: 'Primero', vigente: true },
@@ -66,11 +68,31 @@ describe('AdministracionView', () => {
     const router = createRouter({
       history: createMemoryHistory(),
       routes: [
-        { path: '/director/administracion', name: 'director-administracion', component: AdministracionView },
-        { path: '/secciones', name: 'director-configuracion-secciones', component: { template: '<div />' } },
-        { path: '/horarios', name: 'director-configuracion-horario', component: { template: '<div />' } },
-        { path: '/academica', name: 'director-configuracion-academica', component: { template: '<div />' } },
-        { path: '/financiera', name: 'director-configuracion-financiera', component: { template: '<div />' } },
+        {
+          path: '/director/administracion',
+          name: 'director-administracion',
+          component: AdministracionView,
+        },
+        {
+          path: '/secciones',
+          name: 'director-configuracion-secciones',
+          component: { template: '<div />' },
+        },
+        {
+          path: '/horarios',
+          name: 'director-configuracion-horario',
+          component: { template: '<div />' },
+        },
+        {
+          path: '/academica',
+          name: 'director-configuracion-academica',
+          component: { template: '<div />' },
+        },
+        {
+          path: '/financiera',
+          name: 'director-configuracion-financiera',
+          component: { template: '<div />' },
+        },
       ],
     });
     await router.push({ name: 'director-administracion' });
@@ -90,11 +112,31 @@ describe('AdministracionView', () => {
     const router = createRouter({
       history: createMemoryHistory(),
       routes: [
-        { path: '/director/administracion', name: 'director-administracion', component: AdministracionView },
-        { path: '/secciones', name: 'director-configuracion-secciones', component: { template: '<div />' } },
-        { path: '/horarios', name: 'director-configuracion-horario', component: { template: '<div />' } },
-        { path: '/academica', name: 'director-configuracion-academica', component: { template: '<div />' } },
-        { path: '/financiera', name: 'director-configuracion-financiera', component: { template: '<div />' } },
+        {
+          path: '/director/administracion',
+          name: 'director-administracion',
+          component: AdministracionView,
+        },
+        {
+          path: '/secciones',
+          name: 'director-configuracion-secciones',
+          component: { template: '<div />' },
+        },
+        {
+          path: '/horarios',
+          name: 'director-configuracion-horario',
+          component: { template: '<div />' },
+        },
+        {
+          path: '/academica',
+          name: 'director-configuracion-academica',
+          component: { template: '<div />' },
+        },
+        {
+          path: '/financiera',
+          name: 'director-configuracion-financiera',
+          component: { template: '<div />' },
+        },
       ],
     });
     await router.push({ name: 'director-administracion' });
@@ -147,9 +189,21 @@ describe('AdministracionView', () => {
             },
           ],
         },
-        { path: '/horarios', name: 'director-configuracion-horario', component: { template: '<div />' } },
-        { path: '/academica', name: 'director-configuracion-academica', component: { template: '<div />' } },
-        { path: '/financiera', name: 'director-configuracion-financiera', component: { template: '<div />' } },
+        {
+          path: '/horarios',
+          name: 'director-configuracion-horario',
+          component: { template: '<div />' },
+        },
+        {
+          path: '/academica',
+          name: 'director-configuracion-academica',
+          component: { template: '<div />' },
+        },
+        {
+          path: '/financiera',
+          name: 'director-configuracion-financiera',
+          component: { template: '<div />' },
+        },
       ],
     });
     await router.push({ name: 'director-configuracion-secciones' });
@@ -181,9 +235,21 @@ describe('AdministracionView', () => {
             },
           ],
         },
-        { path: '/horarios', name: 'director-configuracion-horario', component: { template: '<div />' } },
-        { path: '/academica', name: 'director-configuracion-academica', component: { template: '<div />' } },
-        { path: '/financiera', name: 'director-configuracion-financiera', component: { template: '<div />' } },
+        {
+          path: '/horarios',
+          name: 'director-configuracion-horario',
+          component: { template: '<div />' },
+        },
+        {
+          path: '/academica',
+          name: 'director-configuracion-academica',
+          component: { template: '<div />' },
+        },
+        {
+          path: '/financiera',
+          name: 'director-configuracion-financiera',
+          component: { template: '<div />' },
+        },
       ],
     });
     await router.push({ name: 'director-administracion' });
@@ -207,11 +273,31 @@ describe('AdministracionView', () => {
       const router = createRouter({
         history: createMemoryHistory(),
         routes: [
-          { path: '/director/administracion', name: 'director-administracion', component: AdministracionView },
-          { path: '/secciones', name: 'director-configuracion-secciones', component: { template: '<div />' } },
-          { path: '/horarios', name: 'director-configuracion-horario', component: { template: '<div />' } },
-          { path: '/academica', name: 'director-configuracion-academica', component: { template: '<div />' } },
-          { path: '/financiera', name: 'director-configuracion-financiera', component: { template: '<div />' } },
+          {
+            path: '/director/administracion',
+            name: 'director-administracion',
+            component: AdministracionView,
+          },
+          {
+            path: '/secciones',
+            name: 'director-configuracion-secciones',
+            component: { template: '<div />' },
+          },
+          {
+            path: '/horarios',
+            name: 'director-configuracion-horario',
+            component: { template: '<div />' },
+          },
+          {
+            path: '/academica',
+            name: 'director-configuracion-academica',
+            component: { template: '<div />' },
+          },
+          {
+            path: '/financiera',
+            name: 'director-configuracion-financiera',
+            component: { template: '<div />' },
+          },
         ],
       });
       await router.push({ name: 'director-administracion' });
@@ -233,7 +319,9 @@ describe('AdministracionView', () => {
     it('resume los montos del año activo', async () => {
       const { tarjeta } = await montarPanel();
 
-      expect(configuracionFinancieraService.obtenerConfiguracionFinanciera).toHaveBeenCalledWith('a26');
+      expect(configuracionFinancieraService.obtenerConfiguracionFinanciera).toHaveBeenCalledWith(
+        'a26',
+      );
       expect(tarjeta?.text()).toContain('Información disponible');
       expect(tarjeta?.text()).toContain('Matrícula S/ 600.00');
       expect(tarjeta?.text()).toContain('Pensión S/ 650.00 × 10');
@@ -256,7 +344,9 @@ describe('AdministracionView', () => {
     });
 
     it('avisa si no se pudo consultar sin afectar a las demás tarjetas', async () => {
-      vi.mocked(configuracionFinancieraService.obtenerConfiguracionFinanciera).mockRejectedValue(new Error('caída'));
+      vi.mocked(configuracionFinancieraService.obtenerConfiguracionFinanciera).mockRejectedValue(
+        new Error('caída'),
+      );
       const { wrapper, tarjeta } = await montarPanel();
 
       expect(tarjeta?.text()).toContain('No se pudo consultar la configuración financiera.');

@@ -82,12 +82,20 @@ export function instalarApiSecciones() {
     };
   }
   const get = vi.spyOn(http, 'get').mockImplementation(async (url, config) => {
-    if (url === '/anio-escolar') return { data: structuredClone(anios) };
-    if (url === '/grado') return { data: structuredClone(grados) };
-    if (url === '/docentes') return { data: structuredClone(docentes) };
+    if (url === '/anio-escolar') {
+      return { data: structuredClone(anios) };
+    }
+    if (url === '/grado') {
+      return { data: structuredClone(grados) };
+    }
+    if (url === '/docentes') {
+      return { data: structuredClone(docentes) };
+    }
     if (url === '/seccion-grado-anio') {
       const anioId = (config?.params as { anioEscolarId?: string })?.anioEscolarId;
-      if (!anioId) throw new Error('La consulta de secciones exige un año');
+      if (!anioId) {
+        throw new Error('La consulta de secciones exige un año');
+      }
       return {
         data: structuredClone(registros.filter((s) => s.anioEscolarId === anioId).map(completar)),
       };
@@ -122,14 +130,21 @@ export function instalarApiSecciones() {
         ),
       };
     }
-    if (url === '/nivel-logro') return { data: [] };
-    if (url === '/periodo-academico') return { data: [] };
-    if (url.startsWith('/configuracion-evaluacion/anio-escolar/'))
+    if (url === '/nivel-logro') {
+      return { data: [] };
+    }
+    if (url === '/periodo-academico') {
+      return { data: [] };
+    }
+    if (url.startsWith('/configuracion-evaluacion/anio-escolar/')) {
       return { data: configuracion(url.split('/').pop()!) };
+    }
     throw new Error(`GET inesperado: ${url}`);
   });
   const post = vi.spyOn(http, 'post').mockImplementation(async (url, datos) => {
-    if (url !== '/seccion-grado-anio') throw new Error(`POST no autorizado en prueba: ${url}`);
+    if (url !== '/seccion-grado-anio') {
+      throw new Error(`POST no autorizado en prueba: ${url}`);
+    }
     const dto = datos as CrearSeccionDto;
     const nueva = completar({ ...dto, id: crypto.randomUUID() });
     registros.push(nueva);
@@ -138,8 +153,9 @@ export function instalarApiSecciones() {
   const patch = vi.spyOn(http, 'patch').mockImplementation(async (url, datos) => {
     const id = url.split('/').pop();
     const indice = registros.findIndex((s) => s.id === id);
-    if (!url.startsWith('/seccion-grado-anio/') || indice < 0)
+    if (!url.startsWith('/seccion-grado-anio/') || indice < 0) {
       throw new Error(`PATCH inesperado: ${url}`);
+    }
     const editada = completar({ ...registros[indice]!, ...(datos as EditarSeccionDto) });
     registros[indice] = editada;
     return { data: structuredClone(editada) };

@@ -474,7 +474,8 @@ describe('PanelClase: clase existente', () => {
     await flushPromises();
 
     expect(combos()[1]?.attributes('aria-busy')).toBeUndefined();
-    expect(combos()[1]?.text()).toBe('Rosa Quispe');
+    // El control cerrado muestra el nombre y, a su lado, la insignia de la opción elegida.
+    expect(combos()[1]?.find('.base-select__texto').text()).toBe('Rosa Quispe');
   });
 
   it('solo permite guardar cuando el docente es distinto del actual', async () => {

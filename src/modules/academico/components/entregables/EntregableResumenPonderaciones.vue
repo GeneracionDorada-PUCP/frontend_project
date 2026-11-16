@@ -1,28 +1,38 @@
 <script setup lang="ts">
 import { computed, ref, useId } from 'vue';
-import { Scale } from '@lucide/vue';
+import { Calculator, Info, Scale } from '@lucide/vue';
 import type { ResumenPonderacionesApiDto } from '../../types/EntregablesApi';
 import PonderacionDistribucion from './PonderacionDistribucion.vue';
 
 const props = defineProps<{ resumen: ResumenPonderacionesApiDto }>();
 const tituloId = useId();
 const leyenda = ref<HTMLUListElement | null>(null);
+
 // El resumen ya contiene las raíces en orden; no se aplanan sus descendientes.
 const totalPesoVisual = computed(() =>
   props.resumen.entregables.reduce((total, item) => total + item.pesoComponente, 0),
 );
 
-const colores = [
-  'var(--color-primario)',
-  'var(--color-exito)',
-  'var(--color-advertencia-texto)',
-  'var(--color-info)',
-  'var(--color-error)',
-  'var(--color-secundario)',
+/**
+ * Gama armónica institucional de azules para visualización de ponderaciones.
+ * Proporciona variaciones tonales elegantes de la misma familia cromática.
+ */
+const paletaAzules = [
+  '#1d4ed8', // Azul institucional corporativo
+  '#0284c7', // Azul océano / sky intenso
+  '#2563eb', // Azul real primario
+  '#0369a1', // Azul cobalto profundo
+  '#3b82f6', // Azul zafiro luminoso
+  '#1e40af', // Azul marino institucional
+  '#0ea5e9', // Azul cerúleo vibrante
+  '#4338ca', // Azul índigo distinguido
+  '#38bdf8', // Azul celeste moderno
 ];
+
 function colorSegmento(indice: number): string {
-  return colores[indice % colores.length]!;
+  return paletaAzules[indice % paletaAzules.length]!;
 }
+
 function enfocarLeyenda(indice: number): void {
   (leyenda.value?.children.item(indice) as HTMLElement | null)?.focus();
 }
@@ -33,7 +43,9 @@ function enfocarLeyenda(indice: number): void {
     <header class="academico-barra ponderaciones-resumen__cabecera">
       <div class="ponderaciones-resumen__titulo-grupo">
         <h2 :id="tituloId" class="distribucion-titulo">
-          <Scale :size="20" class="distribucion-icono" aria-hidden="true" />
+          <div class="distribucion-icono-wrapper">
+            <Scale :size="18" class="distribucion-icono" aria-hidden="true" />
+          </div>
           Distribución de ponderaciones
         </h2>
         <p class="academico-ayuda">Cuánto aporta cada entregable al promedio del periodo.</p>
@@ -41,11 +53,11 @@ function enfocarLeyenda(indice: number): void {
 
       <div class="ponderaciones-resumen__derecha">
         <dl class="ponderaciones-resumen__totales">
-          <div>
+          <div class="ponderaciones-resumen__kpi">
             <dt>Suma de pesos</dt>
             <dd>{{ resumen.totalPesoPadres }}</dd>
           </div>
-          <div>
+          <div class="ponderaciones-resumen__kpi">
             <dt>Entregables raíz</dt>
             <dd>{{ resumen.cantidadEntregables }}</dd>
           </div>
@@ -55,6 +67,7 @@ function enfocarLeyenda(indice: number): void {
     </header>
 
     <div v-if="resumen.entregables.length" class="ponderaciones-resumen__distribucion">
+      <!-- Barra proporcional con gradientes de la gama azul -->
       <div
         class="ponderaciones-resumen__barra"
         role="group"
@@ -79,21 +92,33 @@ function enfocarLeyenda(indice: number): void {
         </button>
       </div>
 
+      <!-- Tarjeta Matemática Formal de la Fórmula -->
       <div class="ponderaciones-resumen__formula">
-        <h3>Fórmula del periodo</h3>
-        <p>{{ resumen.formulaTexto }}</p>
-        <span>La fórmula combina las notas según el peso de cada entregable.</span>
+        <div class="ponderaciones-resumen__formula-encabezado">
+          <Calculator :size="15" class="ponderaciones-resumen__formula-icono" aria-hidden="true" />
+          <h3>Fórmula del periodo</h3>
+        </div>
+        <p class="ponderaciones-resumen__formula-expresion">{{ resumen.formulaTexto }}</p>
+        <span class="ponderaciones-resumen__formula-descripcion">
+          La fórmula combina las notas según el peso de cada entregable.
+        </span>
       </div>
 
-      <p class="academico-ayuda">
-        Los pesos indican importancia relativa y no necesitan sumar 100. La barra muestra la
-        participación de cada entregable en el curso, no el avance de calificación. Cada número identifica un entregable en la leyenda.
-      </p>
+      <!-- Banner sutil de regla pedagógica -->
+      <div class="ponderaciones-resumen__aviso">
+        <Info :size="15" class="ponderaciones-resumen__aviso-icono" aria-hidden="true" />
+        <p class="academico-ayuda ponderaciones-resumen__aviso-texto">
+          Los pesos indican importancia relativa y no necesitan sumar 100. La barra muestra la
+          participación de cada entregable en el curso, no el avance de calificación. Cada número
+          identifica un entregable en la leyenda.
+        </p>
+      </div>
 
-      <p v-if="totalPesoVisual <= 0" class="academico-ayuda">
+      <p v-if="totalPesoVisual <= 0" class="academico-ayuda ponderaciones-resumen__alerta-cero">
         La barra no tiene participación asignada porque la suma de pesos es 0.
       </p>
 
+      <!-- Lista estilizada de entregables con gama de azules -->
       <ul
         ref="leyenda"
         class="ponderaciones-resumen__lista"
@@ -112,9 +137,16 @@ function enfocarLeyenda(indice: number): void {
     </div>
     <div v-else class="ponderaciones-resumen__vacio">
       <div class="ponderaciones-resumen__formula">
-        <h3>Fórmula del periodo</h3>
-        <p>{{ resumen.formulaTexto || 'Sin entregables publicados para este periodo' }}</p>
-        <span>La fórmula oficial del periodo se generará cuando se publiquen los entregables.</span>
+        <div class="ponderaciones-resumen__formula-encabezado">
+          <Calculator :size="15" class="ponderaciones-resumen__formula-icono" aria-hidden="true" />
+          <h3>Fórmula del periodo</h3>
+        </div>
+        <p class="ponderaciones-resumen__formula-expresion">
+          {{ resumen.formulaTexto || 'Sin entregables publicados para este periodo' }}
+        </p>
+        <span class="ponderaciones-resumen__formula-descripcion">
+          La fórmula oficial del periodo se generará cuando se publiquen los entregables.
+        </span>
       </div>
       <p class="academico-ayuda">
         La distribución estará disponible cuando se publiquen los entregables.
@@ -129,145 +161,261 @@ function enfocarLeyenda(indice: number): void {
   gap: var(--espacio-lg);
   background-color: #ffffff;
   border: 1px solid #e2e8f0;
-  border-radius: 8px;
+  border-radius: 12px;
   padding: 24px 28px;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.03);
 }
+
 .ponderaciones-resumen > *,
 .academico-barra > div {
   min-width: 0;
 }
+
 .ponderaciones-resumen__cabecera {
   display: flex;
   justify-content: space-between;
   align-items: center;
   flex-wrap: wrap;
   gap: 16px;
-  border-bottom: none;
-  padding-bottom: 0;
+  border-bottom: 1px solid #f1f5f9;
+  padding-bottom: 18px;
 }
+
+.ponderaciones-resumen__titulo-grupo {
+  display: grid;
+  gap: 4px;
+}
+
 .distribucion-titulo {
-  font-size: 18px;
+  font-size: 1.125rem;
   font-weight: 700;
   color: #0f172a;
   margin: 0;
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
 }
+
+.distribucion-icono-wrapper {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  background: #eff6ff;
+  border: 1px solid #dbeafe;
+}
+
 .distribucion-icono {
   color: #1e40af;
 }
+
 .ponderaciones-resumen__derecha {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 20px;
+  gap: 16px;
 }
+
 .ponderaciones-resumen__totales {
   display: flex;
   align-items: center;
-  gap: 24px;
+  gap: 12px;
   margin: 0;
 }
-.ponderaciones-resumen__totales div {
+
+.ponderaciones-resumen__kpi {
   display: flex;
   flex-direction: column;
+  align-items: center;
+  justify-content: center;
   gap: 2px;
+  padding: 6px 14px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  min-width: 90px;
 }
-dt {
+
+.ponderaciones-resumen__kpi dt {
   color: #64748b;
-  font-size: 12px;
-  font-weight: 500;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  margin: 0;
 }
-dd {
+
+.ponderaciones-resumen__kpi dd {
   margin: 0;
   color: #1e40af;
-  font-size: 18px;
+  font-size: 1.125rem;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
-  line-height: 1.1;
+  line-height: 1.2;
 }
+
 .ponderaciones-resumen__distribucion {
   display: grid;
-  gap: var(--espacio-md);
+  gap: 16px;
   min-width: 0;
 }
-.ponderaciones-resumen__formula {
-  display: grid;
-  gap: var(--espacio-sm);
-  padding: 16px 20px;
-  background: #f8fafc;
-  border-left: 4px solid #1e40af;
-  border-radius: 6px;
-  margin-top: 8px;
-}
-.ponderaciones-resumen__formula h3 {
-  font-size: var(--texto-secundario);
-  color: var(--color-primario);
-}
-.ponderaciones-resumen__formula p {
-  font-size: var(--texto-subtitulo);
-  font-weight: 500;
-  overflow-wrap: anywhere;
-  font-variant-numeric: tabular-nums;
-}
-.ponderaciones-resumen__formula span {
-  font-size: var(--texto-secundario);
-  color: var(--color-texto-secundario);
-}
-.ponderaciones-resumen__lista {
-  padding: 0;
-  margin: 0;
-}
-.ponderaciones-resumen__distribucion {
-  display: grid;
-  gap: var(--espacio-md);
-  min-width: 0;
-}
+
+/* Barra de Participación Proporcional */
 .ponderaciones-resumen__barra {
   display: flex;
   width: 100%;
-  height: var(--alto-control);
+  height: 38px;
   overflow: hidden;
-  background: var(--color-deshabilitado);
-  border-radius: var(--radio);
+  background: #f1f5f9;
+  border-radius: 10px;
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.04);
+  border: 1px solid #e2e8f0;
 }
+
 .ponderaciones-resumen__segmento {
-  /* Base cero y sin ancho mínimo: incluso los pesos pequeños conservan su proporción. */
   flex-basis: 0;
   min-width: 0;
   padding: 0;
   border: 0;
+  border-right: 2px solid #ffffff;
   overflow: hidden;
   cursor: pointer;
-  color: var(--color-texto-inverso);
-  font-size: var(--texto-pequeno);
+  color: #ffffff;
+  font-size: 12px;
   font-weight: 700;
+  transition: filter 0.15s ease, opacity 0.15s ease;
+  position: relative;
 }
+
+.ponderaciones-resumen__segmento:last-child {
+  border-right: none;
+}
+
 .ponderaciones-resumen__segmento span {
-  display: block;
-  width: fit-content;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
   margin: auto;
-  padding: 0 var(--espacio-xs);
-  background: var(--color-texto);
-  border-radius: var(--radio);
+  background: rgba(255, 255, 255, 0.94);
+  color: #1e3a8a;
+  border-radius: 50%;
+  font-size: 11px;
+  font-weight: 800;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.15);
 }
+
 .ponderaciones-resumen__segmento:hover,
 .ponderaciones-resumen__segmento:focus-visible {
-  outline: 2px solid var(--color-texto-inverso);
-  outline-offset: -4px;
-  box-shadow: inset 0 0 0 2px var(--color-texto);
+  filter: brightness(1.12);
+  outline: 2px solid #1e40af;
+  outline-offset: -2px;
+  z-index: 1;
 }
-@media (max-width: 600px) {
-  h2 {
+
+/* Tarjeta Matemática de Fórmula */
+.ponderaciones-resumen__formula {
+  display: grid;
+  gap: 6px;
+  padding: 14px 18px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-left: 4px solid #2563eb;
+  border-radius: 8px;
+}
+
+.ponderaciones-resumen__formula-encabezado {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.ponderaciones-resumen__formula-icono {
+  color: #2563eb;
+}
+
+.ponderaciones-resumen__formula h3 {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: #1e40af;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  margin: 0;
+}
+
+.ponderaciones-resumen__formula-expresion {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: #0f172a;
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  padding: 8px 14px;
+  margin: 4px 0;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.02);
+}
+
+.ponderaciones-resumen__formula-descripcion {
+  font-size: 0.75rem;
+  color: #64748b;
+}
+
+/* Aviso sutil de regla pedagógica */
+.ponderaciones-resumen__aviso {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 14px;
+  background: #eff6ff;
+  border: 1px solid #dbeafe;
+  border-radius: 8px;
+}
+
+.ponderaciones-resumen__aviso-icono {
+  color: #2563eb;
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+.ponderaciones-resumen__aviso-texto {
+  margin: 0;
+  color: #1e40af;
+  font-size: 0.8125rem;
+  line-height: 1.45;
+}
+
+.ponderaciones-resumen__alerta-cero {
+  color: #d97706;
+  font-size: 0.8125rem;
+  margin: 0;
+}
+
+.ponderaciones-resumen__lista {
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.ponderaciones-resumen__vacio {
+  display: grid;
+  gap: 16px;
+}
+
+@media (max-width: 640px) {
+  .ponderaciones-resumen__cabecera {
+    flex-direction: column;
     align-items: flex-start;
   }
-  .ponderaciones-resumen__formula {
-    padding: var(--espacio-lg);
-  }
-  .ponderaciones-resumen__formula p {
-    font-size: var(--texto-normal);
+  .ponderaciones-resumen__derecha {
+    width: 100%;
+    justify-content: space-between;
   }
 }
 </style>

@@ -94,13 +94,21 @@ describe('Integración de los cuatro bimestres en Registro de Entregables (A2)',
     api.periodos.splice(0, api.periodos.length, ...cuatroPeriodos2026);
 
     // Periodo 1 está CERRADO
-    const ctx1 = await periodoAcademicoService.obtenerContexto('anio-prueba', 'ACTIVO', 'periodo-bim-1');
+    const ctx1 = await periodoAcademicoService.obtenerContexto(
+      'anio-prueba',
+      'ACTIVO',
+      'periodo-bim-1',
+    );
     expect(ctx1.periodo.orden).toBe(1);
     expect(ctx1.puedeEditar).toBe(false);
     expect(ctx1.aviso).toContain('cerrado');
 
     // Periodo 2 está ABIERTO
-    const ctx2 = await periodoAcademicoService.obtenerContexto('anio-prueba', 'ACTIVO', 'periodo-bim-2');
+    const ctx2 = await periodoAcademicoService.obtenerContexto(
+      'anio-prueba',
+      'ACTIVO',
+      'periodo-bim-2',
+    );
     expect(ctx2.periodo.orden).toBe(2);
     expect(ctx2.puedeEditar).toBe(true);
     expect(ctx2.aviso).toBeNull();
@@ -187,7 +195,9 @@ describe('Integración de los cuatro bimestres en Registro de Entregables (A2)',
     const { wrapper } = await abrirVistaEntregables();
 
     // En Bimestre 1 (Cerrado), el botón Crear entregable está deshabilitado
-    const botonCrear = wrapper.findAll('button').find((b) => b.text().includes('Crear entregable'))!;
+    const botonCrear = wrapper
+      .findAll('button')
+      .find((b) => b.text().includes('Crear entregable'))!;
     expect(botonCrear.attributes('disabled')).toBeDefined();
     expect(wrapper.text()).toContain('Periodo 1 cerrado');
 
@@ -197,7 +207,9 @@ describe('Integración de los cuatro bimestres en Registro de Entregables (A2)',
     await flushPromises();
 
     // Ahora Crear entregable está habilitado para preparar borradores
-    const botonCrearBim2 = wrapper.findAll('button').find((b) => b.text().includes('Crear entregable'))!;
+    const botonCrearBim2 = wrapper
+      .findAll('button')
+      .find((b) => b.text().includes('Crear entregable'))!;
     expect(botonCrearBim2.attributes('disabled')).toBeUndefined();
 
     // Cambiamos a Bimestre 3 (POR_ABRIR)
@@ -205,7 +217,9 @@ describe('Integración de los cuatro bimestres en Registro de Entregables (A2)',
     await flushPromises();
 
     // En Bimestre 3 (POR_ABRIR), Crear entregable también está habilitado y no muestra aviso de cerrado
-    const botonCrearBim3 = wrapper.findAll('button').find((b) => b.text().includes('Crear entregable'))!;
+    const botonCrearBim3 = wrapper
+      .findAll('button')
+      .find((b) => b.text().includes('Crear entregable'))!;
     expect(botonCrearBim3.attributes('disabled')).toBeUndefined();
     expect(wrapper.text()).not.toContain('Periodo 3 cerrado');
   });

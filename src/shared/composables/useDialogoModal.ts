@@ -36,55 +36,55 @@ export interface UsoDialogoModal {
   atraparTab: (evento: KeyboardEvent) => void;
 }
 
+/** Elementos del diálogo a los que se puede llegar con Tab. */
+function obtenerEnfocables(dialogo: HTMLElement | null): HTMLElement[] {
+  return Array.from(dialogo?.querySelectorAll<HTMLElement>(SELECTOR_ENFOCABLES) ?? []);
+}
+
+function enfocarInicial(dialogo: HTMLElement | null): void {
+  const preferido = dialogo?.querySelector<HTMLElement>('[data-autofocus]');
+  (preferido ?? obtenerEnfocables(dialogo)[0] ?? dialogo)?.focus();
+}
+
+function atraparTab(evento: KeyboardEvent, dialogo: HTMLElement | null): void {
+  if (evento.key !== 'Tab') {
+    return;
+  }
+
+  const enfocables = obtenerEnfocables(dialogo);
+  const primero = enfocables[0];
+  const ultimo = enfocables[enfocables.length - 1];
+  if (!primero || !ultimo) {
+    evento.preventDefault();
+    return;
+  }
+  const activo = document.activeElement;
+
+  if (evento.shiftKey && (activo === primero || activo === dialogo)) {
+    evento.preventDefault();
+    ultimo.focus();
+  } else if (!evento.shiftKey && activo === ultimo) {
+    evento.preventDefault();
+    primero.focus();
+  }
+}
+
 /**
- * Comportamiento común de un diálogo que bloquea la pantalla (modal o panel lateral): mientras está
- * abierto bloquea el scroll de la página, lleva el foco adentro (al elemento con `data-autofocus` o
- * al primero enfocable) y, al cerrarse, lo devuelve al elemento que lo abrió (Estándar GUI v3.0).
+ * Lo que ocurre al abrirse y al cerrarse el diálogo: bloquear o liberar el scroll y llevar el foco
+ * adentro o devolverlo a quien lo abrió. Recuerda ese elemento y si este diálogo bloqueó el scroll.
  */
-export function useDialogoModal(
-  abierto: Ref<boolean>,
-  dialogo: Ref<HTMLElement | null>,
-): UsoDialogoModal {
+function crearControlDeApertura(dialogo: Ref<HTMLElement | null>): {
+  alAbrir: () => void;
+  alCerrar: () => void;
+} {
   let elementoPrevio: HTMLElement | null = null;
   let bloqueando = false;
-
-  function obtenerEnfocables(): HTMLElement[] {
-    return Array.from(dialogo.value?.querySelectorAll<HTMLElement>(SELECTOR_ENFOCABLES) ?? []);
-  }
-
-  function enfocarInicial(): void {
-    const preferido = dialogo.value?.querySelector<HTMLElement>('[data-autofocus]');
-    (preferido ?? obtenerEnfocables()[0] ?? dialogo.value)?.focus();
-  }
-
-  function atraparTab(evento: KeyboardEvent): void {
-    if (evento.key !== 'Tab') {
-      return;
-    }
-
-    const enfocables = obtenerEnfocables();
-    const primero = enfocables[0];
-    const ultimo = enfocables[enfocables.length - 1];
-    if (!primero || !ultimo) {
-      evento.preventDefault();
-      return;
-    }
-    const activo = document.activeElement;
-
-    if (evento.shiftKey && (activo === primero || activo === dialogo.value)) {
-      evento.preventDefault();
-      ultimo.focus();
-    } else if (!evento.shiftKey && activo === ultimo) {
-      evento.preventDefault();
-      primero.focus();
-    }
-  }
 
   function alAbrir(): void {
     elementoPrevio = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     bloquearScroll();
     bloqueando = true;
-    void nextTick(enfocarInicial);
+    void nextTick(() => enfocarInicial(dialogo.value));
   }
 
   function alCerrar(): void {
@@ -95,6 +95,20 @@ export function useDialogoModal(
     elementoPrevio?.focus();
     elementoPrevio = null;
   }
+
+  return { alAbrir, alCerrar };
+}
+
+/**
+ * Comportamiento común de un diálogo que bloquea la pantalla (modal o panel lateral): mientras está
+ * abierto bloquea el scroll de la página, lleva el foco adentro (al elemento con `data-autofocus` o
+ * al primero enfocable) y, al cerrarse, lo devuelve al elemento que lo abrió (Estándar GUI v3.0).
+ */
+export function useDialogoModal(
+  abierto: Ref<boolean>,
+  dialogo: Ref<HTMLElement | null>,
+): UsoDialogoModal {
+  const { alAbrir, alCerrar } = crearControlDeApertura(dialogo);
 
   watch(
     abierto,
@@ -114,5 +128,5 @@ export function useDialogoModal(
     }
   });
 
-  return { atraparTab };
+  return { atraparTab: (evento) => atraparTab(evento, dialogo.value) };
 }

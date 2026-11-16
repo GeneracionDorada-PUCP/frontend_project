@@ -4,7 +4,8 @@ import type {
   ComponenteCurricularFormularioDto,
 } from '@/modules/estructura-escolar/types/ComponenteCurricular';
 
-const UUID_V4_OR_COMPATIBLE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const UUID_V4_OR_COMPATIBLE =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 function validarAnioEscolarId(anioEscolarId: string): void {
   if (!UUID_V4_OR_COMPATIBLE.test(anioEscolarId)) {
@@ -20,15 +21,25 @@ async function listar(): Promise<ComponenteCurricular[]> {
   return respuesta.data;
 }
 
-async function listarCatalogo(anioEscolarId: string): Promise<{ componentes: ComponenteCurricular[]; codigosReservados: string[] }> {
+async function listarCatalogo(
+  anioEscolarId: string,
+): Promise<{ componentes: ComponenteCurricular[]; codigosReservados: string[] }> {
   validarAnioEscolarId(anioEscolarId);
-  const respuesta = await http.get('/componente-curricular/catalogo', { params: { anioEscolarId } });
+  const respuesta = await http.get('/componente-curricular/catalogo', {
+    params: { anioEscolarId },
+  });
   return respuesta.data;
 }
 
 /** Registra un componente curricular con horas semanales y, si se indica, su área curricular. */
-async function crear(dto: ComponenteCurricularFormularioDto, anioEscolarId: string): Promise<ComponenteCurricular> {
-  const respuesta = await http.post<ComponenteCurricular>('/componente-curricular', { ...dto, anioEscolarId });
+async function crear(
+  dto: ComponenteCurricularFormularioDto,
+  anioEscolarId: string,
+): Promise<ComponenteCurricular> {
+  const respuesta = await http.post<ComponenteCurricular>('/componente-curricular', {
+    ...dto,
+    anioEscolarId,
+  });
   return respuesta.data;
 }
 
@@ -38,13 +49,18 @@ async function actualizar(
   dto: ComponenteCurricularFormularioDto,
   anioEscolarId: string,
 ): Promise<ComponenteCurricular> {
-  const respuesta = await http.patch<ComponenteCurricular>(`/componente-curricular/${id}`, { ...dto, anioEscolarId });
+  const respuesta = await http.patch<ComponenteCurricular>(`/componente-curricular/${id}`, {
+    ...dto,
+    anioEscolarId,
+  });
   return respuesta.data;
 }
 
 /** Elimina un componente curricular que no tenga docentes ni asignaciones. */
 async function eliminar(id: string, anioEscolarId: string): Promise<void> {
-  await http.delete<ComponenteCurricular>(`/componente-curricular/${id}`, { params: { anioEscolarId } });
+  await http.delete<ComponenteCurricular>(`/componente-curricular/${id}`, {
+    params: { anioEscolarId },
+  });
 }
 
 /** Servicio HTTP de los componentes curriculares (AC-H22). */

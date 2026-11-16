@@ -9,7 +9,8 @@ const AdministracionView = () => import('./views/AdministracionView.vue');
 const CalificacionesView = () => import('./views/CalificacionesView.vue');
 const CierreGeneralView = () => import('./views/CierreGeneralView.vue');
 const LibretaNotasView = () => import('./views/LibretaNotasView.vue');
-const ConfiguracionFinancieraView = () => import('@/modules/financiero/views/ConfiguracionFinancieraView.vue');
+const ConfiguracionFinancieraView = () =>
+  import('@/modules/financiero/views/ConfiguracionFinancieraView.vue');
 /**
  * Rutas privadas del módulo académico (van bajo el LayoutAutenticado). La opción
  * "Administración" del menú concentra las configuraciones institucionales del Director.
@@ -99,16 +100,42 @@ export const rutasAcademicoPrivadas: RouteRecordRaw[] = [
     } satisfies MetaRuta,
   },
   {
-    path: 'director/evaluaciones-notas',
-    name: 'director-evaluaciones-notas',
-    component: CierreGeneralView,
+    path: 'director/academico',
+    name: 'director-academico',
+    redirect: { name: 'director-evaluaciones-notas' },
     meta: {
-      titulo: 'Evaluaciones/Notas',
+      titulo: 'Académico',
       icono: ChartColumn,
       roles: ['Director'],
       menu: true,
       orden: 3,
     } satisfies MetaRuta,
+    children: [
+      {
+        path: 'evaluaciones-notas',
+        name: 'director-evaluaciones-notas',
+        component: CierreGeneralView,
+        meta: {
+          titulo: 'Evaluaciones/Notas',
+          roles: ['Director'],
+          menu: true,
+          menuPadre: 'director-academico',
+          menuActivo: 'director-academico',
+        } satisfies MetaRuta,
+      },
+      {
+        path: 'situacion-promocion',
+        name: 'director-situacion-promocion',
+        component: () => import('./views/SituacionPromocionView.vue'),
+        meta: {
+          titulo: 'Situación y promoción',
+          roles: ['Director'],
+          menu: true,
+          menuPadre: 'director-academico',
+          menuActivo: 'director-academico',
+        } satisfies MetaRuta,
+      },
+    ],
   },
   {
     // El Docente la consulta desde cada curso; el menú solo la ofrece a quien no tiene esa entrada.

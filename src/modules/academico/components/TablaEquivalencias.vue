@@ -38,7 +38,10 @@ function estaCompleta(fila: FilaEquivalencia): boolean {
       <tbody>
         <tr v-for="fila in filas" :key="fila.nivelLogroId">
           <td>
-            <span class="tabla-equivalencias__nivel" :class="`tabla-equivalencias__nivel--${fila.nivel}`">
+            <span
+              class="tabla-equivalencias__nivel"
+              :class="`tabla-equivalencias__nivel--${fila.nivel}`"
+            >
               {{ ETIQUETA_NIVEL[fila.nivel] ?? fila.nivel }}
             </span>
           </td>
@@ -70,12 +73,18 @@ function estaCompleta(fila: FilaEquivalencia): boolean {
             />
           </td>
           <td>
-            <span class="tabla-equivalencias__condicion" :class="`tabla-equivalencias__condicion--${fila.condicion}`">
+            <span
+              class="tabla-equivalencias__condicion"
+              :class="`tabla-equivalencias__condicion--${fila.condicion}`"
+            >
               {{ ETIQUETA_CONDICION[fila.condicion] }}
             </span>
           </td>
           <td>
-            <span v-if="estaCompleta(fila)" class="tabla-equivalencias__estado tabla-equivalencias__estado--ok">
+            <span
+              v-if="estaCompleta(fila)"
+              class="tabla-equivalencias__estado tabla-equivalencias__estado--ok"
+            >
               <CircleCheck class="tabla-equivalencias__icono" aria-hidden="true" /> Configurado
             </span>
             <span v-else class="tabla-equivalencias__estado tabla-equivalencias__estado--pendiente">

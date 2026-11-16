@@ -71,12 +71,7 @@ function toggle(): void {
     </header>
 
     <div v-show="abierto" class="desglose-padre__cuerpo">
-      <DesgloseNodoItem
-        v-for="hijo in nodo.hijos"
-        :key="hijo.id"
-        :nodo="hijo"
-        :nivel="nivel + 1"
-      />
+      <DesgloseNodoItem v-for="hijo in nodo.hijos" :key="hijo.id" :nodo="hijo" :nivel="nivel + 1" />
     </div>
   </section>
 
@@ -327,4 +322,3 @@ function toggle(): void {
   color: #0f172a;
 }
 </style>
-

@@ -107,14 +107,14 @@ describe('Elegibilidad de publicación de toda la jerarquía', () => {
       evaluarPublicacion([{ ...nodo(), periodoAcademicoId: 'otro' }], 'raiz', contexto).elegible,
     ).toBe(false);
   });
-  it('rechaza padre con competencia y datos pedagógicos incompletos', () => {
+  it('permite padre con competencia cuando sus descendientes están habilitados (AC-H16)', () => {
     expect(
       evaluarPublicacion(
         [{ ...nodo(), competenciaId: 'competencia' }, nodo('h', 'raiz', 'HABILITADO')],
         'raiz',
         contexto,
       ).elegible,
-    ).toBe(false);
+    ).toBe(true);
     expect(evaluarPublicacion([{ ...nodo(), descripcion: '' }], 'raiz', contexto).elegible).toBe(
       false,
     );

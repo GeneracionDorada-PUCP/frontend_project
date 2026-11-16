@@ -168,6 +168,75 @@ describe('BaseSelect', () => {
     expect(wrapper.find('input[type="search"]').exists()).toBe(false);
   });
 
+  describe('teclas de la lista', () => {
+    /** Envía una tecla al control y dice si la página evitó su comportamiento por defecto. */
+    function presionar(control: Element, key: string): boolean {
+      const evento = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true });
+      control.dispatchEvent(evento);
+      return evento.defaultPrevented;
+    }
+
+    it('las flechas abren la lista cerrada, sin mover la opción activa de inmediato', async () => {
+      for (const tecla of ['ArrowDown', 'ArrowUp']) {
+        const wrapper = montar();
+        const control = wrapper.find('[role="combobox"]');
+
+        expect(presionar(control.element, tecla)).toBe(true);
+        await wrapper.vm.$nextTick();
+
+        expect(wrapper.find('[role="listbox"]').exists()).toBe(true);
+      }
+    });
+
+    it('la barra espaciadora elige la opción activa cuando no hay buscador', async () => {
+      const wrapper = montar();
+      const control = wrapper.find('[role="combobox"]');
+
+      await control.trigger('keydown', { key: 'ArrowDown' });
+      await control.trigger('keydown', { key: 'ArrowDown' });
+      expect(presionar(control.element, ' ')).toBe(true);
+
+      expect(wrapper.emitted('update:modelValue')?.[0]).toEqual([2]);
+    });
+
+    it('con buscador, el espacio, Inicio y Fin quedan para el texto', async () => {
+      const wrapper = montar({ opciones: muchasOpciones });
+      const control = wrapper.find('[role="combobox"]');
+      await control.trigger('click');
+
+      for (const tecla of [' ', 'Home', 'End']) {
+        expect(presionar(control.element, tecla)).toBe(false);
+      }
+      expect(wrapper.emitted('update:modelValue')).toBeUndefined();
+    });
+
+    it('Tab cierra la lista sin quitarle el foco al siguiente elemento', async () => {
+      const wrapper = montar();
+      const control = wrapper.find('[role="combobox"]');
+      await control.trigger('click');
+      const otro = document.createElement('input');
+      document.body.appendChild(otro);
+      otro.focus();
+
+      await control.trigger('keydown', { key: 'Tab' });
+
+      expect(wrapper.find('[role="listbox"]').exists()).toBe(false);
+      expect(document.activeElement).toBe(otro);
+      otro.remove();
+    });
+
+    it('con la lista cerrada, Enter, Espacio, Escape, Inicio y Fin no hacen nada', async () => {
+      const wrapper = montar();
+      const control = wrapper.find('[role="combobox"]');
+
+      for (const tecla of ['Enter', ' ', 'Escape', 'Home', 'End']) {
+        expect(presionar(control.element, tecla)).toBe(false);
+      }
+      expect(wrapper.emitted('update:modelValue')).toBeUndefined();
+      expect(wrapper.find('[role="listbox"]').exists()).toBe(false);
+    });
+  });
+
   it('muestra un buscador con más de 8 opciones y filtra sin tildes ni mayúsculas', async () => {
     const wrapper = montar({ opciones: muchasOpciones });
 
@@ -230,7 +299,7 @@ describe('BaseSelect', () => {
     expect(wrapper.find('[role="combobox"]').attributes('aria-busy')).toBeUndefined();
   });
 
-  it('muestra la insignia de estado de una opción en la lista, no en el control cerrado', async () => {
+  it('muestra la insignia de estado de una opción en la lista', async () => {
     const wrapper = montar({
       modelValue: 1,
       opciones: [
@@ -242,14 +311,46 @@ describe('BaseSelect', () => {
         { valor: 2, etiqueta: 'Comunicación' },
       ],
     });
-    expect(wrapper.find('[role="combobox"]').text()).toBe('Matemática');
-
     await wrapper.find('[role="combobox"]').trigger('click');
     const opciones = wrapper.findAll('[role="option"]');
 
     expect(opciones[0]?.find('.base-badge-estado').text()).toBe('Borrador');
     expect(opciones[1]?.find('.base-badge-estado').exists()).toBe(false);
     expect(opciones[0]?.find('.base-select__texto-opcion').text()).toBe('Matemática');
+  });
+
+  it('la opción elegida muestra su insignia también en el control cerrado', () => {
+    const wrapper = montar({
+      modelValue: 1,
+      opciones: [
+        {
+          valor: 1,
+          etiqueta: 'Matemática',
+          insignia: { estado: 'pendiente', etiqueta: 'Borrador' },
+        },
+      ],
+    });
+
+    const control = wrapper.find('[role="combobox"]');
+    expect(control.find('.base-select__texto').text()).toBe('Matemática');
+    expect(control.find('.base-badge-estado').text()).toBe('Borrador');
+  });
+
+  it('el control cerrado no muestra insignia si la opción elegida no la tiene o no hay elegida', () => {
+    const sinInsignia = montar({
+      modelValue: 2,
+      opciones: [
+        { valor: 1, etiqueta: 'Matemática', insignia: { estado: 'activo' } },
+        { valor: 2, etiqueta: 'Comunicación' },
+      ],
+    });
+    const sinElegir = montar({
+      modelValue: null,
+      opciones: [{ valor: 1, etiqueta: 'Matemática', insignia: { estado: 'activo' } }],
+    });
+
+    expect(sinInsignia.find('[role="combobox"] .base-badge-estado').exists()).toBe(false);
+    expect(sinElegir.find('[role="combobox"] .base-badge-estado').exists()).toBe(false);
   });
 
   it('una opción con insignia y seleccionada muestra ambas', async () => {

@@ -35,7 +35,7 @@ async function listarEntregables(
       (item) =>
         item.asignacionCursoId === asignacionId &&
         item.periodoAcademicoId === periodoAcademicoId &&
-        item.fechaEliminacion == null,
+        (item.fechaEliminacion === null || item.fechaEliminacion === undefined),
     );
   }
   const respuesta = await http.get<EntregableAsignacion[]>(

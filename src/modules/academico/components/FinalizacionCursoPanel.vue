@@ -195,7 +195,10 @@ watch(
         <BaseAlerta v-if="!validacion.esEvaluable" tipo="info">
           Este curso no es evaluable por competencias: no se exigen notas por competencia.
         </BaseAlerta>
-        <dl v-if="validacion.esEvaluable && validacion.resumen.resultados" class="finalizacion__resumen">
+        <dl
+          v-if="validacion.esEvaluable && validacion.resumen.resultados"
+          class="finalizacion__resumen"
+        >
           <div>
             <dt>Estudiantes</dt>
             <dd>{{ validacion.resumen.estudiantes }}</dd>

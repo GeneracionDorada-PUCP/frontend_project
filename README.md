@@ -29,7 +29,7 @@ El archivo `.env` no se sube al repositorio; solo se versiona `.env.example`.
 | -------------- | ---------------------------------------------- |
 | `VITE_API_URL` | URL base de la API (instancia única de Axios). Por defecto `/api`: en desarrollo Vite la reenvía a `http://localhost:3000` y en producción la reenvía Apache. El backend debe publicar sus rutas bajo el prefijo `/api` |
 
-`VITE_INSTITUCION_NOMBRE` (opcional) es el nombre de la institución que se muestra en las pantallas públicas, antes de iniciar sesión.
+El nombre de la institución que muestran las pantallas (también las públicas, antes de iniciar sesión) ya no se configura aquí: sale de la base de datos, por `GET /api/publico/institucion`.
 
 ## Scripts
 

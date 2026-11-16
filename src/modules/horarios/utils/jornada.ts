@@ -42,6 +42,18 @@ function convertirAMinutos(hora: string): number {
   return (horas ?? 0) * 60 + (minutos ?? 0);
 }
 
+/** Fila de un receso que empieza en `inicio` y termina en `fin` (minutos desde medianoche). */
+function filaDeReceso(inicio: number, fin: number, duracionMin: number): FilaVistaPrevia {
+  return {
+    orden: null,
+    horaInicio: formatearHora(inicio),
+    horaFin: formatearHora(fin),
+    tipo: `Receso (${duracionMin} min)`,
+    receso: true,
+    duracionMin: Number(duracionMin),
+  };
+}
+
 /**
  * Calcula las filas de la jornada: cada hora pedagógica empieza cuando termina la anterior y, si
  * hay un receso después de ella, se agrega una fila de receso antes de la siguiente. Muestra como
@@ -67,14 +79,7 @@ export function construirVistaPrevia(parametros: ParametrosJornada): FilaVistaPr
     const receso = recesos.find((item) => Number(item.despuesDeHora) === orden);
     if (receso) {
       const finReceso = cursor + (Number(receso.duracionMin) || 0);
-      filas.push({
-        orden: null,
-        horaInicio: formatearHora(cursor),
-        horaFin: formatearHora(finReceso),
-        tipo: `Receso (${receso.duracionMin} min)`,
-        receso: true,
-        duracionMin: Number(receso.duracionMin),
-      });
+      filas.push(filaDeReceso(cursor, finReceso, receso.duracionMin));
       cursor = finReceso;
     }
   }

@@ -60,11 +60,11 @@ export const rutasDev: RouteRecordRaw[] = [
     path: '/dev/componentes',
     name: 'dev-componentes',
     component: () => import('@/shared/dev/ComponentesDemoView.vue'),
+    // Sin rol y fuera del menú: solo existe en desarrollo y se abre escribiendo /dev/componentes con cualquier
+    // sesión; si apareciera en el menú, saldría en el de todos los roles.
     meta: {
       titulo: 'Componentes',
       icono: LayoutGrid,
-      roles: ['DEMO'],
-      menu: true,
       orden: 5,
     } satisfies MetaRuta,
   },

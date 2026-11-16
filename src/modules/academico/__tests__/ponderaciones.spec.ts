@@ -98,8 +98,9 @@ describe('Ponderaciones: store conectado a HTTP', () => {
       [payload.ponderaciones[0]!],
       [payload.ponderaciones[0]!, payload.ponderaciones[0]!],
       [payload.ponderaciones[0]!, { entregableId: 'ajeno', peso: 4 }],
-    ])
+    ]) {
       expect(await store.reponderar({ ...payload, ponderaciones })).toBe(false);
+    }
     expect(store.entregables).toEqual([primero, segundo]);
     expect(api.patch).not.toHaveBeenCalled();
   });

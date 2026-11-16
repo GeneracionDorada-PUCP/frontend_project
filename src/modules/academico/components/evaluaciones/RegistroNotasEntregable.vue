@@ -195,6 +195,33 @@ async function handleVolver(): Promise<void> {
   }
 }
 
+const minimoNota = computed(() => configuracion.value?.minimo ?? 0);
+const maximoNota = computed(() => configuracion.value?.maximo ?? 20);
+
+function esNotaInvalida(matriculaId: string): boolean {
+  if (configuracion.value?.tipoRegistro !== 'CUANTITATIVO') {
+    return false;
+  }
+  const valor = String(valores.value[matriculaId] ?? '').trim();
+  if (!valor) {
+    return false;
+  }
+  const num = Number(valor);
+  if (!Number.isFinite(num)) {
+    return true;
+  }
+  return num < minimoNota.value || num > maximoNota.value;
+}
+
+const hayNotasInvalidas = computed(() => {
+  if (configuracion.value?.tipoRegistro !== 'CUANTITATIVO') {
+    return false;
+  }
+  return (detalle.value?.estudiantes ?? []).some(
+    (est) => est.estado !== 'EXONERADO' && esNotaInvalida(est.matriculaId),
+  );
+});
+
 function construirResultados(): ResultadoCalificacionDto[] {
   const tipo = configuracion.value?.tipoRegistro;
   return (detalle.value?.estudiantes ?? []).flatMap<ResultadoCalificacionDto>((estudiante) => {
@@ -204,14 +231,17 @@ function construirResultados(): ResultadoCalificacionDto[] {
     }
     if (tipo === 'CUANTITATIVO') {
       const nota = Number(valor);
-      return Number.isFinite(nota) ? [{ matriculaId: estudiante.matriculaId, nota }] : [];
+      if (!Number.isFinite(nota) || nota < minimoNota.value || nota > maximoNota.value) {
+        return [];
+      }
+      return [{ matriculaId: estudiante.matriculaId, nota }];
     }
     return [{ matriculaId: estudiante.matriculaId, nivel: valor }];
   });
 }
 
 async function handleGuardar(): Promise<void> {
-  if (!puedeEditar.value || guardando.value) {
+  if (!puedeEditar.value || guardando.value || hayNotasInvalidas.value) {
     return;
   }
   const resultados = construirResultados();
@@ -386,18 +416,30 @@ watch(hojaId, (id) => void cargar(id), { immediate: true });
               <td>{{ estudiante.nombre }}</td>
               <td>
                 <span v-if="estudiante.estado === 'EXONERADO'" class="listado__exo">EXO</span>
-                <input
+                <div
                   v-else-if="configuracion?.tipoRegistro === 'CUANTITATIVO'"
-                  v-model="valores[estudiante.matriculaId]"
-                  type="number"
-                  :disabled="!puedeEditar || guardando"
-                  :min="configuracion.minimo ?? 0"
-                  :max="configuracion.maximo ?? 20"
-                  step="0.01"
-                  :aria-label="`Nota de ${estudiante.nombre}`"
-                  placeholder="—"
-                  @input="handleEditar(estudiante.matriculaId)"
-                />
+                  class="campo-nota-wrapper"
+                >
+                  <input
+                    v-model="valores[estudiante.matriculaId]"
+                    type="number"
+                    :disabled="!puedeEditar || guardando"
+                    :min="minimoNota"
+                    :max="maximoNota"
+                    step="0.01"
+                    :aria-label="`Nota de ${estudiante.nombre}`"
+                    placeholder="—"
+                    :class="{ 'input--invalido': esNotaInvalida(estudiante.matriculaId) }"
+                    @input="handleEditar(estudiante.matriculaId)"
+                  />
+                  <span
+                    v-if="esNotaInvalida(estudiante.matriculaId)"
+                    class="aviso-nota-error"
+                    role="alert"
+                  >
+                    {{ minimoNota }}–{{ maximoNota }}
+                  </span>
+                </div>
                 <select
                   v-else
                   v-model="valores[estudiante.matriculaId]"
@@ -450,12 +492,16 @@ watch(hojaId, (id) => void cargar(id), { immediate: true });
         </table>
       </div>
 
+      <BaseAlerta v-if="hayNotasInvalidas" tipo="error">
+        Existen calificaciones fuera del rango permitido ({{ minimoNota }} a {{ maximoNota }}). Corrige los valores destacados antes de guardar.
+      </BaseAlerta>
+
       <footer class="listado__pie">
         <span>Los estudiantes con el campo vacío conservarán su estado pendiente.</span>
         <BaseBoton
           :icono="Save"
           :cargando="guardando"
-          :deshabilitado="!puedeEditar || guardando || cargando || !hayCambios"
+          :deshabilitado="!puedeEditar || guardando || cargando || !hayCambios || hayNotasInvalidas"
           @click="handleGuardar"
         >
           Guardar notas
@@ -666,6 +712,22 @@ select {
   background: var(--color-superficie);
   font-size: var(--texto-normal);
   text-align: center;
+}
+input.input--invalido {
+  border-color: #ef4444;
+  background: #fef2f2;
+  color: #b91c1c;
+}
+.campo-nota-wrapper {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+.aviso-nota-error {
+  font-size: 0.6875rem;
+  color: #dc2626;
+  font-weight: 600;
 }
 input:disabled,
 select:disabled {

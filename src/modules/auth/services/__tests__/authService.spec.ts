@@ -90,4 +90,92 @@ describe('authService', () => {
       expect(http.post).toHaveBeenCalledWith('/auth/logout');
     });
   });
+
+  describe('cambiarPasswordInicial', () => {
+    it("llama a http.post con '/auth/cambiar-password-inicial' y la contraseña nueva", async () => {
+      vi.mocked(http.post).mockResolvedValueOnce({
+        data: { mensaje: 'Contraseña actualizada', access_token: 'token-nuevo' },
+      });
+
+      await authService.cambiarPasswordInicial('ClaveNueva2026!');
+
+      expect(http.post).toHaveBeenCalledWith('/auth/cambiar-password-inicial', {
+        nuevaContrasena: 'ClaveNueva2026!',
+      });
+    });
+
+    it('retorna el mensaje y el token nuevo que entrega el backend', async () => {
+      vi.mocked(http.post).mockResolvedValueOnce({
+        data: { mensaje: 'Contraseña actualizada', access_token: 'token-nuevo' },
+      });
+
+      const resultado = await authService.cambiarPasswordInicial('ClaveNueva2026!');
+
+      expect(resultado).toEqual({ mensaje: 'Contraseña actualizada', access_token: 'token-nuevo' });
+    });
+  });
+
+  describe('cambiarContrasena', () => {
+    it("llama a http.post con '/auth/cambiar-contrasena', la actual y la nueva", async () => {
+      vi.mocked(http.post).mockResolvedValueOnce({
+        data: { mensaje: 'Contraseña cambiada correctamente', access_token: 'token-nuevo' },
+      });
+
+      await authService.cambiarContrasena('ClaveActual2026!', 'ClaveNueva2026!');
+
+      expect(http.post).toHaveBeenCalledWith('/auth/cambiar-contrasena', {
+        contrasenaActual: 'ClaveActual2026!',
+        nuevaContrasena: 'ClaveNueva2026!',
+      });
+    });
+
+    it('retorna el mensaje y el token nuevo que entrega el backend', async () => {
+      vi.mocked(http.post).mockResolvedValueOnce({
+        data: { mensaje: 'Contraseña cambiada correctamente', access_token: 'token-nuevo' },
+      });
+
+      const resultado = await authService.cambiarContrasena('ClaveActual2026!', 'ClaveNueva2026!');
+
+      expect(resultado).toEqual({
+        mensaje: 'Contraseña cambiada correctamente',
+        access_token: 'token-nuevo',
+      });
+    });
+  });
+
+  describe('recuperación de contraseña', () => {
+    it('solicitarRecuperacion envía el correo a /auth/recuperar-contrasena y devuelve el mensaje', async () => {
+      vi.mocked(http.post).mockResolvedValueOnce({ data: { mensaje: 'Revise su correo' } });
+
+      const resultado = await authService.solicitarRecuperacion('ana@colegio.edu.pe');
+
+      expect(http.post).toHaveBeenCalledWith('/auth/recuperar-contrasena', {
+        correoAcceso: 'ana@colegio.edu.pe',
+      });
+      expect(resultado).toEqual({ mensaje: 'Revise su correo' });
+    });
+
+    it('validarEnlaceRestablecimiento envía el token a /auth/restablecer-contrasena/validar', async () => {
+      vi.mocked(http.post).mockResolvedValueOnce({ data: { valido: true } });
+
+      const resultado = await authService.validarEnlaceRestablecimiento('token-abc');
+
+      expect(http.post).toHaveBeenCalledWith('/auth/restablecer-contrasena/validar', {
+        token: 'token-abc',
+      });
+      expect(resultado).toEqual({ valido: true });
+    });
+
+    it('restablecerContrasena envía token y contraseña a /auth/restablecer-contrasena', async () => {
+      vi.mocked(http.post).mockResolvedValueOnce({ data: { mensaje: 'Contraseña cambiada' } });
+
+      const resultado = await authService.restablecerContrasena('token-abc', 'Clave2026!');
+
+      expect(http.post).toHaveBeenCalledWith('/auth/restablecer-contrasena', {
+        token: 'token-abc',
+        nuevaContrasena: 'Clave2026!',
+      });
+      expect(resultado).toEqual({ mensaje: 'Contraseña cambiada' });
+    });
+  });
 });

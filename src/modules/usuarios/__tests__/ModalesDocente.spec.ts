@@ -90,9 +90,7 @@ describe('ModalAsignarCursos - Asignación de 0 y múltiples cursos', () => {
       apellidoPaterno: 'García',
       dni: '12345678',
     },
-    componentesCurriculares: [
-      { id: 'curso-1', nombre: 'Matemática', codigo: 'MAT' },
-    ],
+    componentesCurriculares: [{ id: 'curso-1', nombre: 'Matemática', codigo: 'MAT' }],
   };
 
   beforeEach(() => {
@@ -128,12 +126,16 @@ describe('ModalAsignarCursos - Asignación de 0 y múltiples cursos', () => {
     await flushPromises();
 
     // Deseleccionar todos
-    const btnDeseleccionar = wrapper.findAll('button').find((b) => b.text().includes('Deseleccionar visibles'));
+    const btnDeseleccionar = wrapper
+      .findAll('button')
+      .find((b) => b.text().includes('Deseleccionar visibles'));
     expect(btnDeseleccionar).toBeDefined();
     await btnDeseleccionar!.trigger('click');
 
     // Guardar
-    const btnGuardar = wrapper.findAll('button').find((b) => b.text().includes('Guardar Asignaciones'));
+    const btnGuardar = wrapper
+      .findAll('button')
+      .find((b) => b.text().includes('Guardar Asignaciones'));
     expect(btnGuardar).toBeDefined();
     await btnGuardar!.trigger('click');
     await flushPromises();
@@ -161,12 +163,16 @@ describe('ModalAsignarCursos - Asignación de 0 y múltiples cursos', () => {
     await flushPromises();
 
     // Seleccionar todos (2 cursos)
-    const btnSeleccionarTodos = wrapper.findAll('button').find((b) => b.text().includes('Seleccionar visibles'));
+    const btnSeleccionarTodos = wrapper
+      .findAll('button')
+      .find((b) => b.text().includes('Seleccionar visibles'));
     expect(btnSeleccionarTodos).toBeDefined();
     await btnSeleccionarTodos!.trigger('click');
 
     // Guardar
-    const btnGuardar = wrapper.findAll('button').find((b) => b.text().includes('Guardar Asignaciones'));
+    const btnGuardar = wrapper
+      .findAll('button')
+      .find((b) => b.text().includes('Guardar Asignaciones'));
     await btnGuardar!.trigger('click');
     await flushPromises();
 

@@ -24,9 +24,8 @@ const VistaEnConstruccion = () => import('@/shared/views/VistaEnConstruccion.vue
  */
 export const rutasPlaceholder: RouteRecordRaw[] = [
   // --- Módulos Director ---
-  // Menú del Director: Inicio, Mis cursos, Evaluaciones/Notas, Asistencia, Personal Administrativo
-  // y Administración. Personal Administrativo vive en `modules/usuarios/rutas.ts` y Administración
-  // en `modules/academico/rutas.ts` (configuración académica).
+  // Menú del Director: Inicio, Mis cursos, Académico (Evaluaciones/Notas y Situación y promoción),
+  // Asistencia y Administración. Académico y Administración viven en `modules/academico/rutas.ts`.
   {
     path: '/director/mis-cursos',
     name: 'director-mis-cursos',
@@ -106,19 +105,7 @@ export const rutasPlaceholder: RouteRecordRaw[] = [
   // Personal Administrativo (admin-personal-administrativo) vive en `modules/usuarios/rutas.ts`.
 
   // --- Módulos Docente ---
-  // Mis cursos y Evaluaciones/Notas viven en `modules/academico/rutas.ts`.
-  {
-    path: '/docente/horario',
-    name: 'docente-horario',
-    component: VistaEnConstruccion,
-    meta: {
-      titulo: 'Mi horario',
-      icono: Calendar,
-      roles: ['Docente'],
-      menu: true,
-      orden: 5,
-    } satisfies MetaRuta,
-  },
+  // Mis cursos y Evaluaciones/Notas viven en `modules/academico/rutas.ts`; Mi horario, en `modules/horarios/rutas.ts`.
   {
     path: '/docente/excepciones',
     name: 'docente-excepciones',

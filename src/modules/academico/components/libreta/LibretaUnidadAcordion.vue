@@ -40,10 +40,7 @@ const aporteUnidad = computed<number | null>(() => {
 </script>
 
 <template>
-  <section
-    class="libreta-unidad-acordion"
-    :class="{ 'libreta-unidad-acordion--sub': nivel > 0 }"
-  >
+  <section class="libreta-unidad-acordion" :class="{ 'libreta-unidad-acordion--sub': nivel > 0 }">
     <button
       type="button"
       class="libreta-unidad-header"
@@ -58,10 +55,7 @@ const aporteUnidad = computed<number | null>(() => {
           class="libreta-unidad-icono"
           aria-hidden="true"
         />
-        <span
-          class="libreta-unidad-titulo"
-          :class="{ 'libreta-unidad-titulo--sub': nivel > 0 }"
-        >
+        <span class="libreta-unidad-titulo" :class="{ 'libreta-unidad-titulo--sub': nivel > 0 }">
           {{ unidad.titulo }}
         </span>
         <span v-if="unidad.pesoComponente !== null" class="libreta-unidad-peso">
@@ -75,9 +69,7 @@ const aporteUnidad = computed<number | null>(() => {
         <span v-if="unidad.resultado" class="libreta-unidad-resultado">
           NOTA DE UNIDAD: <strong>{{ unidad.resultado }}</strong>
         </span>
-        <span v-else class="libreta-unidad-sin-resultado">
-          Sin nota calculada
-        </span>
+        <span v-else class="libreta-unidad-sin-resultado"> Sin nota calculada </span>
       </div>
     </button>
 
@@ -110,7 +102,8 @@ const aporteUnidad = computed<number | null>(() => {
               </span>
               <span class="libreta-hoja-item__separador">·</span>
               <span class="libreta-hoja-item__fecha">
-                Fecha límite: {{ hoja.fechaLimite ? formatearFecha(hoja.fechaLimite) : 'Sin fecha límite' }}
+                Fecha límite:
+                {{ hoja.fechaLimite ? formatearFecha(hoja.fechaLimite) : 'Sin fecha límite' }}
               </span>
             </div>
           </div>
@@ -348,4 +341,3 @@ const aporteUnidad = computed<number | null>(() => {
   color: var(--color-texto-secundario);
 }
 </style>
-

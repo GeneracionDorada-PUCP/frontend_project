@@ -12,7 +12,11 @@ vi.mock('@/modules/auth/services/authService', () => ({
     me: vi.fn<() => Promise<unknown>>(),
     logout: vi.fn<() => Promise<unknown>>(),
     cambiarPasswordInicial: vi.fn<() => Promise<unknown>>(),
+    cambiarContrasena: vi.fn<() => Promise<unknown>>(),
     extenderSesion: vi.fn<() => Promise<unknown>>(),
+    solicitarRecuperacion: vi.fn<() => Promise<unknown>>(),
+    validarEnlaceRestablecimiento: vi.fn<() => Promise<unknown>>(),
+    restablecerContrasena: vi.fn<() => Promise<unknown>>(),
   },
 }));
 
@@ -267,17 +271,32 @@ describe('useAuthStore', () => {
     it('llama a authService.cambiarPasswordInicial y actualiza debeCambiarPassword a false', async () => {
       vi.mocked(authService.cambiarPasswordInicial).mockResolvedValueOnce({
         mensaje: 'Contraseña actualizada',
+        access_token: 'token-nuevo',
       });
       const store = useAuthStore();
       store.usuario = { ...usuarioPrueba, debeCambiarPassword: true };
 
       const mensaje = await store.cambiarPasswordInicial('NuevaClaveSegura2026!');
 
-      expect(authService.cambiarPasswordInicial).toHaveBeenCalledWith(
-        'NuevaClaveSegura2026!',
-      );
+      expect(authService.cambiarPasswordInicial).toHaveBeenCalledWith('NuevaClaveSegura2026!');
       expect(mensaje).toBe('Contraseña actualizada');
       expect(store.debeCambiarPassword).toBe(false);
+    });
+
+    it('reemplaza el token de la sesión por el nuevo: el anterior es de antes del cambio y ya no se acepta', async () => {
+      vi.mocked(authService.cambiarPasswordInicial).mockResolvedValueOnce({
+        mensaje: 'Contraseña actualizada',
+        access_token: 'token-nuevo',
+      });
+      const store = useAuthStore();
+      store.token = 'token-viejo';
+      localStorage.setItem('auth_token', 'token-viejo');
+      store.usuario = { ...usuarioPrueba, debeCambiarPassword: true };
+
+      await store.cambiarPasswordInicial('NuevaClaveSegura2026!');
+
+      expect(store.token).toBe('token-nuevo');
+      expect(localStorage.getItem('auth_token')).toBe('token-nuevo');
     });
   });
 
@@ -296,7 +315,9 @@ describe('useAuthStore', () => {
 
   describe('extenderSesion', () => {
     it('pide el token nuevo al servidor y lo guarda en la sesión y en el navegador', async () => {
-      vi.mocked(authService.extenderSesion).mockResolvedValueOnce({ access_token: 'token-extendido' });
+      vi.mocked(authService.extenderSesion).mockResolvedValueOnce({
+        access_token: 'token-extendido',
+      });
       const store = useAuthStore();
       store.token = 'token-viejo';
 
@@ -315,6 +336,131 @@ describe('useAuthStore', () => {
       await expect(store.extenderSesion()).rejects.toBe(error);
 
       expect(store.token).toBe('token-viejo');
+    });
+  });
+
+  describe('cambiarContrasena', () => {
+    it('llama al servicio con la actual y la nueva, y devuelve el mensaje', async () => {
+      vi.mocked(authService.cambiarContrasena).mockResolvedValueOnce({
+        mensaje: 'Contraseña cambiada correctamente',
+        access_token: 'token-nuevo',
+      });
+      const store = useAuthStore();
+
+      const mensaje = await store.cambiarContrasena('ClaveActual2026!', 'ClaveNueva2026!');
+
+      expect(authService.cambiarContrasena).toHaveBeenCalledWith(
+        'ClaveActual2026!',
+        'ClaveNueva2026!',
+      );
+      expect(mensaje).toBe('Contraseña cambiada correctamente');
+    });
+
+    it('reemplaza el token de la sesión por el nuevo y no toca al usuario: quien cambia su contraseña se queda dentro', async () => {
+      vi.mocked(authService.cambiarContrasena).mockResolvedValueOnce({
+        mensaje: 'ok',
+        access_token: 'token-nuevo',
+      });
+      const store = useAuthStore();
+      store.usuario = usuarioPrueba;
+      store.token = 'token-viejo';
+      localStorage.setItem('auth_token', 'token-viejo');
+
+      await store.cambiarContrasena('ClaveActual2026!', 'ClaveNueva2026!');
+
+      expect(store.token).toBe('token-nuevo');
+      expect(localStorage.getItem('auth_token')).toBe('token-nuevo');
+      expect(store.usuario).toEqual(usuarioPrueba);
+      expect(store.estaAutenticado).toBe(true);
+    });
+
+    it('si el servidor rechaza el cambio, propaga el error y conserva el token actual', async () => {
+      const error = new Error('La contraseña actual es incorrecta');
+      vi.mocked(authService.cambiarContrasena).mockRejectedValueOnce(error);
+      const store = useAuthStore();
+      store.usuario = usuarioPrueba;
+      store.token = 'token-viejo';
+      localStorage.setItem('auth_token', 'token-viejo');
+
+      await expect(store.cambiarContrasena('mala', 'ClaveNueva2026!')).rejects.toBe(error);
+
+      expect(store.token).toBe('token-viejo');
+      expect(localStorage.getItem('auth_token')).toBe('token-viejo');
+    });
+  });
+
+  describe('recuperación de contraseña', () => {
+    it('solicitarRecuperacion delega en el servicio y devuelve el mensaje', async () => {
+      vi.mocked(authService.solicitarRecuperacion).mockResolvedValueOnce({ mensaje: 'Revise' });
+      const store = useAuthStore();
+
+      const mensaje = await store.solicitarRecuperacion('ana@colegio.edu.pe');
+
+      expect(authService.solicitarRecuperacion).toHaveBeenCalledWith('ana@colegio.edu.pe');
+      expect(mensaje).toBe('Revise');
+    });
+
+    it('solicitarRecuperacion propaga el error del servicio (por ejemplo, el 429)', async () => {
+      const error = new Error('429');
+      vi.mocked(authService.solicitarRecuperacion).mockRejectedValueOnce(error);
+
+      await expect(useAuthStore().solicitarRecuperacion('ana@colegio.edu.pe')).rejects.toBe(error);
+    });
+
+    it('validarEnlace devuelve si el enlace sirve', async () => {
+      vi.mocked(authService.validarEnlaceRestablecimiento).mockResolvedValueOnce({ valido: false });
+      const store = useAuthStore();
+
+      const valido = await store.validarEnlace('token-abc');
+
+      expect(authService.validarEnlaceRestablecimiento).toHaveBeenCalledWith('token-abc');
+      expect(valido).toBe(false);
+    });
+
+    it('restablecerContrasena delega en el servicio y devuelve el mensaje', async () => {
+      vi.mocked(authService.restablecerContrasena).mockResolvedValueOnce({ mensaje: 'Listo' });
+      const store = useAuthStore();
+
+      const mensaje = await store.restablecerContrasena('token-abc', 'Clave2026!');
+
+      expect(authService.restablecerContrasena).toHaveBeenCalledWith('token-abc', 'Clave2026!');
+      expect(mensaje).toBe('Listo');
+    });
+
+    it('restablecerContrasena limpia la sesión del navegador si había una: el servidor ya la cerró', async () => {
+      vi.mocked(authService.restablecerContrasena).mockResolvedValueOnce({ mensaje: 'Listo' });
+      const store = useAuthStore();
+      store.usuario = usuarioPrueba;
+      store.token = 'token-activo';
+      localStorage.setItem('auth_token', 'token-activo');
+
+      await store.restablecerContrasena('token-abc', 'Clave2026!');
+
+      expect(store.token).toBeNull();
+      expect(store.usuario).toBeNull();
+      expect(localStorage.getItem('auth_token')).toBeNull();
+    });
+
+    it('restablecerContrasena no toca el almacenamiento si no había sesión en esta pestaña', async () => {
+      vi.mocked(authService.restablecerContrasena).mockResolvedValueOnce({ mensaje: 'Listo' });
+      localStorage.setItem('auth_token', 'token-de-otra-pestana');
+
+      await useAuthStore().restablecerContrasena('token-abc', 'Clave2026!');
+
+      expect(localStorage.getItem('auth_token')).toBe('token-de-otra-pestana');
+    });
+
+    it('restablecerContrasena conserva la sesión si el servidor rechaza el cambio', async () => {
+      vi.mocked(authService.restablecerContrasena).mockRejectedValueOnce(new Error('enlace'));
+      const store = useAuthStore();
+      store.usuario = usuarioPrueba;
+      store.token = 'token-activo';
+
+      await expect(store.restablecerContrasena('token-abc', 'Clave2026!')).rejects.toThrow(
+        'enlace',
+      );
+
+      expect(store.token).toBe('token-activo');
     });
   });
 });

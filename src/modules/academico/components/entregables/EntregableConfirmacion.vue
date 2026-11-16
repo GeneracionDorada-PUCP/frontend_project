@@ -118,6 +118,10 @@ function handleConfirmar(): void {
             <dt>Competencia curricular</dt>
             <dd>{{ competenciaNombre || 'Competencia seleccionada' }}</dd>
           </div>
+          <div v-else-if="padre?.competenciaId">
+            <dt>Competencia curricular</dt>
+            <dd>Asociada al entregable padre ({{ padre.competenciaNombre || 'Competencia del padre' }})</dd>
+          </div>
 
           <div class="fila-completa">
             <dt>Descripción</dt>

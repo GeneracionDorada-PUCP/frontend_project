@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 
-import { NOMBRE_INSTITUCION } from '@/shared/config/institucion';
+import { useInstitucionStore } from '@/shared/stores/useInstitucionStore';
 import type { CeldaCompetenciaLibreta, LibretaNotas } from '../../types/LibretaNotas';
 import { etiquetaPeriodoRomano } from '../../utils/periodosEtiquetas';
 
@@ -10,6 +10,7 @@ interface Props {
 }
 
 const props = defineProps<Props>();
+const institucion = useInstitucionStore();
 const fechaEmision = new Date().toLocaleDateString('es-PE');
 const total = computed(() => props.libreta.periodos.length);
 
@@ -29,13 +30,25 @@ function textoCelda(estado: string, resultado: string | null): string {
 function textoCompetencia(celda: CeldaCompetenciaLibreta): string {
   return textoCelda(celda.estado, celda.nivelLogro ?? celda.resultado);
 }
+
+function obtenerAsistenciaPeriodo(periodoId: string) {
+  return props.libreta.asistencia?.find((a) => a.periodoAcademicoId === periodoId);
+}
+
+function obtenerComportamientoPeriodo(periodoId: string): string | null {
+  return props.libreta.comportamiento?.find((c) => c.periodoAcademicoId === periodoId)?.nota ?? null;
+}
+
+function obtenerApreciacionPeriodo(periodoId: string): string | null {
+  return props.libreta.apreciaciones?.find((a) => a.periodoAcademicoId === periodoId)?.texto ?? null;
+}
 </script>
 
 <template>
   <article class="documento">
     <header class="documento__cabecera">
       <div>
-        <strong>{{ NOMBRE_INSTITUCION }}</strong>
+        <strong>{{ institucion.nombre }}</strong>
         <span>Libreta de notas · Año lectivo {{ libreta.anio }}</span>
       </div>
       <span>Emitido: {{ fechaEmision }}</span>
@@ -106,6 +119,82 @@ function textoCompetencia(celda: CeldaCompetenciaLibreta): string {
       </table>
     </template>
 
+    <h2>Resumen de asistencia del estudiante</h2>
+    <table class="documento__tabla-asistencia">
+      <thead>
+        <tr>
+          <th rowspan="2" class="centro">Periodo</th>
+          <th colspan="2" class="centro">Inasistencias</th>
+          <th colspan="2" class="centro">Tardanzas</th>
+        </tr>
+        <tr>
+          <th class="centro">Justificadas</th>
+          <th class="centro">Injustificadas</th>
+          <th class="centro">Justificadas</th>
+          <th class="centro">Injustificadas</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr v-for="periodo in libreta.periodos" :key="periodo.id">
+          <td class="centro"><strong>{{ periodo.orden }}</strong></td>
+          <td class="centro">{{ obtenerAsistenciaPeriodo(periodo.id)?.inasistenciasJustificadas ?? 0 }}</td>
+          <td class="centro">{{ obtenerAsistenciaPeriodo(periodo.id)?.inasistenciasInjustificadas ?? 0 }}</td>
+          <td class="centro">{{ obtenerAsistenciaPeriodo(periodo.id)?.tardanzasJustificadas ?? 0 }}</td>
+          <td class="centro">{{ obtenerAsistenciaPeriodo(periodo.id)?.tardanzasInjustificadas ?? 0 }}</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <table class="documento__tabla-comportamiento">
+      <thead>
+        <tr>
+          <th class="izquierda">COMPORTAMIENTO*</th>
+          <th v-for="periodo in libreta.periodos" :key="periodo.id" class="centro">
+            {{ etiquetaPeriodoRomano(periodo.orden, total) }}
+          </th>
+          <th class="centro">Final</th>
+          <th class="centro">Obs.</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td class="izquierda">
+            <small>*AD = Muy Bueno / A = Bueno / B = Regular / C = Deficiente</small>
+          </td>
+          <td v-for="periodo in libreta.periodos" :key="periodo.id" class="centro">
+            {{ obtenerComportamientoPeriodo(periodo.id) ?? '—' }}
+          </td>
+          <td class="centro">—</td>
+          <td class="centro">—</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <table class="documento__tabla-apreciaciones">
+      <thead>
+        <tr>
+          <th class="izquierda">APRECIACIONES DEL TUTOR SOBRE EL COMPORTAMIENTO DEL ESTUDIANTE</th>
+          <th class="centro" style="width: 160px;">FIRMA</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr v-for="periodo in libreta.periodos" :key="periodo.id">
+          <td>
+            <strong>{{ periodo.orden }}ª: </strong>
+            {{ obtenerApreciacionPeriodo(periodo.id) ?? '—' }}
+          </td>
+          <td class="centro" style="height: 38px;"></td>
+        </tr>
+      </tbody>
+      <tfoot>
+        <tr>
+          <td colspan="2" style="background: #f8fafc; font-weight: 600;">
+            NOMBRE DEL TUTOR: {{ libreta.tutor || 'Docente Tutor No Asignado' }}
+          </td>
+        </tr>
+      </tfoot>
+    </table>
+
     <p class="documento__nota">
       * La calificación final es el promedio referencial de los periodos y aparece solo cuando todos
       tienen resultado. No constituye una nota anual oficial ni una decisión de promoción.
@@ -120,6 +209,24 @@ function textoCompetencia(celda: CeldaCompetenciaLibreta): string {
   background: #ffffff;
   color: #0f172a;
   font-size: 13px;
+}
+.documento__tabla-asistencia,
+.documento__tabla-comportamiento,
+.documento__tabla-apreciaciones {
+  width: 100%;
+  margin-top: 16px;
+  border-collapse: collapse;
+  border: 1px solid #334155;
+}
+.documento__tabla-asistencia th,
+.documento__tabla-asistencia td,
+.documento__tabla-comportamiento th,
+.documento__tabla-comportamiento td,
+.documento__tabla-apreciaciones th,
+.documento__tabla-apreciaciones td {
+  border: 1px solid #334155;
+  padding: 6px 8px;
+  font-size: 11px;
 }
 .documento__cabecera {
   display: flex;

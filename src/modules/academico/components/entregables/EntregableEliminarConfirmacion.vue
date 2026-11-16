@@ -26,10 +26,14 @@ onBeforeUnmount(() => {
   dialogo.value?.close();
 });
 function cancelar(): void {
-  if (!props.guardando) emit('cancelar');
+  if (!props.guardando) {
+    emit('cancelar');
+  }
 }
 function confirmar(): void {
-  if (!props.guardando && props.entregable.estado === 'BORRADOR') emit('confirmar');
+  if (!props.guardando && props.entregable.estado === 'BORRADOR') {
+    emit('confirmar');
+  }
 }
 </script>
 

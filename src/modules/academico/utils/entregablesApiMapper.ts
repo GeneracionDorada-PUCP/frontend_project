@@ -28,7 +28,7 @@ export function mapearEntregableApi(dto: EntregableApiDto): Entregable {
     ...(dto.subEntregables
       ? {
           hijosActivosIds: dto.subEntregables
-            .filter((e) => e.fechaEliminacion == null)
+            .filter((e) => e.fechaEliminacion === null || e.fechaEliminacion === undefined)
             .map((e) => e.id),
         }
       : {}),
@@ -43,7 +43,11 @@ export function mapearListadoEntregablesApi(
   periodoAcademicoId: string,
 ): Entregable[] {
   const registros = new Map<string, EntregableApiDto>();
-  for (const dto of datos) if (!registros.has(dto.id)) registros.set(dto.id, dto);
+  for (const dto of datos) {
+    if (!registros.has(dto.id)) {
+      registros.set(dto.id, dto);
+    }
+  }
   const visitados = new WeakSet<EntregableApiDto>();
   const pendientes = datos.map((dto) => ({ dto, padreId: null as string | null })).reverse();
   while (pendientes.length) {
@@ -51,18 +55,20 @@ export function mapearListadoEntregablesApi(
     if (
       dto.asignacionCursoId !== asignacionCursoId ||
       dto.periodoAcademicoId !== periodoAcademicoId ||
-      dto.fechaEliminacion != null
-    )
+      (dto.fechaEliminacion !== null && dto.fechaEliminacion !== undefined)
+    ) {
       continue;
+    }
     const existente = registros.get(dto.id);
     // Una copia anidada no debe reactivar ni cambiar de contexto un registro canónico.
     if (
       existente &&
-      (existente.fechaEliminacion != null ||
+      ((existente.fechaEliminacion !== null && existente.fechaEliminacion !== undefined) ||
         existente.asignacionCursoId !== asignacionCursoId ||
         existente.periodoAcademicoId !== periodoAcademicoId)
-    )
+    ) {
       continue;
+    }
     if (
       padreId &&
       (dto.id === padreId ||
@@ -76,10 +82,13 @@ export function mapearListadoEntregablesApi(
     if (padreId && existente && existente.entregablePadreId === undefined) {
       registros.set(dto.id, { ...existente, entregablePadreId: padreId });
     }
-    if (visitados.has(dto)) continue;
+    if (visitados.has(dto)) {
+      continue;
+    }
     visitados.add(dto);
-    if (!registros.has(dto.id))
+    if (!registros.has(dto.id)) {
       registros.set(dto.id, { ...dto, entregablePadreId: dto.entregablePadreId ?? padreId });
+    }
     for (let i = (dto.subEntregables?.length ?? 0) - 1; i >= 0; i--) {
       pendientes.push({ dto: dto.subEntregables![i]!, padreId: dto.id });
     }
@@ -89,7 +98,7 @@ export function mapearListadoEntregablesApi(
       (dto) =>
         dto.asignacionCursoId === asignacionCursoId &&
         dto.periodoAcademicoId === periodoAcademicoId &&
-        dto.fechaEliminacion == null,
+        (dto.fechaEliminacion === null || dto.fechaEliminacion === undefined),
     )
     .map(mapearEntregableApi);
 }
@@ -101,10 +110,15 @@ export function mapearCreacionEntregableApi(
 ): CrearEntregableApiDto {
   const titulo = payload.nombre.trim();
   const descripcion = payload.descripcion.trim();
-  if (!titulo || titulo.length > 150)
+  if (!titulo || titulo.length > 150) {
     throw new Error('El nombre debe tener entre 1 y 150 caracteres.');
-  if (!descripcion) throw new Error('La descripción del entregable es obligatoria.');
-  if (!esPesoValido(payload.peso)) throw new Error('El peso debe ser un número entre 0 y 100.');
+  }
+  if (!descripcion) {
+    throw new Error('La descripción del entregable es obligatoria.');
+  }
+  if (!esPesoValido(payload.peso)) {
+    throw new Error('El peso debe ser un número entre 0 y 100.');
+  }
   return {
     asignacionCursoId: payload.asignacionCursoId,
     periodoAcademicoId: payload.periodoAcademicoId,
@@ -136,12 +150,16 @@ export function mapearEdicionEntregableApi(
 ): EditarEntregableApiDto {
   const titulo = payload.nombre.trim();
   const descripcion = payload.descripcion.trim();
-  if (!titulo || titulo.length > 150)
+  if (!titulo || titulo.length > 150) {
     throw new Error('El nombre debe tener entre 1 y 150 caracteres.');
-  if (!descripcion) throw new Error('La descripción del entregable es obligatoria.');
+  }
+  if (!descripcion) {
+    throw new Error('La descripción del entregable es obligatoria.');
+  }
   return {
     titulo,
     descripcion,
+    ...(payload.peso !== undefined ? { pesoComponente: payload.peso } : {}),
     // fechaLimite:null se pierde en el ?? del backend; el alias nulo sí borra la fecha.
     ...(payload.fechaLimite ? { fechaLimite: payload.fechaLimite } : { fecha_limite: null }),
     ...(payload.competenciaId !== undefined

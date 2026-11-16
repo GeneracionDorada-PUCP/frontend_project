@@ -7,7 +7,8 @@ import type {
 } from '../types/EvaluacionesNotas';
 
 async function listarAnios(): Promise<AnioDocente[]> {
-  const { data } = await http.get<Array<{ id: string; anio: number; activo: string }>>('/anio-escolar');
+  const { data } =
+    await http.get<Array<{ id: string; anio: number; activo: string }>>('/anio-escolar');
   return data.map((item) => ({
     id: item.id,
     anio: item.anio,

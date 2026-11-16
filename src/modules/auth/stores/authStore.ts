@@ -23,6 +23,7 @@ const JERARQUIA_ROLES = [
 /**
  * Store de Pinia para la gestion del estado global de autenticacion y sesion del usuario.
  */
+// oxlint-disable-next-line max-lines-per-function -- el setup de Pinia reúne el estado y las acciones del módulo; cada acción interna sí cumple el límite.
 export const useAuthStore = defineStore('auth', () => {
   const usuario = ref<Usuario | null>(null);
   const token = ref<string | null>(null);
@@ -89,7 +90,10 @@ export const useAuthStore = defineStore('auth', () => {
     token.value = null;
     // Las pestañas comparten el almacenamiento: si otra pestaña ya guardó un token distinto del que
     // falló (por ejemplo, otra cuenta), ese token no es de esta sesión y no se borra.
-    if (tokenInvalido === undefined || localStorage.getItem(CLAVE_STORAGE_TOKEN) === tokenInvalido) {
+    if (
+      tokenInvalido === undefined ||
+      localStorage.getItem(CLAVE_STORAGE_TOKEN) === tokenInvalido
+    ) {
       localStorage.removeItem(CLAVE_STORAGE_TOKEN);
     }
   }
@@ -144,17 +148,63 @@ export const useAuthStore = defineStore('auth', () => {
   }
 
   /**
-   * Cambia la contraseña inicial del usuario autenticado y marca la cuenta como activa.
+   * Cambia la contraseña inicial del usuario autenticado y marca la cuenta como activa. El token con el
+   * que inició sesión es anterior al cambio y el servidor ya no lo acepta: se reemplaza por el nuevo.
    */
   async function cambiarPasswordInicial(nuevaContrasena: string): Promise<string> {
     const respuesta = await authService.cambiarPasswordInicial(nuevaContrasena);
+    guardarToken(respuesta.access_token);
     if (usuario.value) {
       usuario.value.debeCambiarPassword = false;
     }
     return respuesta.mensaje;
   }
 
+  /**
+   * Cambia la contraseña de la sesión abierta. El servidor cierra las demás sesiones y entrega un token
+   * nuevo para esta, que reemplaza al guardado: así la persona que cambia su contraseña no queda fuera.
+   * Los errores se propagan sin captura para que la vista los traduzca con `useErrorApi`.
+   */
+  async function cambiarContrasena(
+    contrasenaActual: string,
+    nuevaContrasena: string,
+  ): Promise<string> {
+    const respuesta = await authService.cambiarContrasena(contrasenaActual, nuevaContrasena);
+    guardarToken(respuesta.access_token);
+    return respuesta.mensaje;
+  }
+
+  /** Pide el enlace de restablecimiento; el aviso es el mismo exista o no la cuenta. */
+  async function solicitarRecuperacion(correoAcceso: string): Promise<string> {
+    const { mensaje } = await authService.solicitarRecuperacion(correoAcceso);
+    return mensaje;
+  }
+
+  /** Indica si el enlace de restablecimiento sigue siendo utilizable. */
+  async function validarEnlace(tokenEnlace: string): Promise<boolean> {
+    const { valido } = await authService.validarEnlaceRestablecimiento(tokenEnlace);
+    return valido;
+  }
+
+  /**
+   * Cambia la contraseña con el enlace del correo. El servidor cierra las sesiones de la cuenta, así que
+   * si este navegador tenía una abierta se descarta aquí también.
+   */
+  async function restablecerContrasena(
+    tokenEnlace: string,
+    nuevaContrasena: string,
+  ): Promise<string> {
+    const { mensaje } = await authService.restablecerContrasena(tokenEnlace, nuevaContrasena);
+    if (token.value !== null) {
+      limpiarSesion();
+    }
+    return mensaje;
+  }
+
   return {
+    solicitarRecuperacion,
+    validarEnlace,
+    restablecerContrasena,
     usuario,
     token,
     estaAutenticado,
@@ -169,5 +219,6 @@ export const useAuthStore = defineStore('auth', () => {
     extenderSesion,
     inicializar,
     cambiarPasswordInicial,
+    cambiarContrasena,
   };
 });

@@ -146,7 +146,9 @@ interface CompetenciaColumna {
 }
 
 const competencias = computed<CompetenciaColumna[]>(() => {
-  if (!consolidacion.value) return [];
+  if (!consolidacion.value) {
+    return [];
+  }
   const map = new Map<string, string>();
   for (const item of consolidacion.value.resultados) {
     if (!map.has(item.competenciaId)) {
@@ -163,7 +165,9 @@ interface FilaEstudianteCompetencia {
 }
 
 const filasEstudiantesCompetencias = computed<FilaEstudianteCompetencia[]>(() => {
-  if (!consolidacion.value) return [];
+  if (!consolidacion.value) {
+    return [];
+  }
   const agrupado = new Map<string, FilaEstudianteCompetencia>();
 
   for (const item of consolidacion.value.resultados) {
@@ -184,7 +188,9 @@ const filasEstudiantesCompetencias = computed<FilaEstudianteCompetencia[]>(() =>
     a.estudiante.localeCompare(b.estudiante, 'es'),
   );
 
-  if (!termino) return listado;
+  if (!termino) {
+    return listado;
+  }
   return listado.filter((fila) => fila.estudiante.toLocaleLowerCase().includes(termino));
 });
 
@@ -205,12 +211,16 @@ export interface EstudianteContenido {
 }
 
 function formatNota(val: number | null | undefined): string {
-  if (val === null || val === undefined || isNaN(val)) return '—';
+  if (val === null || val === undefined || isNaN(val)) {
+    return '—';
+  }
   return val % 1 === 0 ? String(val) : val.toFixed(1);
 }
 
 function convertirNivelANumero(nivel?: string | null): number {
-  if (!nivel) return 14;
+  if (!nivel) {
+    return 14;
+  }
   switch (nivel.toUpperCase()) {
     case 'AD':
       return 19;
@@ -251,7 +261,9 @@ function obtenerIniciales(nombre: string): string {
 }
 
 const estudiantesContenido = computed<EstudianteContenido[]>(() => {
-  if (!consolidacion.value) return [];
+  if (!consolidacion.value) {
+    return [];
+  }
   const agrupado = new Map<string, ResultadoConsolidacionItem[]>();
 
   for (const item of consolidacion.value.resultados) {
@@ -276,7 +288,9 @@ const estudiantesContenido = computed<EstudianteContenido[]>(() => {
     let validos = 0;
 
     for (const r of resList) {
-      if (r.estado === 'EXONERADO_SIN_NOTA') continue;
+      if (r.estado === 'EXONERADO_SIN_NOTA') {
+        continue;
+      }
       if (r.promedioExacto || r.promedioMostrado) {
         const val = parseFloat(r.promedioExacto ?? r.promedioMostrado ?? '0');
         if (!isNaN(val)) {
@@ -301,7 +315,12 @@ const estudiantesContenido = computed<EstudianteContenido[]>(() => {
     const b3: number | null = ordenActivo >= 3 ? (todosExonerados ? null : notaRedondeada) : null;
     const b4: number | null = ordenActivo >= 4 ? (todosExonerados ? null : notaRedondeada) : null;
 
-    const bimestres: [number | null, number | null, number | null, number | null] = [b1, b2, b3, b4];
+    const bimestres: [number | null, number | null, number | null, number | null] = [
+      b1,
+      b2,
+      b3,
+      b4,
+    ];
 
     // Promedio final calculado únicamente sobre periodos evaluados existentes
     const notasValidas = [b1, b2, b3, b4].filter((n): n is number => n !== null && !isNaN(n));
@@ -348,7 +367,9 @@ const promedioAula = computed<string>(() => {
   const activos = estudiantesContenido.value.filter(
     (e) => !e.esExoneradoTotal && e.promedioFinal !== '—',
   );
-  if (!activos.length) return '—';
+  if (!activos.length) {
+    return '—';
+  }
   const sum = activos.reduce((acc, curr) => acc + parseFloat(curr.promedioFinal), 0);
   return (sum / activos.length).toFixed(1);
 });
@@ -356,7 +377,9 @@ const promedioAula = computed<string>(() => {
 // Paginación de estudiantes en Level 1
 const estudiantesContenidoFiltrados = computed(() => {
   const q = busqueda.value.trim().toLowerCase();
-  if (!q) return estudiantesContenido.value;
+  if (!q) {
+    return estudiantesContenido.value;
+  }
   return estudiantesContenido.value.filter(
     (e) =>
       e.nombreFormateado.toLowerCase().includes(q) ||
@@ -376,11 +399,15 @@ const estudiantesPaginados = computed(() => {
 });
 
 function paginaAnterior(): void {
-  if (paginaActual.value > 1) paginaActual.value--;
+  if (paginaActual.value > 1) {
+    paginaActual.value--;
+  }
 }
 
 function paginaSiguiente(): void {
-  if (paginaActual.value < totalPaginas.value) paginaActual.value++;
+  if (paginaActual.value < totalPaginas.value) {
+    paginaActual.value++;
+  }
 }
 
 // Navegación de vistas en "Libreta de contenidos"
@@ -394,13 +421,17 @@ function volverALista(): void {
 
 // Level 3: Modal de Desglose
 async function cargarCalificacionesEntregables(): Promise<void> {
-  if (!estudianteSeleccionado.value || !entregablesCurso.value.length) return;
+  if (!estudianteSeleccionado.value || !entregablesCurso.value.length) {
+    return;
+  }
   const leafEntregables = entregablesCurso.value.filter((e) => {
     return !entregablesCurso.value.some((otro) => otro.entregablePadreId === e.id);
   });
 
   const promesas = leafEntregables.map(async (leaf) => {
-    if (notasEstudiantePorEntregable.value[leaf.id] !== undefined) return;
+    if (notasEstudiantePorEntregable.value[leaf.id] !== undefined) {
+      return;
+    }
     try {
       const detalle = await calificacionesService.obtener(leaf.id);
       const est = detalle.estudiantes.find(
@@ -429,7 +460,9 @@ function cambiarBimestreModal(b: number): void {
 
 // Verificación de si el curso ha concluido los 4 periodos con notas válidas
 const esCursoCompleto = computed<boolean>(() => {
-  if (!estudianteSeleccionado.value) return false;
+  if (!estudianteSeleccionado.value) {
+    return false;
+  }
   const b = estudianteSeleccionado.value.bimestres;
   return b.every((nota) => nota !== null && !isNaN(nota));
 });
@@ -461,7 +494,9 @@ interface PuntoCurva {
 }
 
 const puntosCurvaSvg = computed<PuntoCurva[]>(() => {
-  if (!estudianteSeleccionado.value) return [];
+  if (!estudianteSeleccionado.value) {
+    return [];
+  }
   const bimestres = estudianteSeleccionado.value.bimestres;
   const nombres = ['Bimestre I', 'Bimestre II', 'Bimestre III', 'Bimestre IV'];
   const minX = 80;
@@ -474,7 +509,9 @@ const puntosCurvaSvg = computed<PuntoCurva[]>(() => {
 
   const puntos: PuntoCurva[] = [];
   bimestres.forEach((nota, idx) => {
-    if (nota === null || isNaN(nota)) return;
+    if (nota === null || isNaN(nota)) {
+      return;
+    }
     const clamped = Math.max(0, Math.min(20, nota));
     const factor = clamped / 20;
     const y = maxY - factor * (maxY - minY);
@@ -501,8 +538,18 @@ const folioDocumento = computed(() => {
 const fechaEmisionFormateada = computed(() => {
   const ahora = new Date();
   const meses = [
-    'Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio',
-    'Julio', 'Agosto', 'Setiembre', 'Octubre', 'Noviembre', 'Diciembre',
+    'Enero',
+    'Febrero',
+    'Marzo',
+    'Abril',
+    'Mayo',
+    'Junio',
+    'Julio',
+    'Agosto',
+    'Setiembre',
+    'Octubre',
+    'Noviembre',
+    'Diciembre',
   ];
   const dia = ahora.getDate();
   const mes = meses[ahora.getMonth()];
@@ -516,9 +563,13 @@ const fechaEmisionFormateada = computed(() => {
 
 // Cálculo y Construcción Recursiva del Árbol de Desglose Pedagógico (Padres e Hijos)
 function calcularPesoPorcentaje(pesoNominal: number, sumaPesos: number): string {
-  if (sumaPesos <= 0) return '0 %';
+  if (sumaPesos <= 0) {
+    return '0 %';
+  }
   const pct = (pesoNominal / sumaPesos) * 100;
-  if (pct % 1 === 0) return `${pct} %`;
+  if (pct % 1 === 0) {
+    return `${pct} %`;
+  }
   return `${pct.toFixed(1)} %`;
 }
 
@@ -533,14 +584,16 @@ const arbolDesglose = computed<NodoDesglose[]>(() => {
     const periodoActual = periodosAnio.value.find((p) => p.orden === bimestreModal.value);
     const periodoIdBuscado = periodoActual
       ? periodoActual.id
-      : (bimestreModal.value === (props.periodoOrden ?? 1) ? props.periodoAcademicoId : null);
+      : bimestreModal.value === (props.periodoOrden ?? 1)
+        ? props.periodoAcademicoId
+        : null;
 
     if (periodoIdBuscado) {
       entregablesBimestre = entregablesCurso.value.filter(
         (e) =>
           (e.periodoAcademicoId === periodoIdBuscado ||
             (!e.periodoAcademicoId && bimestreModal.value === (props.periodoOrden ?? 1))) &&
-          e.fechaEliminacion == null,
+          (e.fechaEliminacion === null || e.fechaEliminacion === undefined),
       );
     } else {
       entregablesBimestre = [];
@@ -828,7 +881,9 @@ function mostrarValorNota(
   item: ResultadoConsolidacionItem | undefined,
   tipoRegistro: 'CUANTITATIVO' | 'CUALITATIVO',
 ): string {
-  if (!item) return '—';
+  if (!item) {
+    return '—';
+  }
   if (tipoRegistro === 'CUANTITATIVO') {
     return item.promedioMostrado ?? item.promedioExacto ?? '—';
   }
@@ -851,7 +906,9 @@ function imprimir(): void {
         <h3>Libreta oficial no disponible</h3>
         <p>
           La libreta consolidada de calificaciones solo puede consultarse cuando el curso haya sido
-          <strong>finalizado oficialmente</strong> para el periodo <strong>{{ periodoNombre }}</strong>.
+          <strong>finalizado oficialmente</strong> para el periodo
+          <strong>{{ periodoNombre }}</strong
+          >.
         </p>
         <div class="libreta-oficial__bloqueada-pasos">
           <span>Estado actual: <strong>En evaluación (Abierto)</strong></span>
@@ -912,7 +969,9 @@ function imprimir(): void {
             </div>
             <h2>Consolidado oficial de notas</h2>
             <p class="libreta-oficial__subtitulo-docente">
-              Calificaciones definitivas e inmutables calculadas para este periodo escolar tras el cierre oficial del curso. Consulta el rendimiento de cada estudiante en la nómina, audita el desglose de evidencias y emite la libreta de notas oficial.
+              Calificaciones definitivas e inmutables calculadas para este periodo escolar tras el
+              cierre oficial del curso. Consulta el rendimiento de cada estudiante en la nómina,
+              audita el desglose de evidencias y emite la libreta de notas oficial.
             </p>
           </div>
 
@@ -946,7 +1005,9 @@ function imprimir(): void {
                 </span>
               </div>
               <div class="libreta-filtro-card__body">
-                <label for="buscar-estudiante-input" class="libreta-filtro-card__label">Estudiante</label>
+                <label for="buscar-estudiante-input" class="libreta-filtro-card__label"
+                  >Estudiante</label
+                >
                 <div class="libreta-filtro-card__input-wrap">
                   <Search :size="16" class="libreta-filtro-card__input-icono" aria-hidden="true" />
                   <input
@@ -1087,9 +1148,13 @@ function imprimir(): void {
               <div class="libreta-ficha-alumno__info">
                 <h2>{{ estudianteSeleccionado.nombreFormateado }}</h2>
                 <p>
-                  <span>Código: <strong>{{ estudianteSeleccionado.codigo }}</strong></span>
+                  <span
+                    >Código: <strong>{{ estudianteSeleccionado.codigo }}</strong></span
+                  >
                   <span>·</span>
-                  <span>DNI: <strong>{{ estudianteSeleccionado.dni }}</strong></span>
+                  <span
+                    >DNI: <strong>{{ estudianteSeleccionado.dni }}</strong></span
+                  >
                   <span>·</span>
                   <span>Correo: {{ estudianteSeleccionado.correo }}</span>
                 </p>
@@ -1108,9 +1173,7 @@ function imprimir(): void {
                   <span class="libreta-punto-azul" aria-hidden="true">●</span>
                   ACTA CUANTITATIVA DEL CURSO — {{ nombreCurso.toUpperCase() }}
                 </h3>
-                <p>
-                  Calificaciones vigesimales oficiales consolidadas (Escala 0 a 20).
-                </p>
+                <p>Calificaciones vigesimales oficiales consolidadas (Escala 0 a 20).</p>
               </header>
 
               <div class="libreta-tabla-responsive">
@@ -1156,15 +1219,10 @@ function imprimir(): void {
                         >
                           EXONERADO
                         </span>
-                        <span
-                          v-else-if="esCursoCompleto"
-                          class="libreta-promedio-final-destacado"
-                        >
+                        <span v-else-if="esCursoCompleto" class="libreta-promedio-final-destacado">
                           {{ estudianteSeleccionado.promedioFinal }}
                         </span>
-                        <span v-else class="libreta-promedio-final-pendiente">
-                          —
-                        </span>
+                        <span v-else class="libreta-promedio-final-pendiente"> — </span>
                       </td>
                       <td class="text-center">
                         <BaseBoton
@@ -1252,7 +1310,14 @@ function imprimir(): void {
 
                     <!-- Puntos y notas evaluadas -->
                     <g v-for="pt in puntosCurvaSvg" :key="pt.bimestre" class="libreta-curva-punto">
-                      <circle :cx="pt.x" :cy="pt.y" r="6" fill="#2563EB" stroke="#FFFFFF" stroke-width="2" />
+                      <circle
+                        :cx="pt.x"
+                        :cy="pt.y"
+                        r="6"
+                        fill="#2563EB"
+                        stroke="#FFFFFF"
+                        stroke-width="2"
+                      />
                       <text
                         :x="pt.x"
                         :y="pt.y - 12"
@@ -1310,24 +1375,32 @@ function imprimir(): void {
                     </span>
                     <span
                       v-else-if="esCursoCompleto"
-                      :class="parseFloat(estudianteSeleccionado.promedioFinal) >= 11 ? 'libreta-badge-aprobado' : 'libreta-badge-recuperacion'"
+                      :class="
+                        parseFloat(estudianteSeleccionado.promedioFinal) >= 11
+                          ? 'libreta-badge-aprobado'
+                          : 'libreta-badge-recuperacion'
+                      "
                     >
-                      {{ parseFloat(estudianteSeleccionado.promedioFinal) >= 11 ? 'Aprobado' : 'En recuperación' }}
+                      {{
+                        parseFloat(estudianteSeleccionado.promedioFinal) >= 11
+                          ? 'Aprobado'
+                          : 'En recuperación'
+                      }}
                     </span>
-                    <span
-                      v-else
-                      class="libreta-badge-en-curso"
-                    >
-                      Evaluación en curso
-                    </span>
+                    <span v-else class="libreta-badge-en-curso"> Evaluación en curso </span>
                   </div>
                   <div class="libreta-resumen-item libreta-resumen-item--destacado">
                     <span class="libreta-resumen-label">Consignación Final:</span>
-                    <div v-if="estudianteSeleccionado.esExoneradoTotal" class="libreta-resumen-consignacion">
+                    <div
+                      v-if="estudianteSeleccionado.esExoneradoTotal"
+                      class="libreta-resumen-consignacion"
+                    >
                       <span class="libreta-badge-exonerado-tag">EXONERADO</span>
                     </div>
                     <div v-else-if="esCursoCompleto" class="libreta-resumen-consignacion">
-                      <b class="libreta-resumen-nota-num">{{ estudianteSeleccionado.promedioFinal }}</b>
+                      <b class="libreta-resumen-nota-num">{{
+                        estudianteSeleccionado.promedioFinal
+                      }}</b>
                       <span class="libreta-resumen-nota-letras">
                         ({{ numeroALetras(estudianteSeleccionado.promedioFinal) }})
                       </span>
@@ -1473,7 +1546,10 @@ function imprimir(): void {
                 </div>
                 <div>
                   <strong>Detalle de Unidades Didácticas — Bimestre {{ bimestreModal }}</strong>
-                  <p>Fórmula: Promedio ponderado de actividades y evaluaciones de proceso registradas.</p>
+                  <p>
+                    Fórmula: Promedio ponderado de actividades y evaluaciones de proceso
+                    registradas.
+                  </p>
                 </div>
               </div>
               <div class="libreta-modal-banner__nota">
@@ -1485,7 +1561,9 @@ function imprimir(): void {
             <!-- Estado vacío si el bimestre no registra entregables -->
             <div v-if="!arbolDesglose.length" class="libreta-modal-vacio">
               <FileText :size="36" class="libreta-modal-vacio__icono" aria-hidden="true" />
-              <p>No se registran entregables ni evaluaciones para el Bimestre {{ bimestreModal }}.</p>
+              <p>
+                No se registran entregables ni evaluaciones para el Bimestre {{ bimestreModal }}.
+              </p>
             </div>
 
             <!-- Listado recursivo de nodos (Padres e Hijos desplegables) -->
@@ -1540,14 +1618,18 @@ function imprimir(): void {
           <!-- 2. Banner de título oficial -->
           <div class="libreta-print-banner">
             <h2>LIBRETA DE CALIFICACIONES CUANTITATIVAS — ESCALA VIGESIMAL (0-20)</h2>
-            <p>CONSOLIDADO ACADÉMICO DEL CURSO: {{ nombreCurso.toUpperCase() }} — {{ anioActual }}</p>
+            <p>
+              CONSOLIDADO ACADÉMICO DEL CURSO: {{ nombreCurso.toUpperCase() }} — {{ anioActual }}
+            </p>
           </div>
 
           <!-- 3. Metadatos del estudiante (Grid 2 filas x 3 columnas) -->
           <section class="libreta-print-meta-grid">
             <div class="libreta-print-meta-celda">
               <span class="libreta-print-meta-label">ESTUDIANTE</span>
-              <strong class="libreta-print-meta-val">{{ estudianteSeleccionado.nombreCompleto }}</strong>
+              <strong class="libreta-print-meta-val">{{
+                estudianteSeleccionado.nombreCompleto
+              }}</strong>
             </div>
             <div class="libreta-print-meta-celda">
               <span class="libreta-print-meta-label">CÓDIGO MODULAR / DNI</span>
@@ -1584,15 +1666,17 @@ function imprimir(): void {
             <table class="libreta-print-tabla">
               <thead>
                 <tr>
-                  <th class="text-center" style="width: 45px;">Nº</th>
+                  <th class="text-center" style="width: 45px">Nº</th>
                   <th>ASIGNATURA</th>
-                  <th class="text-center" style="width: 95px;">HORAS/SEM</th>
-                  <th class="text-center" style="width: 65px;">BIM I</th>
-                  <th class="text-center" style="width: 65px;">BIM II</th>
-                  <th class="text-center" style="width: 65px;">BIM III</th>
-                  <th class="text-center" style="width: 65px;">BIM IV</th>
-                  <th class="text-center libreta-print-col-prom" style="width: 95px;">PROM. FINAL</th>
-                  <th class="text-center" style="width: 105px;">ESTADO</th>
+                  <th class="text-center" style="width: 95px">HORAS/SEM</th>
+                  <th class="text-center" style="width: 65px">BIM I</th>
+                  <th class="text-center" style="width: 65px">BIM II</th>
+                  <th class="text-center" style="width: 65px">BIM III</th>
+                  <th class="text-center" style="width: 65px">BIM IV</th>
+                  <th class="text-center libreta-print-col-prom" style="width: 95px">
+                    PROM. FINAL
+                  </th>
+                  <th class="text-center" style="width: 105px">ESTADO</th>
                 </tr>
               </thead>
               <tbody>
@@ -1605,13 +1689,23 @@ function imprimir(): void {
                     </div>
                   </td>
                   <td class="text-center libreta-print-td-horas">4 hrs</td>
-                  <td class="text-center font-bold">{{ formatNota(estudianteSeleccionado.bimestres[0]) }}</td>
-                  <td class="text-center font-bold">{{ formatNota(estudianteSeleccionado.bimestres[1]) }}</td>
-                  <td class="text-center font-bold">{{ formatNota(estudianteSeleccionado.bimestres[2]) }}</td>
-                  <td class="text-center font-bold">{{ formatNota(estudianteSeleccionado.bimestres[3]) }}</td>
+                  <td class="text-center font-bold">
+                    {{ formatNota(estudianteSeleccionado.bimestres[0]) }}
+                  </td>
+                  <td class="text-center font-bold">
+                    {{ formatNota(estudianteSeleccionado.bimestres[1]) }}
+                  </td>
+                  <td class="text-center font-bold">
+                    {{ formatNota(estudianteSeleccionado.bimestres[2]) }}
+                  </td>
+                  <td class="text-center font-bold">
+                    {{ formatNota(estudianteSeleccionado.bimestres[3]) }}
+                  </td>
                   <td class="text-center libreta-print-celda-prom">
                     <strong v-if="estudianteSeleccionado.esExoneradoTotal">Exonerado</strong>
-                    <strong v-else-if="esCursoCompleto">{{ estudianteSeleccionado.promedioFinal }}</strong>
+                    <strong v-else-if="esCursoCompleto">{{
+                      estudianteSeleccionado.promedioFinal
+                    }}</strong>
                     <strong v-else>—</strong>
                   </td>
                   <td class="text-center">
@@ -1622,23 +1716,17 @@ function imprimir(): void {
                       Exonerado
                     </span>
                     <span
-                      v-else-if="esCursoCompleto && parseFloat(estudianteSeleccionado.promedioFinal) >= 11"
+                      v-else-if="
+                        esCursoCompleto && parseFloat(estudianteSeleccionado.promedioFinal) >= 11
+                      "
                       class="libreta-print-badge-aprobado"
                     >
                       Aprobado
                     </span>
-                    <span
-                      v-else-if="esCursoCompleto"
-                      class="libreta-print-badge-proceso"
-                    >
+                    <span v-else-if="esCursoCompleto" class="libreta-print-badge-proceso">
                       En Recuperación
                     </span>
-                    <span
-                      v-else
-                      class="libreta-print-badge-proceso"
-                    >
-                      En curso
-                    </span>
+                    <span v-else class="libreta-print-badge-proceso"> En curso </span>
                   </td>
                 </tr>
               </tbody>
@@ -1649,26 +1737,34 @@ function imprimir(): void {
               <div class="libreta-print-promedio-etiqueta">
                 <span>PROMEDIO DEL CURSO:</span>
               </div>
-              <div class="libreta-print-promedio-horas">
-                4 Horas Académicas
-              </div>
+              <div class="libreta-print-promedio-horas">4 Horas Académicas</div>
               <div class="libreta-print-promedio-caja">
-                {{ estudianteSeleccionado.esExoneradoTotal ? 'EXONERADO' : (esCursoCompleto ? estudianteSeleccionado.promedioFinal : '—') }}
+                {{
+                  estudianteSeleccionado.esExoneradoTotal
+                    ? 'EXONERADO'
+                    : esCursoCompleto
+                      ? estudianteSeleccionado.promedioFinal
+                      : '—'
+                }}
               </div>
               <div class="libreta-print-promedio-condicion">
                 <span v-if="estudianteSeleccionado.esExoneradoTotal">EXONERADO</span>
-                <span v-else-if="esCursoCompleto && parseFloat(estudianteSeleccionado.promedioFinal) >= 17">
+                <span
+                  v-else-if="
+                    esCursoCompleto && parseFloat(estudianteSeleccionado.promedioFinal) >= 17
+                  "
+                >
                   PROMOVIDO DESTACADO
                 </span>
-                <span v-else-if="esCursoCompleto && parseFloat(estudianteSeleccionado.promedioFinal) >= 11">
+                <span
+                  v-else-if="
+                    esCursoCompleto && parseFloat(estudianteSeleccionado.promedioFinal) >= 11
+                  "
+                >
                   APROBADO
                 </span>
-                <span v-else-if="esCursoCompleto">
-                  EN RECUPERACIÓN
-                </span>
-                <span v-else>
-                  EVALUACIÓN EN CURSO
-                </span>
+                <span v-else-if="esCursoCompleto"> EN RECUPERACIÓN </span>
+                <span v-else> EVALUACIÓN EN CURSO </span>
               </div>
             </div>
           </section>
@@ -1680,7 +1776,10 @@ function imprimir(): void {
               <h4>OBSERVACIONES ACADÉMICAS DEL CURSO</h4>
             </div>
             <p>
-              El estudiante demuestra un desempeño constante en el desarrollo de los contenidos y competencias de la asignatura {{ nombreCurso }}, evidenciando cumplimiento en las evaluaciones, actividades pedagógicas y asistencia regular programadas según el plan curricular oficial de la institución.
+              El estudiante demuestra un desempeño constante en el desarrollo de los contenidos y
+              competencias de la asignatura {{ nombreCurso }}, evidenciando cumplimiento en las
+              evaluaciones, actividades pedagógicas y asistencia regular programadas según el plan
+              curricular oficial de la institución.
             </p>
           </section>
 
@@ -1688,7 +1787,13 @@ function imprimir(): void {
           <section class="libreta-print-firmas">
             <div class="libreta-print-firma-col">
               <svg viewBox="0 0 160 36" class="libreta-print-firma-svg">
-                <path d="M 10 26 Q 30 6 55 24 T 95 18 T 130 25 T 150 14" fill="none" stroke="#1E40AF" stroke-width="1.6" stroke-linecap="round"/>
+                <path
+                  d="M 10 26 Q 30 6 55 24 T 95 18 T 130 25 T 150 14"
+                  fill="none"
+                  stroke="#1E40AF"
+                  stroke-width="1.6"
+                  stroke-linecap="round"
+                />
               </svg>
               <div class="libreta-print-linea-firma"></div>
               <strong>{{ docenteNombre }}</strong>
@@ -1698,7 +1803,13 @@ function imprimir(): void {
 
             <div class="libreta-print-firma-col">
               <svg viewBox="0 0 160 36" class="libreta-print-firma-svg">
-                <path d="M 12 24 Q 45 8 70 26 T 110 16 T 135 26 T 152 12" fill="none" stroke="#1E40AF" stroke-width="1.6" stroke-linecap="round"/>
+                <path
+                  d="M 12 24 Q 45 8 70 26 T 110 16 T 135 26 T 152 12"
+                  fill="none"
+                  stroke="#1E40AF"
+                  stroke-width="1.6"
+                  stroke-linecap="round"
+                />
               </svg>
               <div class="libreta-print-linea-firma"></div>
               <strong>Lic. Roberto Morales S.</strong>
@@ -1708,7 +1819,13 @@ function imprimir(): void {
 
             <div class="libreta-print-firma-col">
               <svg viewBox="0 0 160 36" class="libreta-print-firma-svg">
-                <path d="M 8 22 Q 35 10 60 22 T 98 14 T 128 24 T 154 16" fill="none" stroke="#1E40AF" stroke-width="1.6" stroke-linecap="round"/>
+                <path
+                  d="M 8 22 Q 35 10 60 22 T 98 14 T 128 24 T 154 16"
+                  fill="none"
+                  stroke="#1E40AF"
+                  stroke-width="1.6"
+                  stroke-linecap="round"
+                />
               </svg>
               <div class="libreta-print-linea-firma"></div>
               <strong>Prof. Marco Santillán R.</strong>
@@ -1721,41 +1838,48 @@ function imprimir(): void {
           <footer class="libreta-print-footer">
             <div class="libreta-print-qr-wrap">
               <svg viewBox="0 0 50 50" class="libreta-print-qr-svg" width="46" height="46">
-                <rect width="50" height="50" fill="#FFFFFF"/>
-                <rect x="2" y="2" width="14" height="14" fill="#0F172A"/>
-                <rect x="5" y="5" width="8" height="8" fill="#FFFFFF"/>
-                <rect x="7" y="7" width="4" height="4" fill="#0F172A"/>
-                <rect x="34" y="2" width="14" height="14" fill="#0F172A"/>
-                <rect x="37" y="5" width="8" height="8" fill="#FFFFFF"/>
-                <rect x="39" y="7" width="4" height="4" fill="#0F172A"/>
-                <rect x="2" y="34" width="14" height="14" fill="#0F172A"/>
-                <rect x="5" y="37" width="8" height="8" fill="#FFFFFF"/>
-                <rect x="7" y="39" width="4" height="4" fill="#0F172A"/>
-                <rect x="20" y="4" width="3" height="3" fill="#0F172A"/>
-                <rect x="26" y="7" width="3" height="3" fill="#0F172A"/>
-                <rect x="20" y="12" width="3" height="3" fill="#0F172A"/>
-                <rect x="4" y="20" width="3" height="3" fill="#0F172A"/>
-                <rect x="10" y="24" width="3" height="3" fill="#0F172A"/>
-                <rect x="20" y="20" width="10" height="10" fill="#0F172A"/>
-                <rect x="23" y="23" width="4" height="4" fill="#FFFFFF"/>
-                <rect x="36" y="22" width="3" height="3" fill="#0F172A"/>
-                <rect x="42" y="26" width="3" height="3" fill="#0F172A"/>
-                <rect x="20" y="36" width="3" height="3" fill="#0F172A"/>
-                <rect x="26" y="40" width="3" height="3" fill="#0F172A"/>
-                <rect x="36" y="36" width="4" height="4" fill="#0F172A"/>
-                <rect x="42" y="42" width="4" height="4" fill="#0F172A"/>
+                <rect width="50" height="50" fill="#FFFFFF" />
+                <rect x="2" y="2" width="14" height="14" fill="#0F172A" />
+                <rect x="5" y="5" width="8" height="8" fill="#FFFFFF" />
+                <rect x="7" y="7" width="4" height="4" fill="#0F172A" />
+                <rect x="34" y="2" width="14" height="14" fill="#0F172A" />
+                <rect x="37" y="5" width="8" height="8" fill="#FFFFFF" />
+                <rect x="39" y="7" width="4" height="4" fill="#0F172A" />
+                <rect x="2" y="34" width="14" height="14" fill="#0F172A" />
+                <rect x="5" y="37" width="8" height="8" fill="#FFFFFF" />
+                <rect x="7" y="39" width="4" height="4" fill="#0F172A" />
+                <rect x="20" y="4" width="3" height="3" fill="#0F172A" />
+                <rect x="26" y="7" width="3" height="3" fill="#0F172A" />
+                <rect x="20" y="12" width="3" height="3" fill="#0F172A" />
+                <rect x="4" y="20" width="3" height="3" fill="#0F172A" />
+                <rect x="10" y="24" width="3" height="3" fill="#0F172A" />
+                <rect x="20" y="20" width="10" height="10" fill="#0F172A" />
+                <rect x="23" y="23" width="4" height="4" fill="#FFFFFF" />
+                <rect x="36" y="22" width="3" height="3" fill="#0F172A" />
+                <rect x="42" y="26" width="3" height="3" fill="#0F172A" />
+                <rect x="20" y="36" width="3" height="3" fill="#0F172A" />
+                <rect x="26" y="40" width="3" height="3" fill="#0F172A" />
+                <rect x="36" y="36" width="4" height="4" fill="#0F172A" />
+                <rect x="42" y="42" width="4" height="4" fill="#0F172A" />
               </svg>
             </div>
 
             <div class="libreta-print-seguridad-meta">
-              <strong>Código de Seguridad: CH-SEC-2026-{{ estudianteSeleccionado.codigo.replace('EST-', '') }}</strong>
+              <strong
+                >Código de Seguridad: CH-SEC-2026-{{
+                  estudianteSeleccionado.codigo.replace('EST-', '')
+                }}</strong
+              >
               <span>Emisión: {{ fechaEmisionFormateada }}</span>
               <small>Verificable en: sia.colegiohorizonte.edu.pe/cert</small>
             </div>
 
             <div class="libreta-print-validez-box">
               <span class="libreta-print-badge-validez">VALIDEZ OFICIAL INTERNA</span>
-              <small>Página 1 de 1 • Documento no requiere enmienda ni sellos físicos adicionales.</small>
+              <small
+                >Página 1 de 1 • Documento no requiere enmienda ni sellos físicos
+                adicionales.</small
+              >
             </div>
           </footer>
         </article>
@@ -2837,7 +2961,8 @@ function imprimir(): void {
     padding: 12mm 16mm !important;
     background: #ffffff !important;
     color: #0f172a !important;
-    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif !important;
+    font-family:
+      -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif !important;
     box-sizing: border-box !important;
     -webkit-print-color-adjust: exact !important;
     print-color-adjust: exact !important;

@@ -21,14 +21,18 @@ const finalizada = ref(false);
 const finalizando = ref(false);
 const periodos = computed(() => {
   const borrador = configStore.borradoresPeriodosPorAnio[props.anioEscolarId];
-  if (borrador) return borrador.map((periodo) => ({ ...periodo, id: `borrador-${periodo.orden}` }));
+  if (borrador) {
+    return borrador.map((periodo) => ({ ...periodo, id: `borrador-${periodo.orden}` }));
+  }
   return configStore.periodosPorAnio[props.anioEscolarId] ?? [];
 });
 
 const config = computed<ConfiguracionEvaluacion | null>(() => {
   const existente = configStore.configuracion;
   const borrador = configStore.borradoresRegimenPorAnio[props.anioEscolarId];
-  if (!existente || !borrador) return existente;
+  if (!existente || !borrador) {
+    return existente;
+  }
   const equivalencias = (borrador.equivalencias ?? []).map((rango) => {
     const nivel = configStore.niveles.find((item) => item.id === rango.nivelLogroId);
     return {
@@ -80,12 +84,16 @@ const pendientes = computed(() => {
   /* if (componentesStore.componentes.length === 0) {
     lista.push('Registre al menos un curso en el Paso 3.');
   } */
-  if (periodos.value.length === 0) lista.push('Configure los periodos académicos en el Paso 2.');
+  if (periodos.value.length === 0) {
+    lista.push('Configure los periodos académicos en el Paso 2.');
+  }
   return lista;
 });
 
 async function handleFinalizar(): Promise<void> {
-  if (finalizando.value) return;
+  if (finalizando.value) {
+    return;
+  }
   limpiarError();
   if (pendientes.value.length > 0 || !config.value?.tipoRegistro) {
     return;

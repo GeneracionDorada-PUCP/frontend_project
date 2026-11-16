@@ -79,34 +79,56 @@ export function construirGrilla(filas: readonly FilaMatriz[]): GrillaHorario {
     }
 
     etiquetas.push({ franja: fila.franja, fila: filaGrilla });
-
-    DIAS_SEMANA.forEach(({ valor: dia }, indiceDia) => {
-      const indiceFranja = indicePorDia.get(dia) ?? 0;
-      indicePorDia.set(dia, indiceFranja + 1);
-
-      const celda = fila.celdas[dia];
-      if (celda.tipo === 'CONTINUACION') {
-        return;
-      }
-
-      const alto = celda.tipo === 'INICIO' ? celda.alto : 1;
-      const tramos = tramosDeClase(filas, indiceFila, alto);
-      tramos.forEach((tramo, indiceTramo) => {
-        celdas.push({
-          dia,
-          columna: indiceDia + 2,
-          filaInicio: tramo.inicio + FILA_ENCABEZADO + 1,
-          filaFin: tramo.fin + FILA_ENCABEZADO + 1,
-          indiceFranja,
-          parte: indiceTramo + 1,
-          partes: tramos.length,
-          celda,
-        });
-      });
-    });
+    celdas.push(...celdasDeLaFranja(filas, fila, indiceFila, indicePorDia));
   });
 
   return { etiquetas, recesos, celdas };
+}
+
+/** Celdas de la grilla que empiezan en una fila de franja, una por día con clase o con celda vacía. */
+function celdasDeLaFranja(
+  filas: readonly FilaMatriz[],
+  fila: Extract<FilaMatriz, { tipo: 'FRANJA' }>,
+  indiceFila: number,
+  indicePorDia: Map<DiaSemana, number>,
+): CeldaGrilla[] {
+  const celdas: CeldaGrilla[] = [];
+
+  DIAS_SEMANA.forEach(({ valor: dia }, indiceDia) => {
+    const indiceFranja = indicePorDia.get(dia) ?? 0;
+    indicePorDia.set(dia, indiceFranja + 1);
+
+    const celda = fila.celdas[dia];
+    if (celda.tipo === 'CONTINUACION') {
+      return;
+    }
+
+    const alto = celda.tipo === 'INICIO' ? celda.alto : 1;
+    const tramos = tramosDeClase(filas, indiceFila, alto);
+    celdas.push(...celdasDeLosTramos(dia, indiceDia, indiceFranja, tramos, celda));
+  });
+
+  return celdas;
+}
+
+/** Una celda de la grilla por cada tramo en que se parte la clase. */
+function celdasDeLosTramos(
+  dia: DiaSemana,
+  indiceDia: number,
+  indiceFranja: number,
+  tramos: readonly Tramo[],
+  celda: CeldaGrilla['celda'],
+): CeldaGrilla[] {
+  return tramos.map((tramo, indiceTramo) => ({
+    dia,
+    columna: indiceDia + 2,
+    filaInicio: tramo.inicio + FILA_ENCABEZADO + 1,
+    filaFin: tramo.fin + FILA_ENCABEZADO + 1,
+    indiceFranja,
+    parte: indiceTramo + 1,
+    partes: tramos.length,
+    celda,
+  }));
 }
 
 /** Tramo de filas seguidas (índices de `filas`, el fin es exclusivo). */
@@ -172,7 +194,8 @@ export function describirRango(franjas: readonly Franja[]): string {
 
 const MINUTOS_POR_HORA = 60;
 
-function aMinutos(hora: string): number {
+/** Minutos transcurridos desde la medianoche hasta una hora `HH:mm`. */
+export function aMinutos(hora: string): number {
   const [horas = 0, minutos = 0] = hora.split(':').map(Number);
   return horas * MINUTOS_POR_HORA + minutos;
 }

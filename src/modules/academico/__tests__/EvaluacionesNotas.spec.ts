@@ -200,13 +200,42 @@ describe('Evaluaciones y notas', () => {
     expect(verificar).not.toHaveBeenCalled();
   });
 
+  it('no muestra "Faltan requisitos para cerrar" mientras la validación de cierre aún está cargando', async () => {
+    const { verificar } = preparar([curso(completo)], validacion());
+    let resolverVerificar!: (valor: VerificacionFinalizacionCurso) => void;
+    verificar.mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          resolverVerificar = resolve;
+        }),
+    );
+
+    const wrapper = mount(CalificacionesView, {
+      global: { stubs: { RouterLink: true } },
+    });
+    await flushPromises();
+
+    expect(wrapper.text()).toContain('Cargando cursos asignados…');
+    expect(wrapper.text()).not.toContain('Faltan requisitos para cerrar');
+
+    resolverVerificar({
+      estado: 'EN_PROCESO',
+      periodoEstado: 'ABIERTO',
+      validacion: validacion(),
+    } as VerificacionFinalizacionCurso);
+    await flushPromises();
+
+    expect(wrapper.text()).toContain('Listo para cerrar');
+    expect(boton(wrapper, 'Finalizar curso')?.attributes('disabled')).toBeUndefined();
+  });
+
   it('habilita cerrar desde la tarjeta cuando A4 confirma que se puede', async () => {
     const { finalizar, resumir } = preparar([curso(completo)], validacion());
     finalizar.mockResolvedValue({} as never);
 
     const wrapper = await montar();
     expect(wrapper.text()).toContain('Listo para cerrar');
-    await boton(wrapper, 'Finalizar curso')!.trigger('click');
+    await boton(wrapper, 'Cerrar notas')!.trigger('click');
     await wrapper.get('.confirmar-cierre').trigger('click');
     await flushPromises();
 
@@ -229,11 +258,37 @@ describe('Evaluaciones y notas', () => {
 
     expect(wrapper.text()).toContain('Faltan requisitos para cerrar');
     expect(wrapper.text()).toContain('La competencia "X" no tiene entregables.');
-    const btnCerrar = boton(wrapper, 'Finalizar curso');
+    const btnCerrar = boton(wrapper, 'Cerrar notas');
     expect(btnCerrar).toBeDefined();
     expect(btnCerrar!.attributes('disabled')).toBeDefined();
     const wrap = wrapper.find('.tarjeta-curso__cierre-wrap');
     expect(wrap.attributes('title')).toContain('La competencia "X" no tiene entregables.');
+  });
+
+  it('con empates bimodal muestra mensaje general en la tarjeta sin listar nombres individuales de alumnos', async () => {
+    preparar(
+      [curso(completo)],
+      validacion({
+        puedeFinalizar: false,
+        motivos: [
+          {
+            codigo: 'NOTA_PENDIENTE',
+            estudiante: 'Alvarez Rosas, Belen',
+            competencia: 'Indaga mediante métodos científicos',
+            mensaje:
+              'Alvarez Rosas, Belen no tiene resultado oficial o tiene un empate bimodal sin resolver en "Indaga mediante métodos científicos". Debe resolver el empate y validar la competencia en la fase colegiada antes de finalizar el curso.',
+          },
+        ],
+      }),
+    );
+
+    const wrapper = await montar();
+
+    expect(wrapper.text()).toContain('Faltan requisitos para cerrar');
+    expect(wrapper.text()).toContain(
+      'Existen estudiantes con empates bimodal o competencias pendientes de resolución colegiada.',
+    );
+    expect(wrapper.text()).not.toContain('Alvarez Rosas, Belen');
   });
 
   it('un curso finalizado solo ofrece ver resultados', async () => {
@@ -329,14 +384,24 @@ describe('Evaluaciones y notas', () => {
       return wrapper;
     }
 
-    it('tiene las pestañas Registrar notas y Libreta y dice qué bimestre se ve', async () => {
+    it('tiene las pestañas de Contenidos/Notas, Competencias y Libreta y dice qué bimestre se ve', async () => {
       const wrapper = await abrirCurso();
 
       const pestanas = wrapper.findAll('.curso__pestana').map((item) => item.text());
-      expect(pestanas).toEqual(['Registrar notas (1)', 'Libreta']);
-      expect(wrapper.get('.curso__contexto').text()).toMatch(
-        /Estás viendo el\s*Bimestre 1 · 2026/,
-      );
+      expect(pestanas).toEqual(['Registrar notas (1)', 'Competencias', 'Libreta']);
+      expect(wrapper.get('.curso__contexto').text()).toMatch(/Estás viendo el\s*Bimestre 1 · 2026/);
+    });
+
+    it('permite cambiar a la pestaña de Competencias para ver la consolidación', async () => {
+      const wrapper = await abrirCurso();
+
+      const botonComp = wrapper
+        .findAll('.curso__pestana')
+        .find((item) => item.text().includes('Competencias'))!;
+      await botonComp.trigger('click');
+      await flushPromises();
+
+      expect(wrapper.find('.curso__tab-competencias').exists()).toBe(true);
     });
 
     it('agrupa por unidad y muestra la competencia asociada del entregable', async () => {
@@ -378,7 +443,10 @@ describe('Evaluaciones y notas', () => {
     it('la pestaña Libreta consulta solo a los estudiantes de la sección del curso', async () => {
       const wrapper = await abrirCurso();
 
-      await wrapper.findAll('.curso__pestana')[1]!.trigger('click');
+      const botonLibreta = wrapper
+        .findAll('.curso__pestana')
+        .find((item) => item.text().includes('Libreta'))!;
+      await botonLibreta.trigger('click');
       await flushPromises();
 
       expect(libretaNotasService.listarEstudiantes).toHaveBeenCalledWith('anio', 'a1');

@@ -326,8 +326,13 @@ function alternarPrincipal(evento: Event): void {
           @change="alternarPrincipal"
         />
         <span class="principal__texto">
-          <strong>Marcar como apoderado principal</strong>
-          <small>Si lo marca, el principal actual pasa a no principal.</small>
+          <template v-if="vinculo.origen?.eraPrincipal">
+            <strong>Es el apoderado principal</strong>
+          </template>
+          <template v-else>
+            <strong>Marcar como apoderado principal</strong>
+            <small>Si lo marca, el principal actual pasa a no principal.</small>
+          </template>
         </span>
       </label>
     </div>

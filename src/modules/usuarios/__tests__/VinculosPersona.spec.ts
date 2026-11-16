@@ -296,6 +296,7 @@ describe('VinculosPersona', () => {
         'cambie el principal desde la ficha del estudiante antes de quitarlo',
       );
       const casillas = wrapper.findAll('input[type="checkbox"]');
+      expect(wrapper.text()).toContain('Es el apoderado principal');
       expect((casillas[0]!.element as HTMLInputElement).disabled).toBe(true);
       expect((casillas[0]!.element as HTMLInputElement).checked).toBe(true);
       expect((casillas[1]!.element as HTMLInputElement).disabled).toBe(false);

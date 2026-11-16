@@ -145,6 +145,11 @@ export const useEvaluacionesNotasStore = defineStore('evaluacionesNotas', () => 
   }
 
   async function validarCompletos(resumenes: ResumenCursoNotas[]): Promise<ValidacionPorCurso> {
+    const esUltimoPeriodo =
+      periodoSeleccionado.value?.orden === Math.max(...periodos.value.map((periodo) => periodo.orden));
+    if (!esUltimoPeriodo) {
+      return {};
+    }
     const candidatos = resumenes.filter(
       (curso) =>
         curso.estadoFinalizacion === 'EN_PROCESO' &&

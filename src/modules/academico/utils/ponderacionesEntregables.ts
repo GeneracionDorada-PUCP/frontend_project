@@ -2,7 +2,7 @@ import type { Entregable, ReponderarEntregablesPayload } from '../types/Entregab
 import type { PeriodoAcademicoApiDto } from '../types/EntregablesApi';
 
 export function esPesoValido(peso: number): boolean {
-  return Number.isFinite(peso) && peso >= 0 && peso <= 100;
+  return Number.isInteger(peso) && peso >= 0 && peso <= 100;
 }
 
 /** Valida el lote completo antes de modificar cualquier entregable. */

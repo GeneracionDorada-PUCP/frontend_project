@@ -657,11 +657,14 @@ watch(
       const queryPeriodoId =
         typeof route.query.periodoId === 'string' ? route.query.periodoId : null;
       const periodoValido = periodosAnio.value.some((p) => p.id === queryPeriodoId);
+      // Al entrar desde Mis cursos se muestra el periodo actualmente activo. Si no
+      // existe un periodo abierto, conservamos un fallback determinista por orden.
+      const periodoActivo = periodosAnio.value.find((p) => p.estado === 'ABIERTO');
       const periodoUno = periodosAnio.value.find((p) => p.orden === 1);
       const periodoIdInicial =
         periodoValido && queryPeriodoId
           ? queryPeriodoId
-          : (periodoUno?.id ?? periodosAnio.value[0]?.id ?? '');
+          : (periodoActivo?.id ?? periodoUno?.id ?? periodosAnio.value[0]?.id ?? '');
 
       periodoSeleccionadoId.value = periodoIdInicial;
 

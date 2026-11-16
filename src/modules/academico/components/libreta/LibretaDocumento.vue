@@ -23,7 +23,10 @@ function textoCelda(estado: string, resultado: string | null): string {
   if (estado === 'EXONERADO') {
     return 'EXO';
   }
-  return estado === 'NO_VERIFICABLE' ? 'Por verificar' : '';
+  if (estado === 'NO_VERIFICABLE') {
+    return 'Por verificar';
+  }
+  return estado === 'NO_TRABAJADA' ? 'No trabajada' : '';
 }
 
 function textoCompetencia(celda: CeldaCompetenciaLibreta): string {

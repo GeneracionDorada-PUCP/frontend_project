@@ -1,7 +1,7 @@
 import type { EstadoPeriodo } from './EvaluacionesNotas';
 
 export type EstadoCeldaLibreta =
-  'CALIFICADO' | 'PENDIENTE' | 'VACIO' | 'EXONERADO' | 'NO_VERIFICABLE';
+  'CALIFICADO' | 'PENDIENTE' | 'VACIO' | 'EXONERADO' | 'NO_VERIFICABLE' | 'NO_TRABAJADA';
 
 export interface HojaLibreta {
   id: string;

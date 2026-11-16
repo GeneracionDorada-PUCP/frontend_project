@@ -170,6 +170,8 @@ export interface AsignacionDocente {
   id?: string;
   asignacionId?: string;
   componenteCurricular?: { id: string; nombre: string };
+  /** Grado de la sección; el servidor lo trae al nivel de la asignación. */
+  grado?: { id?: string; nombre: string };
   seccion?: { id: string; nombre: string; grado?: { nombre: string } };
   anioEscolar?: { id: string; anio: number };
   docente_componente?: { componente_curricular?: { nombre: string } };

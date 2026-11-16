@@ -134,10 +134,11 @@ function abrirFicha(fila: FilaAdministrativo): void {
   modalFichaAbierto.value = true;
 }
 
-/** La ficha sigue abierta debajo de la ventana de roles: al guardar muestra los roles nuevos. */
+/** Como en las demás fichas: se cierra la ficha y queda solo la ventana de roles. */
 function abrirGestionarRoles(personaId: string): void {
   personaRolesId.value = personaId;
   eraDirector.value = filaFicha.value?.roles.includes('Director') ?? false;
+  modalFichaAbierto.value = false;
   modalRolesAbierto.value = true;
 }
 

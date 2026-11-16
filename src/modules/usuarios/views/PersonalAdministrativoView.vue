@@ -382,9 +382,10 @@ function abrirAsignarTutoria(doc: DocenteItem): void {
   modalTutoriaAbierto.value = true;
 }
 
-/** La ficha sigue abierta debajo de la ventana: al guardar muestra los roles nuevos. */
+/** Como Tutoría y Cursos: la ficha se cierra y queda solo la ventana de roles. */
 function abrirGestionarRoles(personaId: string): void {
   personaRolesId.value = personaId;
+  modalDetalleAbierto.value = false;
   modalRolesAbierto.value = true;
 }
 

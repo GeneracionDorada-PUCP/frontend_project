@@ -35,6 +35,7 @@ import type {
   VistaRolesPersona,
 } from '../types/usuarios';
 import { etiquetaEstadoCuenta } from '../utils/estadoCuenta';
+import { ubicacionDeAsignacion } from '../utils/asignaciones';
 import PastillasRol from './PastillasRol.vue';
 
 const props = defineProps<{
@@ -433,12 +434,7 @@ const listaEstudiantesApoderado = computed(() => {
                   asig.docente_componente?.componente_curricular?.nombre
                 }}
               </span>
-              <span class="item-asignacion__seccion">
-                {{ asig.seccion?.grado?.nombre ?? asig.horario?.seccion_grado_anio?.grado?.nombre }}
-                "{{ asig.seccion?.nombre ?? asig.horario?.seccion_grado_anio?.nombre }}" ({{
-                  asig.anioEscolar?.anio ?? asig.horario?.seccion_grado_anio?.anio_escolar?.anio
-                }})
-              </span>
+              <span class="item-asignacion__seccion">{{ ubicacionDeAsignacion(asig) }}</span>
             </div>
           </div>
         </div>

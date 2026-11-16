@@ -155,7 +155,7 @@ describe('PersonalAdministrativoView: roles', () => {
     expect(filasDocentes(wrapper)[2]!.find('.pastillas-rol').exists()).toBe(false);
   });
 
-  it('CA-16: la ficha pide gestionar roles y la vista abre la ventana con esa persona, sin cerrar la ficha', async () => {
+  it('CA-16: la ficha pide gestionar roles y la vista cierra la ficha y abre la ventana con esa persona, como Tutoría y Cursos', async () => {
     const wrapper = montar();
     await flushPromises();
     await boton(wrapper, 'Ver Ficha').trigger('click');
@@ -167,10 +167,10 @@ describe('PersonalAdministrativoView: roles', () => {
     const ventana = wrapper.getComponent(ModalGestionarRoles);
     expect(ventana.props('abierto')).toBe(true);
     expect(ventana.props('personaId')).toBe('per-1');
-    expect(wrapper.getComponent(ModalDetallePersona).props('abierto')).toBe(true);
+    expect(wrapper.getComponent(ModalDetallePersona).props('abierto')).toBe(false);
   });
 
-  it('CA-16: al guardar los roles recarga la lista de docentes y la ficha abierta', async () => {
+  it('CA-16: al guardar los roles recarga la lista de docentes y deja la ficha cerrada', async () => {
     let rolesGuardados: RolNombre[] = ['Docente'];
     vi.mocked(usuariosService.obtenerRolesPersona).mockImplementation(async () =>
       vistaDe(rolesGuardados),
@@ -203,11 +203,7 @@ describe('PersonalAdministrativoView: roles', () => {
     );
     expect(usuariosService.listarDocentes).toHaveBeenCalledTimes(2);
     expect(pastillasDeFila(wrapper, 0)).toEqual(['Administrador']);
-    const bloque = wrapper.getComponent(ModalDetallePersona).get('[data-testid="bloque-roles"]');
-    expect(bloque.findAll('.pastilla-rol').map((p) => p.text())).toEqual([
-      'Administrador',
-      'Docente',
-    ]);
+    expect(wrapper.getComponent(ModalDetallePersona).props('abierto')).toBe(false);
     expect(wrapper.getComponent(ModalGestionarRoles).props('abierto')).toBe(false);
   });
 

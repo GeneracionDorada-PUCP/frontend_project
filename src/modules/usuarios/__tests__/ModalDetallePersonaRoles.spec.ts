@@ -129,6 +129,40 @@ describe('ModalDetallePersona: bloque «Roles y acceso»', () => {
     expect(bloqueRoles(wrapper).find('.pastilla-rol').exists()).toBe(false);
   });
 
+  it('CA-16: los cursos asignados en secciones muestran grado y sección para poder distinguirlos', async () => {
+    vi.mocked(usuariosService.obtenerAsignacionesDocente).mockResolvedValue([
+      {
+        asignacionId: 'as-1',
+        componenteCurricular: { id: 'c1', nombre: 'Química' },
+        grado: { nombre: '4to de Secundaria' },
+        seccion: { id: 's1', nombre: 'A' },
+        anioEscolar: { id: 'a1', anio: 2026 },
+      },
+      {
+        asignacionId: 'as-2',
+        componenteCurricular: { id: 'c1', nombre: 'Química' },
+        grado: { nombre: '5to de Secundaria' },
+        seccion: { id: 's2', nombre: 'A' },
+        anioEscolar: { id: 'a1', anio: 2026 },
+      },
+    ] as never);
+
+    vi.mocked(usuariosService.obtenerRolesPersona).mockResolvedValue(vistaDePrueba());
+    // Las asignaciones se piden al abrir la ficha, no si ya nace abierta
+    const wrapper = mount(ModalDetallePersona, {
+      props: { abierto: false, tipo: 'docente', persona: docente },
+      global: { stubs: { teleport: true } },
+    });
+    await wrapper.setProps({ abierto: true });
+    await flushPromises();
+
+    const lugares = wrapper.findAll('.item-asignacion__seccion').map((e) => e.text());
+    expect(lugares).toEqual([
+      '4to de Secundaria - Sección A (2026)',
+      '5to de Secundaria - Sección A (2026)',
+    ]);
+  });
+
   it('CA-16: «Gestionar roles» emite gestionarRoles con el id de la persona', async () => {
     const wrapper = await abrirFicha('docente', docente);
 

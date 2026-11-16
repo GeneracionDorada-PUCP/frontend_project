@@ -305,7 +305,7 @@ describe('ListaAdministrativos', () => {
     expect(wrapper.getComponent(ModalFichaAdministrativo).props('esUsted')).toBe(false);
   });
 
-  it('CA-23: «Gestionar roles» de la ficha abre la ventana de esa persona sin cerrar la ficha y al guardar recarga la lista y la ficha', async () => {
+  it('CA-23: «Gestionar roles» de la ficha cierra la ficha y abre la ventana de esa persona, y al guardar recarga la lista', async () => {
     const wrapper = await montar();
     await abrirFicha(wrapper, 1);
 
@@ -313,7 +313,7 @@ describe('ListaAdministrativos', () => {
     const ventana = wrapper.getComponent(ModalGestionarRoles);
     expect(ventana.props('abierto')).toBe(true);
     expect(ventana.props('personaId')).toBe('per-2');
-    expect(wrapper.getComponent(ModalFichaAdministrativo).props('abierto')).toBe(true);
+    expect(wrapper.getComponent(ModalFichaAdministrativo).props('abierto')).toBe(false);
 
     vi.mocked(usuariosService.listarAdministrativos).mockResolvedValue(
       lista([fila(1, ['Director']), fila(2, ['Administrador', 'Docente'])]),
@@ -323,10 +323,8 @@ describe('ListaAdministrativos', () => {
 
     expect(usuariosService.listarAdministrativos).toHaveBeenCalledTimes(2);
     expect(filasDeTabla(wrapper)).toHaveLength(2);
-    const pastillas = wrapper
-      .getComponent(ModalFichaAdministrativo)
-      .findAll('[data-testid="bloque-roles"] .pastilla-rol');
-    expect(pastillas.map((p) => p.text())).toEqual(['Administrador', 'Docente']);
+    expect(filasDeTabla(wrapper)[1]!.text()).toContain('Docente');
+    expect(wrapper.getComponent(ModalFichaAdministrativo).props('abierto')).toBe(false);
   });
 
   it('CA-19b: al guardar roles avisa a la pantalla para que actualice las otras listas', async () => {

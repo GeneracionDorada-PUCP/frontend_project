@@ -1,0 +1,454 @@
+<script setup lang="ts">
+import { computed, reactive, ref, watch } from 'vue';
+import { storeToRefs } from 'pinia';
+import { ArrowLeft, CircleCheck } from '@lucide/vue';
+import { useRoute, useRouter } from 'vue-router';
+
+import BaseAlerta from '@/shared/components/feedback/BaseAlerta.vue';
+import BaseLoader from '@/shared/components/feedback/BaseLoader.vue';
+import BaseBoton from '@/shared/components/forms/BaseBoton.vue';
+import BaseInput from '@/shared/components/forms/BaseInput.vue';
+import BaseSelect from '@/shared/components/forms/BaseSelect.vue';
+import type { OpcionSelect } from '@/shared/components/forms/tipos';
+
+import SeleccionCursos from '../components/SeleccionCursos.vue';
+import {
+  useEdicionPersonaStore,
+  type DatosEdicion,
+  type ResultadoEdicion,
+  type TipoEdicion,
+} from '../stores/edicionPersonaStore';
+import { useRolesStore } from '../stores/rolesStore';
+
+const TIPOS: readonly TipoEdicion[] = ['docente', 'estudiante', 'apoderado', 'administrativo'];
+
+const TITULO_POR_TIPO: Record<TipoEdicion, string> = {
+  docente: 'Editar docente',
+  estudiante: 'Editar estudiante',
+  apoderado: 'Editar apoderado',
+  administrativo: 'Editar persona',
+};
+
+const OPCIONES_GENERO: OpcionSelect[] = [
+  { valor: 'Femenino', etiqueta: 'Femenino' },
+  { valor: 'Masculino', etiqueta: 'Masculino' },
+  { valor: 'Otro', etiqueta: 'Otro' },
+];
+
+const FORMATO_FECHA = /^\d{4}-\d{2}-\d{2}$/;
+const FORMATO_CORREO = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+const route = useRoute();
+const router = useRouter();
+const store = useEdicionPersonaStore();
+const roles = useRolesStore();
+const { cargando, guardando, mensaje } = storeToRefs(store);
+const { cursos } = storeToRefs(roles);
+
+const tipoParam = String(route.params.tipo ?? '');
+const idParam = String(route.params.id ?? '');
+const tipo = (TIPOS as readonly string[]).includes(tipoParam) ? (tipoParam as TipoEdicion) : null;
+
+const formulario = reactive<DatosEdicion>({
+  tipo: tipo ?? 'docente',
+  id: idParam,
+  personaId: '',
+  nombres: '',
+  apellidoPaterno: '',
+  apellidoMaterno: '',
+  dni: '',
+  fechaNacimiento: '',
+  genero: 'Masculino',
+  correo: '',
+  telefono: '',
+  direccion: '',
+  codigoDocente: '',
+  fechaIngreso: '',
+  activo: true,
+  cursosIds: [],
+  codigoEstudiante: '',
+});
+const cursosElegidos = ref<string[]>([]);
+const cargandoCursos = ref(false);
+const intentoEnvio = ref(false);
+const resultado = ref<ResultadoEdicion | null>(null);
+
+const esDocente = computed(() => tipo === 'docente');
+const esAdministrativo = computed(() => tipo === 'administrativo');
+const tieneSeccionLaboral = computed(() => tipo === 'docente' || tipo === 'estudiante');
+
+function esFechaValida(fecha: string): boolean {
+  const instante = new Date(`${fecha}T00:00:00Z`);
+  return (
+    FORMATO_FECHA.test(fecha) &&
+    !Number.isNaN(instante.getTime()) &&
+    instante.toISOString().startsWith(fecha)
+  );
+}
+
+/** Problemas del formulario por campo; vacío si se puede guardar. */
+function validar(): Record<string, string> {
+  const errores: Record<string, string> = {};
+  const correo = formulario.correo.trim();
+  if (!formulario.nombres.trim()) {
+    errores.nombres = 'Debe ingresar los nombres.';
+  }
+  if (!formulario.apellidoPaterno.trim()) {
+    errores.apellidoPaterno = 'Debe ingresar el apellido paterno.';
+  }
+  if (!/^\d{8}$/.test(formulario.dni.trim())) {
+    errores.dni = 'El DNI debe contener exactamente 8 dígitos.';
+  }
+  if (!esFechaValida(formulario.fechaNacimiento.trim())) {
+    errores.fechaNacimiento = 'La fecha de nacimiento debe tener el formato AAAA-MM-DD.';
+  }
+  if (!esAdministrativo.value && correo && !FORMATO_CORREO.test(correo)) {
+    errores.correo = 'El correo electrónico no es válido.';
+  }
+  return errores;
+}
+
+const errores = computed(() => (intentoEnvio.value ? validar() : {}));
+
+function volverALista(): void {
+  void router.push({
+    name: 'admin-personal-administrativo',
+    query: { pestana: tipo ?? 'docente' },
+  });
+}
+
+async function iniciar(): Promise<void> {
+  if (!tipo) {
+    return;
+  }
+  const cargado = await store.cargar(tipo, idParam);
+  if (!cargado || !store.datos) {
+    return;
+  }
+  Object.assign(formulario, store.datos);
+  cursosElegidos.value = [...store.datos.cursosIds];
+  if (esDocente.value) {
+    cargandoCursos.value = true;
+    await roles.cargarCursos();
+    cargandoCursos.value = false;
+  }
+}
+
+watch(
+  () => tipo,
+  () => void iniciar(),
+  { immediate: true },
+);
+
+async function guardar(): Promise<void> {
+  intentoEnvio.value = true;
+  if (Object.keys(validar()).length > 0) {
+    return;
+  }
+  const respuesta = await store.guardar({ ...formulario, cursosIds: [...cursosElegidos.value] });
+  if (!respuesta) {
+    return;
+  }
+  if (respuesta.cuentaGenerada) {
+    resultado.value = respuesta;
+    return;
+  }
+  volverALista();
+}
+</script>
+
+<template>
+  <section class="editar-persona">
+    <RouterLink :to="{ name: 'admin-personal-administrativo' }" class="volver">
+      <ArrowLeft aria-hidden="true" /> Volver a Personal administrativo
+    </RouterLink>
+
+    <header class="encabezado">
+      <h1>{{ tipo ? TITULO_POR_TIPO[tipo] : 'Editar persona' }}</h1>
+      <p v-if="formulario.nombres">
+        {{ formulario.nombres }} {{ formulario.apellidoPaterno }}
+        <template v-if="esDocente && formulario.codigoDocente">
+          · {{ formulario.codigoDocente }}
+        </template>
+      </p>
+    </header>
+
+    <BaseAlerta v-if="!tipo" tipo="error"
+      >No se reconoce el tipo de persona que desea editar.</BaseAlerta
+    >
+    <BaseLoader v-else-if="cargando" texto="Cargando los datos…" />
+
+    <div v-else-if="resultado" class="confirmacion">
+      <BaseAlerta tipo="exito" titulo="Datos actualizados">
+        <p class="confirmacion__correo">
+          <CircleCheck class="confirmacion__icono" aria-hidden="true" />
+          Se creó su cuenta de acceso: <strong>{{ resultado.correoAcceso }}</strong>
+        </p>
+        La contraseña temporal se enviará a ese correo. Deberá cambiarla en su primer acceso.
+      </BaseAlerta>
+      <div class="acciones">
+        <BaseBoton @click="volverALista"> Volver a Personal administrativo </BaseBoton>
+      </div>
+    </div>
+
+    <template v-else-if="store.datos">
+      <BaseAlerta v-if="mensaje" tipo="error">{{ mensaje }}</BaseAlerta>
+
+      <form class="formulario" novalidate @submit.prevent="guardar">
+        <fieldset class="seccion">
+          <legend>1. Datos personales</legend>
+          <div class="grilla">
+            <BaseInput
+              id="edicion-nombres"
+              v-model="formulario.nombres"
+              etiqueta="Nombres"
+              obligatorio
+              :error="errores.nombres"
+              :deshabilitado="guardando"
+            />
+            <BaseInput
+              id="edicion-apellido-paterno"
+              v-model="formulario.apellidoPaterno"
+              etiqueta="Apellido paterno"
+              obligatorio
+              :error="errores.apellidoPaterno"
+              :deshabilitado="guardando"
+            />
+            <BaseInput
+              id="edicion-apellido-materno"
+              v-model="formulario.apellidoMaterno"
+              etiqueta="Apellido materno"
+              :deshabilitado="guardando"
+            />
+            <BaseInput
+              id="edicion-dni"
+              v-model="formulario.dni"
+              etiqueta="DNI (8 dígitos)"
+              obligatorio
+              inputmode="numeric"
+              maxlength="8"
+              :error="errores.dni"
+              :deshabilitado="guardando"
+            />
+            <BaseInput
+              id="edicion-fecha-nacimiento"
+              v-model="formulario.fechaNacimiento"
+              etiqueta="Fecha de nacimiento"
+              obligatorio
+              placeholder="AAAA-MM-DD"
+              :error="errores.fechaNacimiento"
+              :deshabilitado="guardando"
+            />
+            <BaseSelect
+              id="edicion-genero"
+              v-model="formulario.genero"
+              etiqueta="Género"
+              obligatorio
+              :opciones="OPCIONES_GENERO"
+              :deshabilitado="guardando"
+            />
+          </div>
+        </fieldset>
+
+        <fieldset class="seccion">
+          <legend>2. Contacto</legend>
+          <div class="grilla">
+            <BaseInput
+              id="edicion-correo"
+              v-model="formulario.correo"
+              tipo="email"
+              :etiqueta="esAdministrativo ? 'Correo de acceso' : 'Correo electrónico'"
+              :error="errores.correo"
+              :deshabilitado="guardando || esAdministrativo"
+            />
+            <BaseInput
+              id="edicion-telefono"
+              v-model="formulario.telefono"
+              tipo="tel"
+              etiqueta="Teléfono / Celular"
+              :deshabilitado="guardando"
+            />
+            <BaseInput
+              id="edicion-direccion"
+              v-model="formulario.direccion"
+              etiqueta="Dirección"
+              :deshabilitado="guardando"
+            />
+          </div>
+          <p v-if="esAdministrativo" class="seccion__ayuda">
+            El correo de acceso es el usuario de la persona y no se cambia desde aquí.
+          </p>
+        </fieldset>
+
+        <fieldset v-if="tieneSeccionLaboral" class="seccion">
+          <legend>3. {{ esDocente ? 'Información laboral' : 'Información del estudiante' }}</legend>
+          <div v-if="esDocente" class="grilla">
+            <BaseInput
+              id="edicion-codigo-docente"
+              v-model="formulario.codigoDocente"
+              etiqueta="Código de docente"
+              :deshabilitado="guardando"
+            />
+            <BaseInput
+              id="edicion-fecha-ingreso"
+              v-model="formulario.fechaIngreso"
+              etiqueta="Fecha de ingreso"
+              placeholder="AAAA-MM-DD"
+              :deshabilitado="guardando"
+            />
+            <label class="estado">
+              <input v-model="formulario.activo" type="checkbox" :disabled="guardando" />
+              <span class="estado__cuerpo">
+                <strong>Activo</strong>
+                <span class="seccion__ayuda">Inactivo: no dicta clases ni es tutor.</span>
+              </span>
+            </label>
+          </div>
+          <div v-else class="grilla">
+            <BaseInput
+              id="edicion-codigo-estudiante"
+              v-model="formulario.codigoEstudiante"
+              etiqueta="Código de estudiante"
+              :deshabilitado="guardando"
+            />
+          </div>
+        </fieldset>
+
+        <fieldset v-if="esDocente" class="seccion">
+          <legend>4. Cursos que puede enseñar</legend>
+          <SeleccionCursos
+            v-model:seleccion="cursosElegidos"
+            :cursos="cursos"
+            :cargando="cargandoCursos"
+            sin-titulo
+          />
+        </fieldset>
+
+        <div class="acciones">
+          <BaseBoton variante="cancelar" :deshabilitado="guardando" @click="volverALista">
+            Cancelar
+          </BaseBoton>
+          <BaseBoton tipo="submit" :cargando="guardando">Guardar cambios</BaseBoton>
+        </div>
+      </form>
+    </template>
+
+    <BaseAlerta v-else-if="mensaje" tipo="error">{{ mensaje }}</BaseAlerta>
+  </section>
+</template>
+
+<style scoped>
+.editar-persona {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-lg);
+  max-width: 1000px;
+  margin: 0 auto;
+}
+
+.volver {
+  display: inline-flex;
+  gap: var(--espacio-xs);
+  align-items: center;
+  color: var(--color-primario);
+  text-decoration: none;
+}
+
+.volver svg {
+  width: 16px;
+  height: 16px;
+}
+
+.encabezado h1 {
+  font-size: var(--texto-titulo);
+  font-weight: 700;
+}
+
+.encabezado p {
+  margin: 0;
+  color: var(--color-texto-secundario);
+}
+
+.formulario,
+.confirmacion {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-lg);
+}
+
+.confirmacion__correo {
+  display: flex;
+  align-items: center;
+  gap: var(--espacio-xs);
+  margin: 0 0 var(--espacio-xs);
+  overflow-wrap: anywhere;
+}
+
+.confirmacion__icono {
+  flex-shrink: 0;
+  width: 14px;
+  height: 14px;
+}
+
+.seccion {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-md);
+  min-width: 0;
+  padding: var(--espacio-lg);
+  background-color: var(--color-superficie);
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio-modal);
+}
+
+.seccion legend {
+  padding: 0;
+  font-weight: 700;
+  color: var(--color-texto);
+}
+
+.seccion__ayuda {
+  margin: 0;
+  font-size: var(--texto-pequeno);
+  color: var(--color-texto-secundario);
+}
+
+.grilla {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--espacio-lg);
+}
+
+@media (max-width: 720px) {
+  .grilla {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.estado {
+  display: flex;
+  gap: var(--espacio-md);
+  align-items: center;
+  padding: var(--espacio-md) var(--espacio-lg);
+  background: var(--color-fondo);
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio);
+}
+
+.estado input[type='checkbox'] {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--color-primario);
+}
+
+.estado__cuerpo {
+  display: flex;
+  flex-direction: column;
+}
+
+.acciones {
+  display: flex;
+  gap: var(--espacio-md);
+  justify-content: flex-end;
+}
+</style>

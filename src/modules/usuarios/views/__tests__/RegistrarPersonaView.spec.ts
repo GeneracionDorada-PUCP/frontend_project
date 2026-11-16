@@ -1,0 +1,352 @@
+import { flushPromises, mount, RouterLinkStub, type VueWrapper } from '@vue/test-utils';
+import { AxiosError, type AxiosResponse, type InternalAxiosRequestConfig } from 'axios';
+import { createPinia, setActivePinia } from 'pinia';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { usuariosService } from '../../services/usuariosService';
+import type { ComponenteCurricularItem, PersonaRegistrada } from '../../types/usuarios';
+import RegistrarPersonaView from '../RegistrarPersonaView.vue';
+
+const push = vi.hoisted(() => vi.fn<(destino: unknown) => Promise<void>>());
+
+vi.mock('vue-router', async (importarOriginal) => ({
+  ...(await importarOriginal<typeof import('vue-router')>()),
+  useRouter: () => ({ push }),
+}));
+
+vi.mock('../../services/usuariosService', () => ({
+  usuariosService: {
+    registrarPersona: vi.fn<(payload: unknown) => Promise<unknown>>(),
+    listarCursos: vi.fn<() => Promise<unknown>>(),
+  },
+}));
+
+const DATOS_VALIDOS: Record<string, string> = {
+  nombres: 'Ana María',
+  'apellido-paterno': 'Quispe',
+  'apellido-materno': 'Rojas',
+  dni: '12345678',
+  'fecha-nacimiento': '1985-05-12',
+  correo: 'ana@colegio.edu.pe',
+  telefono: '987654321',
+  direccion: 'Av. Los Pinos 123',
+};
+
+const CURSOS: ComponenteCurricularItem[] = [
+  { id: 'c1', nombre: 'Matemática', codigo: 'MAT' },
+  { id: 'c2', nombre: 'Álgebra', codigo: 'ALG' },
+];
+
+const REGISTRADA: PersonaRegistrada = {
+  personaId: 'per-1',
+  cuentaId: 'cuenta-1',
+  correoAcceso: 'ana@colegio.edu.pe',
+  advertencias: [],
+  perfilesActivados: [],
+};
+
+function errorHttp(status: number, data: unknown): AxiosError {
+  const config = { headers: {} } as InternalAxiosRequestConfig;
+  const respuesta = { status, data, statusText: '', headers: {}, config } as AxiosResponse;
+  return new AxiosError('fallo', AxiosError.ERR_BAD_REQUEST, config, null, respuesta);
+}
+
+function montar(): VueWrapper {
+  return mount(RegistrarPersonaView, {
+    global: { stubs: { RouterLink: RouterLinkStub } },
+  });
+}
+
+function boton(wrapper: VueWrapper, texto: string): ReturnType<VueWrapper['find']> {
+  return wrapper.findAll('button').find((b) => b.text().includes(texto))!;
+}
+
+function campo(wrapper: VueWrapper, nombre: string): ReturnType<VueWrapper['find']> {
+  return wrapper.find(`#registro-${nombre}`);
+}
+
+function casilla(wrapper: VueWrapper, rol: string): ReturnType<VueWrapper['find']> {
+  return wrapper.find(`[data-rol="${rol}"] input[type="checkbox"]`);
+}
+
+/** Llena el formulario con datos válidos, salvo lo que se sobrescriba, y envía el formulario. */
+async function registrar(
+  wrapper: VueWrapper,
+  sobrescribir: Record<string, string> = {},
+): Promise<void> {
+  const datos = { ...DATOS_VALIDOS, ...sobrescribir };
+  for (const [nombre, valor] of Object.entries(datos)) {
+    await campo(wrapper, nombre).setValue(valor);
+  }
+  await wrapper.find('form').trigger('submit');
+  await flushPromises();
+}
+
+describe('RegistrarPersonaView', () => {
+  beforeEach(() => {
+    setActivePinia(createPinia());
+    push.mockReset();
+    vi.mocked(usuariosService.registrarPersona).mockReset();
+    vi.mocked(usuariosService.registrarPersona).mockResolvedValue(REGISTRADA);
+    vi.mocked(usuariosService.listarCursos).mockReset();
+    vi.mocked(usuariosService.listarCursos).mockResolvedValue(CURSOS);
+  });
+
+  it('CA-21: ofrece los datos personales, el acceso y solo cuatro roles, sin cursos de inicio', () => {
+    const wrapper = montar();
+
+    expect(wrapper.find('h1').text()).toBe('Registrar persona');
+    for (const nombre of Object.keys(DATOS_VALIDOS)) {
+      expect(campo(wrapper, nombre).exists()).toBe(true);
+    }
+    expect(wrapper.text()).toContain(
+      'La contraseña temporal se enviará a este correo. Deberá cambiarla en su primer acceso.',
+    );
+    expect(wrapper.findAll('[data-rol]').map((f) => f.attributes('data-rol'))).toEqual([
+      'Director',
+      'Administrador',
+      'Docente',
+      'Apoderado',
+    ]);
+    expect(wrapper.text()).not.toContain('Cursos que puede enseñar');
+  });
+
+  it('CA-17: la sección de cursos muestra su título una sola vez y la ayuda del botón «Cursos»', async () => {
+    const wrapper = montar();
+    await casilla(wrapper, 'Docente').setValue(true);
+    await flushPromises();
+
+    expect(wrapper.text().match(/Cursos que puede enseñar/g)).toHaveLength(1);
+    expect(wrapper.text()).toContain('Puede ajustarlos después con el botón «Cursos».');
+  });
+
+  it('CA-21: el enlace de volver y «Cancelar» llevan a la lista de personal administrativo', async () => {
+    const wrapper = montar();
+
+    const enlace = wrapper
+      .findAllComponents(RouterLinkStub)
+      .find((e) => e.text().includes('Volver a Personal administrativo'))!;
+    expect(enlace.props('to')).toEqual({ name: 'admin-personal-administrativo' });
+
+    await boton(wrapper, 'Cancelar').trigger('click');
+    expect(push).toHaveBeenCalledWith({ name: 'admin-personal-administrativo' });
+    expect(usuariosService.registrarPersona).not.toHaveBeenCalled();
+  });
+
+  it('CA-22: no existe la opción Estudiante y una línea manda a Matrícula', () => {
+    const wrapper = montar();
+
+    expect(wrapper.find('[data-rol="Estudiante"]').exists()).toBe(false);
+    expect(wrapper.find('[data-rol="Tutor"]').exists()).toBe(false);
+    expect(wrapper.text()).toContain(
+      'Los estudiantes no se registran aquí: se crean al inscribirlos en Matrícula.',
+    );
+    const enlace = wrapper
+      .findAllComponents(RouterLinkStub)
+      .find((e) => e.text().includes('Ir a Matrícula'))!;
+    expect(enlace.props('to')).toEqual({ name: 'admin-matricula' });
+  });
+
+  it.each([
+    ['nombres', { nombres: '  ' }, 'Debe ingresar los nombres.'],
+    ['apellido paterno', { 'apellido-paterno': '' }, 'Debe ingresar el apellido paterno.'],
+    ['DNI corto', { dni: '1234567' }, 'El DNI debe contener exactamente 8 dígitos.'],
+    ['DNI con letras', { dni: '1234567a' }, 'El DNI debe contener exactamente 8 dígitos.'],
+    [
+      'fecha con otro formato',
+      { 'fecha-nacimiento': '12/05/1985' },
+      'La fecha de nacimiento debe tener el formato AAAA-MM-DD.',
+    ],
+    [
+      'fecha inexistente',
+      { 'fecha-nacimiento': '1985-13-45' },
+      'La fecha de nacimiento debe tener el formato AAAA-MM-DD.',
+    ],
+    ['correo vacío', { correo: '' }, 'Debe ingresar el correo electrónico.'],
+    ['correo inválido', { correo: 'ana@colegio' }, 'El correo electrónico no es válido.'],
+  ])('CA-21: valida %s y no envía nada', async (_caso, cambio, mensaje) => {
+    const wrapper = montar();
+    await casilla(wrapper, 'Administrador').setValue(true);
+
+    await registrar(wrapper, cambio);
+
+    expect(wrapper.text()).toContain(mensaje);
+    expect(usuariosService.registrarPersona).not.toHaveBeenCalled();
+  });
+
+  it('CA-21: sin ningún rol marcado no deja registrar', async () => {
+    const wrapper = montar();
+
+    await registrar(wrapper);
+
+    expect(wrapper.text()).toContain('Debe elegir al menos un rol.');
+    expect(usuariosService.registrarPersona).not.toHaveBeenCalled();
+  });
+
+  it('CA-21: el grupo de roles queda descrito por su error cuando falta elegir un rol', async () => {
+    const wrapper = montar();
+    const grupoRoles = (): ReturnType<VueWrapper['find']> =>
+      wrapper.findAll('fieldset').find((f) => f.find('legend').text() === '3. Roles')!;
+    expect(grupoRoles().attributes('aria-describedby')).toBeUndefined();
+
+    await registrar(wrapper);
+
+    const idError = grupoRoles().attributes('aria-describedby');
+    expect(idError).toBeTruthy();
+    const error = wrapper.find(`#${idError}`);
+    expect(error.attributes('role')).toBe('alert');
+    expect(error.text()).toBe('Debe elegir al menos un rol.');
+  });
+
+  it('CA-21: registra con el payload exacto, sin espacios sobrantes ni opcionales vacíos', async () => {
+    const wrapper = montar();
+    // Se marca Administrador antes que Director: el orden de `roles` no depende del orden de marcado.
+    await casilla(wrapper, 'Administrador').setValue(true);
+    await casilla(wrapper, 'Director').setValue(true);
+
+    await registrar(wrapper, {
+      nombres: ' Ana María ',
+      'apellido-materno': '',
+      telefono: '',
+      direccion: '',
+    });
+
+    expect(usuariosService.registrarPersona).toHaveBeenCalledWith({
+      nombres: 'Ana María',
+      apellidoPaterno: 'Quispe',
+      apellidoMaterno: undefined,
+      dni: '12345678',
+      fechaNacimiento: '1985-05-12',
+      genero: 'Femenino',
+      telefono: undefined,
+      direccion: undefined,
+      correoAcceso: 'ana@colegio.edu.pe',
+      roles: ['Director', 'Administrador'],
+      cursosIds: undefined,
+    });
+  });
+
+  it('CA-17: al marcar Docente aparecen los cursos y los elegidos viajan en el payload', async () => {
+    const wrapper = montar();
+
+    await casilla(wrapper, 'Docente').setValue(true);
+    await flushPromises();
+
+    expect(wrapper.text()).toContain('Matemática');
+    const fichas = wrapper.findAll('.ficha-curso');
+    await fichas[0]!.trigger('click');
+    await registrar(wrapper);
+
+    expect(usuariosService.registrarPersona).toHaveBeenCalledWith(
+      expect.objectContaining({ roles: ['Docente'], cursosIds: ['c1'] }),
+    );
+  });
+
+  it('CA-17: al desmarcar Docente los cursos desaparecen y no se envían', async () => {
+    const wrapper = montar();
+    await casilla(wrapper, 'Docente').setValue(true);
+    await flushPromises();
+    await wrapper.findAll('.ficha-curso')[0]!.trigger('click');
+
+    await casilla(wrapper, 'Docente').setValue(false);
+    await casilla(wrapper, 'Apoderado').setValue(true);
+    await registrar(wrapper);
+
+    expect(wrapper.text()).not.toContain('Matemática');
+    expect(usuariosService.registrarPersona).toHaveBeenCalledWith(
+      expect.objectContaining({ roles: ['Apoderado'], cursosIds: undefined }),
+    );
+  });
+
+  it('CA-21: al registrar muestra el correo y que la contraseña temporal llega por correo', async () => {
+    const wrapper = montar();
+    await casilla(wrapper, 'Administrador').setValue(true);
+
+    await registrar(wrapper);
+
+    expect(wrapper.text()).toContain('ana@colegio.edu.pe');
+    expect(wrapper.text()).toContain(
+      'La contraseña temporal se enviará a ese correo. Deberá cambiarla en su primer acceso.',
+    );
+    expect(campo(wrapper, 'nombres').exists()).toBe(false);
+    expect(push).not.toHaveBeenCalled();
+  });
+
+  it('CA-21: «Volver a Personal administrativo» de la confirmación regresa a la lista', async () => {
+    const wrapper = montar();
+    await casilla(wrapper, 'Administrador').setValue(true);
+    await registrar(wrapper);
+
+    await boton(wrapper, 'Volver a Personal administrativo').trigger('click');
+
+    expect(push).toHaveBeenCalledWith({
+      name: 'admin-personal-administrativo',
+      query: { pestana: 'administrativo' },
+    });
+  });
+
+  it.each([
+    ['Docente entre los roles', ['Director', 'Docente', 'Apoderado'], 'docente'],
+    ['Apoderado sin Docente', ['Administrador', 'Apoderado'], 'apoderado'],
+    ['solo roles administrativos', ['Director', 'Administrador'], 'administrativo'],
+  ])(
+    'CA-21: la confirmación vuelve a la lista en la pestaña que muestra a la persona (%s)',
+    async (_caso, roles, pestana) => {
+      const wrapper = montar();
+      for (const rol of roles) {
+        await casilla(wrapper, rol).setValue(true);
+      }
+      await registrar(wrapper);
+
+      await boton(wrapper, 'Volver a Personal administrativo').trigger('click');
+
+      expect(push).toHaveBeenCalledWith({
+        name: 'admin-personal-administrativo',
+        query: { pestana },
+      });
+    },
+  );
+
+  it('CA-21: avisa del Director solo si se registró con ese rol', async () => {
+    vi.mocked(usuariosService.registrarPersona).mockResolvedValue({
+      ...REGISTRADA,
+      advertencias: ['SIN_DIRECTOR', 'VARIOS_DIRECTORES'],
+    });
+    const conDirector = montar();
+    await casilla(conDirector, 'Director').setValue(true);
+    await registrar(conDirector);
+    expect(conDirector.text()).toContain('El colegio no tiene un Director activo.');
+    expect(conDirector.text()).toContain('Hay más de un Director activo. Debe quedar uno solo.');
+
+    const sinDirector = montar();
+    await casilla(sinDirector, 'Administrador').setValue(true);
+    await registrar(sinDirector);
+    expect(sinDirector.text()).not.toContain('Director activo');
+  });
+
+  it('CA-21: un 409 se muestra con el mensaje del servidor y conserva los datos', async () => {
+    vi.mocked(usuariosService.registrarPersona).mockRejectedValue(
+      errorHttp(409, { message: 'Ya existe una persona con ese DNI.' }),
+    );
+    const wrapper = montar();
+    await casilla(wrapper, 'Administrador').setValue(true);
+
+    await registrar(wrapper);
+
+    expect(wrapper.text()).toContain('Ya existe una persona con ese DNI.');
+    expect((campo(wrapper, 'nombres').element as HTMLInputElement).value).toBe('Ana María');
+    expect((casilla(wrapper, 'Administrador').element as HTMLInputElement).checked).toBe(true);
+    expect(push).not.toHaveBeenCalled();
+  });
+
+  it('CA-21: mientras registra las casillas quedan deshabilitadas', async () => {
+    vi.mocked(usuariosService.registrarPersona).mockReturnValue(new Promise(() => {}));
+    const wrapper = montar();
+    await casilla(wrapper, 'Administrador').setValue(true);
+
+    await registrar(wrapper);
+
+    expect((casilla(wrapper, 'Director').element as HTMLInputElement).disabled).toBe(true);
+    expect(boton(wrapper, 'Registrar persona').attributes('disabled')).toBeDefined();
+  });
+});

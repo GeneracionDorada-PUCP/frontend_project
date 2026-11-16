@@ -132,6 +132,9 @@ export function cambiosDePersonaSinPerfil(
   if (nuevo.genero !== original.genero) {
     cambios.genero = nuevo.genero;
   }
+  if (nuevo.correo.trim().toLowerCase() !== original.correo.toLowerCase()) {
+    cambios.correoAcceso = nuevo.correo.trim();
+  }
   return cambios;
 }
 

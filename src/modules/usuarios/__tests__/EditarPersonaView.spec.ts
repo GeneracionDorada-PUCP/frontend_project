@@ -140,7 +140,7 @@ describe('EditarPersonaView', () => {
     expect(irA).not.toHaveBeenCalled();
   });
 
-  it('en una persona sin perfil el correo de acceso no se puede cambiar', async () => {
+  it('CA-38: en una persona sin perfil el correo de acceso se puede editar y dice que es su usuario', async () => {
     vi.mocked(usuariosService.listarAdministrativos).mockResolvedValue({
       items: [
         {
@@ -165,7 +165,9 @@ describe('EditarPersonaView', () => {
     const wrapper = await montar('administrativo', 'per-9');
 
     expect(wrapper.get('h1').text()).toBe('Editar persona');
-    expect(campo(wrapper, 'edicion-correo').disabled).toBe(true);
+    expect(campo(wrapper, 'edicion-correo').disabled).toBe(false);
+    expect(wrapper.text()).toContain('Correo de acceso (también es su usuario)');
+    expect(wrapper.text()).not.toContain('no se cambia desde aquí');
     expect(campo(wrapper, 'edicion-dni').disabled).toBe(false);
   });
 
@@ -473,6 +475,142 @@ describe('EditarPersonaView', () => {
 
       expect(irA).toHaveBeenCalled();
       expect(guardas[0]!()).toBe(true);
+    });
+  });
+
+  describe('correo de acceso', () => {
+    const ADMIN = {
+      personaId: 'per-9',
+      cuentaId: 'c-9',
+      nombres: 'Rosa',
+      apellidoPaterno: 'Díaz',
+      apellidoMaterno: null,
+      dni: '40000009',
+      correoAcceso: 'rosa@colegio.edu.pe',
+      estadoCuenta: 'ACTIVA',
+      roles: ['Administrador'],
+      fechaNacimiento: '1985-05-12',
+      genero: 'Femenino',
+      telefono: null,
+      direccion: null,
+    };
+    const preparar = (): void => {
+      vi.mocked(usuariosService.listarAdministrativos).mockResolvedValue({
+        items: [ADMIN],
+        resumen: { directores: 1, administradores: 1 },
+      } as never);
+      vi.mocked(usuariosService.actualizarPersona).mockResolvedValue({} as never);
+    };
+    const enviar = async (wrapper: VueWrapper): Promise<void> => {
+      await wrapper.get('form').trigger('submit');
+      await flushPromises();
+    };
+
+    it('CA-38: cambiar el correo de un administrativo pide confirmar, y al confirmar lo guarda', async () => {
+      preparar();
+      const wrapper = await montar('administrativo', 'per-9');
+      await wrapper.get('#edicion-correo').setValue('nuevo@colegio.edu.pe');
+
+      const guardado = enviar(wrapper);
+      await flushPromises();
+      const solicitud = useConfirmacionStore().solicitud!;
+
+      expect(solicitud.opciones.titulo).toBe('¿Cambiar el correo de acceso?');
+      expect(solicitud.opciones.mensaje).toContain('nuevo@colegio.edu.pe');
+      expect(usuariosService.actualizarPersona).not.toHaveBeenCalled();
+      useConfirmacionStore().responder(true);
+      await guardado;
+      await flushPromises();
+
+      expect(usuariosService.actualizarPersona).toHaveBeenCalledWith('per-9', {
+        correoAcceso: 'nuevo@colegio.edu.pe',
+      });
+    });
+
+    it('CA-38: si cancela la confirmación no guarda nada y sigue en la pantalla', async () => {
+      preparar();
+      const wrapper = await montar('administrativo', 'per-9');
+      await wrapper.get('#edicion-correo').setValue('nuevo@colegio.edu.pe');
+
+      const guardado = enviar(wrapper);
+      await flushPromises();
+      useConfirmacionStore().responder(false);
+      await guardado;
+      await flushPromises();
+
+      expect(usuariosService.actualizarPersona).not.toHaveBeenCalled();
+      expect(irA).not.toHaveBeenCalled();
+    });
+
+    it('CA-38: sin cambiar el correo no pide confirmar', async () => {
+      preparar();
+      const wrapper = await montar('administrativo', 'per-9');
+      await wrapper.get('#edicion-telefono').setValue('987654321');
+
+      await enviar(wrapper);
+
+      expect(useConfirmacionStore().solicitud).toBeNull();
+      expect(usuariosService.actualizarPersona).toHaveBeenCalledWith('per-9', {
+        telefono: '987654321',
+      });
+    });
+
+    it('CA-38: el correo de acceso de un administrativo es obligatorio y debe ser válido', async () => {
+      preparar();
+      const wrapper = await montar('administrativo', 'per-9');
+
+      await wrapper.get('#edicion-correo').setValue('');
+      await enviar(wrapper);
+      expect(wrapper.text()).toContain('Debe ingresar el correo de acceso.');
+
+      await wrapper.get('#edicion-correo').setValue('rosa');
+      await enviar(wrapper);
+      expect(wrapper.text()).toContain('El correo electrónico no es válido.');
+      expect(usuariosService.actualizarPersona).not.toHaveBeenCalled();
+    });
+
+    it('CA-38: cambiar el correo de un docente también pide confirmar', async () => {
+      vi.mocked(usuariosService.actualizarDocente).mockResolvedValue(DOCENTE as never);
+      const wrapper = await montar('docente', 'doc-1');
+      await wrapper.get('#edicion-correo').setValue('otro@colegio.edu.pe');
+
+      const guardado = enviar(wrapper);
+      await flushPromises();
+
+      expect(useConfirmacionStore().solicitud?.opciones.titulo).toBe(
+        '¿Cambiar el correo de acceso?',
+      );
+      useConfirmacionStore().responder(true);
+      await guardado;
+      expect(usuariosService.actualizarDocente).toHaveBeenCalled();
+    });
+
+    it('CA-38: poner el primer correo de un docente sin correo no pide confirmar (crea su cuenta)', async () => {
+      vi.mocked(usuariosService.obtenerDocente).mockResolvedValue({
+        ...DOCENTE,
+        persona: { ...PERSONA, correo: null },
+      } as never);
+      vi.mocked(usuariosService.actualizarDocente).mockResolvedValue(DOCENTE as never);
+      vi.mocked(usuariosService.generarCredencialesPersona).mockResolvedValue({
+        correoAcceso: 'nuevo@colegio.edu.pe',
+        contrasenaTemporal: 'x',
+        cuentaUsuarioId: 'c-1',
+      });
+      const wrapper = await montar('docente', 'doc-1');
+      await wrapper.get('#edicion-correo').setValue('nuevo@colegio.edu.pe');
+
+      await enviar(wrapper);
+
+      expect(useConfirmacionStore().solicitud).toBeNull();
+      expect(usuariosService.generarCredencialesPersona).toHaveBeenCalled();
+    });
+
+    it('CA-38: el correo de un docente aclara que también es su usuario si tiene cuenta', async () => {
+      const wrapper = await montar('docente', 'doc-1');
+
+      expect(wrapper.text()).toContain(
+        'Si la persona tiene cuenta, este correo también es su usuario.',
+      );
     });
   });
 });

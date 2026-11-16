@@ -419,11 +419,13 @@ export interface PersonaRegistrada {
 
 /**
  * Cuerpo de `PATCH /usuarios/personas/:personaId`: solo se escriben los campos enviados. `null` en un
- * campo opcional lo borra; el DNI y el correo de acceso no se pueden modificar.
+ * campo opcional lo borra; el DNI y el correo de acceso se pueden corregir.
  */
 export interface PayloadActualizarPersona {
   nombres?: string;
   dni?: string;
+  /** Cambia a la vez el usuario de inicio de sesión y el correo de contacto de la persona. */
+  correoAcceso?: string;
   apellidoPaterno?: string;
   apellidoMaterno?: string | null;
   fechaNacimiento?: string;

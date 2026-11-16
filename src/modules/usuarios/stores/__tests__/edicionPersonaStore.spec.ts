@@ -92,6 +92,17 @@ describe('cambiosDePersonaSinPerfil', () => {
     expect(cambios).toEqual({ dni: '87654321' });
   });
 
+  it('CA-38: envía el correo de acceso nuevo cuando cambia, sin importar mayúsculas del anterior', () => {
+    const original = datosAdministrativo();
+
+    expect(
+      cambiosDePersonaSinPerfil(original, { ...original, correo: ' nuevo@colegio.edu.pe ' }),
+    ).toEqual({ correoAcceso: 'nuevo@colegio.edu.pe' });
+    expect(
+      cambiosDePersonaSinPerfil(original, { ...original, correo: 'ANA@colegio.edu.pe' }),
+    ).toEqual({});
+  });
+
   it('un texto opcional vaciado viaja como null para borrarlo', () => {
     const original = datosAdministrativo();
 

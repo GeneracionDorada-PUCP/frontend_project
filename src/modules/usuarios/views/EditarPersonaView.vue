@@ -13,6 +13,8 @@ import type { OpcionSelect } from '@/shared/components/forms/tipos';
 
 import SeleccionCursos from '../components/SeleccionCursos.vue';
 import VinculosPersona from '../components/VinculosPersona.vue';
+import { useConfirmar } from '@/shared/composables/useConfirmar';
+
 import { useConfirmarSalida } from '../composables/useConfirmarSalida';
 import {
   useEdicionPersonaStore,
@@ -51,6 +53,7 @@ const route = useRoute();
 const router = useRouter();
 const store = useEdicionPersonaStore();
 const roles = useRolesStore();
+const confirmar = useConfirmar();
 const { cargando, guardando, mensaje } = storeToRefs(store);
 const { cursos } = storeToRefs(roles);
 
@@ -118,7 +121,9 @@ function validar(): Record<string, string> {
   if (!esFechaValida(formulario.fechaNacimiento.trim())) {
     errores.fechaNacimiento = 'La fecha de nacimiento debe tener el formato AAAA-MM-DD.';
   }
-  if (!esAdministrativo.value && correo && !FORMATO_CORREO.test(correo)) {
+  if (esAdministrativo.value && !correo) {
+    errores.correo = 'Debe ingresar el correo de acceso.';
+  } else if (correo && !FORMATO_CORREO.test(correo)) {
     errores.correo = 'El correo electrónico no es válido.';
   }
   return errores;
@@ -188,9 +193,36 @@ watch(
   { immediate: true },
 );
 
+/**
+ * Cambiar un correo que ya existía cambia también el usuario con el que la persona inicia sesión (si tiene
+ * cuenta) y el correo que recibe la recuperación de contraseña: se pide confirmar. Poner el primer correo
+ * (que crea la cuenta) o editar a un estudiante (sin cuenta) no lo requiere.
+ */
+async function confirmarCambioDeCorreo(): Promise<boolean> {
+  const original = store.datos;
+  const correo = formulario.correo.trim();
+  const cambia =
+    !!original &&
+    tipo !== 'estudiante' &&
+    original.correo.trim() !== '' &&
+    correo.toLowerCase() !== original.correo.toLowerCase();
+  if (!cambia) {
+    return true;
+  }
+  return confirmar({
+    titulo: '¿Cambiar el correo de acceso?',
+    mensaje: `El correo pasará a ser ${correo}. Si la persona tiene cuenta, será el usuario con el que inicia sesión y el que recibe la recuperación de contraseña.`,
+    textoConfirmar: 'Cambiar correo',
+    textoCancelar: 'Cancelar',
+  });
+}
+
 async function guardar(): Promise<void> {
   intentoEnvio.value = true;
   if (Object.keys(validar()).length > 0 || problemasDeVinculos().length > 0) {
+    return;
+  }
+  if (!(await confirmarCambioDeCorreo())) {
     return;
   }
   const respuesta = await store.guardar({ ...formulario, cursosIds: [...cursosElegidos.value] }, [
@@ -315,9 +347,12 @@ async function guardar(): Promise<void> {
               id="edicion-correo"
               v-model="formulario.correo"
               tipo="email"
-              :etiqueta="esAdministrativo ? 'Correo de acceso' : 'Correo electrónico'"
+              :etiqueta="
+                esAdministrativo ? 'Correo de acceso (también es su usuario)' : 'Correo electrónico'
+              "
+              :obligatorio="esAdministrativo"
               :error="errores.correo"
-              :deshabilitado="guardando || esAdministrativo"
+              :deshabilitado="guardando"
             />
             <BaseInput
               id="edicion-telefono"
@@ -333,8 +368,8 @@ async function guardar(): Promise<void> {
               :deshabilitado="guardando"
             />
           </div>
-          <p v-if="esAdministrativo" class="seccion__ayuda">
-            El correo de acceso es el usuario de la persona y no se cambia desde aquí.
+          <p v-if="tipo === 'docente' || tipo === 'apoderado'" class="seccion__ayuda">
+            Si la persona tiene cuenta, este correo también es su usuario.
           </p>
         </fieldset>
 

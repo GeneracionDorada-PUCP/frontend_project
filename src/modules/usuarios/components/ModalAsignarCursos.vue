@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
+import { storeToRefs } from 'pinia';
 import { BookOpen, GraduationCap, LoaderCircle, Save, Search } from '@lucide/vue';
 
 import BaseAlerta from '@/shared/components/feedback/BaseAlerta.vue';
@@ -9,7 +10,8 @@ import BaseModal from '@/shared/components/overlays/BaseModal.vue';
 import BaseSelect from '@/shared/components/forms/BaseSelect.vue';
 import { useErrorApi } from '@/shared/composables/useErrorApi';
 import { usuariosService } from '../services/usuariosService';
-import type { AnioEscolarItem, ComponenteCurricularItem, DocenteItem } from '../types/usuarios';
+import { useCatalogosUsuariosStore } from '../stores/catalogosUsuariosStore';
+import type { ComponenteCurricularItem, DocenteItem } from '../types/usuarios';
 import type { OpcionSelect } from '@/shared/components/forms/tipos';
 
 const props = defineProps<{
@@ -29,8 +31,10 @@ const modelAbierto = computed({
 
 const { mensaje, tipoAlerta, manejarError, limpiarError } = useErrorApi();
 
+// Años y cursos vienen del store de catálogos, que los pide una sola vez y los comparte con las demás ventanas.
+const catalogos = useCatalogosUsuariosStore();
+const { anios } = storeToRefs(catalogos);
 const cursos = ref<ComponenteCurricularItem[]>([]);
-const anios = ref<AnioEscolarItem[]>([]);
 const anioSeleccionadoId = ref('');
 const seleccionadosIds = ref<string[]>([]);
 const busqueda = ref('');
@@ -78,11 +82,11 @@ const opcionesArea = computed<OpcionSelect[]>(() => [
   ).map(([valor, etiqueta]) => ({ valor, etiqueta })),
 ]);
 
+/** Espera los años y, la primera vez, deja elegido el año activo (o el primero). */
 async function cargarAnios(): Promise<void> {
-  const data = await usuariosService.listarAniosEscolares();
-  anios.value = data;
-  const activo = data.find((a) => a.activo === 'ACTIVO') ?? data[0];
-  if (activo) {
+  await catalogos.cargarAnios();
+  const activo = anios.value.find((a) => a.activo === 'ACTIVO') ?? anios.value[0];
+  if (activo && !anioSeleccionadoId.value) {
     anioSeleccionadoId.value = activo.id;
   }
 }
@@ -91,10 +95,14 @@ async function cargarCursos(): Promise<void> {
   cargando.value = true;
   limpiarError();
   try {
-    const data = anioSeleccionadoId.value
-      ? await usuariosService.listarCursosPorAnio(anioSeleccionadoId.value)
-      : await usuariosService.listarCursos();
-    cursos.value = data;
+    const anioId = anioSeleccionadoId.value;
+    if (anioId) {
+      await catalogos.cargarCursosDelAnio(anioId);
+      cursos.value = catalogos.cursosDelAnio(anioId);
+    } else {
+      await catalogos.cargarCursos();
+      cursos.value = catalogos.cursos;
+    }
   } catch (err) {
     manejarError(err);
   } finally {
@@ -121,8 +129,11 @@ watch(
     if (abierto) {
       limpiarError();
       inicializarSeleccion();
-      if (anios.value.length === 0) {
+      try {
         await cargarAnios();
+      } catch (err) {
+        manejarError(err);
+        return;
       }
       await cargarCursos();
     }

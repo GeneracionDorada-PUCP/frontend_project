@@ -1,12 +1,16 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { storeToRefs } from 'pinia';
+import { useRoute, useRouter } from 'vue-router';
 import {
+  ArrowRight,
   BookOpen,
   Eye,
   GraduationCap,
   LoaderCircle,
   RefreshCw,
   Shield,
+  ShieldCheck,
   User,
   UserPlus,
   Users,
@@ -23,14 +27,16 @@ import type { OpcionSelect } from '@/shared/components/forms/tipos';
 import PageHeader from '@/shared/components/layout/PageHeader.vue';
 import { useErrorApi } from '@/shared/composables/useErrorApi';
 
+import ListaAdministrativos from '../components/ListaAdministrativos.vue';
 import ModalAsignarCursos from '../components/ModalAsignarCursos.vue';
 import ModalAsignarTutoria from '../components/ModalAsignarTutoria.vue';
-import ModalCrearPersona from '../components/ModalCrearPersona.vue';
 import ModalDetallePersona from '../components/ModalDetallePersona.vue';
-import ModalEditarPersona from '../components/ModalEditarPersona.vue';
+import ModalGestionarRoles from '../components/ModalGestionarRoles.vue';
+import PastillasRol from '../components/PastillasRol.vue';
 import { usuariosService } from '../services/usuariosService';
+import { useCatalogosUsuariosStore } from '../stores/catalogosUsuariosStore';
+import { useRolesStore } from '../stores/rolesStore';
 import type {
-  AnioEscolarItem,
   ApoderadoItem,
   ComponenteCurricularItem,
   DocenteItem,
@@ -38,7 +44,25 @@ import type {
   TipoPersona,
 } from '../types/usuarios';
 
-const tabActivo = ref<TipoPersona>('docente');
+const PESTANAS_VALIDAS = ['docente', 'estudiante', 'apoderado', 'administrativo'] as const;
+
+/** Pestaña pedida en la ruta (`?pestana=`); un valor ausente o inválido deja la de Docentes. */
+function pestanaInicial(valor: unknown): TipoPersona | 'administrativo' {
+  return PESTANAS_VALIDAS.find((pestana) => pestana === valor) ?? 'docente';
+}
+
+const router = useRouter();
+const tabActivo = ref<TipoPersona | 'administrativo'>(pestanaInicial(useRoute().query.pestana));
+/** Los modales de persona solo se abren desde las pestañas de personas, nunca desde Administrativos. */
+const tipoPersonaActivo = computed<TipoPersona>(() =>
+  tabActivo.value === 'administrativo' ? 'docente' : tabActivo.value,
+);
+const enPestanaDePersonas = computed(() => tabActivo.value !== 'administrativo');
+const rolesStore = useRolesStore();
+const { administrativos } = storeToRefs(rolesStore);
+// Años y cursos se piden una sola vez mientras la pantalla está montada y las ventanas los comparten.
+const catalogos = useCatalogosUsuariosStore();
+const { anios: aniosEscolares } = storeToRefs(catalogos);
 
 // Listas de personas
 const docentes = ref<DocenteItem[]>([]);
@@ -51,7 +75,6 @@ const filtroEstadoDocente = ref<'todos' | 'activos' | 'inactivos'>('todos');
 const filtroAnioDocente = ref('');
 const filtroComponenteDocente = ref('');
 const conflictoComponenteDocente = ref('');
-const aniosEscolares = ref<AnioEscolarItem[]>([]);
 const componentesDocente = ref<ComponenteCurricularItem[]>([]);
 const pagina = ref(1);
 const tamanoPagina = 10;
@@ -59,15 +82,18 @@ const cargando = ref(false);
 const { mensaje, tipoAlerta, manejarError, limpiarError } = useErrorApi();
 
 // Modales
-const modalCrearAbierto = ref(false);
 const modalDetalleAbierto = ref(false);
-const modalEditarAbierto = ref(false);
 const modalCursosAbierto = ref(false);
 const modalTutoriaAbierto = ref(false);
+const modalRolesAbierto = ref(false);
 
 // Selecciones activas
 const personaSeleccionada = ref<DocenteItem | EstudianteItem | ApoderadoItem | null>(null);
 const docenteSeleccionado = ref<DocenteItem | null>(null);
+const personaRolesId = ref<string | null>(null);
+
+/** En la pestaña Docentes el rol Docente es el de la propia lista: solo se muestran los adicionales. */
+const ROLES_OCULTOS_EN_DOCENTES = ['Docente'] as const;
 
 const opcionesFiltroDocente: OpcionSelect[] = [
   { valor: 'todos', etiqueta: 'Todos' },
@@ -85,30 +111,41 @@ const opcionesComponenteDocente = computed<OpcionSelect[]>(() => [
   ...componentesDocente.value.map((c) => ({ valor: c.id, etiqueta: `${c.codigo} — ${c.nombre}` })),
 ]);
 
+/** Pide los docentes con los filtros de estado, año y curso que estén elegidos. */
+function consultarDocentes(): Promise<DocenteItem[]> {
+  return usuariosService.listarDocentes({
+    ...(filtroEstadoDocente.value !== 'todos'
+      ? { activo: filtroEstadoDocente.value === 'activos' }
+      : {}),
+    ...(filtroAnioDocente.value ? { anioEscolarId: filtroAnioDocente.value } : {}),
+    ...(filtroComponenteDocente.value
+      ? { componenteCurricularId: filtroComponenteDocente.value }
+      : {}),
+  });
+}
+
+/** Listas que quedaron desactualizadas tras un cambio y se vuelven a pedir cuando se abre su pestaña. */
+const listasObsoletas = new Set<TipoPersona>();
+
 async function cargarDatos(): Promise<void> {
   cargando.value = true;
   limpiarError();
+  listasObsoletas.clear();
   try {
-    const [resDocentes, resEstudiantes, resApoderados, resAnios] = await Promise.all([
-      usuariosService.listarDocentes({
-        ...(filtroEstadoDocente.value !== 'todos'
-          ? { activo: filtroEstadoDocente.value === 'activos' }
-          : {}),
-        ...(filtroAnioDocente.value ? { anioEscolarId: filtroAnioDocente.value } : {}),
-        ...(filtroComponenteDocente.value
-          ? { componenteCurricularId: filtroComponenteDocente.value }
-          : {}),
-      }),
+    const anioFiltro = filtroAnioDocente.value;
+    // Todo sale junto: las tres listas, los años y, si hay un año en el filtro, sus cursos vigentes.
+    const [resDocentes, resEstudiantes, resApoderados] = await Promise.all([
+      consultarDocentes(),
       usuariosService.listarEstudiantes(),
       usuariosService.listarApoderados(),
-      usuariosService.listarAniosEscolares(),
+      catalogos.cargarAnios(),
+      anioFiltro ? catalogos.cargarCursosDelAnio(anioFiltro) : Promise.resolve(),
     ]);
     docentes.value = resDocentes;
     estudiantes.value = resEstudiantes;
     apoderados.value = resApoderados;
-    aniosEscolares.value = resAnios;
-    if (filtroAnioDocente.value) {
-      componentesDocente.value = await usuariosService.listarCursosPorAnio(filtroAnioDocente.value);
+    if (anioFiltro) {
+      componentesDocente.value = catalogos.cursosDelAnio(anioFiltro);
     } else {
       componentesDocente.value = [];
       filtroComponenteDocente.value = '';
@@ -120,7 +157,53 @@ async function cargarDatos(): Promise<void> {
   }
 }
 
-onMounted(cargarDatos);
+/** «Actualizar»: los catálogos también se piden de nuevo, porque otros módulos pueden haberlos cambiado. */
+async function actualizar(): Promise<void> {
+  catalogos.invalidar();
+  await cargarDatos();
+}
+
+/** Vuelve a pedir solo la lista de una pestaña, sin el indicador de carga de toda la tabla. */
+async function recargarLista(tipo: TipoPersona): Promise<void> {
+  try {
+    if (tipo === 'docente') {
+      docentes.value = await consultarDocentes();
+    } else if (tipo === 'estudiante') {
+      estudiantes.value = await usuariosService.listarEstudiantes();
+    } else {
+      apoderados.value = await usuariosService.listarApoderados();
+    }
+  } catch (err) {
+    manejarError(err);
+  }
+}
+
+/**
+ * Tras guardar roles o editar a una persona se vuelve a pedir solo la lista de la pestaña abierta.
+ * Los mismos datos aparecen en las otras listas (la misma persona puede ser docente y apoderado, y
+ * cada estudiante muestra a su apoderado), así que quedan marcadas para pedirse al abrir su pestaña.
+ */
+async function refrescarTrasCambio(): Promise<void> {
+  const activa = tipoPersonaActivo.value;
+  for (const tipo of ['docente', 'estudiante', 'apoderado'] as const) {
+    if (tipo !== activa) {
+      listasObsoletas.add(tipo);
+    }
+  }
+  await recargarLista(activa);
+}
+
+watch(tabActivo, (tab) => {
+  if (tab !== 'administrativo' && listasObsoletas.delete(tab)) {
+    void recargarLista(tab);
+  }
+});
+
+onMounted(actualizar);
+// Los catálogos viven solo mientras la pantalla está montada: otros módulos pueden cambiarlos entre visitas.
+onBeforeUnmount(catalogos.invalidar);
+// El contador de la pestaña Administrativos necesita la lista aunque esa pestaña no esté abierta.
+onMounted(() => void rolesStore.cargarAdministrativos());
 
 // --- FILTRADOS ---
 const docentesFiltrados = computed(() => {
@@ -236,7 +319,8 @@ watch([filtroAnioDocente, filtroComponenteDocente], async ([anio, componente], [
   }
   pagina.value = 1;
   if (anio && anio !== anioAnterior) {
-    componentesDocente.value = await usuariosService.listarCursosPorAnio(anio);
+    await catalogos.cargarCursosDelAnio(anio);
+    componentesDocente.value = catalogos.cursosDelAnio(anio);
     conflictoComponenteDocente.value =
       filtroComponenteDocente.value &&
       !componentesDocente.value.some((curso) => curso.id === filtroComponenteDocente.value)
@@ -278,8 +362,12 @@ watch(conteoFiltrado, (total) => {
 });
 
 // --- ACCIONES MODALES ---
-function abrirModalCrear(): void {
-  modalCrearAbierto.value = true;
+function irARegistrarPersona(): void {
+  void router.push({ name: 'admin-personal-administrativo-nuevo' });
+}
+
+function irAMatricula(): void {
+  void router.push({ name: 'admin-matricula-nuevo' });
 }
 
 function abrirDetalle(item: DocenteItem | EstudianteItem | ApoderadoItem): void {
@@ -297,6 +385,12 @@ function abrirAsignarTutoria(doc: DocenteItem): void {
   docenteSeleccionado.value = doc;
   modalDetalleAbierto.value = false;
   modalTutoriaAbierto.value = true;
+}
+
+/** La ficha sigue abierta debajo de la ventana: al guardar muestra los roles nuevos. */
+function abrirGestionarRoles(personaId: string): void {
+  personaRolesId.value = personaId;
+  modalRolesAbierto.value = true;
 }
 
 function obtenerCursosDocente(
@@ -372,11 +466,7 @@ function obtenerEstudiantesApoderado(
   return [];
 }
 
-async function onPersonaCreada(tipo: TipoPersona): Promise<void> {
-  tabActivo.value = tipo;
-  await cargarDatos();
-}
-
+/** Guardar cursos cambia solo a ese docente: se pide de nuevo la lista de docentes y el catálogo de cursos. */
 async function onCursosGuardados(docenteActualizado: DocenteItem): Promise<void> {
   // Actualizar en la lista local inmediatamente
   const idx = docentes.value.findIndex((d) => d.id === docenteActualizado.id);
@@ -386,20 +476,49 @@ async function onCursosGuardados(docenteActualizado: DocenteItem): Promise<void>
   if (personaSeleccionada.value && personaSeleccionada.value.id === docenteActualizado.id) {
     personaSeleccionada.value = docenteActualizado;
   }
-  await cargarDatos();
+  catalogos.invalidarCursos();
+  await recargarLista('docente');
 }
 
+/** La tutoría cambia el rol Tutor de ese docente, que solo se muestra en la lista de docentes. */
 async function onTutoriaGuardada(): Promise<void> {
-  await cargarDatos();
+  await recargarLista('docente');
 }
 
+/** Recarga la lista (pastillas de la tabla); los roles de la ficha ya los refresca el store compartido. */
+async function onRolesGuardados(): Promise<void> {
+  await Promise.all([refrescarTrasCambio(), rolesStore.cargarAdministrativos()]);
+  cerrarFichaSiSalioDeLaLista();
+}
+
+/**
+ * Si la lista recargada ya no trae a la persona de la ficha (por ejemplo, se le quitó Docente), se
+ * cierran la ficha y la edición: sus datos son de antes del cambio y editarla los volvería a escribir.
+ */
+function cerrarFichaSiSalioDeLaLista(): void {
+  const listas = {
+    docente: docentes.value,
+    estudiante: estudiantes.value,
+    apoderado: apoderados.value,
+  };
+  const id = personaSeleccionada.value?.id;
+  if (!listas[tipoPersonaActivo.value].some((persona) => persona.id === id)) {
+    modalDetalleAbierto.value = false;
+  }
+}
+
+/** Los roles cambiados desde Administrativos pueden sumar o quitar docentes y apoderados. */
+function marcarListasTrasRolesDeAdministrativos(): void {
+  listasObsoletas.add('docente');
+  listasObsoletas.add('apoderado');
+}
+
+/** La edición es una pantalla propia: al guardar o cancelar vuelve a esta pestaña y recarga la lista. */
 function abrirModalEditar(persona: DocenteItem | EstudianteItem | ApoderadoItem): void {
-  personaSeleccionada.value = persona;
-  modalEditarAbierto.value = true;
-}
-
-async function onPersonaEditada(): Promise<void> {
-  await cargarDatos();
+  void router.push({
+    name: 'admin-personal-administrativo-editar',
+    params: { tipo: tipoPersonaActivo.value, id: persona.id },
+  });
 }
 
 function formatearNombre(persona: {
@@ -419,8 +538,8 @@ function formatearNombre(persona: {
       subtitulo="Gestión centralizada de docentes, estudiantes y apoderados de la institución educativa."
     >
       <template #acciones>
-        <BaseBoton variante="primario" @click="abrirModalCrear" :icono="UserPlus">
-          Registrar Persona
+        <BaseBoton variante="primario" @click="irARegistrarPersona" :icono="UserPlus">
+          Registrar persona
         </BaseBoton>
       </template>
     </PageHeader>
@@ -466,11 +585,43 @@ function formatearNombre(persona: {
           <span>Apoderados</span>
           <span class="tab-badge">{{ apoderados.length }}</span>
         </button>
+
+        <button
+          type="button"
+          class="tab-btn"
+          :class="{ activo: tabActivo === 'administrativo' }"
+          role="tab"
+          :aria-selected="tabActivo === 'administrativo'"
+          @click="tabActivo = 'administrativo'"
+        >
+          <ShieldCheck :size="18" />
+          <span>Administrativos</span>
+          <span class="tab-badge">{{ administrativos.length }}</span>
+        </button>
       </div>
     </div>
 
+    <!-- La pestaña Administrativos trae su propia búsqueda, filtro, tabla y ventanas -->
+    <ListaAdministrativos
+      v-if="!enPestanaDePersonas"
+      @roles-guardados="marcarListasTrasRolesDeAdministrativos"
+    />
+
+    <!-- Los estudiantes no se registran aquí: se crean al inscribirlos en Matrícula -->
+    <BaseAlerta v-if="tabActivo === 'estudiante'" tipo="info" data-testid="aviso-matricula">
+      <div class="aviso-matricula">
+        <span>
+          Los estudiantes se registran al inscribirlos en Matrícula: ahí se crea al estudiante junto
+          con su apoderado.
+        </span>
+        <BaseBoton variante="secundario" :icono="ArrowRight" @click="irAMatricula">
+          Ir a Matrícula
+        </BaseBoton>
+      </div>
+    </BaseAlerta>
+
     <!-- Barra de Filtros y Búsqueda -->
-    <div class="filtros-panel filtros-bloques">
+    <div v-if="enPestanaDePersonas" class="filtros-panel filtros-bloques">
       <section class="filtros-card filtros-comunes" aria-labelledby="filtros-comunes-titulo">
         <h3 id="filtros-comunes-titulo" class="filtros-bloque-titulo">Filtros comunes</h3>
         <div class="filtros-comunes-controles">
@@ -494,7 +645,7 @@ function formatearNombre(persona: {
               variante="secundario"
               :cargando="cargando"
               :icono="RefreshCw"
-              @click="cargarDatos"
+              @click="actualizar"
             >
               Actualizar
             </BaseBoton>
@@ -555,7 +706,7 @@ function formatearNombre(persona: {
       >{{ mensaje }}</BaseAlerta
     >
 
-    <div class="registros-panel" :aria-busy="cargando">
+    <div v-if="enPestanaDePersonas" class="registros-panel" :aria-busy="cargando">
       <!-- Estado de Carga -->
       <div v-if="cargando" class="estado-loading-panel">
         <LoaderCircle class="spinner" :size="32" />
@@ -575,8 +726,6 @@ function formatearNombre(persona: {
                 ? 'Prueba modificando tus términos de búsqueda o filtros.'
                 : 'Aún no hay docentes registrados en la institución.'
             "
-            texto-accion="Registrar Primer Docente"
-            @accion="abrirModalCrear"
           />
         </div>
 
@@ -601,6 +750,7 @@ function formatearNombre(persona: {
                     </div>
                     <div class="datos-persona">
                       <span class="nombre-persona">{{ formatearNombre(doc.persona) }}</span>
+                      <PastillasRol :roles="doc.roles ?? []" :ocultar="ROLES_OCULTOS_EN_DOCENTES" />
                       <span v-if="doc.persona.correo" class="correo-persona">{{
                         doc.persona.correo
                       }}</span>
@@ -681,8 +831,6 @@ function formatearNombre(persona: {
                 ? 'Prueba modificando tus términos de búsqueda.'
                 : 'Aún no hay estudiantes registrados.'
             "
-            texto-accion="Registrar Primer Estudiante"
-            @accion="abrirModalCrear"
           />
         </div>
 
@@ -752,8 +900,6 @@ function formatearNombre(persona: {
                 ? 'Prueba modificando tus términos de búsqueda.'
                 : 'Aún no hay apoderados registrados.'
             "
-            texto-accion="Registrar Primer Apoderado"
-            @accion="abrirModalCrear"
           />
         </div>
 
@@ -834,22 +980,20 @@ function formatearNombre(persona: {
     </div>
 
     <!-- Modales del Módulo -->
-    <ModalCrearPersona v-model:abierto="modalCrearAbierto" @creado="onPersonaCreada" />
-
     <ModalDetallePersona
       v-model:abierto="modalDetalleAbierto"
-      :tipo="tabActivo"
+      :tipo="tipoPersonaActivo"
       :persona="personaSeleccionada"
       @gestionar-cursos="abrirAsignarCursos"
       @gestionar-tutoria="abrirAsignarTutoria"
+      @gestionar-roles="abrirGestionarRoles"
       @editar="abrirModalEditar"
     />
 
-    <ModalEditarPersona
-      v-model:abierto="modalEditarAbierto"
-      :tipo="tabActivo"
-      :persona="personaSeleccionada"
-      @guardado="onPersonaEditada"
+    <ModalGestionarRoles
+      v-model:abierto="modalRolesAbierto"
+      :persona-id="personaRolesId"
+      @guardado="onRolesGuardados"
     />
 
     <ModalAsignarCursos
@@ -920,6 +1064,13 @@ function formatearNombre(persona: {
 }
 .tab-btn.activo .tab-badge {
   background: var(--color-primario-suave);
+}
+.aviso-matricula {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--espacio-md);
 }
 .filtros-panel {
   display: grid;

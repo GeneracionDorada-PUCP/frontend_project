@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue';
-import { CircleCheckBig, Eye, SquarePen } from '@lucide/vue';
+import { Award, CircleCheckBig, Eye, SquarePen } from '@lucide/vue';
 
 import BaseBoton from '@/shared/components/forms/BaseBoton.vue';
 import type { ValidacionFinalizacion } from '../../types/FinalizacionCurso';
@@ -14,7 +14,7 @@ interface Props {
 }
 
 const props = defineProps<Props>();
-const emit = defineEmits<{ abrir: []; cerrar: [] }>();
+const emit = defineEmits<{ abrir: []; abrirCompetencias: []; cerrar: [] }>();
 
 const INSIGNIAS: Record<SituacionCurso, { texto: string; clase: string }> = {
   SIN_ENTREGABLES: { texto: 'Sin entregables', clase: 'neutro' },
@@ -195,9 +195,18 @@ const motivoNoFinalizable = computed<string | null>(() => {
           :deshabilitado="situacion !== 'LISTO'"
           @click="situacion === 'LISTO' && emit('cerrar')"
         >
-          Cerrar notas
+          Cerrar notas de contenido
         </BaseBoton>
       </div>
+      <BaseBoton
+        variante="secundario"
+        :icono="Award"
+        :deshabilitado="curso.periodoEstado !== 'ABIERTO'"
+        :title="curso.periodoEstado !== 'ABIERTO' ? 'El periodo no está abierto' : 'Consultar y consolidar aportes de Física, Química y Biología'"
+        @click="curso.periodoEstado === 'ABIERTO' && emit('abrirCompetencias')"
+      >
+        Cierre por competencias
+      </BaseBoton>
     </div>
   </article>
 </template>

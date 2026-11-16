@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue';
-import { AlertTriangle, BookOpen, CircleCheck, Info, Lock, ShieldCheck } from '@lucide/vue';
+import { AlertTriangle, BookOpen, Info, Lock, ShieldCheck } from '@lucide/vue';
 
 import BaseBoton from '@/shared/components/forms/BaseBoton.vue';
 import BaseModal from '@/shared/components/overlays/BaseModal.vue';
@@ -18,22 +18,18 @@ const props = withDefaults(defineProps<Props>(), { finalizando: false });
 const abierto = defineModel<boolean>({ default: false });
 const emit = defineEmits<{ confirmar: [] }>();
 
-const competencias = computed(() => {
-  const resumen = props.validacion?.resumen;
-  return resumen ? `${resumen.competencias} competencias evaluadas` : null;
-});
 const pendientes = computed(() => props.curso.registrosExigidos - props.curso.registrosCalificados);
 </script>
 
 <template>
-  <BaseModal v-model="abierto" titulo="Confirmar cierre de notas" tamano="amplio">
+  <BaseModal v-model="abierto" titulo="Confirmar cierre de contenidos" tamano="amplio">
     <div class="cierre">
       <div class="cierre__intro">
         <span class="cierre__icono"><ShieldCheck :size="24" aria-hidden="true" /></span>
         <p>
-          Al cerrar las notas del <strong>{{ periodoNombre }} ({{ curso.anio }})</strong>, las
-          calificaciones quedarán consolidadas como resultado oficial y el registro del curso pasará
-          a modo solo lectura.
+          Al cerrar los contenidos del <strong>{{ periodoNombre }} ({{ curso.anio }})</strong>, las
+          las hojas y notas del curso pasarán a modo solo lectura. La nota final por competencia se
+          consolidará posteriormente con los aportes de todos los cursos del área.
         </p>
       </div>
 
@@ -76,9 +72,6 @@ const pendientes = computed(() => props.curso.registrosExigidos - props.curso.re
             </dd>
           </div>
         </dl>
-        <p v-if="competencias" class="cierre__cobertura">
-          <CircleCheck :size="16" aria-hidden="true" /> {{ competencias }}
-        </p>
       </section>
 
       <div v-if="validacion && !validacion.puedeFinalizar" class="cierre__aviso cierre__aviso--borradores">
@@ -106,8 +99,9 @@ const pendientes = computed(() => props.curso.registrosExigidos - props.curso.re
       <p class="cierre__aviso">
         <Info :size="18" aria-hidden="true" />
         <span>
-          <strong>Importante:</strong> esta acción guarda los promedios oficiales por competencia.
-          No podrás modificar las notas ni los entregables de este bimestre después de confirmar.
+          <strong>Importante:</strong> esta acción solo cierra los contenidos de este curso.
+          No sella la etapa de competencias: la nota final por periodo podrá ser revisada y editada
+          por los docentes autorizados hasta el cierre institucional del periodo.
         </span>
       </p>
     </div>
@@ -120,7 +114,7 @@ const pendientes = computed(() => props.curso.registrosExigidos - props.curso.re
         :deshabilitado="Boolean(validacion && !validacion.puedeFinalizar)"
         @click="emit('confirmar')"
       >
-        Confirmar y cerrar notas
+        Confirmar y cerrar contenidos
       </BaseBoton>
     </template>
   </BaseModal>

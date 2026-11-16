@@ -96,7 +96,7 @@ describe('PersonalAdministrativoView: pestañas y registro', () => {
     },
   );
 
-  it('CA-21: ninguna pestaña ofrece otro botón de registrar', async () => {
+  it('CA-21: solo la pestaña Estudiantes suma «Registrar estudiante» al botón general de registrar', async () => {
     const wrapper = montar();
     await flushPromises();
 
@@ -106,7 +106,11 @@ describe('PersonalAdministrativoView: pestañas y registro', () => {
         .find((t) => t.text().includes(pestana))!
         .trigger('click');
       const registrar = wrapper.findAll('button').filter((b) => /Registrar/i.test(b.text()));
-      expect(registrar.map((b) => b.text())).toEqual(['Registrar persona']);
+      expect(registrar.map((b) => b.text())).toEqual(
+        pestana === 'Estudiantes'
+          ? ['Registrar persona', 'Registrar estudiante']
+          : ['Registrar persona'],
+      );
     }
   });
 
@@ -149,29 +153,31 @@ describe('PersonalAdministrativoView: pestañas y registro', () => {
     },
   );
 
-  it('CA-22: la pestaña Estudiantes avisa que se registran en Matrícula y «Ir a Matrícula» lleva a inscribir', async () => {
+  it('CA-30: la pestaña Estudiantes ofrece «Registrar estudiante», que abre la pantalla con ese rol marcado', async () => {
     const wrapper = montar();
     await flushPromises();
     await wrapper.findAll('[role="tab"]')[1]!.trigger('click');
 
-    const aviso = wrapper.get('[data-testid="aviso-matricula"]');
-    expect(aviso.text()).toContain(
-      'Los estudiantes se registran al inscribirlos en Matrícula: ahí se crea al estudiante junto con su apoderado.',
-    );
-    await boton(wrapper, 'Ir a Matrícula').trigger('click');
+    const aviso = wrapper.get('[data-testid="aviso-estudiantes"]');
+    expect(aviso.text()).toContain('Un estudiante se registra con sus apoderados');
+    expect(wrapper.text()).not.toContain('Ir a Matrícula');
+    await boton(wrapper, 'Registrar estudiante').trigger('click');
 
-    expect(push).toHaveBeenCalledWith({ name: 'admin-matricula-nuevo' });
+    expect(push).toHaveBeenCalledWith({
+      name: 'admin-personal-administrativo-nuevo',
+      query: { rol: 'Estudiante' },
+    });
     expect(wrapper.find('.filtros-panel').exists()).toBe(true);
     expect(wrapper.text()).toContain('Camila Paredes');
   });
 
-  it('CA-22: el aviso de Matrícula solo aparece en la pestaña Estudiantes', async () => {
+  it('CA-30: el aviso de estudiantes solo aparece en la pestaña Estudiantes', async () => {
     const wrapper = montar();
     await flushPromises();
 
-    expect(wrapper.find('[data-testid="aviso-matricula"]').exists()).toBe(false);
+    expect(wrapper.find('[data-testid="aviso-estudiantes"]').exists()).toBe(false);
     await wrapper.findAll('[role="tab"]')[3]!.trigger('click');
-    expect(wrapper.find('[data-testid="aviso-matricula"]').exists()).toBe(false);
+    expect(wrapper.find('[data-testid="aviso-estudiantes"]').exists()).toBe(false);
   });
 
   it('CA-23: Administrativos muestra «Filtros comunes» y la ficha de una persona sin perfil con sus datos y roles', async () => {

@@ -1,0 +1,188 @@
+import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
+import { createPinia, setActivePinia } from 'pinia';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import VinculosPersona from '../components/VinculosPersona.vue';
+import { usuariosService } from '../services/usuariosService';
+import type { ErrorVinculo, TipoVinculo, Vinculo } from '../utils/vinculos';
+
+vi.mock('../services/usuariosService', () => ({
+  usuariosService: {
+    buscarApoderados: vi.fn<(q: string) => Promise<unknown>>(),
+    buscarEstudiantes: vi.fn<(q: string) => Promise<unknown>>(),
+  },
+}));
+
+interface Montaje {
+  wrapper: VueWrapper;
+  lista: () => Vinculo[];
+}
+
+/** Monta el componente con un estado propio que se actualiza como lo haría el `v-model` del padre. */
+function montar(
+  tipo: TipoVinculo,
+  inicial: Vinculo[] = [],
+  errores: ErrorVinculo[] = [],
+  mostrarErrores = false,
+): Montaje {
+  let actual = inicial;
+  const wrapper = mount(VinculosPersona, {
+    props: {
+      tipo,
+      errores,
+      mostrarErrores,
+      vinculos: actual,
+      'onUpdate:vinculos': async (valor: Vinculo[]) => {
+        actual = valor;
+        await wrapper.setProps({ vinculos: valor });
+      },
+    },
+  });
+  return { wrapper, lista: () => actual };
+}
+
+function boton(wrapper: VueWrapper, texto: string) {
+  return wrapper.findAll('button').find((b) => b.text() === texto)!;
+}
+
+describe('VinculosPersona', () => {
+  beforeEach(() => {
+    setActivePinia(createPinia());
+    vi.clearAllMocks();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('CA-27: el primer apoderado agregado queda como principal y el segundo no', async () => {
+    const { wrapper, lista } = montar('apoderados');
+
+    await boton(wrapper, 'Agregar apoderado').trigger('click');
+    await boton(wrapper, 'Agregar apoderado').trigger('click');
+
+    expect(lista().map((v) => v.principal)).toEqual([true, false]);
+    expect(wrapper.text()).toContain('Apoderado 1');
+    expect(wrapper.text()).toContain('Apoderado 2');
+  });
+
+  it('CA-28: los estudiantes agregados no quedan como principal', async () => {
+    const { wrapper, lista } = montar('estudiantes');
+
+    await boton(wrapper, 'Agregar estudiante').trigger('click');
+
+    expect(lista().map((v) => v.principal)).toEqual([false]);
+  });
+
+  it('CA-27: elegir otro apoderado como principal deja uno solo marcado', async () => {
+    const { wrapper, lista } = montar('apoderados');
+    await boton(wrapper, 'Agregar apoderado').trigger('click');
+    await boton(wrapper, 'Agregar apoderado').trigger('click');
+
+    await wrapper.findAll('input[type="radio"]')[1]!.setValue(true);
+
+    expect(lista().map((v) => v.principal)).toEqual([false, true]);
+  });
+
+  it('CA-27: quitar al principal hace principal al primero que queda', async () => {
+    const { wrapper, lista } = montar('apoderados');
+    await boton(wrapper, 'Agregar apoderado').trigger('click');
+    await boton(wrapper, 'Agregar apoderado').trigger('click');
+
+    await boton(wrapper, 'Quitar').trigger('click');
+
+    expect(lista()).toHaveLength(1);
+    expect(lista()[0]!.principal).toBe(true);
+  });
+
+  it('CA-32: escribir en la búsqueda consulta tras una espera, lista los resultados y elegir uno lo muestra', async () => {
+    vi.useFakeTimers();
+    vi.mocked(usuariosService.buscarApoderados).mockResolvedValue([
+      {
+        apoderadoId: 'apo-1',
+        nombreCompleto: 'Marta Quispe Rojas',
+        dni: '40123456',
+        cantidadEstudiantes: 2,
+      },
+    ]);
+    const { wrapper, lista } = montar('apoderados');
+    await boton(wrapper, 'Agregar apoderado').trigger('click');
+
+    await wrapper.get('input[type="text"]').setValue('marta');
+    expect(usuariosService.buscarApoderados).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(400);
+    await flushPromises();
+
+    expect(usuariosService.buscarApoderados).toHaveBeenCalledWith('marta');
+    expect(wrapper.text()).toContain('Marta Quispe Rojas');
+    expect(wrapper.text()).toContain('DNI 40123456 · 2 estudiantes a cargo');
+
+    await wrapper.get('.resultado').trigger('click');
+
+    expect(lista()[0]).toMatchObject({
+      existenteId: 'apo-1',
+      resumen: { nombre: 'Marta Quispe Rojas' },
+    });
+    expect(wrapper.text()).toContain('Cambiar');
+  });
+
+  it('CA-32: una búsqueda sin resultados lo dice', async () => {
+    vi.useFakeTimers();
+    vi.mocked(usuariosService.buscarEstudiantes).mockResolvedValue([]);
+    const { wrapper } = montar('estudiantes');
+    await boton(wrapper, 'Agregar estudiante').trigger('click');
+
+    await wrapper.get('input[type="text"]').setValue('zzzz');
+    await vi.advanceTimersByTimeAsync(400);
+    await flushPromises();
+
+    expect(wrapper.text()).toContain('No se encontró a nadie con ese dato.');
+  });
+
+  it('CA-26: el modo Nuevo de un apoderado pide correo de acceso y avisa que se creará su cuenta', async () => {
+    const { wrapper, lista } = montar('apoderados');
+    await boton(wrapper, 'Agregar apoderado').trigger('click');
+
+    await boton(wrapper, 'Nuevo').trigger('click');
+
+    expect(lista()[0]!.modo).toBe('NUEVO');
+    expect(wrapper.text()).toContain('Correo de acceso (será su usuario)');
+    expect(wrapper.text()).toContain('Se creará su cuenta de acceso');
+  });
+
+  it('CA-28: el modo Nuevo de un estudiante pide género y correo de contacto, y avisa que no tiene cuenta', async () => {
+    const { wrapper } = montar('estudiantes');
+    await boton(wrapper, 'Agregar estudiante').trigger('click');
+
+    await boton(wrapper, 'Nuevo').trigger('click');
+
+    expect(wrapper.text()).toContain('Género');
+    expect(wrapper.text()).toContain('Correo de contacto (opcional)');
+    expect(wrapper.text()).toContain('Un estudiante no tiene cuenta de acceso');
+  });
+
+  it('CA-28: un estudiante existente ofrece la casilla «Marcar como apoderado principal»', async () => {
+    const { wrapper, lista } = montar('estudiantes');
+    await boton(wrapper, 'Agregar estudiante').trigger('click');
+
+    await wrapper.get('input[type="checkbox"]').setValue(true);
+
+    expect(lista()[0]!.principal).toBe(true);
+    expect(wrapper.text()).toContain('Si lo marca, el principal actual pasa a no principal.');
+  });
+
+  it('CA-25: muestra los problemas de la lista y de cada campo solo cuando se pide', async () => {
+    const errores: ErrorVinculo[] = [
+      { indice: -1, campo: 'lista', mensaje: 'Elija quién es el apoderado principal.' },
+      { indice: 0, campo: 'existente', mensaje: 'Busque y elija al apoderado.' },
+    ];
+    const oculto = montar('apoderados', [], errores, false);
+    await boton(oculto.wrapper, 'Agregar apoderado').trigger('click');
+    expect(oculto.wrapper.text()).not.toContain('Elija quién es el apoderado principal.');
+
+    const visible = montar('apoderados', [], errores, true);
+    await boton(visible.wrapper, 'Agregar apoderado').trigger('click');
+    expect(visible.wrapper.text()).toContain('Elija quién es el apoderado principal.');
+    expect(visible.wrapper.text()).toContain('Busque y elija al apoderado.');
+  });
+});

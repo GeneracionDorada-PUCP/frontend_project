@@ -400,6 +400,8 @@ export interface PayloadRegistrarPersona {
   correoAcceso: string;
   roles: RolGestionable[];
   cursosIds?: string[];
+  /** Estudiantes a cargo del apoderado, existentes o nuevos; solo con el rol Apoderado. */
+  estudiantesACargo?: VinculoConEstudiantePayload[];
 }
 
 /** Respuesta del alta de una persona: la cuenta queda pendiente y se informan los perfiles creados. */
@@ -409,6 +411,8 @@ export interface PersonaRegistrada {
   correoAcceso: string;
   advertencias: AdvertenciaRoles[];
   perfilesActivados: PerfilGestionado[];
+  /** Estudiantes creados y enlazados; solo viene si se indicaron estudiantes a cargo. */
+  vinculos?: { estudiantesCreados: number; estudiantesVinculados: number };
 }
 
 /**
@@ -424,4 +428,76 @@ export interface PayloadActualizarPersona {
   genero?: string;
   telefono?: string | null;
   direccion?: string | null;
+}
+
+/** Parentesco entre un apoderado y un estudiante; son los valores del enum del servidor. */
+export type Parentesco =
+  'MADRE' | 'PADRE' | 'TUTOR_LEGAL' | 'ABUELO_A' | 'HERMANO_A' | 'TIO_A' | 'OTRO';
+
+/** Apoderado vigente que devuelve la búsqueda. */
+export interface ApoderadoEncontrado {
+  apoderadoId: string;
+  nombreCompleto: string;
+  dni: string;
+  cantidadEstudiantes: number;
+}
+
+/** Estudiante vigente que devuelve la búsqueda. */
+export interface EstudianteEncontrado {
+  estudianteId: string;
+  nombreCompleto: string;
+  dni: string;
+  gradoActual: string | null;
+  apoderadoPrincipal: string | null;
+}
+
+/** Datos de una persona que se crea dentro de un vínculo; la fecha va como AAAA-MM-DD. */
+export interface PersonaVinculadaPayload {
+  nombres: string;
+  apellidoPaterno: string;
+  apellidoMaterno?: string;
+  dni: string;
+  fechaNacimiento: string;
+  telefono?: string;
+  correo?: string;
+}
+
+/** Apoderado nuevo: lleva correo de acceso porque recibe una cuenta. */
+export interface ApoderadoNuevoPayload extends PersonaVinculadaPayload {
+  correoAcceso: string;
+}
+
+/** Estudiante nuevo: el género es obligatorio y no lleva cuenta. */
+export interface EstudianteNuevoPayload extends PersonaVinculadaPayload {
+  genero: string;
+}
+
+/** Un apoderado del estudiante: existente (`apoderadoId`) o nuevo (`nuevo`), con su parentesco y si es el principal. */
+export interface VinculoConApoderadoPayload {
+  apoderadoId?: string;
+  nuevo?: ApoderadoNuevoPayload;
+  parentesco: Parentesco;
+  esPrincipal: boolean;
+}
+
+/** Un estudiante a cargo del apoderado: existente (`estudianteId`) o nuevo (`nuevo`). */
+export interface VinculoConEstudiantePayload {
+  estudianteId?: string;
+  nuevo?: EstudianteNuevoPayload;
+  parentesco: Parentesco;
+  esPrincipal: boolean;
+}
+
+/** Cuerpo de `POST /usuarios/estudiantes`. */
+export interface PayloadRegistrarEstudiante {
+  estudiante: EstudianteNuevoPayload;
+  apoderados: VinculoConApoderadoPayload[];
+}
+
+/** Respuesta del alta de un estudiante; `cuentasPendientes` trae los correos cuya cuenta no se pudo generar. */
+export interface EstudianteRegistrado {
+  estudianteId: string;
+  personaId: string;
+  apoderadosNuevos: { apoderadoId: string; correoAcceso: string }[];
+  cuentasPendientes: string[];
 }

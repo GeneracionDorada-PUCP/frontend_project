@@ -152,7 +152,9 @@ async function alEditarRoles(advertencias: AdvertenciaRoles[]): Promise<void> {
 
 /** Los datos de quien no tiene perfil se editan en la pantalla propia de edición. */
 function abrirEdicion(): void {
-  if (!personaFichaId.value) {return;}
+  if (!personaFichaId.value) {
+    return;
+  }
   void router.push({
     name: 'admin-personal-administrativo-editar',
     params: { tipo: 'administrativo', id: personaFichaId.value },

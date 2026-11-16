@@ -9,6 +9,7 @@ import type {
   DocenteItem,
   EstudianteItem,
   PayloadActualizarPersona,
+  PersonaDatos,
   TipoPersona,
 } from '../types/usuarios';
 import { useRolesStore } from './rolesStore';
@@ -50,14 +51,11 @@ function aFecha(valor: string | null | undefined): string {
   return valor ? new Date(valor).toISOString().slice(0, 10) : '';
 }
 
-function datosDePerfil(
-  tipo: TipoPersona,
-  perfil: DocenteItem | EstudianteItem | ApoderadoItem,
-): DatosEdicion {
-  const p = perfil.persona;
-  const base: DatosEdicion = {
+/** Datos de formulario sin lo propio de cada perfil; el docente y el estudiante lo completan después. */
+function datosBase(tipo: TipoPersona, id: string, p: PersonaDatos): DatosEdicion {
+  return {
     tipo,
-    id: perfil.id,
+    id,
     personaId: p.id,
     nombres: p.nombres ?? '',
     apellidoPaterno: p.apellidoPaterno ?? '',
@@ -74,18 +72,28 @@ function datosDePerfil(
     cursosIds: [],
     codigoEstudiante: '',
   };
+}
+
+/** Lo propio del perfil de docente: código, fecha de ingreso, estado y cursos que puede enseñar. */
+function datosDeDocente(doc: DocenteItem): Partial<DatosEdicion> {
+  return {
+    codigoDocente: doc.codigoDocente ?? '',
+    fechaIngreso: aFecha(doc.fechaIngreso),
+    activo: doc.activo ?? true,
+    cursosIds:
+      doc.componentesCurriculares?.map((c) => c.id) ??
+      doc.docente_componente?.map((dc) => dc.componente_curricular_id) ??
+      [],
+  };
+}
+
+function datosDePerfil(
+  tipo: TipoPersona,
+  perfil: DocenteItem | EstudianteItem | ApoderadoItem,
+): DatosEdicion {
+  const base = datosBase(tipo, perfil.id, perfil.persona);
   if (tipo === 'docente') {
-    const doc = perfil as DocenteItem;
-    return {
-      ...base,
-      codigoDocente: doc.codigoDocente ?? '',
-      fechaIngreso: aFecha(doc.fechaIngreso),
-      activo: doc.activo ?? true,
-      cursosIds:
-        doc.componentesCurriculares?.map((c) => c.id) ??
-        doc.docente_componente?.map((dc) => dc.componente_curricular_id) ??
-        [],
-    };
+    return { ...base, ...datosDeDocente(perfil as DocenteItem) };
   }
   if (tipo === 'estudiante') {
     return { ...base, codigoEstudiante: (perfil as EstudianteItem).codigoEstudiante ?? '' };
@@ -99,30 +107,20 @@ export function cambiosDePersonaSinPerfil(
   nuevo: DatosEdicion,
 ): PayloadActualizarPersona {
   const cambios: PayloadActualizarPersona = {};
-  const t = (valor: string): string => valor.trim();
-  if (t(nuevo.nombres) !== original.nombres) {
-    cambios.nombres = t(nuevo.nombres);
+  const obligatorios = ['nombres', 'apellidoPaterno', 'dni', 'fechaNacimiento'] as const;
+  const opcionales = ['apellidoMaterno', 'telefono', 'direccion'] as const;
+  for (const campo of obligatorios) {
+    if (nuevo[campo].trim() !== original[campo]) {
+      cambios[campo] = nuevo[campo].trim();
+    }
   }
-  if (t(nuevo.apellidoPaterno) !== original.apellidoPaterno) {
-    cambios.apellidoPaterno = t(nuevo.apellidoPaterno);
-  }
-  if (t(nuevo.apellidoMaterno) !== original.apellidoMaterno) {
-    cambios.apellidoMaterno = t(nuevo.apellidoMaterno) || null;
-  }
-  if (t(nuevo.dni) !== original.dni) {
-    cambios.dni = t(nuevo.dni);
-  }
-  if (t(nuevo.fechaNacimiento) !== original.fechaNacimiento) {
-    cambios.fechaNacimiento = t(nuevo.fechaNacimiento);
+  for (const campo of opcionales) {
+    if (nuevo[campo].trim() !== original[campo]) {
+      cambios[campo] = nuevo[campo].trim() || null;
+    }
   }
   if (nuevo.genero !== original.genero) {
     cambios.genero = nuevo.genero;
-  }
-  if (t(nuevo.telefono) !== original.telefono) {
-    cambios.telefono = t(nuevo.telefono) || null;
-  }
-  if (t(nuevo.direccion) !== original.direccion) {
-    cambios.direccion = t(nuevo.direccion) || null;
   }
   return cambios;
 }
@@ -145,6 +143,7 @@ function datosPersonales(d: DatosEdicion) {
  * @description Estado de la pantalla «Editar persona»: carga a la persona según su tipo y guarda los
  * cambios por la vía de cada perfil, o por la edición de datos de quien no tiene perfil.
  */
+// oxlint-disable-next-line max-lines-per-function -- el setup de Pinia reúne el estado y las acciones del módulo; cada acción interna sí cumple el límite.
 export const useEdicionPersonaStore = defineStore('edicionPersona', () => {
   const datos = ref<DatosEdicion | null>(null);
   const cargando = ref(false);

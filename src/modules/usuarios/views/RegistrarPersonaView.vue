@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { computed, reactive, ref, watch } from 'vue';
 import { storeToRefs } from 'pinia';
-import { ArrowLeft, CircleCheck, Info } from '@lucide/vue';
-import { useRouter } from 'vue-router';
+import { ArrowLeft, CircleCheck } from '@lucide/vue';
+import { useRoute, useRouter } from 'vue-router';
 
 import BaseAlerta from '@/shared/components/feedback/BaseAlerta.vue';
 import BaseBoton from '@/shared/components/forms/BaseBoton.vue';
@@ -11,17 +11,44 @@ import BaseSelect from '@/shared/components/forms/BaseSelect.vue';
 import type { OpcionSelect } from '@/shared/components/forms/tipos';
 
 import SeleccionCursos from '../components/SeleccionCursos.vue';
+import VinculosPersona from '../components/VinculosPersona.vue';
+import { useConfirmarSalida } from '../composables/useConfirmarSalida';
 import { useRolesStore } from '../stores/rolesStore';
-import type { PayloadRegistrarPersona, PersonaRegistrada, RolGestionable } from '../types/usuarios';
+import { useVinculosStore } from '../stores/vinculosStore';
+import type {
+  EstudianteRegistrado,
+  PayloadRegistrarPersona,
+  PersonaRegistrada,
+  RolGestionable,
+} from '../types/usuarios';
 import { textosDeAdvertencias } from '../utils/advertenciasRoles';
+import {
+  aPayloadApoderados,
+  aPayloadEstudiantes,
+  hayDatosEnVinculos,
+  validarVinculos,
+  type ErrorVinculo,
+  type Vinculo,
+} from '../utils/vinculos';
 
-const ROLES: readonly RolGestionable[] = ['Director', 'Administrador', 'Docente', 'Apoderado'];
+/** Estudiante solo existe en esta pantalla: no es un rol de cuenta, así que no está entre los gestionables. */
+type RolDeRegistro = RolGestionable | 'Estudiante';
 
-const DESCRIPCION_DE_ROL: Record<RolGestionable, string> = {
+const ROLES: readonly RolDeRegistro[] = [
+  'Director',
+  'Administrador',
+  'Docente',
+  'Apoderado',
+  'Estudiante',
+];
+
+const DESCRIPCION_DE_ROL: Record<RolDeRegistro, string> = {
   Director: 'Dirige la institución. Solo puede haber uno activo.',
   Administrador: 'Gestiona usuarios, estructura escolar y configuración.',
   Docente: 'Dicta cursos, califica y registra asistencia. Se crea su perfil de docente.',
   Apoderado: 'Ve a sus hijos matriculados y consulta pensiones. Se crea su perfil de apoderado.',
+  Estudiante:
+    'Alumno del colegio. No tiene cuenta de acceso ni se combina con otros roles. Se crea sin matrícula.',
 };
 
 const OPCIONES_GENERO: OpcionSelect[] = [
@@ -35,7 +62,9 @@ const FORMATO_CORREO = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 const router = useRouter();
 const store = useRolesStore();
-const { guardando, cursos } = storeToRefs(store);
+const vinculosStore = useVinculosStore();
+const { cursos } = storeToRefs(store);
+const guardando = computed(() => store.guardando || vinculosStore.guardando);
 
 const formulario = reactive({
   nombres: '',
@@ -48,7 +77,12 @@ const formulario = reactive({
   direccion: '',
   correo: '',
 });
-const rolesMarcados = ref<RolGestionable[]>([]);
+/** Con `?rol=Estudiante` (el botón de la pestaña Estudiantes) la pantalla abre con ese rol marcado. */
+const rolesMarcados = ref<RolDeRegistro[]>(
+  useRoute().query.rol === 'Estudiante' ? ['Estudiante'] : [],
+);
+const apoderadosDelEstudiante = ref<Vinculo[]>([]);
+const estudiantesACargo = ref<Vinculo[]>([]);
 const cursosElegidos = ref<string[]>([]);
 const cargandoCursos = ref(false);
 /** Los errores de campo se muestran desde el primer intento de envío. */
@@ -56,10 +90,15 @@ const intentoEnvio = ref(false);
 /** Mensaje del servidor (por ejemplo un 409) tras un intento fallido. */
 const mensaje = ref<string | null>(null);
 const resultado = ref<PersonaRegistrada | null>(null);
+const estudianteRegistrado = ref<EstudianteRegistrado | null>(null);
 /** Si el alta incluyó el rol de Director, para mostrar sus avisos solo en ese caso. */
 const conDirector = ref(false);
 
 const esDocente = computed(() => rolesMarcados.value.includes('Docente'));
+const esApoderado = computed(() => rolesMarcados.value.includes('Apoderado'));
+const esEstudiante = computed(() => rolesMarcados.value.includes('Estudiante'));
+/** Los números de las secciones finales dependen de cuáles aparecen. */
+const numeroEstudiantesACargo = computed(() => (esDocente.value ? '5' : '4'));
 
 const textosDeAviso = computed(() =>
   conDirector.value ? textosDeAdvertencias(resultado.value?.advertencias ?? []) : [],
@@ -91,9 +130,9 @@ function validar(): Record<string, string> {
   if (!esFechaValida(formulario.fechaNacimiento.trim())) {
     errores.fechaNacimiento = 'La fecha de nacimiento debe tener el formato AAAA-MM-DD.';
   }
-  if (!correo) {
+  if (!correo && !esEstudiante.value) {
     errores.correo = 'Debe ingresar el correo electrónico.';
-  } else if (!FORMATO_CORREO.test(correo)) {
+  } else if (correo && !FORMATO_CORREO.test(correo)) {
     errores.correo = 'El correo electrónico no es válido.';
   }
   if (rolesMarcados.value.length === 0) {
@@ -103,6 +142,46 @@ function validar(): Record<string, string> {
 }
 
 const errores = computed(() => (intentoEnvio.value ? validar() : {}));
+
+/** Problemas de la lista de vínculos que corresponda al rol marcado; vacío si no hay lista o no se intentó enviar. */
+function problemasDeVinculos(): ErrorVinculo[] {
+  if (esEstudiante.value) {
+    return validarVinculos('apoderados', apoderadosDelEstudiante.value);
+  }
+  return esApoderado.value ? validarVinculos('estudiantes', estudiantesACargo.value) : [];
+}
+
+const erroresVinculos = computed(() => (intentoEnvio.value ? problemasDeVinculos() : []));
+
+/** Estudiante no se combina con ningún otro rol: se deshabilita el que no corresponda según lo ya marcado. */
+function rolDeshabilitado(rol: RolDeRegistro): boolean {
+  if (guardando.value) {
+    return true;
+  }
+  if (rol === 'Estudiante') {
+    return rolesMarcados.value.some((marcado) => marcado !== 'Estudiante');
+  }
+  return esEstudiante.value;
+}
+
+/** Hay algo escrito, elegido o marcado que se perdería al salir; tras registrar ya no cuenta. */
+const hayCambiosSinGuardar = computed(() => {
+  if (resultado.value || estudianteRegistrado.value) {
+    return false;
+  }
+  const datos = Object.entries(formulario).some(
+    ([campo, valor]) => campo !== 'genero' && valor.trim() !== '',
+  );
+  return (
+    datos ||
+    rolesMarcados.value.length > 0 ||
+    cursosElegidos.value.length > 0 ||
+    hayDatosEnVinculos(apoderadosDelEstudiante.value) ||
+    hayDatosEnVinculos(estudiantesACargo.value)
+  );
+});
+
+useConfirmarSalida(hayCambiosSinGuardar);
 
 function armarPayload(): PayloadRegistrarPersona {
   return {
@@ -115,8 +194,14 @@ function armarPayload(): PayloadRegistrarPersona {
     telefono: formulario.telefono.trim() || undefined,
     direccion: formulario.direccion.trim() || undefined,
     correoAcceso: formulario.correo.trim(),
-    roles: ROLES.filter((rol) => rolesMarcados.value.includes(rol)),
+    roles: ROLES.filter(
+      (rol): rol is RolGestionable => rol !== 'Estudiante' && rolesMarcados.value.includes(rol),
+    ),
     cursosIds: esDocente.value ? [...cursosElegidos.value] : undefined,
+    estudiantesACargo:
+      esApoderado.value && estudiantesACargo.value.length > 0
+        ? aPayloadEstudiantes(estudiantesACargo.value)
+        : undefined,
   };
 }
 
@@ -130,12 +215,30 @@ watch(esDocente, async (marcado) => {
   }
 });
 
-async function registrar(): Promise<void> {
-  intentoEnvio.value = true;
-  mensaje.value = null;
-  if (Object.keys(validar()).length > 0) {
-    return;
+/** Alta de un estudiante con sus apoderados: no lleva cuenta ni correo de acceso. */
+async function registrarEstudiante(): Promise<void> {
+  const creado = await vinculosStore.registrarEstudiante({
+    estudiante: {
+      nombres: formulario.nombres.trim(),
+      apellidoPaterno: formulario.apellidoPaterno.trim(),
+      apellidoMaterno: formulario.apellidoMaterno.trim() || undefined,
+      dni: formulario.dni.trim(),
+      fechaNacimiento: formulario.fechaNacimiento.trim(),
+      genero: formulario.genero,
+      telefono: formulario.telefono.trim() || undefined,
+      correo: formulario.correo.trim() || undefined,
+    },
+    apoderados: aPayloadApoderados(apoderadosDelEstudiante.value),
+  });
+  if (creado) {
+    estudianteRegistrado.value = creado;
+  } else {
+    mensaje.value = vinculosStore.mensaje;
   }
+}
+
+/** Alta de una persona con cuenta, sus roles, sus perfiles y, si es apoderado, sus estudiantes a cargo. */
+async function registrarConCuenta(): Promise<void> {
   const payload = armarPayload();
   const alta = await store.registrarPersona(payload);
   if (alta) {
@@ -146,12 +249,37 @@ async function registrar(): Promise<void> {
   }
 }
 
+/** Al desmarcar el rol que la pide, su lista de vínculos se oculta y lo cargado se descarta. */
+watch(esEstudiante, (marcado) => {
+  if (!marcado) {
+    apoderadosDelEstudiante.value = [];
+  }
+});
+
+watch(esApoderado, (marcado) => {
+  if (!marcado) {
+    estudiantesACargo.value = [];
+  }
+});
+
+async function registrar(): Promise<void> {
+  intentoEnvio.value = true;
+  mensaje.value = null;
+  if (Object.keys(validar()).length > 0 || problemasDeVinculos().length > 0) {
+    return;
+  }
+  await (esEstudiante.value ? registrarEstudiante() : registrarConCuenta());
+}
+
 function volverALista(): void {
   void router.push({ name: 'admin-personal-administrativo' });
 }
 
 /** Pestaña de la lista donde aparece la persona recién registrada. */
 const pestanaDeLaPersona = computed(() => {
+  if (esEstudiante.value) {
+    return 'estudiante';
+  }
   if (esDocente.value) {
     return 'docente';
   }
@@ -174,10 +302,33 @@ function volverALaListaConPersona(): void {
 
     <header class="encabezado">
       <h1>Registrar persona</h1>
-      <p>Se crea su cuenta con los roles que elija y, si un rol lo requiere, su perfil.</p>
+      <p v-if="esEstudiante">
+        Se registra al estudiante, sin cuenta de acceso, y se asocia a sus apoderados.
+      </p>
+      <p v-else>Se crea su cuenta con los roles que elija y, si un rol lo requiere, su perfil.</p>
     </header>
 
-    <div v-if="resultado" class="confirmacion">
+    <div v-if="estudianteRegistrado" class="confirmacion">
+      <BaseAlerta tipo="exito" titulo="El estudiante quedó registrado">
+        Se creó sin cuenta de acceso y sin matrícula; su apoderado la inicia desde su portal.
+        <template v-if="estudianteRegistrado.apoderadosNuevos.length > 0">
+          <br />
+          Se enviaron las credenciales a:
+          <strong>{{
+            estudianteRegistrado.apoderadosNuevos.map((a) => a.correoAcceso).join(', ')
+          }}</strong>
+        </template>
+      </BaseAlerta>
+      <BaseAlerta v-if="estudianteRegistrado.cuentasPendientes.length > 0" tipo="advertencia">
+        No se pudo generar la cuenta de: {{ estudianteRegistrado.cuentasPendientes.join(', ') }}. El
+        apoderado quedó registrado; genere su acceso más tarde.
+      </BaseAlerta>
+      <div class="acciones">
+        <BaseBoton @click="volverALaListaConPersona"> Volver a Personal administrativo </BaseBoton>
+      </div>
+    </div>
+
+    <div v-else-if="resultado" class="confirmacion">
       <BaseAlerta tipo="exito" titulo="La cuenta quedó creada">
         <p class="confirmacion__correo">
           <CircleCheck class="confirmacion__icono" aria-hidden="true" />
@@ -279,7 +430,24 @@ function volverALaListaConPersona(): void {
           </div>
         </fieldset>
 
-        <fieldset class="seccion">
+        <fieldset v-if="esEstudiante" class="seccion">
+          <legend>2. Contacto</legend>
+          <BaseInput
+            id="registro-correo"
+            v-model="formulario.correo"
+            tipo="email"
+            etiqueta="Correo de contacto (opcional)"
+            placeholder="familia@correo.com"
+            :error="errores.correo"
+            :deshabilitado="guardando"
+          />
+          <BaseAlerta tipo="info">
+            Un estudiante no tiene cuenta de acceso: no se le crea usuario ni se le envía ningún
+            correo ni contraseña. Este correo es solo de contacto.
+          </BaseAlerta>
+        </fieldset>
+
+        <fieldset v-else class="seccion">
           <legend>2. Acceso al sistema</legend>
           <BaseInput
             id="registro-correo"
@@ -302,16 +470,25 @@ function volverALaListaConPersona(): void {
         >
           <legend>3. Roles</legend>
           <p class="seccion__ayuda">
-            Elija al menos uno. Cada rol de Docente o Apoderado crea su perfil.
+            Elija al menos uno. Cada rol de Docente o Apoderado crea su perfil. Estudiante no se
+            combina con ningún otro rol.
           </p>
           <ul class="roles">
             <li v-for="rol in ROLES" :key="rol">
               <label
                 class="rol-opcion"
-                :class="{ 'rol-opcion--marcado': rolesMarcados.includes(rol) }"
+                :class="{
+                  'rol-opcion--marcado': rolesMarcados.includes(rol),
+                  'rol-opcion--deshabilitado': rolDeshabilitado(rol) && !guardando,
+                }"
                 :data-rol="rol"
               >
-                <input v-model="rolesMarcados" type="checkbox" :value="rol" :disabled="guardando" />
+                <input
+                  v-model="rolesMarcados"
+                  type="checkbox"
+                  :value="rol"
+                  :disabled="rolDeshabilitado(rol)"
+                />
                 <span class="rol-opcion__cuerpo">
                   <strong class="rol-opcion__nombre">{{ rol }}</strong>
                   <span class="rol-opcion__descripcion">{{ DESCRIPCION_DE_ROL[rol] }}</span>
@@ -321,11 +498,6 @@ function volverALaListaConPersona(): void {
           </ul>
           <p v-if="errores.roles" id="registro-roles-error" class="seccion__error" role="alert">
             {{ errores.roles }}
-          </p>
-          <p class="nota-estudiantes">
-            <Info aria-hidden="true" />
-            Los estudiantes no se registran aquí: se crean al inscribirlos en Matrícula.
-            <RouterLink :to="{ name: 'admin-matricula' }">Ir a Matrícula</RouterLink>
           </p>
         </fieldset>
 
@@ -342,11 +514,43 @@ function volverALaListaConPersona(): void {
           />
         </fieldset>
 
+        <fieldset v-if="esEstudiante" class="seccion">
+          <legend>4. Apoderados del estudiante</legend>
+          <p class="seccion__ayuda">
+            Obligatorio: al menos un apoderado. Elija quién es el apoderado principal; solo puede
+            haber uno.
+          </p>
+          <VinculosPersona
+            v-model:vinculos="apoderadosDelEstudiante"
+            tipo="apoderados"
+            :errores="erroresVinculos"
+            :mostrar-errores="intentoEnvio"
+            :deshabilitado="guardando"
+          />
+        </fieldset>
+
+        <fieldset v-if="esApoderado" class="seccion">
+          <legend>{{ numeroEstudiantesACargo }}. Estudiantes a cargo</legend>
+          <p class="seccion__ayuda">
+            Opcional. Asocie a uno o más estudiantes, existentes o nuevos. Puede hacerlo después
+            desde Matrícula.
+          </p>
+          <VinculosPersona
+            v-model:vinculos="estudiantesACargo"
+            tipo="estudiantes"
+            :errores="erroresVinculos"
+            :mostrar-errores="intentoEnvio"
+            :deshabilitado="guardando"
+          />
+        </fieldset>
+
         <div class="acciones">
           <BaseBoton variante="cancelar" :deshabilitado="guardando" @click="volverALista">
             Cancelar
           </BaseBoton>
-          <BaseBoton tipo="submit" :cargando="guardando">Registrar persona</BaseBoton>
+          <BaseBoton tipo="submit" :cargando="guardando">
+            {{ esEstudiante ? 'Registrar estudiante' : 'Registrar persona' }}
+          </BaseBoton>
         </div>
       </form>
     </template>
@@ -512,25 +716,9 @@ function volverALaListaConPersona(): void {
   color: var(--color-texto-secundario);
 }
 
-.nota-estudiantes {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--espacio-xs);
-  align-items: center;
-  margin: 0;
-  font-size: var(--texto-pequeno);
-  color: var(--color-texto-secundario);
-}
-
-.nota-estudiantes svg {
-  width: 14px;
-  height: 14px;
-}
-
-.nota-estudiantes a {
-  font-weight: 600;
-  color: var(--color-primario);
-  text-decoration: none;
+.rol-opcion--deshabilitado {
+  cursor: not-allowed;
+  opacity: 0.5;
 }
 
 .acciones {

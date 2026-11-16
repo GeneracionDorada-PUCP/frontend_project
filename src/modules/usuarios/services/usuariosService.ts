@@ -1,6 +1,9 @@
 import { http } from '@/shared/api/http';
 import { actualizarMiPerfil, obtenerMiPerfil } from './perfilService';
 import type {
+  ApoderadoEncontrado,
+  EstudianteEncontrado,
+  EstudianteRegistrado,
   AnioEscolarItem,
   ApoderadoItem,
   AsignacionDocente,
@@ -13,6 +16,7 @@ import type {
   FichaPersona,
   ListaAdministrativos,
   PayloadActualizarPersona,
+  PayloadRegistrarEstudiante,
   PayloadRegistrarPersona,
   PersonaEncontradaDni,
   PersonaRegistrada,
@@ -210,6 +214,25 @@ export const usuariosService = {
 
   async registrarPersona(payload: PayloadRegistrarPersona): Promise<PersonaRegistrada> {
     const { data } = await http.post<PersonaRegistrada>('/usuarios/personas', payload);
+    return data;
+  },
+
+  async buscarApoderados(q: string): Promise<ApoderadoEncontrado[]> {
+    const { data } = await http.get<ApoderadoEncontrado[]>('/usuarios/apoderados/buscar', {
+      params: { q },
+    });
+    return data;
+  },
+
+  async buscarEstudiantes(q: string): Promise<EstudianteEncontrado[]> {
+    const { data } = await http.get<EstudianteEncontrado[]>('/usuarios/estudiantes/buscar', {
+      params: { q },
+    });
+    return data;
+  },
+
+  async registrarEstudiante(payload: PayloadRegistrarEstudiante): Promise<EstudianteRegistrado> {
+    const { data } = await http.post<EstudianteRegistrado>('/usuarios/estudiantes', payload);
     return data;
   },
 

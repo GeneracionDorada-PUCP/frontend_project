@@ -3,11 +3,11 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { storeToRefs } from 'pinia';
 import { useRoute, useRouter } from 'vue-router';
 import {
-  ArrowRight,
   BookOpen,
   Eye,
   GraduationCap,
   LoaderCircle,
+  Plus,
   RefreshCw,
   Shield,
   ShieldCheck,
@@ -366,8 +366,9 @@ function irARegistrarPersona(): void {
   void router.push({ name: 'admin-personal-administrativo-nuevo' });
 }
 
-function irAMatricula(): void {
-  void router.push({ name: 'admin-matricula-nuevo' });
+/** Abre «Registrar persona» con el rol Estudiante ya marcado. */
+function irARegistrarEstudiante(): void {
+  void router.push({ name: 'admin-personal-administrativo-nuevo', query: { rol: 'Estudiante' } });
 }
 
 function abrirDetalle(item: DocenteItem | EstudianteItem | ApoderadoItem): void {
@@ -607,15 +608,14 @@ function formatearNombre(persona: {
       @roles-guardados="marcarListasTrasRolesDeAdministrativos"
     />
 
-    <!-- Los estudiantes no se registran aquí: se crean al inscribirlos en Matrícula -->
-    <BaseAlerta v-if="tabActivo === 'estudiante'" tipo="info" data-testid="aviso-matricula">
-      <div class="aviso-matricula">
+    <BaseAlerta v-if="tabActivo === 'estudiante'" tipo="info" data-testid="aviso-estudiantes">
+      <div class="aviso-estudiantes">
         <span>
-          Los estudiantes se registran al inscribirlos en Matrícula: ahí se crea al estudiante junto
-          con su apoderado.
+          Un estudiante se registra con sus apoderados, sin cuenta de acceso ni matrícula; su
+          apoderado inicia la matrícula desde su portal.
         </span>
-        <BaseBoton variante="secundario" :icono="ArrowRight" @click="irAMatricula">
-          Ir a Matrícula
+        <BaseBoton variante="secundario" :icono="Plus" @click="irARegistrarEstudiante">
+          Registrar estudiante
         </BaseBoton>
       </div>
     </BaseAlerta>
@@ -1065,7 +1065,7 @@ function formatearNombre(persona: {
 .tab-btn.activo .tab-badge {
   background: var(--color-primario-suave);
 }
-.aviso-matricula {
+.aviso-estudiantes {
   display: flex;
   flex-wrap: wrap;
   align-items: center;

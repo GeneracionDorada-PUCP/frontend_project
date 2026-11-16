@@ -4,19 +4,36 @@ import { createPinia, setActivePinia } from 'pinia';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { usuariosService } from '../../services/usuariosService';
-import type { ComponenteCurricularItem, PersonaRegistrada } from '../../types/usuarios';
+import VinculosPersona from '../../components/VinculosPersona.vue';
+import { useConfirmacionStore } from '@/shared/stores/useConfirmacionStore';
+import type {
+  ComponenteCurricularItem,
+  PayloadRegistrarPersona,
+  PersonaRegistrada,
+} from '../../types/usuarios';
+import { vinculoVacio, type Vinculo } from '../../utils/vinculos';
 import RegistrarPersonaView from '../RegistrarPersonaView.vue';
 
 const push = vi.hoisted(() => vi.fn<(destino: unknown) => Promise<void>>());
 
+const consulta = vi.hoisted(() => ({ rol: undefined as string | undefined }));
+const guardas = vi.hoisted(() => [] as (() => boolean | Promise<boolean>)[]);
+
 vi.mock('vue-router', async (importarOriginal) => ({
   ...(await importarOriginal<typeof import('vue-router')>()),
   useRouter: () => ({ push }),
+  useRoute: () => ({ query: consulta }),
+  onBeforeRouteLeave: (guarda: () => boolean | Promise<boolean>) => {
+    guardas.push(guarda);
+  },
 }));
 
 vi.mock('../../services/usuariosService', () => ({
   usuariosService: {
     registrarPersona: vi.fn<(payload: unknown) => Promise<unknown>>(),
+    registrarEstudiante: vi.fn<(payload: unknown) => Promise<unknown>>(),
+    buscarApoderados: vi.fn<(q: string) => Promise<unknown>>(),
+    buscarEstudiantes: vi.fn<(q: string) => Promise<unknown>>(),
     listarCursos: vi.fn<() => Promise<unknown>>(),
   },
 }));
@@ -86,13 +103,16 @@ describe('RegistrarPersonaView', () => {
   beforeEach(() => {
     setActivePinia(createPinia());
     push.mockReset();
+    guardas.length = 0;
+    consulta.rol = undefined;
     vi.mocked(usuariosService.registrarPersona).mockReset();
     vi.mocked(usuariosService.registrarPersona).mockResolvedValue(REGISTRADA);
+    vi.mocked(usuariosService.registrarEstudiante).mockReset();
     vi.mocked(usuariosService.listarCursos).mockReset();
     vi.mocked(usuariosService.listarCursos).mockResolvedValue(CURSOS);
   });
 
-  it('CA-21: ofrece los datos personales, el acceso y solo cuatro roles, sin cursos de inicio', () => {
+  it('CA-21: ofrece los datos personales, el acceso y los cinco roles, sin cursos de inicio', () => {
     const wrapper = montar();
 
     expect(wrapper.find('h1').text()).toBe('Registrar persona');
@@ -107,6 +127,7 @@ describe('RegistrarPersonaView', () => {
       'Administrador',
       'Docente',
       'Apoderado',
+      'Estudiante',
     ]);
     expect(wrapper.text()).not.toContain('Cursos que puede enseñar');
   });
@@ -133,18 +154,11 @@ describe('RegistrarPersonaView', () => {
     expect(usuariosService.registrarPersona).not.toHaveBeenCalled();
   });
 
-  it('CA-22: no existe la opción Estudiante y una línea manda a Matrícula', () => {
+  it('CA-22: no existe la opción Tutor y ya no manda a Matrícula para crear estudiantes', () => {
     const wrapper = montar();
 
-    expect(wrapper.find('[data-rol="Estudiante"]').exists()).toBe(false);
     expect(wrapper.find('[data-rol="Tutor"]').exists()).toBe(false);
-    expect(wrapper.text()).toContain(
-      'Los estudiantes no se registran aquí: se crean al inscribirlos en Matrícula.',
-    );
-    const enlace = wrapper
-      .findAllComponents(RouterLinkStub)
-      .find((e) => e.text().includes('Ir a Matrícula'))!;
-    expect(enlace.props('to')).toEqual({ name: 'admin-matricula' });
+    expect(wrapper.text()).not.toContain('Ir a Matrícula');
   });
 
   it.each([
@@ -348,5 +362,261 @@ describe('RegistrarPersonaView', () => {
 
     expect((casilla(wrapper, 'Director').element as HTMLInputElement).disabled).toBe(true);
     expect(boton(wrapper, 'Registrar persona').attributes('disabled')).toBeDefined();
+  });
+});
+
+/** Vínculo con un apoderado o estudiante existente ya elegido. */
+function elegido(id: string, sobrescribir: Partial<Vinculo> = {}): Vinculo {
+  return {
+    ...vinculoVacio('EXISTENTE'),
+    existenteId: id,
+    resumen: { nombre: 'Marta Quispe Rojas', detalle: 'DNI 40123456' },
+    parentesco: 'MADRE',
+    principal: true,
+    ...sobrescribir,
+  };
+}
+
+const ESTUDIANTE_REGISTRADO = {
+  estudianteId: 'est-1',
+  personaId: 'per-9',
+  apoderadosNuevos: [],
+  cuentasPendientes: [],
+};
+
+describe('RegistrarPersonaView · rol Estudiante y vínculos', () => {
+  beforeEach(() => {
+    setActivePinia(createPinia());
+    push.mockReset();
+    guardas.length = 0;
+    consulta.rol = undefined;
+    vi.mocked(usuariosService.registrarPersona).mockReset();
+    vi.mocked(usuariosService.registrarPersona).mockResolvedValue(REGISTRADA);
+    vi.mocked(usuariosService.registrarEstudiante).mockReset();
+    vi.mocked(usuariosService.registrarEstudiante).mockResolvedValue(ESTUDIANTE_REGISTRADO);
+    vi.mocked(usuariosService.listarCursos).mockReset();
+    vi.mocked(usuariosService.listarCursos).mockResolvedValue(CURSOS);
+  });
+
+  const deshabilitada = (wrapper: VueWrapper, rol: string): boolean =>
+    (casilla(wrapper, rol).element as HTMLInputElement).disabled;
+
+  it('CA-30: al marcar Estudiante se deshabilitan los otros cuatro roles y al desmarcarlo se liberan', async () => {
+    const wrapper = montar();
+
+    await casilla(wrapper, 'Estudiante').setValue(true);
+
+    for (const rol of ['Director', 'Administrador', 'Docente', 'Apoderado']) {
+      expect(deshabilitada(wrapper, rol)).toBe(true);
+    }
+    expect(deshabilitada(wrapper, 'Estudiante')).toBe(false);
+
+    await casilla(wrapper, 'Estudiante').setValue(false);
+    expect(deshabilitada(wrapper, 'Director')).toBe(false);
+  });
+
+  it('CA-30: al marcar cualquier otro rol se deshabilita Estudiante', async () => {
+    const wrapper = montar();
+
+    await casilla(wrapper, 'Docente').setValue(true);
+
+    expect(deshabilitada(wrapper, 'Estudiante')).toBe(true);
+    expect(deshabilitada(wrapper, 'Director')).toBe(false);
+  });
+
+  it('CA-30: con Estudiante la sección de acceso pasa a Contacto, sin cuenta ni correo obligatorio', async () => {
+    const wrapper = montar();
+    await casilla(wrapper, 'Estudiante').setValue(true);
+
+    expect(wrapper.text()).toContain('2. Contacto');
+    expect(wrapper.text()).not.toContain('2. Acceso al sistema');
+    expect(wrapper.text()).toContain('Un estudiante no tiene cuenta de acceso');
+    expect(wrapper.text()).toContain('Correo de contacto (opcional)');
+    expect(wrapper.text()).toContain('4. Apoderados del estudiante');
+    expect(boton(wrapper, 'Registrar estudiante')).toBeDefined();
+    expect(wrapper.text()).not.toContain('4. Cursos que puede enseñar');
+  });
+
+  it('CA-30: abrir con ?rol=Estudiante deja el rol marcado desde el inicio', () => {
+    consulta.rol = 'Estudiante';
+
+    const wrapper = montar();
+
+    expect((casilla(wrapper, 'Estudiante').element as HTMLInputElement).checked).toBe(true);
+    expect(wrapper.text()).toContain('4. Apoderados del estudiante');
+  });
+
+  it('CA-25: registrar un estudiante sin apoderados no llama al servidor y avisa', async () => {
+    const wrapper = montar();
+    await casilla(wrapper, 'Estudiante').setValue(true);
+
+    await registrar(wrapper, { correo: '' });
+
+    expect(usuariosService.registrarEstudiante).not.toHaveBeenCalled();
+    expect(wrapper.text()).toContain('Debe asociar al menos un apoderado.');
+  });
+
+  it('CA-25: registra al estudiante con sus apoderados, sin correo de acceso, y confirma', async () => {
+    const wrapper = montar();
+    await casilla(wrapper, 'Estudiante').setValue(true);
+    wrapper.findComponent(VinculosPersona).vm.$emit('update:vinculos', [elegido('apo-1')]);
+    await flushPromises();
+
+    await registrar(wrapper, { correo: '' });
+
+    expect(usuariosService.registrarPersona).not.toHaveBeenCalled();
+    expect(usuariosService.registrarEstudiante).toHaveBeenCalledWith({
+      estudiante: {
+        nombres: 'Ana María',
+        apellidoPaterno: 'Quispe',
+        apellidoMaterno: 'Rojas',
+        dni: '12345678',
+        fechaNacimiento: '1985-05-12',
+        genero: 'Femenino',
+        telefono: '987654321',
+        correo: undefined,
+      },
+      apoderados: [{ apoderadoId: 'apo-1', parentesco: 'MADRE', esPrincipal: true }],
+    });
+    expect(wrapper.text()).toContain('El estudiante quedó registrado');
+    await boton(wrapper, 'Volver a Personal administrativo').trigger('click');
+    expect(push).toHaveBeenCalledWith({
+      name: 'admin-personal-administrativo',
+      query: { pestana: 'estudiante' },
+    });
+  });
+
+  it('CA-26: avisa de los apoderados nuevos cuya cuenta no se pudo generar', async () => {
+    vi.mocked(usuariosService.registrarEstudiante).mockResolvedValue({
+      ...ESTUDIANTE_REGISTRADO,
+      apoderadosNuevos: [{ apoderadoId: 'apo-n', correoAcceso: 'luis@familia.pe' }],
+      cuentasPendientes: ['luis@familia.pe'],
+    });
+    const wrapper = montar();
+    await casilla(wrapper, 'Estudiante').setValue(true);
+    wrapper.findComponent(VinculosPersona).vm.$emit('update:vinculos', [elegido('apo-1')]);
+    await flushPromises();
+
+    await registrar(wrapper, { correo: '' });
+
+    expect(wrapper.text()).toContain('luis@familia.pe');
+    expect(wrapper.text()).toContain('No se pudo generar la cuenta de');
+  });
+
+  it('CA-26: un 409 al registrar al estudiante se muestra y conserva los datos', async () => {
+    vi.mocked(usuariosService.registrarEstudiante).mockRejectedValue(
+      errorHttp(409, { message: 'Ya existe una persona registrada con el DNI 12345678' }),
+    );
+    const wrapper = montar();
+    await casilla(wrapper, 'Estudiante').setValue(true);
+    wrapper.findComponent(VinculosPersona).vm.$emit('update:vinculos', [elegido('apo-1')]);
+    await flushPromises();
+
+    await registrar(wrapper, { correo: '' });
+
+    expect(wrapper.text()).toContain('Ya existe una persona registrada con el DNI 12345678');
+    expect((campo(wrapper, 'dni').element as HTMLInputElement).value).toBe('12345678');
+  });
+
+  it('CA-28: con Apoderado aparece «Estudiantes a cargo» y sus estudiantes viajan en el alta', async () => {
+    const wrapper = montar();
+    await casilla(wrapper, 'Apoderado').setValue(true);
+    expect(wrapper.text()).toContain('4. Estudiantes a cargo');
+
+    wrapper
+      .findComponent(VinculosPersona)
+      .vm.$emit('update:vinculos', [elegido('est-7', { parentesco: 'PADRE', principal: false })]);
+    await flushPromises();
+    await registrar(wrapper);
+
+    expect(usuariosService.registrarPersona).toHaveBeenCalledWith(
+      expect.objectContaining({
+        roles: ['Apoderado'],
+        estudiantesACargo: [{ estudianteId: 'est-7', parentesco: 'PADRE', esPrincipal: false }],
+      }),
+    );
+  });
+
+  it('CA-28: sin estudiantes a cargo el alta no los envía', async () => {
+    const wrapper = montar();
+    await casilla(wrapper, 'Apoderado').setValue(true);
+
+    await registrar(wrapper);
+
+    const enviado = vi.mocked(usuariosService.registrarPersona).mock
+      .calls[0]![0] as PayloadRegistrarPersona;
+    expect(enviado.estudiantesACargo).toBeUndefined();
+  });
+
+  it('CA-28: un estudiante a cargo incompleto bloquea el alta y muestra su problema', async () => {
+    const wrapper = montar();
+    await casilla(wrapper, 'Apoderado').setValue(true);
+    wrapper.findComponent(VinculosPersona).vm.$emit('update:vinculos', [vinculoVacio('EXISTENTE')]);
+    await flushPromises();
+
+    await registrar(wrapper);
+
+    expect(usuariosService.registrarPersona).not.toHaveBeenCalled();
+    expect(wrapper.text()).toContain('Busque y elija al estudiante.');
+  });
+
+  it('CA-30: al desmarcar Apoderado se descartan los estudiantes a cargo ya cargados', async () => {
+    const wrapper = montar();
+    await casilla(wrapper, 'Apoderado').setValue(true);
+    wrapper.findComponent(VinculosPersona).vm.$emit('update:vinculos', [elegido('est-7')]);
+    await flushPromises();
+
+    await casilla(wrapper, 'Apoderado').setValue(false);
+    await casilla(wrapper, 'Apoderado').setValue(true);
+
+    expect(wrapper.findComponent(VinculosPersona).props('vinculos')).toEqual([]);
+  });
+});
+
+describe('RegistrarPersonaView · confirmación al salir', () => {
+  beforeEach(() => {
+    setActivePinia(createPinia());
+    push.mockReset();
+    guardas.length = 0;
+    consulta.rol = undefined;
+    vi.mocked(usuariosService.registrarPersona).mockReset();
+    vi.mocked(usuariosService.registrarPersona).mockResolvedValue(REGISTRADA);
+  });
+
+  it('S1: con el formulario intacto deja salir sin preguntar', () => {
+    montar();
+
+    expect(guardas[0]!()).toBe(true);
+  });
+
+  it('S1: tras escribir un dato, salir pide confirmar', async () => {
+    const wrapper = montar();
+    await campo(wrapper, 'nombres').setValue('Ana');
+
+    const salida = guardas[0]!() as Promise<boolean>;
+
+    expect(useConfirmacionStore().solicitud?.opciones.titulo).toBe('¿Salir sin guardar?');
+    useConfirmacionStore().responder(false);
+    expect(await salida).toBe(false);
+  });
+
+  it('S1: marcar un rol también cuenta como datos ingresados', async () => {
+    const wrapper = montar();
+    await casilla(wrapper, 'Director').setValue(true);
+
+    const salida = guardas[0]!() as Promise<boolean>;
+
+    expect(useConfirmacionStore().solicitud).not.toBeNull();
+    useConfirmacionStore().responder(true);
+    expect(await salida).toBe(true);
+  });
+
+  it('S1: después de registrar ya no pregunta', async () => {
+    const wrapper = montar();
+    await casilla(wrapper, 'Administrador').setValue(true);
+
+    await registrar(wrapper);
+
+    expect(guardas[0]!()).toBe(true);
   });
 });

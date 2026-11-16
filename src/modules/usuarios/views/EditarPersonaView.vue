@@ -12,6 +12,7 @@ import BaseSelect from '@/shared/components/forms/BaseSelect.vue';
 import type { OpcionSelect } from '@/shared/components/forms/tipos';
 
 import SeleccionCursos from '../components/SeleccionCursos.vue';
+import VinculosPersona from '../components/VinculosPersona.vue';
 import {
   useEdicionPersonaStore,
   type DatosEdicion,
@@ -19,6 +20,12 @@ import {
   type TipoEdicion,
 } from '../stores/edicionPersonaStore';
 import { useRolesStore } from '../stores/rolesStore';
+import {
+  validarVinculos,
+  type ErrorVinculo,
+  type TipoVinculo,
+  type Vinculo,
+} from '../utils/vinculos';
 
 const TIPOS: readonly TipoEdicion[] = ['docente', 'estudiante', 'apoderado', 'administrativo'];
 
@@ -69,6 +76,10 @@ const formulario = reactive<DatosEdicion>({
   codigoEstudiante: '',
 });
 const cursosElegidos = ref<string[]>([]);
+/** Vínculos en edición: los apoderados de un estudiante o los estudiantes de un apoderado. */
+const vinculos = ref<Vinculo[]>([]);
+/** Si el apoderado ya tenía estudiantes guardados: entonces no puede quedarse sin el último. */
+const teniaEstudiantes = ref(false);
 const cargandoCursos = ref(false);
 const intentoEnvio = ref(false);
 const resultado = ref<ResultadoEdicion | null>(null);
@@ -76,6 +87,9 @@ const resultado = ref<ResultadoEdicion | null>(null);
 const esDocente = computed(() => tipo === 'docente');
 const esAdministrativo = computed(() => tipo === 'administrativo');
 const tieneSeccionLaboral = computed(() => tipo === 'docente' || tipo === 'estudiante');
+const tipoVinculo: TipoVinculo | null =
+  tipo === 'estudiante' ? 'apoderados' : tipo === 'apoderado' ? 'estudiantes' : null;
+const numeroSeccionVinculos = tipo === 'estudiante' ? '4' : '3';
 
 function esFechaValida(fecha: string): boolean {
   const instante = new Date(`${fecha}T00:00:00Z`);
@@ -110,6 +124,13 @@ function validar(): Record<string, string> {
 
 const errores = computed(() => (intentoEnvio.value ? validar() : {}));
 
+/** Problemas de la lista de vínculos; vacío si el tipo no tiene vínculos. */
+function problemasDeVinculos(): ErrorVinculo[] {
+  return tipoVinculo ? validarVinculos(tipoVinculo, vinculos.value) : [];
+}
+
+const erroresVinculos = computed(() => (intentoEnvio.value ? problemasDeVinculos() : []));
+
 function volverALista(): void {
   void router.push({
     name: 'admin-personal-administrativo',
@@ -127,6 +148,8 @@ async function iniciar(): Promise<void> {
   }
   Object.assign(formulario, store.datos);
   cursosElegidos.value = [...store.datos.cursosIds];
+  vinculos.value = [...store.vinculos];
+  teniaEstudiantes.value = tipo === 'apoderado' && store.vinculos.length > 0;
   if (esDocente.value) {
     cargandoCursos.value = true;
     await roles.cargarCursos();
@@ -142,14 +165,16 @@ watch(
 
 async function guardar(): Promise<void> {
   intentoEnvio.value = true;
-  if (Object.keys(validar()).length > 0) {
+  if (Object.keys(validar()).length > 0 || problemasDeVinculos().length > 0) {
     return;
   }
-  const respuesta = await store.guardar({ ...formulario, cursosIds: [...cursosElegidos.value] });
+  const respuesta = await store.guardar({ ...formulario, cursosIds: [...cursosElegidos.value] }, [
+    ...vinculos.value,
+  ]);
   if (!respuesta) {
     return;
   }
-  if (respuesta.cuentaGenerada) {
+  if (respuesta.cuentaGenerada || respuesta.cuentasPendientes.length > 0) {
     resultado.value = respuesta;
     return;
   }
@@ -180,11 +205,18 @@ async function guardar(): Promise<void> {
 
     <div v-else-if="resultado" class="confirmacion">
       <BaseAlerta tipo="exito" titulo="Datos actualizados">
-        <p class="confirmacion__correo">
-          <CircleCheck class="confirmacion__icono" aria-hidden="true" />
-          Se creó su cuenta de acceso: <strong>{{ resultado.correoAcceso }}</strong>
-        </p>
-        La contraseña temporal se enviará a ese correo. Deberá cambiarla en su primer acceso.
+        <template v-if="resultado.cuentaGenerada">
+          <p class="confirmacion__correo">
+            <CircleCheck class="confirmacion__icono" aria-hidden="true" />
+            Se creó su cuenta de acceso: <strong>{{ resultado.correoAcceso }}</strong>
+          </p>
+          La contraseña temporal se enviará a ese correo. Deberá cambiarla en su primer acceso.
+        </template>
+        <template v-else>Los cambios quedaron guardados.</template>
+      </BaseAlerta>
+      <BaseAlerta v-if="resultado.cuentasPendientes.length > 0" tipo="advertencia">
+        No se pudo generar la cuenta de: {{ resultado.cuentasPendientes.join(', ') }}. El apoderado
+        quedó registrado; genere su acceso más tarde.
       </BaseAlerta>
       <div class="acciones">
         <BaseBoton @click="volverALista"> Volver a Personal administrativo </BaseBoton>
@@ -321,6 +353,30 @@ async function guardar(): Promise<void> {
             :cursos="cursos"
             :cargando="cargandoCursos"
             sin-titulo
+          />
+        </fieldset>
+
+        <fieldset v-if="tipoVinculo" class="seccion">
+          <legend>
+            {{ numeroSeccionVinculos }}.
+            {{ tipoVinculo === 'apoderados' ? 'Apoderados' : 'Estudiantes a cargo' }}
+          </legend>
+          <p class="seccion__ayuda">
+            <template v-if="tipoVinculo === 'apoderados'">
+              Un estudiante debe tener siempre al menos un apoderado y exactamente un principal.
+            </template>
+            <template v-else>
+              Un apoderado que tiene estudiantes debe conservar al menos uno.
+            </template>
+            Los cambios se guardan con «Guardar cambios».
+          </p>
+          <VinculosPersona
+            v-model:vinculos="vinculos"
+            :tipo="tipoVinculo"
+            :errores="erroresVinculos"
+            :mostrar-errores="intentoEnvio"
+            :tenia-estudiantes="teniaEstudiantes"
+            :deshabilitado="guardando"
           />
         </fieldset>
 

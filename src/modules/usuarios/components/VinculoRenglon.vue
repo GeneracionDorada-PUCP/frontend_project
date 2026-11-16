@@ -24,6 +24,8 @@ const props = defineProps<{
   errores: ErrorVinculo[];
   mostrarErrores: boolean;
   deshabilitado?: boolean;
+  /** Por qué «Quitar» no está disponible en este renglón; null o ausente si se puede quitar. */
+  bloqueoQuitar?: string | null;
 }>();
 
 const vinculo = defineModel<Vinculo>({ required: true });
@@ -40,6 +42,8 @@ const store = useVinculosStore();
 const esApoderado = props.tipo === 'apoderados';
 const titulo = `${esApoderado ? 'Apoderado' : 'Estudiante'} ${props.indice + 1}`;
 const prefijo = `vinculo-${vinculo.value.clave}`;
+/** Un vínculo que ya estaba guardado no cambia de persona ni de modo: para eso se quita y se agrega otro. */
+const esGuardado = vinculo.value.origen !== undefined;
 
 const criterio = ref('');
 const resultados = ref<(ApoderadoEncontrado | EstudianteEncontrado)[]>([]);
@@ -121,7 +125,7 @@ function alternarPrincipal(evento: Event): void {
   <div class="renglon">
     <div class="renglon__cabecera">
       <h3 class="renglon__titulo">{{ titulo }}</h3>
-      <div class="modo" role="group" :aria-label="`Tipo de ${titulo}`">
+      <div v-if="!esGuardado" class="modo" role="group" :aria-label="`Tipo de ${titulo}`">
         <button
           type="button"
           class="modo__opcion"
@@ -143,7 +147,14 @@ function alternarPrincipal(evento: Event): void {
           Nuevo
         </button>
       </div>
-      <button type="button" class="quitar" :disabled="deshabilitado" @click="emit('quitar')">
+      <span v-if="esGuardado" class="renglon__relleno" />
+      <button
+        type="button"
+        class="quitar"
+        :disabled="deshabilitado || !!bloqueoQuitar"
+        :aria-describedby="bloqueoQuitar ? `${prefijo}-bloqueo` : undefined"
+        @click="emit('quitar')"
+      >
         Quitar
       </button>
     </div>
@@ -154,7 +165,13 @@ function alternarPrincipal(evento: Event): void {
           <strong>{{ vinculo.resumen.nombre }}</strong>
           <span>{{ vinculo.resumen.detalle }}</span>
         </div>
-        <button type="button" class="enlace" :disabled="deshabilitado" @click="cambiarElegido">
+        <button
+          v-if="!esGuardado"
+          type="button"
+          class="enlace"
+          :disabled="deshabilitado"
+          @click="cambiarElegido"
+        >
           Cambiar
         </button>
       </div>
@@ -305,7 +322,7 @@ function alternarPrincipal(evento: Event): void {
         <input
           type="checkbox"
           :checked="vinculo.principal"
-          :disabled="deshabilitado"
+          :disabled="deshabilitado || vinculo.origen?.eraPrincipal"
           @change="alternarPrincipal"
         />
         <span class="principal__texto">
@@ -314,6 +331,8 @@ function alternarPrincipal(evento: Event): void {
         </span>
       </label>
     </div>
+
+    <p v-if="bloqueoQuitar" :id="`${prefijo}-bloqueo`" class="bloqueo">{{ bloqueoQuitar }}</p>
 
     <BaseAlerta v-if="vinculo.modo === 'NUEVO'" tipo="info">
       <template v-if="esApoderado">
@@ -388,6 +407,21 @@ function alternarPrincipal(evento: Event): void {
 
 .quitar {
   color: var(--color-error);
+}
+
+.quitar:disabled {
+  color: var(--color-texto-deshabilitado, #94a3b8);
+  cursor: not-allowed;
+}
+
+.renglon__relleno {
+  flex: 1;
+}
+
+.bloqueo {
+  margin: 0;
+  font-size: var(--texto-pequeno);
+  color: #b45309;
 }
 
 .enlace {

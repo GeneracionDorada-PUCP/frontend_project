@@ -3,6 +3,8 @@ import { createPinia, setActivePinia } from 'pinia';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { usuariosService } from '../services/usuariosService';
+import VinculosPersona from '../components/VinculosPersona.vue';
+import type { Vinculo } from '../utils/vinculos';
 import EditarPersonaView from '../views/EditarPersonaView.vue';
 
 vi.mock('../services/usuariosService', () => ({
@@ -16,6 +18,13 @@ vi.mock('../services/usuariosService', () => ({
     actualizarPersona: vi.fn<(personaId: string, payload: unknown) => Promise<unknown>>(),
     generarCredencialesPersona: vi.fn<(payload: unknown) => Promise<unknown>>(),
     listarCursos: vi.fn<() => Promise<unknown>>(),
+    actualizarApoderado: vi.fn<(id: string, payload: unknown) => Promise<unknown>>(),
+    obtenerApoderadosDeEstudiante: vi.fn<(id: string) => Promise<unknown>>(),
+    obtenerEstudiantesDeApoderado: vi.fn<(id: string) => Promise<unknown>>(),
+    reemplazarApoderadosDeEstudiante:
+      vi.fn<(id: string, apoderados: unknown) => Promise<unknown>>(),
+    reemplazarEstudiantesDeApoderado:
+      vi.fn<(id: string, estudiantes: unknown) => Promise<unknown>>(),
   },
 }));
 
@@ -170,6 +179,222 @@ describe('EditarPersonaView', () => {
     expect(irA).toHaveBeenCalledWith({
       name: 'admin-personal-administrativo',
       query: { pestana: 'docente' },
+    });
+  });
+
+  describe('vínculos', () => {
+    const APODERADO_GUARDADO = {
+      apoderadoId: 'apo-1',
+      personaId: 'per-a',
+      nombreCompleto: 'Marta Quispe Rojas',
+      dni: '40123456',
+      parentesco: 'MADRE' as const,
+      esPrincipal: true,
+      cantidadEstudiantes: 2,
+    };
+    const ESTUDIANTE = { id: 'est-1', codigoEstudiante: 'EST-71234567', persona: PERSONA };
+    const ESTUDIANTE_GUARDADO = {
+      estudianteId: 'est-1',
+      nombreCompleto: 'Luis Pérez Quispe',
+      dni: '71234567',
+      gradoActual: '2.º de secundaria',
+      parentesco: 'MADRE' as const,
+      esPrincipal: true,
+      otrosApoderados: 1,
+      apoderadoPrincipal: 'Marta Quispe',
+    };
+
+    it('V1: un docente no tiene sección de vínculos', async () => {
+      const wrapper = await montar('docente', 'doc-1');
+
+      expect(wrapper.text()).not.toContain('Apoderados');
+      expect(wrapper.text()).not.toContain('Estudiantes a cargo');
+      expect(usuariosService.obtenerApoderadosDeEstudiante).not.toHaveBeenCalled();
+    });
+
+    it('V1: al editar un estudiante muestra «4. Apoderados» y bloquea quitar al único apoderado', async () => {
+      vi.mocked(usuariosService.obtenerEstudiante).mockResolvedValue(ESTUDIANTE as never);
+      vi.mocked(usuariosService.obtenerApoderadosDeEstudiante).mockResolvedValue([
+        APODERADO_GUARDADO,
+      ]);
+
+      const wrapper = await montar('estudiante', 'est-1');
+
+      expect(wrapper.text()).toContain('4. Apoderados');
+      expect(wrapper.text()).toContain('Marta Quispe Rojas');
+      const quitar = wrapper.findAll('button').find((b) => b.text() === 'Quitar')!;
+      expect(quitar.attributes('disabled')).toBeDefined();
+      expect(wrapper.text()).toContain(
+        'Es el único apoderado de este estudiante: agregue otro antes de quitarlo.',
+      );
+    });
+
+    it('V6: cambiar el parentesco guarda los datos y reemplaza los apoderados, y vuelve a la lista', async () => {
+      vi.mocked(usuariosService.obtenerEstudiante).mockResolvedValue(ESTUDIANTE as never);
+      vi.mocked(usuariosService.obtenerApoderadosDeEstudiante).mockResolvedValue([
+        APODERADO_GUARDADO,
+      ]);
+      vi.mocked(usuariosService.actualizarEstudiante).mockResolvedValue({} as never);
+      vi.mocked(usuariosService.reemplazarApoderadosDeEstudiante).mockResolvedValue({
+        apoderadosNuevos: [],
+        cuentasPendientes: [],
+      });
+      const wrapper = await montar('estudiante', 'est-1');
+      const lista = wrapper.findComponent(VinculosPersona);
+      const vinculos = lista.props('vinculos') as Vinculo[];
+
+      lista.vm.$emit('update:vinculos', [{ ...vinculos[0]!, parentesco: 'TUTOR_LEGAL' }]);
+      await flushPromises();
+      await wrapper.get('form').trigger('submit');
+      await flushPromises();
+
+      expect(usuariosService.actualizarEstudiante).toHaveBeenCalled();
+      expect(usuariosService.reemplazarApoderadosDeEstudiante).toHaveBeenCalledWith('est-1', [
+        { apoderadoId: 'apo-1', parentesco: 'TUTOR_LEGAL', esPrincipal: true },
+      ]);
+      expect(irA).toHaveBeenCalledWith({
+        name: 'admin-personal-administrativo',
+        query: { pestana: 'estudiante' },
+      });
+    });
+
+    it('V6: sin cambiar los vínculos no los envía', async () => {
+      vi.mocked(usuariosService.obtenerEstudiante).mockResolvedValue(ESTUDIANTE as never);
+      vi.mocked(usuariosService.obtenerApoderadosDeEstudiante).mockResolvedValue([
+        APODERADO_GUARDADO,
+      ]);
+      vi.mocked(usuariosService.actualizarEstudiante).mockResolvedValue({} as never);
+      const wrapper = await montar('estudiante', 'est-1');
+
+      await wrapper.get('form').trigger('submit');
+      await flushPromises();
+
+      expect(usuariosService.reemplazarApoderadosDeEstudiante).not.toHaveBeenCalled();
+    });
+
+    it('V3: si el servidor rechaza el cambio de vínculos muestra su mensaje y no sale de la pantalla', async () => {
+      vi.mocked(usuariosService.obtenerEstudiante).mockResolvedValue(ESTUDIANTE as never);
+      vi.mocked(usuariosService.obtenerApoderadosDeEstudiante).mockResolvedValue([
+        APODERADO_GUARDADO,
+      ]);
+      vi.mocked(usuariosService.actualizarEstudiante).mockResolvedValue({} as never);
+      vi.mocked(usuariosService.reemplazarApoderadosDeEstudiante).mockRejectedValue({
+        isAxiosError: true,
+        response: {
+          status: 422,
+          data: { message: 'Quitar a Marta lo dejaría sin estudiantes a cargo' },
+        },
+      });
+      const wrapper = await montar('estudiante', 'est-1');
+      const lista = wrapper.findComponent(VinculosPersona);
+      const vinculos = lista.props('vinculos') as Vinculo[];
+      lista.vm.$emit('update:vinculos', [{ ...vinculos[0]!, parentesco: 'PADRE' }]);
+      await flushPromises();
+
+      await wrapper.get('form').trigger('submit');
+      await flushPromises();
+
+      expect(wrapper.text()).toContain('Quitar a Marta lo dejaría sin estudiantes a cargo');
+      expect(irA).not.toHaveBeenCalled();
+    });
+
+    it('V6: avisa de los apoderados nuevos cuya cuenta no se pudo generar', async () => {
+      vi.mocked(usuariosService.obtenerEstudiante).mockResolvedValue(ESTUDIANTE as never);
+      vi.mocked(usuariosService.obtenerApoderadosDeEstudiante).mockResolvedValue([
+        APODERADO_GUARDADO,
+      ]);
+      vi.mocked(usuariosService.actualizarEstudiante).mockResolvedValue({} as never);
+      vi.mocked(usuariosService.reemplazarApoderadosDeEstudiante).mockResolvedValue({
+        apoderadosNuevos: [{ apoderadoId: 'apo-n', correoAcceso: 'luis@familia.pe' }],
+        cuentasPendientes: ['luis@familia.pe'],
+      });
+      const wrapper = await montar('estudiante', 'est-1');
+      const lista = wrapper.findComponent(VinculosPersona);
+      const vinculos = lista.props('vinculos') as Vinculo[];
+      lista.vm.$emit('update:vinculos', [{ ...vinculos[0]!, parentesco: 'PADRE' }]);
+      await flushPromises();
+
+      await wrapper.get('form').trigger('submit');
+      await flushPromises();
+
+      expect(wrapper.text()).toContain('No se pudo generar la cuenta de: luis@familia.pe');
+      expect(irA).not.toHaveBeenCalled();
+    });
+
+    it('V2: al editar un apoderado muestra «3. Estudiantes a cargo» y fija al estudiante donde es el principal', async () => {
+      vi.mocked(usuariosService.obtenerApoderado).mockResolvedValue({
+        id: 'apo-1',
+        persona: PERSONA,
+      } as never);
+      vi.mocked(usuariosService.obtenerEstudiantesDeApoderado).mockResolvedValue([
+        ESTUDIANTE_GUARDADO,
+        {
+          ...ESTUDIANTE_GUARDADO,
+          estudianteId: 'est-2',
+          nombreCompleto: 'Ana Pérez',
+          esPrincipal: false,
+        },
+      ]);
+
+      const wrapper = await montar('apoderado', 'apo-1');
+
+      expect(wrapper.text()).toContain('3. Estudiantes a cargo');
+      const quitar = wrapper.findAll('button').filter((b) => b.text() === 'Quitar');
+      expect(quitar[0]!.attributes('disabled')).toBeDefined();
+      expect(quitar[1]!.attributes('disabled')).toBeUndefined();
+      expect(wrapper.text()).toContain(
+        'cambie el principal desde la ficha del estudiante antes de quitarlo',
+      );
+    });
+
+    it('V2: quitar a un estudiante y guardar reemplaza el conjunto de estudiantes', async () => {
+      vi.mocked(usuariosService.obtenerApoderado).mockResolvedValue({
+        id: 'apo-1',
+        persona: PERSONA,
+      } as never);
+      vi.mocked(usuariosService.obtenerEstudiantesDeApoderado).mockResolvedValue([
+        ESTUDIANTE_GUARDADO,
+        {
+          ...ESTUDIANTE_GUARDADO,
+          estudianteId: 'est-2',
+          nombreCompleto: 'Ana Pérez',
+          esPrincipal: false,
+        },
+      ]);
+      vi.mocked(usuariosService.actualizarApoderado).mockResolvedValue({} as never);
+      vi.mocked(usuariosService.reemplazarEstudiantesDeApoderado).mockResolvedValue({
+        estudiantesCreados: 0,
+        estudiantesVinculados: 0,
+        estudiantesQuitados: 1,
+      });
+      const wrapper = await montar('apoderado', 'apo-1');
+
+      await wrapper
+        .findAll('button')
+        .filter((b) => b.text() === 'Quitar')[1]!
+        .trigger('click');
+      await wrapper.get('form').trigger('submit');
+      await flushPromises();
+
+      expect(usuariosService.reemplazarEstudiantesDeApoderado).toHaveBeenCalledWith('apo-1', [
+        { estudianteId: 'est-1', parentesco: 'MADRE', esPrincipal: true },
+      ]);
+    });
+
+    it('V5: un apoderado sin estudiantes puede guardarse sin ellos', async () => {
+      vi.mocked(usuariosService.obtenerApoderado).mockResolvedValue({
+        id: 'apo-1',
+        persona: PERSONA,
+      } as never);
+      vi.mocked(usuariosService.obtenerEstudiantesDeApoderado).mockResolvedValue([]);
+      vi.mocked(usuariosService.actualizarApoderado).mockResolvedValue({} as never);
+      const wrapper = await montar('apoderado', 'apo-1');
+
+      await wrapper.get('form').trigger('submit');
+      await flushPromises();
+
+      expect(usuariosService.actualizarApoderado).toHaveBeenCalled();
+      expect(usuariosService.reemplazarEstudiantesDeApoderado).not.toHaveBeenCalled();
     });
   });
 });

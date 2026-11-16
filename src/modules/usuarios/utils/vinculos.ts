@@ -1,4 +1,6 @@
 import type {
+  ApoderadoDelEstudiante,
+  EstudianteDelApoderado,
   Parentesco,
   VinculoConApoderadoPayload,
   VinculoConEstudiantePayload,
@@ -25,6 +27,16 @@ export interface DatosVinculo {
   genero: string;
 }
 
+/**
+ * Lo que se sabía de un vínculo ya guardado: si la persona era la principal y cuántos otros vínculos tiene
+ * la otra parte (de un apoderado, a cuántos estudiantes tiene a cargo; de un estudiante, cuántos otros
+ * apoderados tiene). Sirve para bloquear «Quitar» donde dejaría a alguien sin su mínimo.
+ */
+export interface OrigenVinculo {
+  eraPrincipal: boolean;
+  relacionados: number;
+}
+
 /** Un renglón de la lista de vínculos tal como se edita en pantalla. */
 export interface Vinculo {
   /** Identificador local y estable para dibujar la lista; no viaja al servidor. */
@@ -36,6 +48,8 @@ export interface Vinculo {
   datos: DatosVinculo;
   parentesco: Parentesco | '';
   principal: boolean;
+  /** Solo en los vínculos que ya estaban guardados al abrir la pantalla; los agregados en pantalla no lo traen. */
+  origen?: OrigenVinculo;
 }
 
 /** Problema de un renglón (`indice`) o de la lista entera (`indice` = -1), con el campo al que apunta. */
@@ -259,5 +273,119 @@ export function hayDatosEnVinculos(lista: readonly Vinculo[]): boolean {
       v.existenteId !== null ||
       v.parentesco !== '' ||
       Object.values(v.datos).some((valor) => valor.trim() !== ''),
+  );
+}
+
+function textoEstudiantes(cantidad: number): string {
+  return `${cantidad} estudiante${cantidad === 1 ? '' : 's'} a cargo`;
+}
+
+/** Renglones de los apoderados guardados de un estudiante, ya elegidos y con su origen. */
+export function vinculosDeApoderados(actuales: readonly ApoderadoDelEstudiante[]): Vinculo[] {
+  return actuales.map((a) => ({
+    ...vinculoVacio('EXISTENTE'),
+    existenteId: a.apoderadoId,
+    resumen: {
+      nombre: a.nombreCompleto,
+      detalle: `DNI ${a.dni} · ${textoEstudiantes(a.cantidadEstudiantes)}`,
+    },
+    parentesco: a.parentesco,
+    principal: a.esPrincipal,
+    origen: { eraPrincipal: a.esPrincipal, relacionados: a.cantidadEstudiantes },
+  }));
+}
+
+/** Renglones de los estudiantes guardados de un apoderado, ya elegidos y con su origen. */
+export function vinculosDeEstudiantes(actuales: readonly EstudianteDelApoderado[]): Vinculo[] {
+  return actuales.map((e) => ({
+    ...vinculoVacio('EXISTENTE'),
+    existenteId: e.estudianteId,
+    resumen: {
+      nombre: e.nombreCompleto,
+      detalle: `DNI ${e.dni} · ${e.gradoActual ?? 'sin matrícula'} · apoderado principal: ${e.apoderadoPrincipal ?? 'sin apoderado principal'}`,
+    },
+    parentesco: e.parentesco,
+    principal: e.esPrincipal,
+    origen: { eraPrincipal: e.esPrincipal, relacionados: e.otrosApoderados },
+  }));
+}
+
+const MENSAJE_UNICO_APODERADO =
+  'Es el único apoderado de este estudiante: agregue otro antes de quitarlo.';
+const MENSAJE_SIN_ESTUDIANTES =
+  'Quitar a este apoderado lo dejaría sin estudiantes a cargo: un apoderado con estudiantes debe conservar al menos uno.';
+const MENSAJE_ULTIMO_ESTUDIANTE =
+  'Un apoderado con estudiantes a cargo debe conservar al menos uno.';
+const MENSAJE_UNICO_APODERADO_DEL_ESTUDIANTE =
+  'Es el único apoderado de este estudiante: un estudiante debe tener al menos un apoderado.';
+const MENSAJE_PRINCIPAL_CON_OTROS =
+  'Es su apoderado principal y el estudiante tiene otros apoderados: cambie el principal desde la ficha del estudiante antes de quitarlo.';
+
+/** Por qué no se puede quitar a un apoderado de la lista de un estudiante, o null si se puede. */
+function bloqueoAlQuitarApoderado(lista: readonly Vinculo[], vinculo: Vinculo): string | null {
+  if (lista.length === 1 && vinculo.origen) {
+    return MENSAJE_UNICO_APODERADO;
+  }
+  return vinculo.origen && vinculo.origen.relacionados <= 1 ? MENSAJE_SIN_ESTUDIANTES : null;
+}
+
+/** Por qué no se puede quitar a un estudiante de la lista de un apoderado, o null si se puede. */
+function bloqueoAlQuitarEstudiante(
+  lista: readonly Vinculo[],
+  vinculo: Vinculo,
+  teniaEstudiantes: boolean,
+): string | null {
+  if (teniaEstudiantes && lista.length === 1) {
+    return MENSAJE_ULTIMO_ESTUDIANTE;
+  }
+  if (!vinculo.origen) {
+    return null;
+  }
+  if (vinculo.origen.relacionados === 0) {
+    return MENSAJE_UNICO_APODERADO_DEL_ESTUDIANTE;
+  }
+  return vinculo.origen.eraPrincipal ? MENSAJE_PRINCIPAL_CON_OTROS : null;
+}
+
+/**
+ * Por qué «Quitar» no está disponible en un renglón, o null si lo está. Los renglones agregados en esta
+ * pantalla (sin `origen`) siempre se pueden quitar, salvo el único apoderado de un estudiante.
+ * `teniaEstudiantes` indica si el apoderado ya tenía estudiantes guardados al abrir la pantalla.
+ */
+export function motivoDeBloqueoAlQuitar(
+  tipo: TipoVinculo,
+  lista: readonly Vinculo[],
+  indice: number,
+  teniaEstudiantes: boolean,
+): string | null {
+  const vinculo = lista[indice];
+  if (!vinculo) {
+    return null;
+  }
+  return tipo === 'apoderados'
+    ? bloqueoAlQuitarApoderado(lista, vinculo)
+    : bloqueoAlQuitarEstudiante(lista, vinculo, teniaEstudiantes);
+}
+
+/** Lo que cuenta de un renglón para saber si cambió: a quién se vincula y con qué parentesco y principal. */
+function firma(vinculo: Vinculo): string {
+  const datos = vinculo.modo === 'NUEVO' ? vinculo.datos : null;
+  return JSON.stringify([
+    vinculo.modo,
+    vinculo.existenteId,
+    vinculo.parentesco,
+    vinculo.principal,
+    datos,
+  ]);
+}
+
+/** Si la lista actual difiere de la que se cargó (alguien agregado, quitado o con otro parentesco o principal). */
+export function vinculosCambiaron(
+  iniciales: readonly Vinculo[],
+  actuales: readonly Vinculo[],
+): boolean {
+  return (
+    iniciales.length !== actuales.length ||
+    iniciales.some((vinculo, i) => firma(vinculo) !== firma(actuales[i]!))
   );
 }

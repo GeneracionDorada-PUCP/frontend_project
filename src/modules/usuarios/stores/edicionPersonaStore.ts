@@ -12,6 +12,14 @@ import type {
   PersonaDatos,
   TipoPersona,
 } from '../types/usuarios';
+import {
+  aPayloadApoderados,
+  aPayloadEstudiantes,
+  vinculosCambiaron,
+  vinculosDeApoderados,
+  vinculosDeEstudiantes,
+  type Vinculo,
+} from '../utils/vinculos';
 import { useRolesStore } from './rolesStore';
 
 /** Quién se edita: un perfil (docente, estudiante, apoderado) o una persona sin perfil (administrativo). */
@@ -43,6 +51,8 @@ export interface DatosEdicion {
 export interface ResultadoEdicion {
   cuentaGenerada: boolean;
   correoAcceso: string | null;
+  /** Correos de los apoderados nuevos cuya cuenta no se pudo generar al cambiar los vínculos de un estudiante. */
+  cuentasPendientes: string[];
 }
 
 const GENERO_POR_DEFECTO = 'Masculino';
@@ -146,6 +156,8 @@ function datosPersonales(d: DatosEdicion) {
 // oxlint-disable-next-line max-lines-per-function -- el setup de Pinia reúne el estado y las acciones del módulo; cada acción interna sí cumple el límite.
 export const useEdicionPersonaStore = defineStore('edicionPersona', () => {
   const datos = ref<DatosEdicion | null>(null);
+  /** Vínculos guardados al cargar (apoderados de un estudiante o estudiantes de un apoderado); vacío en los demás. */
+  const vinculos = ref<Vinculo[]>([]);
   const cargando = ref(false);
   const guardando = ref(false);
   const { mensaje, manejarError, limpiarError } = useErrorApi();
@@ -188,13 +200,25 @@ export const useEdicionPersonaStore = defineStore('edicionPersona', () => {
     };
   }
 
+  /** Los vínculos solo existen para estudiantes y apoderados. */
+  async function leerVinculos(tipo: TipoEdicion, id: string): Promise<Vinculo[]> {
+    if (tipo === 'estudiante') {
+      return vinculosDeApoderados(await usuariosService.obtenerApoderadosDeEstudiante(id));
+    }
+    return tipo === 'apoderado'
+      ? vinculosDeEstudiantes(await usuariosService.obtenerEstudiantesDeApoderado(id))
+      : [];
+  }
+
   async function cargar(tipo: TipoEdicion, id: string): Promise<boolean> {
     cargando.value = true;
     limpiarError();
     datos.value = null;
+    vinculos.value = [];
     try {
       datos.value =
         tipo === 'administrativo' ? await leerSinPerfil(id) : await leerPerfil(tipo, id);
+      vinculos.value = await leerVinculos(tipo, id);
       return true;
     } catch (error) {
       manejarError(error);
@@ -204,7 +228,9 @@ export const useEdicionPersonaStore = defineStore('edicionPersona', () => {
     }
   }
 
-  async function generarCuenta(nuevo: DatosEdicion): Promise<ResultadoEdicion> {
+  async function generarCuenta(
+    nuevo: DatosEdicion,
+  ): Promise<Pick<ResultadoEdicion, 'cuentaGenerada' | 'correoAcceso'>> {
     const correo = nuevo.correo.trim();
     try {
       const cuenta = await usuariosService.generarCredencialesPersona({
@@ -251,8 +277,34 @@ export const useEdicionPersonaStore = defineStore('edicionPersona', () => {
     await usuariosService.actualizarApoderado(nuevo.id, datosPersonales(nuevo));
   }
 
-  /** Guarda lo editado; devuelve null si falló (el mensaje queda en `mensaje`). */
-  async function guardar(nuevo: DatosEdicion): Promise<ResultadoEdicion | null> {
+  /**
+   * Reemplaza el conjunto de vínculos si cambió respecto de lo cargado; devuelve los correos de los
+   * apoderados nuevos cuya cuenta no se pudo generar.
+   */
+  async function escribirVinculos(nuevo: DatosEdicion, editados: Vinculo[]): Promise<string[]> {
+    if (!vinculosCambiaron(vinculos.value, editados)) {
+      return [];
+    }
+    if (nuevo.tipo === 'estudiante') {
+      const resultado = await usuariosService.reemplazarApoderadosDeEstudiante(
+        nuevo.id,
+        aPayloadApoderados(editados),
+      );
+      return resultado.cuentasPendientes;
+    }
+    await usuariosService.reemplazarEstudiantesDeApoderado(nuevo.id, aPayloadEstudiantes(editados));
+    return [];
+  }
+
+  /**
+   * Guarda lo editado: primero los datos y luego, si cambiaron, los vínculos (no es una sola transacción:
+   * si los vínculos fallan, los datos ya quedaron guardados). Devuelve null si falló (el mensaje queda en
+   * `mensaje`).
+   */
+  async function guardar(
+    nuevo: DatosEdicion,
+    vinculosEditados: Vinculo[] = [],
+  ): Promise<ResultadoEdicion | null> {
     const original = datos.value;
     if (!original) {
       return null;
@@ -261,11 +313,13 @@ export const useEdicionPersonaStore = defineStore('edicionPersona', () => {
     limpiarError();
     try {
       await escribir(original, nuevo);
+      const cuentasPendientes = await escribirVinculos(nuevo, vinculosEditados);
       const primerCorreo = nuevo.tipo !== 'administrativo' && nuevo.tipo !== 'estudiante';
       const generaCuenta = primerCorreo && !original.correo.trim() && nuevo.correo.trim() !== '';
-      return generaCuenta
+      const cuenta = generaCuenta
         ? await generarCuenta(nuevo)
         : { cuentaGenerada: false, correoAcceso: null };
+      return { ...cuenta, cuentasPendientes };
     } catch (error) {
       manejarError(error);
       return null;
@@ -274,5 +328,5 @@ export const useEdicionPersonaStore = defineStore('edicionPersona', () => {
     }
   }
 
-  return { datos, cargando, guardando, mensaje, limpiarError, cargar, guardar };
+  return { datos, vinculos, cargando, guardando, mensaje, limpiarError, cargar, guardar };
 });

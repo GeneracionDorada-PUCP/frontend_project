@@ -7,6 +7,7 @@ import {
   useEdicionPersonaStore,
   type DatosEdicion,
 } from '../edicionPersonaStore';
+import { vinculosDeApoderados, vinculosDeEstudiantes } from '../../utils/vinculos';
 import { useRolesStore } from '../rolesStore';
 
 vi.mock('../../services/usuariosService', () => ({
@@ -20,6 +21,12 @@ vi.mock('../../services/usuariosService', () => ({
     actualizarPersona: vi.fn<(personaId: string, payload: unknown) => Promise<unknown>>(),
     listarAdministrativos: vi.fn<(filtro?: unknown) => Promise<unknown>>(),
     generarCredencialesPersona: vi.fn<(payload: unknown) => Promise<unknown>>(),
+    obtenerApoderadosDeEstudiante: vi.fn<(id: string) => Promise<unknown>>(),
+    obtenerEstudiantesDeApoderado: vi.fn<(id: string) => Promise<unknown>>(),
+    reemplazarApoderadosDeEstudiante:
+      vi.fn<(id: string, apoderados: unknown) => Promise<unknown>>(),
+    reemplazarEstudiantesDeApoderado:
+      vi.fn<(id: string, estudiantes: unknown) => Promise<unknown>>(),
   },
 }));
 
@@ -190,7 +197,7 @@ describe('useEdicionPersonaStore', () => {
     const resultado = await store.guardar(datosAdministrativo({ dni: '87654321' }));
 
     expect(usuariosService.actualizarPersona).toHaveBeenCalledWith('per-1', { dni: '87654321' });
-    expect(resultado).toEqual({ cuentaGenerada: false, correoAcceso: null });
+    expect(resultado).toEqual({ cuentaGenerada: false, correoAcceso: null, cuentasPendientes: [] });
   });
 
   it('un 409 por DNI repetido deja el mensaje del servidor y devuelve null', async () => {
@@ -247,7 +254,11 @@ describe('useEdicionPersonaStore', () => {
     expect(usuariosService.generarCredencialesPersona).toHaveBeenCalledWith(
       expect.objectContaining({ personaId: 'per-1', rol: 'Docente' }),
     );
-    expect(resultado).toEqual({ cuentaGenerada: true, correoAcceso: 'ana@colegio.edu.pe' });
+    expect(resultado).toEqual({
+      cuentaGenerada: true,
+      correoAcceso: 'ana@colegio.edu.pe',
+      cuentasPendientes: [],
+    });
   });
 
   it('un estudiante con correo nuevo no genera cuenta', async () => {
@@ -261,5 +272,152 @@ describe('useEdicionPersonaStore', () => {
 
     expect(usuariosService.generarCredencialesPersona).not.toHaveBeenCalled();
     expect(resultado?.cuentaGenerada).toBe(false);
+  });
+
+  describe('vínculos', () => {
+    const apoderadoGuardado = {
+      apoderadoId: 'apo-1',
+      personaId: 'per-a',
+      nombreCompleto: 'Marta Quispe Rojas',
+      dni: '40123456',
+      parentesco: 'MADRE' as const,
+      esPrincipal: true,
+      cantidadEstudiantes: 2,
+    };
+    const estudianteGuardado = {
+      estudianteId: 'est-1',
+      nombreCompleto: 'Luis Pérez Quispe',
+      dni: '71234567',
+      gradoActual: null,
+      parentesco: 'MADRE' as const,
+      esPrincipal: true,
+      otrosApoderados: 0,
+      apoderadoPrincipal: 'Marta Quispe',
+    };
+
+    it('V1: al cargar a un estudiante trae sus apoderados como renglones ya elegidos', async () => {
+      vi.mocked(usuariosService.obtenerEstudiante).mockResolvedValue({
+        id: 'est-1',
+        codigoEstudiante: 'EST-1',
+        persona: PERSONA,
+      } as never);
+      vi.mocked(usuariosService.obtenerApoderadosDeEstudiante).mockResolvedValue([
+        apoderadoGuardado,
+      ]);
+      const store = useEdicionPersonaStore();
+
+      await store.cargar('estudiante', 'est-1');
+
+      expect(usuariosService.obtenerApoderadosDeEstudiante).toHaveBeenCalledWith('est-1');
+      expect(store.vinculos).toHaveLength(1);
+      expect(store.vinculos[0]).toMatchObject({
+        existenteId: 'apo-1',
+        parentesco: 'MADRE',
+        principal: true,
+      });
+    });
+
+    it('V2: al cargar a un apoderado trae sus estudiantes', async () => {
+      vi.mocked(usuariosService.obtenerApoderado).mockResolvedValue({
+        id: 'apo-1',
+        persona: PERSONA,
+      } as never);
+      vi.mocked(usuariosService.obtenerEstudiantesDeApoderado).mockResolvedValue([
+        estudianteGuardado,
+      ]);
+      const store = useEdicionPersonaStore();
+
+      await store.cargar('apoderado', 'apo-1');
+
+      expect(usuariosService.obtenerEstudiantesDeApoderado).toHaveBeenCalledWith('apo-1');
+      expect(store.vinculos[0]).toMatchObject({ existenteId: 'est-1' });
+    });
+
+    it('V1: docentes y administrativos no cargan vínculos', async () => {
+      vi.mocked(usuariosService.obtenerDocente).mockResolvedValue(DOCENTE as never);
+      const store = useEdicionPersonaStore();
+
+      await store.cargar('docente', 'doc-1');
+
+      expect(store.vinculos).toEqual([]);
+      expect(usuariosService.obtenerApoderadosDeEstudiante).not.toHaveBeenCalled();
+    });
+
+    it('V6: si no cambiaron los vínculos solo guarda los datos', async () => {
+      vi.mocked(usuariosService.actualizarEstudiante).mockResolvedValue({} as never);
+      const store = useEdicionPersonaStore();
+      store.datos = datosAdministrativo({ tipo: 'estudiante', id: 'est-1' });
+      store.vinculos = vinculosDeApoderados([apoderadoGuardado]);
+
+      await store.guardar(datosAdministrativo({ tipo: 'estudiante', id: 'est-1' }), store.vinculos);
+
+      expect(usuariosService.reemplazarApoderadosDeEstudiante).not.toHaveBeenCalled();
+    });
+
+    it('V6: si cambiaron los apoderados de un estudiante guarda los datos y luego reemplaza el conjunto', async () => {
+      vi.mocked(usuariosService.actualizarEstudiante).mockResolvedValue({} as never);
+      vi.mocked(usuariosService.reemplazarApoderadosDeEstudiante).mockResolvedValue({
+        apoderadosNuevos: [],
+        cuentasPendientes: ['luis@familia.pe'],
+      });
+      const store = useEdicionPersonaStore();
+      store.datos = datosAdministrativo({ tipo: 'estudiante', id: 'est-1' });
+      store.vinculos = vinculosDeApoderados([apoderadoGuardado]);
+      const editados = vinculosDeApoderados([{ ...apoderadoGuardado, parentesco: 'TUTOR_LEGAL' }]);
+
+      const resultado = await store.guardar(
+        datosAdministrativo({ tipo: 'estudiante', id: 'est-1' }),
+        editados,
+      );
+
+      expect(usuariosService.reemplazarApoderadosDeEstudiante).toHaveBeenCalledWith('est-1', [
+        { apoderadoId: 'apo-1', parentesco: 'TUTOR_LEGAL', esPrincipal: true },
+      ]);
+      expect(resultado?.cuentasPendientes).toEqual(['luis@familia.pe']);
+    });
+
+    it('V6: si cambiaron los estudiantes de un apoderado reemplaza el conjunto', async () => {
+      vi.mocked(usuariosService.actualizarApoderado).mockResolvedValue({} as never);
+      vi.mocked(usuariosService.reemplazarEstudiantesDeApoderado).mockResolvedValue({
+        estudiantesCreados: 0,
+        estudiantesVinculados: 0,
+        estudiantesQuitados: 1,
+      });
+      const store = useEdicionPersonaStore();
+      store.datos = datosAdministrativo({ tipo: 'apoderado', id: 'apo-1' });
+      store.vinculos = vinculosDeEstudiantes([
+        estudianteGuardado,
+        { ...estudianteGuardado, estudianteId: 'est-2', esPrincipal: false },
+      ]);
+      const editados = vinculosDeEstudiantes([estudianteGuardado]);
+
+      await store.guardar(datosAdministrativo({ tipo: 'apoderado', id: 'apo-1' }), editados);
+
+      expect(usuariosService.reemplazarEstudiantesDeApoderado).toHaveBeenCalledWith('apo-1', [
+        { estudianteId: 'est-1', parentesco: 'MADRE', esPrincipal: true },
+      ]);
+    });
+
+    it('V3: si el servidor rechaza el cambio de vínculos devuelve null con su mensaje', async () => {
+      vi.mocked(usuariosService.actualizarEstudiante).mockResolvedValue({} as never);
+      vi.mocked(usuariosService.reemplazarApoderadosDeEstudiante).mockRejectedValue({
+        isAxiosError: true,
+        response: {
+          status: 422,
+          data: { message: 'Quitar a Marta lo dejaría sin estudiantes a cargo' },
+        },
+      });
+      const store = useEdicionPersonaStore();
+      store.datos = datosAdministrativo({ tipo: 'estudiante', id: 'est-1' });
+      store.vinculos = vinculosDeApoderados([apoderadoGuardado]);
+
+      const resultado = await store.guardar(
+        datosAdministrativo({ tipo: 'estudiante', id: 'est-1' }),
+        [],
+      );
+
+      expect(resultado).toBeNull();
+      expect(store.mensaje).toContain('Quitar a Marta lo dejaría sin estudiantes a cargo');
+    });
   });
 });

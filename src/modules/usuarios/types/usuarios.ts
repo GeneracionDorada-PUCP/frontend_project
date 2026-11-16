@@ -501,3 +501,39 @@ export interface EstudianteRegistrado {
   apoderadosNuevos: { apoderadoId: string; correoAcceso: string }[];
   cuentasPendientes: string[];
 }
+
+/** Un apoderado del estudiante tal como está guardado, con a cuántos estudiantes tiene a cargo en total. */
+export interface ApoderadoDelEstudiante {
+  apoderadoId: string;
+  personaId: string;
+  nombreCompleto: string;
+  dni: string;
+  parentesco: Parentesco;
+  esPrincipal: boolean;
+  cantidadEstudiantes: number;
+}
+
+/** Un estudiante a cargo del apoderado tal como está guardado, con cuántos otros apoderados tiene. */
+export interface EstudianteDelApoderado {
+  estudianteId: string;
+  nombreCompleto: string;
+  dni: string;
+  gradoActual: string | null;
+  parentesco: Parentesco;
+  esPrincipal: boolean;
+  otrosApoderados: number;
+  apoderadoPrincipal: string | null;
+}
+
+/** Respuesta de reemplazar los apoderados de un estudiante; `cuentasPendientes` trae los correos sin cuenta. */
+export interface ApoderadosReemplazados {
+  apoderadosNuevos: { apoderadoId: string; correoAcceso: string }[];
+  cuentasPendientes: string[];
+}
+
+/** Respuesta de reemplazar los estudiantes de un apoderado. */
+export interface EstudiantesReemplazados {
+  estudiantesCreados: number;
+  estudiantesVinculados: number;
+  estudiantesQuitados: number;
+}

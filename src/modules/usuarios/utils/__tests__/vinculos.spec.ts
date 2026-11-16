@@ -1,11 +1,16 @@
 import { describe, expect, it } from 'vitest';
 
+import type { ApoderadoDelEstudiante, EstudianteDelApoderado } from '../../types/usuarios';
 import {
   alternarModo,
   aPayloadApoderados,
   aPayloadEstudiantes,
   elegirPrincipal,
   hayDatosEnVinculos,
+  motivoDeBloqueoAlQuitar,
+  vinculosCambiaron,
+  vinculosDeApoderados,
+  vinculosDeEstudiantes,
   validarVinculos,
   vinculoVacio,
   type Vinculo,
@@ -233,5 +238,133 @@ describe('hayDatosEnVinculos', () => {
   it('S1: elegir a alguien o escribir un dato sí cuenta', () => {
     expect(hayDatosEnVinculos([existente()])).toBe(true);
     expect(hayDatosEnVinculos([nuevoApoderado()])).toBe(true);
+  });
+});
+
+const apoderadoGuardado = (
+  sobrescribir: Partial<ApoderadoDelEstudiante> = {},
+): ApoderadoDelEstudiante => ({
+  apoderadoId: 'apo-1',
+  personaId: 'per-1',
+  nombreCompleto: 'Marta Quispe Rojas',
+  dni: '40123456',
+  parentesco: 'MADRE',
+  esPrincipal: true,
+  cantidadEstudiantes: 2,
+  ...sobrescribir,
+});
+
+const estudianteGuardado = (
+  sobrescribir: Partial<EstudianteDelApoderado> = {},
+): EstudianteDelApoderado => ({
+  estudianteId: 'est-1',
+  nombreCompleto: 'Luis Pérez Quispe',
+  dni: '71234567',
+  gradoActual: '2.º de secundaria',
+  parentesco: 'MADRE',
+  esPrincipal: false,
+  otrosApoderados: 1,
+  apoderadoPrincipal: 'Roberto Castillo',
+  ...sobrescribir,
+});
+
+describe('vínculos ya guardados', () => {
+  it('V1: convierte los apoderados guardados en renglones existentes con su origen', () => {
+    const [v] = vinculosDeApoderados([apoderadoGuardado()]);
+
+    expect(v).toMatchObject({
+      modo: 'EXISTENTE',
+      existenteId: 'apo-1',
+      resumen: { nombre: 'Marta Quispe Rojas', detalle: 'DNI 40123456 · 2 estudiantes a cargo' },
+      parentesco: 'MADRE',
+      principal: true,
+      origen: { eraPrincipal: true, relacionados: 2 },
+    });
+  });
+
+  it('V2: convierte los estudiantes guardados en renglones existentes con su origen', () => {
+    const [v] = vinculosDeEstudiantes([estudianteGuardado()]);
+
+    expect(v).toMatchObject({
+      modo: 'EXISTENTE',
+      existenteId: 'est-1',
+      resumen: {
+        nombre: 'Luis Pérez Quispe',
+        detalle: 'DNI 71234567 · 2.º de secundaria · apoderado principal: Roberto Castillo',
+      },
+      principal: false,
+      origen: { eraPrincipal: false, relacionados: 1 },
+    });
+  });
+
+  it('V3: el único apoderado de un estudiante no se puede quitar', () => {
+    const lista = vinculosDeApoderados([apoderadoGuardado()]);
+
+    expect(motivoDeBloqueoAlQuitar('apoderados', lista, 0, true)).toBe(
+      'Es el único apoderado de este estudiante: agregue otro antes de quitarlo.',
+    );
+  });
+
+  it('V3: con dos apoderados se puede quitar a uno, salvo al que se quedaría sin estudiantes', () => {
+    const lista = vinculosDeApoderados([
+      apoderadoGuardado({ cantidadEstudiantes: 2 }),
+      apoderadoGuardado({ apoderadoId: 'apo-2', esPrincipal: false, cantidadEstudiantes: 1 }),
+    ]);
+
+    expect(motivoDeBloqueoAlQuitar('apoderados', lista, 0, true)).toBeNull();
+    expect(motivoDeBloqueoAlQuitar('apoderados', lista, 1, true)).toBe(
+      'Quitar a este apoderado lo dejaría sin estudiantes a cargo: un apoderado con estudiantes debe conservar al menos uno.',
+    );
+  });
+
+  it('V3: un apoderado con estudiantes no puede quedarse sin el último', () => {
+    const lista = vinculosDeEstudiantes([estudianteGuardado()]);
+
+    expect(motivoDeBloqueoAlQuitar('estudiantes', lista, 0, true)).toBe(
+      'Un apoderado con estudiantes a cargo debe conservar al menos uno.',
+    );
+  });
+
+  it('V5: un apoderado que no tenía estudiantes puede quitar uno recién agregado', () => {
+    const lista = [vinculoVacio('EXISTENTE')];
+
+    expect(motivoDeBloqueoAlQuitar('estudiantes', lista, 0, false)).toBeNull();
+  });
+
+  it('V4: no se quita a un estudiante donde es el principal y hay otros apoderados', () => {
+    const lista = vinculosDeEstudiantes([
+      estudianteGuardado({ esPrincipal: true, otrosApoderados: 2 }),
+      estudianteGuardado({ estudianteId: 'est-2' }),
+    ]);
+
+    expect(motivoDeBloqueoAlQuitar('estudiantes', lista, 0, true)).toBe(
+      'Es su apoderado principal y el estudiante tiene otros apoderados: cambie el principal desde la ficha del estudiante antes de quitarlo.',
+    );
+    expect(motivoDeBloqueoAlQuitar('estudiantes', lista, 1, true)).toBeNull();
+  });
+
+  it('V3: no se quita a un estudiante del que es el único apoderado', () => {
+    const lista = vinculosDeEstudiantes([
+      estudianteGuardado({ otrosApoderados: 0 }),
+      estudianteGuardado({ estudianteId: 'est-2' }),
+    ]);
+
+    expect(motivoDeBloqueoAlQuitar('estudiantes', lista, 0, true)).toBe(
+      'Es el único apoderado de este estudiante: un estudiante debe tener al menos un apoderado.',
+    );
+  });
+
+  it('V6: detecta si la lista cambió respecto de la cargada', () => {
+    const iniciales = vinculosDeApoderados([apoderadoGuardado()]);
+
+    expect(vinculosCambiaron(iniciales, vinculosDeApoderados([apoderadoGuardado()]))).toBe(false);
+    expect(
+      vinculosCambiaron(
+        iniciales,
+        vinculosDeApoderados([apoderadoGuardado({ parentesco: 'PADRE' })]),
+      ),
+    ).toBe(true);
+    expect(vinculosCambiaron(iniciales, [...iniciales, vinculoVacio('EXISTENTE')])).toBe(true);
+    expect(vinculosCambiaron(iniciales, [])).toBe(true);
   });
 });

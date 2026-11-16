@@ -4,7 +4,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import VinculosPersona from '../components/VinculosPersona.vue';
 import { usuariosService } from '../services/usuariosService';
-import type { ErrorVinculo, TipoVinculo, Vinculo } from '../utils/vinculos';
+import {
+  vinculosDeApoderados,
+  vinculosDeEstudiantes,
+  type ErrorVinculo,
+  type TipoVinculo,
+  type Vinculo,
+} from '../utils/vinculos';
 
 vi.mock('../services/usuariosService', () => ({
   usuariosService: {
@@ -24,6 +30,7 @@ function montar(
   inicial: Vinculo[] = [],
   errores: ErrorVinculo[] = [],
   mostrarErrores = false,
+  teniaEstudiantes = false,
 ): Montaje {
   let actual = inicial;
   const wrapper = mount(VinculosPersona, {
@@ -31,6 +38,7 @@ function montar(
       tipo,
       errores,
       mostrarErrores,
+      teniaEstudiantes,
       vinculos: actual,
       'onUpdate:vinculos': async (valor: Vinculo[]) => {
         actual = valor;
@@ -184,5 +192,142 @@ describe('VinculosPersona', () => {
     await boton(visible.wrapper, 'Agregar apoderado').trigger('click');
     expect(visible.wrapper.text()).toContain('Elija quién es el apoderado principal.');
     expect(visible.wrapper.text()).toContain('Busque y elija al apoderado.');
+  });
+
+  describe('vínculos ya guardados (editar)', () => {
+    const apoderado = (
+      id: string,
+      extra: Partial<Parameters<typeof vinculosDeApoderados>[0][number]> = {},
+    ) => ({
+      apoderadoId: id,
+      personaId: `per-${id}`,
+      nombreCompleto: `Apoderado ${id}`,
+      dni: '40123456',
+      parentesco: 'MADRE' as const,
+      esPrincipal: false,
+      cantidadEstudiantes: 2,
+      ...extra,
+    });
+    const estudiante = (
+      id: string,
+      extra: Partial<Parameters<typeof vinculosDeEstudiantes>[0][number]> = {},
+    ) => ({
+      estudianteId: id,
+      nombreCompleto: `Estudiante ${id}`,
+      dni: '71234567',
+      gradoActual: null,
+      parentesco: 'MADRE' as const,
+      esPrincipal: false,
+      otrosApoderados: 1,
+      apoderadoPrincipal: 'Otro',
+      ...extra,
+    });
+
+    it('V1: un apoderado guardado se muestra elegido, sin cambiar de modo ni de persona', () => {
+      const { wrapper } = montar(
+        'apoderados',
+        vinculosDeApoderados([apoderado('a', { esPrincipal: true })]),
+      );
+
+      expect(wrapper.text()).toContain('Apoderado a');
+      expect(wrapper.text()).not.toContain('Existente');
+      expect(wrapper.text()).not.toContain('Cambiar');
+    });
+
+    it('V3: el único apoderado de un estudiante no se puede quitar y dice por qué', async () => {
+      const { wrapper, lista } = montar(
+        'apoderados',
+        vinculosDeApoderados([apoderado('a', { esPrincipal: true })]),
+      );
+
+      const quitar = boton(wrapper, 'Quitar');
+      expect(quitar.attributes('disabled')).toBeDefined();
+      expect(wrapper.text()).toContain(
+        'Es el único apoderado de este estudiante: agregue otro antes de quitarlo.',
+      );
+      await quitar.trigger('click');
+      expect(lista()).toHaveLength(1);
+    });
+
+    it('V3: agregar otro apoderado habilita quitar al que tiene más estudiantes', async () => {
+      const { wrapper, lista } = montar(
+        'apoderados',
+        vinculosDeApoderados([apoderado('a', { esPrincipal: true })]),
+      );
+
+      await boton(wrapper, 'Agregar apoderado').trigger('click');
+      expect(boton(wrapper, 'Quitar').attributes('disabled')).toBeUndefined();
+
+      await wrapper
+        .findAll('button')
+        .filter((b) => b.text() === 'Quitar')[0]!
+        .trigger('click');
+      expect(lista()).toHaveLength(1);
+    });
+
+    it('V3: no se quita a un apoderado que se quedaría sin estudiantes', () => {
+      const { wrapper } = montar(
+        'apoderados',
+        vinculosDeApoderados([
+          apoderado('a', { esPrincipal: true }),
+          apoderado('b', { cantidadEstudiantes: 1 }),
+        ]),
+      );
+
+      const quitar = wrapper.findAll('button').filter((b) => b.text() === 'Quitar');
+      expect(quitar[0]!.attributes('disabled')).toBeUndefined();
+      expect(quitar[1]!.attributes('disabled')).toBeDefined();
+      expect(wrapper.text()).toContain('lo dejaría sin estudiantes a cargo');
+    });
+
+    it('V4: no se quita a un estudiante donde es el principal y hay otros apoderados, y su casilla queda fija', () => {
+      const { wrapper } = montar(
+        'estudiantes',
+        vinculosDeEstudiantes([estudiante('e1', { esPrincipal: true }), estudiante('e2')]),
+        [],
+        false,
+        true,
+      );
+
+      const quitar = wrapper.findAll('button').filter((b) => b.text() === 'Quitar');
+      expect(quitar[0]!.attributes('disabled')).toBeDefined();
+      expect(quitar[1]!.attributes('disabled')).toBeUndefined();
+      expect(wrapper.text()).toContain(
+        'cambie el principal desde la ficha del estudiante antes de quitarlo',
+      );
+      const casillas = wrapper.findAll('input[type="checkbox"]');
+      expect((casillas[0]!.element as HTMLInputElement).disabled).toBe(true);
+      expect((casillas[0]!.element as HTMLInputElement).checked).toBe(true);
+      expect((casillas[1]!.element as HTMLInputElement).disabled).toBe(false);
+    });
+
+    it('V3: un apoderado con estudiantes no puede quedarse sin el último; sin ellos sí puede quitar uno recién agregado', async () => {
+      const con = montar('estudiantes', vinculosDeEstudiantes([estudiante('e1')]), [], false, true);
+      expect(boton(con.wrapper, 'Quitar').attributes('disabled')).toBeDefined();
+      expect(con.wrapper.text()).toContain(
+        'Un apoderado con estudiantes a cargo debe conservar al menos uno.',
+      );
+
+      const sin = montar('estudiantes', [], [], false, false);
+      await boton(sin.wrapper, 'Agregar estudiante').trigger('click');
+      expect(boton(sin.wrapper, 'Quitar').attributes('disabled')).toBeUndefined();
+    });
+
+    it('V2: quitar a un estudiante que no es principal lo saca de la lista', async () => {
+      const { wrapper, lista } = montar(
+        'estudiantes',
+        vinculosDeEstudiantes([estudiante('e1', { esPrincipal: true }), estudiante('e2')]),
+        [],
+        false,
+        true,
+      );
+
+      await wrapper
+        .findAll('button')
+        .filter((b) => b.text() === 'Quitar')[1]!
+        .trigger('click');
+
+      expect(lista().map((v) => v.existenteId)).toEqual(['e1']);
+    });
   });
 });

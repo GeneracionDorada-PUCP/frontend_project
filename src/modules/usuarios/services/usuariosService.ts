@@ -1,7 +1,11 @@
 import { http } from '@/shared/api/http';
 import { actualizarMiPerfil, obtenerMiPerfil } from './perfilService';
 import type {
+  ApoderadoDelEstudiante,
   ApoderadoEncontrado,
+  ApoderadosReemplazados,
+  EstudianteDelApoderado,
+  EstudiantesReemplazados,
   EstudianteEncontrado,
   EstudianteRegistrado,
   AnioEscolarItem,
@@ -18,6 +22,8 @@ import type {
   PayloadActualizarPersona,
   PayloadRegistrarEstudiante,
   PayloadRegistrarPersona,
+  VinculoConApoderadoPayload,
+  VinculoConEstudiantePayload,
   PersonaEncontradaDni,
   PersonaRegistrada,
   ResultadoFijarRoles,
@@ -233,6 +239,42 @@ export const usuariosService = {
 
   async registrarEstudiante(payload: PayloadRegistrarEstudiante): Promise<EstudianteRegistrado> {
     const { data } = await http.post<EstudianteRegistrado>('/usuarios/estudiantes', payload);
+    return data;
+  },
+
+  async obtenerApoderadosDeEstudiante(estudianteId: string): Promise<ApoderadoDelEstudiante[]> {
+    const { data } = await http.get<ApoderadoDelEstudiante[]>(
+      `/usuarios/estudiantes/${estudianteId}/apoderados`,
+    );
+    return data;
+  },
+
+  async reemplazarApoderadosDeEstudiante(
+    estudianteId: string,
+    apoderados: VinculoConApoderadoPayload[],
+  ): Promise<ApoderadosReemplazados> {
+    const { data } = await http.put<ApoderadosReemplazados>(
+      `/usuarios/estudiantes/${estudianteId}/apoderados`,
+      { apoderados },
+    );
+    return data;
+  },
+
+  async obtenerEstudiantesDeApoderado(apoderadoId: string): Promise<EstudianteDelApoderado[]> {
+    const { data } = await http.get<EstudianteDelApoderado[]>(
+      `/usuarios/apoderados/${apoderadoId}/estudiantes`,
+    );
+    return data;
+  },
+
+  async reemplazarEstudiantesDeApoderado(
+    apoderadoId: string,
+    estudiantes: VinculoConEstudiantePayload[],
+  ): Promise<EstudiantesReemplazados> {
+    const { data } = await http.put<EstudiantesReemplazados>(
+      `/usuarios/apoderados/${apoderadoId}/estudiantes`,
+      { estudiantes },
+    );
     return data;
   },
 

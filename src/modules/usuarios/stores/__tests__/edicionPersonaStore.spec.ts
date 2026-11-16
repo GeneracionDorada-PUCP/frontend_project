@@ -248,6 +248,41 @@ describe('useEdicionPersonaStore', () => {
     );
   });
 
+  it('CA-38: guardar sin tocar el correo no lo reenvía, para no pisar el usuario de inicio de sesión', async () => {
+    vi.mocked(usuariosService.actualizarDocente).mockResolvedValue(DOCENTE as never);
+    vi.mocked(usuariosService.actualizarApoderado).mockResolvedValue({} as never);
+    const store = useEdicionPersonaStore();
+    store.datos = datosAdministrativo({ tipo: 'docente', id: 'doc-1' });
+
+    await store.guardar(datosAdministrativo({ tipo: 'docente', id: 'doc-1', telefono: '999' }));
+    store.datos = datosAdministrativo({ tipo: 'apoderado', id: 'apo-1' });
+    await store.guardar(datosAdministrativo({ tipo: 'apoderado', id: 'apo-1', telefono: '999' }));
+
+    const docente = vi.mocked(usuariosService.actualizarDocente).mock.calls[0]![1] as {
+      correo?: string;
+    };
+    const apoderado = vi.mocked(usuariosService.actualizarApoderado).mock.calls[0]![1] as {
+      correo?: string;
+    };
+    expect(docente.correo).toBeUndefined();
+    expect(apoderado.correo).toBeUndefined();
+  });
+
+  it('CA-38: si el correo cambió sí lo envía, sin espacios', async () => {
+    vi.mocked(usuariosService.actualizarDocente).mockResolvedValue(DOCENTE as never);
+    const store = useEdicionPersonaStore();
+    store.datos = datosAdministrativo({ tipo: 'docente', id: 'doc-1' });
+
+    await store.guardar(
+      datosAdministrativo({ tipo: 'docente', id: 'doc-1', correo: ' nuevo@colegio.edu.pe ' }),
+    );
+
+    expect(usuariosService.actualizarDocente).toHaveBeenCalledWith(
+      'doc-1',
+      expect.objectContaining({ correo: 'nuevo@colegio.edu.pe' }),
+    );
+  });
+
   it('al darle su primer correo a un docente genera la cuenta de acceso', async () => {
     vi.mocked(usuariosService.actualizarDocente).mockResolvedValue(DOCENTE as never);
     vi.mocked(usuariosService.generarCredencialesPersona).mockResolvedValue({

@@ -609,7 +609,7 @@ describe('EditarPersonaView', () => {
       const wrapper = await montar('docente', 'doc-1');
 
       expect(wrapper.text()).toContain(
-        'Si la persona tiene cuenta, este correo también es su usuario.',
+        'Si la persona tiene cuenta, al cambiar este correo también cambia su usuario.',
       );
     });
   });

@@ -138,7 +138,13 @@ export function cambiosDePersonaSinPerfil(
   return cambios;
 }
 
-function datosPersonales(d: DatosEdicion) {
+/**
+ * Datos personales tal como los espera el servidor de cada perfil. El correo solo viaja si cambió: al
+ * recibirlo, el servidor lo copia también al usuario de inicio de sesión, y reenviar el de contacto sin
+ * haberlo tocado pisaría un correo de acceso distinto.
+ */
+function datosPersonales(d: DatosEdicion, original: DatosEdicion) {
+  const correoCambio = d.correo.trim().toLowerCase() !== original.correo.toLowerCase();
   return {
     nombres: d.nombres.trim(),
     apellidoPaterno: d.apellidoPaterno.trim(),
@@ -148,7 +154,7 @@ function datosPersonales(d: DatosEdicion) {
     genero: d.genero,
     direccion: d.direccion.trim() || undefined,
     telefono: d.telefono.trim() || undefined,
-    correo: d.correo.trim() || undefined,
+    correo: correoCambio ? d.correo.trim() || undefined : undefined,
   };
 }
 
@@ -262,7 +268,7 @@ export const useEdicionPersonaStore = defineStore('edicionPersona', () => {
     }
     if (nuevo.tipo === 'docente') {
       await usuariosService.actualizarDocente(nuevo.id, {
-        ...datosPersonales(nuevo),
+        ...datosPersonales(nuevo, original),
         codigoDocente: nuevo.codigoDocente.trim() || undefined,
         fechaIngreso: nuevo.fechaIngreso ? new Date(nuevo.fechaIngreso).toISOString() : undefined,
         activo: nuevo.activo,
@@ -272,12 +278,12 @@ export const useEdicionPersonaStore = defineStore('edicionPersona', () => {
     }
     if (nuevo.tipo === 'estudiante') {
       await usuariosService.actualizarEstudiante(nuevo.id, {
-        ...datosPersonales(nuevo),
+        ...datosPersonales(nuevo, original),
         codigoEstudiante: nuevo.codigoEstudiante.trim() || undefined,
       });
       return;
     }
-    await usuariosService.actualizarApoderado(nuevo.id, datosPersonales(nuevo));
+    await usuariosService.actualizarApoderado(nuevo.id, datosPersonales(nuevo, original));
   }
 
   /**

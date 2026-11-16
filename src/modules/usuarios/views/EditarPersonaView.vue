@@ -369,7 +369,7 @@ async function guardar(): Promise<void> {
             />
           </div>
           <p v-if="tipo === 'docente' || tipo === 'apoderado'" class="seccion__ayuda">
-            Si la persona tiene cuenta, este correo también es su usuario.
+            Si la persona tiene cuenta, al cambiar este correo también cambia su usuario.
           </p>
         </fieldset>
 

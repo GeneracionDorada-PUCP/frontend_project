@@ -53,6 +53,7 @@ function verificacion(
     finalizadoPorId: null,
     fechaFinalizacion: null,
     periodoEstado: 'ABIERTO',
+    competencias: [],
     validacion: { ...validacionBloqueada, puedeFinalizar: true, motivos: [] },
     ...extra,
   };
@@ -98,6 +99,32 @@ describe('FinalizacionCursoPanel', () => {
     expect(wrapper.text()).toContain('no tiene entregables hoja asociados en este bimestre');
     expect(wrapper.text()).toContain('Pérez Soto, Ana tiene notas pendientes');
     expect(botonFinalizar(wrapper).attributes('disabled')).toBeDefined();
+  });
+
+  it('marca una competencia como no trabajada en el periodo y actualiza su estado', async () => {
+    const respuesta = verificacion({
+      competencias: [{ id: 'c1', nombre: 'Gestiona datos', noTrabajada: false }],
+    });
+    const get = vi
+      .spyOn(http, 'get')
+      .mockResolvedValueOnce({ data: respuesta })
+      .mockResolvedValueOnce({
+        data: verificacion({
+          competencias: [{ id: 'c1', nombre: 'Gestiona datos', noTrabajada: true }],
+        }),
+      });
+    const post = vi.spyOn(http, 'post').mockResolvedValue({ data: { matriculas: 1 } });
+
+    const wrapper = await montar();
+    const boton = wrapper
+      .findAll('button')
+      .find((item) => item.text().includes('Marcar como no trabajada'))!;
+    await boton.trigger('click');
+    await flushPromises();
+
+    expect(post).toHaveBeenCalledWith(`${RUTA}/competencias/c1/no-trabajada`);
+    expect(get).toHaveBeenCalledTimes(2);
+    expect(wrapper.text()).toContain('No trabajada');
   });
 
   it('finaliza tras confirmar y avisa a la vista que el curso quedó finalizado', async () => {

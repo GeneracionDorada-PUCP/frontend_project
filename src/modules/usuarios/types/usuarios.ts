@@ -60,6 +60,8 @@ export interface DocenteItem {
     horasSemanas?: number | null;
   }>;
   docente_componente?: DocenteComponenteItem[];
+  /** Roles de la cuenta del docente; el servidor solo los envía a quien tiene el rol Administrador. */
+  roles?: string[];
 }
 
 export interface EstudianteApoderadoItem {
@@ -272,4 +274,154 @@ export interface UpdateApoderadoPayload {
   estudianteId?: string;
   parentesco?: string;
   esPrincipal?: boolean;
+}
+
+// --- GESTIÓN DE ROLES (TR-H09) ---
+
+/** Los seis roles del sistema, con los nombres con que el servidor los envía. */
+export type RolNombre =
+  'Director' | 'Administrador' | 'Docente' | 'Tutor' | 'Apoderado' | 'Estudiante';
+
+/** Roles que se asignan, quitan o registran desde la gestión de roles; Tutor y Estudiante van por otras vías. */
+export type RolGestionable = 'Director' | 'Administrador' | 'Docente' | 'Apoderado';
+
+/** Perfiles que la gestión de roles crea, reactiva o da de baja junto con el rol. */
+export type PerfilGestionado = 'Docente' | 'Apoderado';
+
+/** Motivos por los que un cambio de roles se rechaza o una opción de rol no se puede editar. */
+export type MotivoRol =
+  | 'ESTUDIANTE_EXCLUSIVO'
+  | 'TUTOR_GESTIONADO_POR_TUTORIA'
+  | 'DOCENTE_ES_TUTOR'
+  | 'APODERADO_UNICO_DE_ESTUDIANTES'
+  | 'DOCENTE_CON_CLASES_ASIGNADAS'
+  | 'AUTOQUITAR_ADMINISTRADOR'
+  | 'ULTIMO_ADMINISTRADOR'
+  | 'SIN_ROLES';
+
+/** Avisos que no impiden guardar un cambio de roles. */
+export type AdvertenciaRoles = 'SIN_DIRECTOR' | 'VARIOS_DIRECTORES';
+
+/**
+ * Estado de un rol en la ventana de gestión: si está marcado, si la cuenta tiene su perfil vigente, si
+ * se puede cambiar y por qué no.
+ */
+export interface OpcionRol {
+  rol: RolNombre;
+  marcado: boolean;
+  /** El perfil que lleva el rol (docente o apoderado) está vigente; `false` si nunca existió o se dio de baja. */
+  tienePerfil: boolean;
+  editable: boolean;
+  /** Motivo por el que no se puede cambiar; `null` si se puede (o si la persona no tiene cuenta). */
+  motivo: MotivoRol | null;
+  /** Lo que bloquea el cambio cuando el motivo es un conteo (estudiantes o clases); `null` en los demás casos. */
+  cantidad: number | null;
+}
+
+/** Respuesta de `GET /usuarios/personas/:personaId/roles`. */
+export interface VistaRolesPersona {
+  personaId: string;
+  nombre: string;
+  tieneCuenta: boolean;
+  correoAcceso: string | null;
+  estadoCuenta: string | null;
+  roles: RolNombre[];
+  /** Los cuatro roles gestionables con su situación. */
+  opciones: OpcionRol[];
+  /** Directores activos sin contar a esta persona, para avisar antes de guardar. */
+  directoresActivosOtros: number;
+  /** Ids de los cursos del perfil de docente dado de baja, para pre-marcarlos al reactivarlo. */
+  cursosAnteriores: string[];
+}
+
+/** Respuesta de `PUT /usuarios/personas/:personaId/roles`. */
+export interface ResultadoFijarRoles {
+  roles: RolNombre[];
+  advertencias: AdvertenciaRoles[];
+  /** Perfiles que se crearon o reactivaron con el cambio. */
+  perfilesActivados: PerfilGestionado[];
+  /** Perfiles que se dieron de baja con el cambio (baja lógica, el historial se conserva). */
+  perfilesDadosDeBaja: PerfilGestionado[];
+}
+
+/**
+ * Rechazo de una regla en el `detalle` del 422; `rol` es `null` cuando no corresponde a un rol y
+ * `cantidad` cuenta lo que bloquea (estudiantes o clases) cuando el motivo es un conteo.
+ */
+export interface RechazoRol {
+  rol: RolNombre | null;
+  motivo: MotivoRol;
+  cantidad?: number;
+}
+
+/** Datos personales de la ficha de una persona; la fecha de nacimiento va como AAAA-MM-DD. */
+export interface FichaPersona {
+  personaId: string;
+  nombres: string;
+  apellidoPaterno: string;
+  apellidoMaterno: string | null;
+  dni: string;
+  fechaNacimiento: string;
+  genero: string | null;
+  telefono: string | null;
+  direccion: string | null;
+}
+
+/** Cuenta con Director o Administrador, con todos sus roles y los datos personales de su ficha. */
+export interface FilaAdministrativo extends FichaPersona {
+  cuentaId: string;
+  correoAcceso: string;
+  estadoCuenta: string;
+  roles: RolNombre[];
+}
+
+/** Cuentas activas con cada rol; no depende de los filtros. */
+export interface ResumenAdministrativos {
+  directores: number;
+  administradores: number;
+}
+
+/** Respuesta de `GET /usuarios/administrativos`: todas las filas y el resumen; el cliente pagina. */
+export interface ListaAdministrativos {
+  items: FilaAdministrativo[];
+  resumen: ResumenAdministrativos;
+}
+
+/** Cuerpo de `POST /usuarios/personas`; la fecha va como AAAA-MM-DD y `cursosIds` solo se admite con el rol Docente. */
+export interface PayloadRegistrarPersona {
+  nombres: string;
+  apellidoPaterno: string;
+  apellidoMaterno?: string;
+  dni: string;
+  fechaNacimiento: string;
+  genero: string;
+  telefono?: string;
+  direccion?: string;
+  correoAcceso: string;
+  roles: RolGestionable[];
+  cursosIds?: string[];
+}
+
+/** Respuesta del alta de una persona: la cuenta queda pendiente y se informan los perfiles creados. */
+export interface PersonaRegistrada {
+  personaId: string;
+  cuentaId: string;
+  correoAcceso: string;
+  advertencias: AdvertenciaRoles[];
+  perfilesActivados: PerfilGestionado[];
+}
+
+/**
+ * Cuerpo de `PATCH /usuarios/personas/:personaId`: solo se escriben los campos enviados. `null` en un
+ * campo opcional lo borra; el DNI y el correo de acceso no se pueden modificar.
+ */
+export interface PayloadActualizarPersona {
+  nombres?: string;
+  dni?: string;
+  apellidoPaterno?: string;
+  apellidoMaterno?: string | null;
+  fechaNacimiento?: string;
+  genero?: string;
+  telefono?: string | null;
+  direccion?: string | null;
 }

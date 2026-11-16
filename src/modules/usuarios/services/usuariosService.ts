@@ -10,12 +10,20 @@ import type {
   CreateEstudiantePayload,
   DocenteItem,
   EstudianteItem,
+  FichaPersona,
+  ListaAdministrativos,
+  PayloadActualizarPersona,
+  PayloadRegistrarPersona,
   PersonaEncontradaDni,
+  PersonaRegistrada,
+  ResultadoFijarRoles,
+  RolNombre,
   SeccionDisponibleTutoria,
   TutoriaDocente,
   UpdateApoderadoPayload,
   UpdateDocentePayload,
   UpdateEstudiantePayload,
+  VistaRolesPersona,
 } from '../types/usuarios';
 
 export const usuariosService = {
@@ -170,6 +178,47 @@ export const usuariosService = {
     } catch {
       return null;
     }
+  },
+
+  // --- GESTIÓN DE ROLES (TR-H09) ---
+  async obtenerRolesPersona(personaId: string): Promise<VistaRolesPersona> {
+    const { data } = await http.get<VistaRolesPersona>(`/usuarios/personas/${personaId}/roles`);
+    return data;
+  },
+
+  async fijarRolesPersona(
+    personaId: string,
+    roles: RolNombre[],
+    cursosIds?: string[],
+  ): Promise<ResultadoFijarRoles> {
+    const { data } = await http.put<ResultadoFijarRoles>(`/usuarios/personas/${personaId}/roles`, {
+      roles,
+      cursosIds,
+    });
+    return data;
+  },
+
+  async listarAdministrativos(filtro?: {
+    busqueda?: string;
+    rol?: 'Director' | 'Administrador';
+  }): Promise<ListaAdministrativos> {
+    const { data } = await http.get<ListaAdministrativos>('/usuarios/administrativos', {
+      params: filtro,
+    });
+    return data;
+  },
+
+  async registrarPersona(payload: PayloadRegistrarPersona): Promise<PersonaRegistrada> {
+    const { data } = await http.post<PersonaRegistrada>('/usuarios/personas', payload);
+    return data;
+  },
+
+  async actualizarPersona(
+    personaId: string,
+    payload: PayloadActualizarPersona,
+  ): Promise<FichaPersona> {
+    const { data } = await http.patch<FichaPersona>(`/usuarios/personas/${personaId}`, payload);
+    return data;
   },
 
   // --- MI PERFIL (TR-H14 / TR-H17) ---

@@ -102,7 +102,7 @@ describe('MenuPrincipalView', () => {
     const wrapper = montar();
 
     const titulos = wrapper.findAll('.tarjeta-dashboard__titulo').map((t) => t.text());
-    expect(titulos).toEqual(['Mis cursos', 'Evaluaciones/Notas', 'Asistencia', 'Horarios']);
+    expect(titulos).toEqual(['Mis cursos', 'Evaluaciones/Notas', 'Libreta de mi sección', 'Asistencia', 'Horarios']);
   });
 
   it('como Tutor, la tarjeta Asistencia lleva a la asistencia diaria', async () => {
@@ -136,14 +136,33 @@ describe('MenuPrincipalView', () => {
     expect(titulos).toEqual(['Evaluaciones/Notas', 'Matrícula', 'Pagos y pensiones']);
   });
 
-  it('muestra aviso de módulo en construcción al hacer clic en una tarjeta', async () => {
+  it('lleva Mis cursos del Director a su sección', async () => {
     configurarSesion('Director');
+    const pushSpy = vi.spyOn(router, 'push').mockResolvedValue(undefined);
     const wrapper = montar();
 
     const primeraTarjeta = wrapper.find('.tarjeta-dashboard');
     await primeraTarjeta.trigger('click');
 
-    expect(wrapper.text()).toContain('El módulo «Mis cursos» se encuentra en construcción');
+    expect(pushSpy).toHaveBeenCalledWith({ name: 'director-mis-cursos' });
+    expect(wrapper.text()).not.toContain('se encuentra en construcción');
+  });
+
+  it.each([
+    ['Evaluaciones/Notas', 'director-evaluaciones-notas'],
+    ['Asistencia', 'director-asistencia'],
+  ])('lleva %s del Director a su sección', async (titulo, ruta) => {
+    configurarSesion('Director');
+    const pushSpy = vi.spyOn(router, 'push').mockResolvedValue(undefined);
+    const wrapper = montar();
+    const tarjeta = wrapper
+      .findAll('.tarjeta-dashboard')
+      .find((item) => item.find('.tarjeta-dashboard__titulo').text() === titulo);
+
+    expect(tarjeta).toBeDefined();
+    await tarjeta!.trigger('click');
+
+    expect(pushSpy).toHaveBeenCalledWith({ name: ruta });
   });
 
   it('navega a la configuración académica al hacer clic en Administración', async () => {
@@ -160,6 +179,25 @@ describe('MenuPrincipalView', () => {
 
     expect(pushSpy).toHaveBeenCalledWith({ name: 'director-administracion' });
     expect(wrapper.text()).not.toContain('se encuentra en construcción');
+  });
+
+  it.each([
+    ['Mis cursos', 'docente-rendimiento'],
+    ['Evaluaciones/Notas', 'docente-entregables'],
+    ['Libreta de mi sección', 'docente-libreta'],
+  ])('lleva %s del Tutor a su secciÃ³n', async (titulo, ruta) => {
+    configurarSesion('Tutor');
+    const pushSpy = vi.spyOn(router, 'push').mockResolvedValue(undefined);
+    const wrapper = montar();
+    const tarjeta = wrapper
+      .findAll('.tarjeta-dashboard')
+      .find((item) => item.find('.tarjeta-dashboard__titulo').text() === titulo);
+
+    expect(tarjeta).toBeDefined();
+    await tarjeta!.trigger('click');
+
+    expect(pushSpy).toHaveBeenCalledWith({ name: ruta });
+    expect(wrapper.text()).not.toContain('se encuentra en construcciÃ³n');
   });
 
   it('muestra aviso informativo si el rol no tiene tarjetas configuradas', () => {

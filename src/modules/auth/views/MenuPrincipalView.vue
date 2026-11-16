@@ -38,18 +38,21 @@ const TARJETAS_DIRECTOR: TarjetaAcceso[] = [
     titulo: 'Mis cursos',
     descripcion: 'Consulta y gestión de asignaturas y contenidos curriculares.',
     icono: BookOpen,
+    ruta: { name: 'director-mis-cursos' },
   },
   {
     id: 'evaluaciones',
     titulo: 'Evaluaciones/Notas',
     descripcion: 'Consolidación de notas, actas oficiales y rendimiento académico.',
     icono: BarChart3,
+    ruta: { name: 'director-evaluaciones-notas' },
   },
   {
     id: 'asistencia',
     titulo: 'Asistencia',
     descripcion: 'Supervisión y control de asistencia de personal y estudiantes.',
     icono: ClipboardCheck,
+    ruta: { name: 'director-asistencia' },
   },
   {
     id: 'administracion',
@@ -119,12 +122,21 @@ const TARJETAS_TUTOR: TarjetaAcceso[] = [
     titulo: 'Mis cursos',
     descripcion: 'Seguimiento curricular de las asignaturas a cargo.',
     icono: BookOpen,
+    ruta: { name: 'docente-rendimiento' },
   },
   {
     id: 'evaluaciones',
     titulo: 'Evaluaciones/Notas',
     descripcion: 'Consulta de libretas de calificaciones de los estudiantes de la sección.',
     icono: BarChart3,
+    ruta: { name: 'docente-entregables' },
+  },
+  {
+    id: 'libreta-seccion',
+    titulo: 'Libreta de mi sección',
+    descripcion: 'Consulta la libreta de los estudiantes de tu sección tutorada.',
+    icono: ClipboardList,
+    ruta: { name: 'docente-libreta' },
   },
   {
     id: 'asistencia',

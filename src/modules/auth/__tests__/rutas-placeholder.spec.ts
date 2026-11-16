@@ -38,7 +38,7 @@ describe('Sidebar y rutas placeholder por rol', () => {
     expect(titulos).toEqual([
       'Inicio',
       'Mis cursos',
-      'Evaluaciones/Notas',
+      'Académico',
       'Asistencia',
       'Administración',
       'Mi Perfil',
@@ -76,8 +76,10 @@ describe('Sidebar y rutas placeholder por rol', () => {
 
     expect(titulos).toEqual([
       'Inicio',
+      'Mis cursos',
       'Asistencia de mi tutoría',
-      'Libreta de notas',
+      'Evaluaciones/Notas',
+      'Libreta de mi sección',
       'Justificaciones',
       'Mi Perfil',
     ]);
@@ -99,7 +101,7 @@ describe('Sidebar y rutas placeholder por rol', () => {
         'Evaluaciones/Notas',
         'Mi horario',
         'Asistencia de mi tutoría',
-        'Libreta de notas',
+        'Libreta de mi sección',
         'Justificaciones',
         'Mi Perfil',
       ]),

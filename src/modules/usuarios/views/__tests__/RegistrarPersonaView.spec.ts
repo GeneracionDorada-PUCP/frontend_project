@@ -200,7 +200,7 @@ describe('RegistrarPersonaView', () => {
   it('CA-21: el grupo de roles queda descrito por su error cuando falta elegir un rol', async () => {
     const wrapper = montar();
     const grupoRoles = (): ReturnType<VueWrapper['find']> =>
-      wrapper.findAll('fieldset').find((f) => f.find('legend').text() === '3. Roles')!;
+      wrapper.findAll('fieldset').find((f) => f.find('legend').text() === '2. Roles')!;
     expect(grupoRoles().attributes('aria-describedby')).toBeUndefined();
 
     await registrar(wrapper);
@@ -428,13 +428,23 @@ describe('RegistrarPersonaView · rol Estudiante y vínculos', () => {
     const wrapper = montar();
     await casilla(wrapper, 'Estudiante').setValue(true);
 
-    expect(wrapper.text()).toContain('2. Contacto');
-    expect(wrapper.text()).not.toContain('2. Acceso al sistema');
+    expect(wrapper.text()).toContain('3. Contacto');
+    expect(wrapper.text()).not.toContain('3. Acceso al sistema');
     expect(wrapper.text()).toContain('Un estudiante no tiene cuenta de acceso');
     expect(wrapper.text()).toContain('Correo de contacto (opcional)');
     expect(wrapper.text()).toContain('4. Apoderados del estudiante');
     expect(boton(wrapper, 'Registrar estudiante')).toBeDefined();
     expect(wrapper.text()).not.toContain('4. Cursos que puede enseñar');
+  });
+
+  it('CA-30: los roles se eligen antes del acceso, porque de ellos depende qué correo se pide', async () => {
+    const wrapper = montar();
+    const titulos = (): string[] => wrapper.findAll('legend').map((l) => l.text());
+
+    expect(titulos()).toEqual(['1. Datos personales', '2. Roles', '3. Acceso al sistema']);
+
+    await casilla(wrapper, 'Estudiante').setValue(true);
+    expect(titulos().slice(0, 3)).toEqual(['1. Datos personales', '2. Roles', '3. Contacto']);
   });
 
   it('CA-30: abrir con ?rol=Estudiante deja el rol marcado desde el inicio', () => {

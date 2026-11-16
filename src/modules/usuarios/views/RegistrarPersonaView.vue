@@ -430,45 +430,11 @@ function volverALaListaConPersona(): void {
           </div>
         </fieldset>
 
-        <fieldset v-if="esEstudiante" class="seccion">
-          <legend>2. Contacto</legend>
-          <BaseInput
-            id="registro-correo"
-            v-model="formulario.correo"
-            tipo="email"
-            etiqueta="Correo de contacto (opcional)"
-            placeholder="familia@correo.com"
-            :error="errores.correo"
-            :deshabilitado="guardando"
-          />
-          <BaseAlerta tipo="info">
-            Un estudiante no tiene cuenta de acceso: no se le crea usuario ni se le envía ningún
-            correo ni contraseña. Este correo es solo de contacto.
-          </BaseAlerta>
-        </fieldset>
-
-        <fieldset v-else class="seccion">
-          <legend>2. Acceso al sistema</legend>
-          <BaseInput
-            id="registro-correo"
-            v-model="formulario.correo"
-            tipo="email"
-            etiqueta="Correo electrónico (será su usuario)"
-            obligatorio
-            placeholder="usuario@colegio.edu.pe"
-            :error="errores.correo"
-            :deshabilitado="guardando"
-          />
-          <BaseAlerta tipo="info">
-            La contraseña temporal se enviará a este correo. Deberá cambiarla en su primer acceso.
-          </BaseAlerta>
-        </fieldset>
-
         <fieldset
           class="seccion"
           :aria-describedby="errores.roles ? 'registro-roles-error' : undefined"
         >
-          <legend>3. Roles</legend>
+          <legend>2. Roles</legend>
           <p class="seccion__ayuda">
             Elija al menos uno. Cada rol de Docente o Apoderado crea su perfil. Estudiante no se
             combina con ningún otro rol.
@@ -499,6 +465,40 @@ function volverALaListaConPersona(): void {
           <p v-if="errores.roles" id="registro-roles-error" class="seccion__error" role="alert">
             {{ errores.roles }}
           </p>
+        </fieldset>
+
+        <fieldset v-if="esEstudiante" class="seccion">
+          <legend>3. Contacto</legend>
+          <BaseInput
+            id="registro-correo"
+            v-model="formulario.correo"
+            tipo="email"
+            etiqueta="Correo de contacto (opcional)"
+            placeholder="familia@correo.com"
+            :error="errores.correo"
+            :deshabilitado="guardando"
+          />
+          <BaseAlerta tipo="info">
+            Un estudiante no tiene cuenta de acceso: no se le crea usuario ni se le envía ningún
+            correo ni contraseña. Este correo es solo de contacto.
+          </BaseAlerta>
+        </fieldset>
+
+        <fieldset v-else class="seccion">
+          <legend>3. Acceso al sistema</legend>
+          <BaseInput
+            id="registro-correo"
+            v-model="formulario.correo"
+            tipo="email"
+            etiqueta="Correo electrónico (será su usuario)"
+            obligatorio
+            placeholder="usuario@colegio.edu.pe"
+            :error="errores.correo"
+            :deshabilitado="guardando"
+          />
+          <BaseAlerta tipo="info">
+            La contraseña temporal se enviará a este correo. Deberá cambiarla en su primer acceso.
+          </BaseAlerta>
         </fieldset>
 
         <fieldset v-if="esDocente" class="seccion">

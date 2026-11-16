@@ -7,7 +7,6 @@ import {
   Eye,
   GraduationCap,
   LoaderCircle,
-  Plus,
   RefreshCw,
   Shield,
   ShieldCheck,
@@ -366,11 +365,6 @@ function irARegistrarPersona(): void {
   void router.push({ name: 'admin-personal-administrativo-nuevo' });
 }
 
-/** Abre «Registrar persona» con el rol Estudiante ya marcado. */
-function irARegistrarEstudiante(): void {
-  void router.push({ name: 'admin-personal-administrativo-nuevo', query: { rol: 'Estudiante' } });
-}
-
 function abrirDetalle(item: DocenteItem | EstudianteItem | ApoderadoItem): void {
   personaSeleccionada.value = item;
   modalDetalleAbierto.value = true;
@@ -607,18 +601,6 @@ function formatearNombre(persona: {
       v-if="!enPestanaDePersonas"
       @roles-guardados="marcarListasTrasRolesDeAdministrativos"
     />
-
-    <BaseAlerta v-if="tabActivo === 'estudiante'" tipo="info" data-testid="aviso-estudiantes">
-      <div class="aviso-estudiantes">
-        <span>
-          Un estudiante se registra con sus apoderados, sin cuenta de acceso ni matrícula; su
-          apoderado inicia la matrícula desde su portal.
-        </span>
-        <BaseBoton variante="secundario" :icono="Plus" @click="irARegistrarEstudiante">
-          Registrar estudiante
-        </BaseBoton>
-      </div>
-    </BaseAlerta>
 
     <!-- Barra de Filtros y Búsqueda -->
     <div v-if="enPestanaDePersonas" class="filtros-panel filtros-bloques">
@@ -1064,13 +1046,6 @@ function formatearNombre(persona: {
 }
 .tab-btn.activo .tab-badge {
   background: var(--color-primario-suave);
-}
-.aviso-estudiantes {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--espacio-md);
 }
 .filtros-panel {
   display: grid;

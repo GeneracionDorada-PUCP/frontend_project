@@ -13,6 +13,7 @@ import type { OpcionSelect } from '@/shared/components/forms/tipos';
 
 import SeleccionCursos from '../components/SeleccionCursos.vue';
 import VinculosPersona from '../components/VinculosPersona.vue';
+import { useConfirmarSalida } from '../composables/useConfirmarSalida';
 import {
   useEdicionPersonaStore,
   type DatosEdicion,
@@ -22,6 +23,7 @@ import {
 import { useRolesStore } from '../stores/rolesStore';
 import {
   validarVinculos,
+  vinculosCambiaron,
   type ErrorVinculo,
   type TipoVinculo,
   type Vinculo,
@@ -129,6 +131,29 @@ function problemasDeVinculos(): ErrorVinculo[] {
   return tipoVinculo ? validarVinculos(tipoVinculo, vinculos.value) : [];
 }
 
+/** Se activa al guardar con éxito, justo antes de volver a la lista, para no preguntar al salir. */
+const salidaPermitida = ref(false);
+
+/** Hay algo cambiado respecto de lo cargado (datos, cursos o vínculos) que se perdería al salir. */
+const hayCambiosSinGuardar = computed(() => {
+  const original = store.datos;
+  if (!original || salidaPermitida.value || resultado.value) {
+    return false;
+  }
+  const campos = (Object.keys(original) as (keyof DatosEdicion)[]).filter(
+    (campo) => campo !== 'cursosIds',
+  );
+  const cursos =
+    [...cursosElegidos.value].sort().join(',') !== [...original.cursosIds].sort().join(',');
+  return (
+    campos.some((campo) => formulario[campo] !== original[campo]) ||
+    cursos ||
+    vinculosCambiaron(store.vinculos, vinculos.value)
+  );
+});
+
+useConfirmarSalida(hayCambiosSinGuardar);
+
 const erroresVinculos = computed(() => (intentoEnvio.value ? problemasDeVinculos() : []));
 
 function volverALista(): void {
@@ -178,6 +203,7 @@ async function guardar(): Promise<void> {
     resultado.value = respuesta;
     return;
   }
+  salidaPermitida.value = true;
   volverALista();
 }
 </script>

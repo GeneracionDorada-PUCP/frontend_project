@@ -2,6 +2,8 @@ import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { createPinia, setActivePinia } from 'pinia';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { useConfirmacionStore } from '@/shared/stores/useConfirmacionStore';
+
 import { usuariosService } from '../services/usuariosService';
 import VinculosPersona from '../components/VinculosPersona.vue';
 import type { Vinculo } from '../utils/vinculos';
@@ -30,10 +32,14 @@ vi.mock('../services/usuariosService', () => ({
 
 const parametros = vi.hoisted(() => ({ tipo: 'docente', id: 'doc-1' }));
 const irA = vi.hoisted(() => vi.fn<(destino: unknown) => Promise<void>>());
+const guardas = vi.hoisted(() => [] as (() => boolean | Promise<boolean>)[]);
 vi.mock('vue-router', async (importarOriginal) => ({
   ...(await importarOriginal<typeof import('vue-router')>()),
   useRoute: () => ({ params: parametros, query: {} }),
   useRouter: () => ({ push: irA }),
+  onBeforeRouteLeave: (guarda: () => boolean | Promise<boolean>) => {
+    guardas.push(guarda);
+  },
 }));
 
 const PERSONA = {
@@ -76,6 +82,7 @@ describe('EditarPersonaView', () => {
   beforeEach(() => {
     setActivePinia(createPinia());
     vi.clearAllMocks();
+    guardas.length = 0;
     vi.mocked(usuariosService.obtenerDocente).mockResolvedValue(DOCENTE as never);
     vi.mocked(usuariosService.listarCursos).mockResolvedValue([] as never);
   });
@@ -395,6 +402,77 @@ describe('EditarPersonaView', () => {
 
       expect(usuariosService.actualizarApoderado).toHaveBeenCalled();
       expect(usuariosService.reemplazarEstudiantesDeApoderado).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('confirmación al salir', () => {
+    it('S1: sin cambios deja salir sin preguntar', async () => {
+      await montar('docente', 'doc-1');
+
+      expect(guardas[0]!()).toBe(true);
+      expect(useConfirmacionStore().solicitud).toBeNull();
+    });
+
+    it('S1: tras cambiar un dato, salir pide confirmar «¿Salir sin guardar?»', async () => {
+      const wrapper = await montar('docente', 'doc-1');
+      await wrapper.get('#edicion-nombres').setValue('Lucía');
+
+      const salida = guardas[0]!() as Promise<boolean>;
+
+      expect(useConfirmacionStore().solicitud?.opciones.titulo).toBe('¿Salir sin guardar?');
+      useConfirmacionStore().responder(false);
+      expect(await salida).toBe(false);
+    });
+
+    it('S1: volver a dejar el dato como estaba ya no cuenta como cambio', async () => {
+      const wrapper = await montar('docente', 'doc-1');
+      await wrapper.get('#edicion-nombres').setValue('Lucía');
+      await wrapper.get('#edicion-nombres').setValue('Ana');
+
+      expect(guardas[0]!()).toBe(true);
+    });
+
+    it('S1: cambiar la lista de vínculos también cuenta como cambio', async () => {
+      vi.mocked(usuariosService.obtenerEstudiante).mockResolvedValue({
+        id: 'est-1',
+        codigoEstudiante: 'EST-1',
+        persona: PERSONA,
+      } as never);
+      vi.mocked(usuariosService.obtenerApoderadosDeEstudiante).mockResolvedValue([
+        {
+          apoderadoId: 'apo-1',
+          personaId: 'per-a',
+          nombreCompleto: 'Marta Quispe Rojas',
+          dni: '40123456',
+          parentesco: 'MADRE',
+          esPrincipal: true,
+          cantidadEstudiantes: 2,
+        },
+      ]);
+      const wrapper = await montar('estudiante', 'est-1');
+      expect(guardas[0]!()).toBe(true);
+      const lista = wrapper.findComponent(VinculosPersona);
+      const vinculos = lista.props('vinculos') as Vinculo[];
+
+      lista.vm.$emit('update:vinculos', [{ ...vinculos[0]!, parentesco: 'PADRE' }]);
+      await flushPromises();
+      const salida = guardas[0]!() as Promise<boolean>;
+
+      expect(useConfirmacionStore().solicitud).not.toBeNull();
+      useConfirmacionStore().responder(true);
+      expect(await salida).toBe(true);
+    });
+
+    it('S1: después de guardar ya no pregunta al volver a la lista', async () => {
+      vi.mocked(usuariosService.actualizarDocente).mockResolvedValue(DOCENTE as never);
+      const wrapper = await montar('docente', 'doc-1');
+      await wrapper.get('#edicion-dni').setValue('87654321');
+
+      await wrapper.get('form').trigger('submit');
+      await flushPromises();
+
+      expect(irA).toHaveBeenCalled();
+      expect(guardas[0]!()).toBe(true);
     });
   });
 });

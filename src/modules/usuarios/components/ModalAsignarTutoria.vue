@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
+import { storeToRefs } from 'pinia';
 import {
   AlertCircle,
   CheckCircle2,
@@ -19,12 +20,8 @@ import BaseSelect from '@/shared/components/forms/BaseSelect.vue';
 import type { OpcionSelect } from '@/shared/components/forms/tipos';
 import { useErrorApi } from '@/shared/composables/useErrorApi';
 import { usuariosService } from '../services/usuariosService';
-import type {
-  AnioEscolarItem,
-  DocenteItem,
-  SeccionDisponibleTutoria,
-  TutoriaDocente,
-} from '../types/usuarios';
+import { useCatalogosUsuariosStore } from '../stores/catalogosUsuariosStore';
+import type { DocenteItem, SeccionDisponibleTutoria, TutoriaDocente } from '../types/usuarios';
 
 const props = defineProps<{
   abierto: boolean;
@@ -43,7 +40,9 @@ const modelAbierto = computed({
 
 const { mensaje, tipoAlerta, manejarError, limpiarError } = useErrorApi();
 
-const anios = ref<AnioEscolarItem[]>([]);
+// Los años vienen del store de catálogos, que los pide una sola vez y los comparte con las demás ventanas.
+const catalogos = useCatalogosUsuariosStore();
+const { anios } = storeToRefs(catalogos);
 const anioSeleccionadoId = ref<string>('');
 const seccionesDisponibles = ref<SeccionDisponibleTutoria[]>([]);
 const seccionSeleccionadaId = ref<string>('');
@@ -89,16 +88,10 @@ const seccionesFiltradas = computed(() => {
 async function cargarAnios(): Promise<void> {
   cargando.value = true;
   try {
-    const data = await usuariosService.listarAniosEscolares();
-    anios.value = data;
-    const anioActivo = data.find((a) => a.activo === 'ACTIVO');
-    if (anioActivo) {
-      anioSeleccionadoId.value = anioActivo.id;
-    } else {
-      const primerAnio = data[0];
-      if (primerAnio) {
-        anioSeleccionadoId.value = primerAnio.id;
-      }
+    await catalogos.cargarAnios();
+    const elegido = anios.value.find((a) => a.activo === 'ACTIVO') ?? anios.value[0];
+    if (elegido && !anioSeleccionadoId.value) {
+      anioSeleccionadoId.value = elegido.id;
     }
   } catch (err) {
     manejarError(err);
@@ -107,8 +100,26 @@ async function cargarAnios(): Promise<void> {
   }
 }
 
+/**
+ * Tutorías del docente pedidas por adelantado al abrir la ventana, para que salgan junto con los
+ * años; la siguiente carga las usa en lugar de pedirlas otra vez.
+ */
+let tutoriasAdelantadas: Promise<TutoriaDocente[]> | null = null;
+
+function obtenerTutorias(docenteId: string): Promise<TutoriaDocente[]> {
+  const adelantadas = tutoriasAdelantadas;
+  tutoriasAdelantadas = null;
+  return adelantadas ?? usuariosService.obtenerTutoriasDocente(docenteId);
+}
+
+/** Pide las tutorías del docente; `async` para que un fallo inmediato llegue como rechazo y no como excepción. */
+async function pedirTutorias(docenteId: string): Promise<TutoriaDocente[]> {
+  return usuariosService.obtenerTutoriasDocente(docenteId);
+}
+
 async function cargarTutoriaYSecciones(): Promise<void> {
   if (!props.docente || !anioSeleccionadoId.value) {
+    tutoriasAdelantadas = null;
     return;
   }
   cargandoSecciones.value = true;
@@ -118,7 +129,7 @@ async function cargarTutoriaYSecciones(): Promise<void> {
 
   try {
     const [resTutorias, resDisponibles] = await Promise.all([
-      usuariosService.obtenerTutoriasDocente(props.docente.id),
+      obtenerTutorias(props.docente.id),
       usuariosService.listarSeccionesDisponiblesTutoria(anioSeleccionadoId.value),
     ]);
 
@@ -136,6 +147,24 @@ async function cargarTutoriaYSecciones(): Promise<void> {
   }
 }
 
+/**
+ * Al abrir: las tutorías del docente (que no dependen del año) salen a la vez que los años y, con
+ * el año elegido, se piden las secciones. Si elegir el año lo cambia, la carga la hace el observador
+ * del año y aquí no se repite.
+ */
+async function abrirCargando(): Promise<void> {
+  if (props.docente) {
+    tutoriasAdelantadas = pedirTutorias(props.docente.id);
+    // Si la carga no llega a usarlas, su fallo no debe quedar sin atender.
+    void tutoriasAdelantadas.catch(() => undefined);
+  }
+  const anioAntes = anioSeleccionadoId.value;
+  await cargarAnios();
+  if (anioSeleccionadoId.value === anioAntes) {
+    await cargarTutoriaYSecciones();
+  }
+}
+
 watch(
   () => props.abierto,
   async (abierto) => {
@@ -143,10 +172,7 @@ watch(
       limpiarError();
       busqueda.value = '';
       gradoSeleccionadoId.value = '';
-      if (anios.value.length === 0) {
-        await cargarAnios();
-      }
-      await cargarTutoriaYSecciones();
+      await abrirCargando();
     }
   },
   { immediate: true },

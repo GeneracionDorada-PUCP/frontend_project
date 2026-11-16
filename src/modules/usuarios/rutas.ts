@@ -4,6 +4,8 @@ import type { RouteRecordRaw } from 'vue-router';
 import type { MetaRuta } from '@/shared/router/tipos';
 
 const PersonalAdministrativoView = () => import('./views/PersonalAdministrativoView.vue');
+const RegistrarPersonaView = () => import('./views/RegistrarPersonaView.vue');
+const EditarPersonaView = () => import('./views/EditarPersonaView.vue');
 const MiPerfilView = () => import('./views/MiPerfilView.vue');
 
 /**
@@ -20,6 +22,27 @@ export const rutasUsuariosPrivadas: RouteRecordRaw[] = [
       roles: ['Administrador'],
       menu: true,
       orden: 6,
+    } satisfies MetaRuta,
+  },
+  {
+    path: 'admin/personal-administrativo/nuevo',
+    name: 'admin-personal-administrativo-nuevo',
+    component: RegistrarPersonaView,
+    meta: {
+      titulo: 'Registrar persona',
+      roles: ['Administrador'],
+      // Sin opción propia en el menú: se resalta «Personal administrativo» desde donde se llega.
+      menuActivo: 'admin-personal-administrativo',
+    } satisfies MetaRuta,
+  },
+  {
+    path: 'admin/personal-administrativo/editar/:tipo/:id',
+    name: 'admin-personal-administrativo-editar',
+    component: EditarPersonaView,
+    meta: {
+      titulo: 'Editar persona',
+      roles: ['Administrador'],
+      menuActivo: 'admin-personal-administrativo',
     } satisfies MetaRuta,
   },
   {

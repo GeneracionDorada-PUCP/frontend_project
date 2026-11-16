@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
+import { storeToRefs } from 'pinia';
 import { Check, LoaderCircle, Save } from '@lucide/vue';
 
 import BaseAlerta from '@/shared/components/feedback/BaseAlerta.vue';
@@ -9,13 +10,8 @@ import BaseModal from '@/shared/components/overlays/BaseModal.vue';
 import { useErrorApi } from '@/shared/composables/useErrorApi';
 import { useToast } from '@/shared/composables/useToast';
 import { usuariosService } from '../services/usuariosService';
-import type {
-  ApoderadoItem,
-  ComponenteCurricularItem,
-  DocenteItem,
-  EstudianteItem,
-  TipoPersona,
-} from '../types/usuarios';
+import { useCatalogosUsuariosStore } from '../stores/catalogosUsuariosStore';
+import type { ApoderadoItem, DocenteItem, EstudianteItem, TipoPersona } from '../types/usuarios';
 
 const props = defineProps<{
   abierto: boolean;
@@ -81,19 +77,17 @@ const componentesCurricularesIds = ref<string[]>([]);
 // Datos Estudiante
 const codigoEstudiante = ref('');
 
-// Catálogo de Cursos (para docentes)
-const cursos = ref<ComponenteCurricularItem[]>([]);
+// Catálogo de Cursos (para docentes): lo pide una sola vez el store de catálogos y lo comparte con las demás ventanas
+const catalogos = useCatalogosUsuariosStore();
+const { cursos } = storeToRefs(catalogos);
 const cargandoCursos = ref(false);
 
 let teniaCorreoInicial = false;
 
 async function cargarCursos(): Promise<void> {
-  if (cursos.value.length > 0) {
-    return;
-  }
   cargandoCursos.value = true;
   try {
-    cursos.value = await usuariosService.listarCursos();
+    await catalogos.cargarCursos();
   } catch {
     // Error silencioso
   } finally {

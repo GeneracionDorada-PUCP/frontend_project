@@ -449,7 +449,7 @@ describe('Evaluaciones y notas', () => {
       await botonLibreta.trigger('click');
       await flushPromises();
 
-      expect(libretaNotasService.listarEstudiantes).toHaveBeenCalledWith('anio', 'a1');
+      expect(libretaNotasService.listarEstudiantes).toHaveBeenCalledWith('anio', 'a1', undefined);
     });
   });
 });

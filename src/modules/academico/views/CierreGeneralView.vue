@@ -27,6 +27,8 @@ const anios = ref<AnioLibreta[]>([]);
 const anioId = ref('');
 const periodos = ref<PeriodoAcademicoApiDto[]>([]);
 const periodoId = ref('');
+const seccionId = ref('');
+const secciones = ref<Array<{ id: string; nombre: string; grado: string }>>([]);
 const verificacion = ref<VerificacionCierreGeneral | null>(null);
 const cargando = ref(false);
 const cerrando = ref(false);
@@ -36,6 +38,13 @@ let version = 0;
 const opcionesAnios = computed(() =>
   anios.value.map((anio) => ({ valor: anio.id, etiqueta: String(anio.anio) })),
 );
+const opcionesSecciones = computed(() => [
+  { valor: '', etiqueta: 'Todas las secciones' },
+  ...secciones.value.map((seccion) => ({
+    valor: seccion.id,
+    etiqueta: `${seccion.grado} · ${seccion.nombre}`,
+  })),
+]);
 const nombrePeriodo = computed(() =>
   etiquetaPeriodo(verificacion.value?.orden ?? 1, periodos.value.length),
 );
@@ -75,7 +84,10 @@ async function verificar(): Promise<void> {
   cargando.value = true;
   limpiarError();
   try {
-    const respuesta = await cierreGeneralService.verificar(periodoId.value);
+    const respuesta = await cierreGeneralService.verificar(
+      periodoId.value,
+      seccionId.value || undefined,
+    );
     if (actual === version) {
       verificacion.value = respuesta;
     }
@@ -124,12 +136,25 @@ function handleCambiarAnio(valor: string | number | null): void {
   }
 }
 
+function handleCambiarSeccion(valor: string | number | null): void {
+  if (typeof valor === 'string') {
+    seccionId.value = valor;
+    void verificar();
+  }
+}
+
 watch(anioId, async (id) => {
   if (!id) {
     return;
   }
   try {
-    periodos.value = await periodoAcademicoService.listarPeriodos(id);
+    seccionId.value = '';
+    const [periodosAnio, seccionesAnio] = await Promise.all([
+      periodoAcademicoService.listarPeriodos(id),
+      libretaNotasService.listarSecciones(id),
+    ]);
+    periodos.value = periodosAnio;
+    secciones.value = seccionesAnio;
     const inicial =
       periodos.value.find((periodo) => periodo.estado === 'ABIERTO') ??
       [...periodos.value].reverse().find((periodo) => periodo.estado === 'CERRADO') ??
@@ -199,6 +224,14 @@ onMounted(async () => {
             :opciones="opcionesAnios"
             placeholder="Selecciona un año"
             @update:model-value="handleCambiarAnio"
+          />
+        </div>
+        <div class="cierre-general__seccion">
+          <BaseSelect
+            :model-value="seccionId"
+            etiqueta="Sección"
+            :opciones="opcionesSecciones"
+            @update:model-value="handleCambiarSeccion"
           />
         </div>
         <SelectorPeriodos v-if="periodos.length" v-model="periodoId" :periodos="periodos" />

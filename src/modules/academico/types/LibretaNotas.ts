@@ -127,6 +127,12 @@ export interface AnioLibreta {
   estado: string;
 }
 
+export interface SeccionLibreta {
+  id: string;
+  nombre: string;
+  grado: string;
+}
+
 export interface EstudianteLibreta {
   matriculaId: string;
   estudianteId: string;

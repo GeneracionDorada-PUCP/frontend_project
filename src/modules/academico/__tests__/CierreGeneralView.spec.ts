@@ -61,6 +61,7 @@ async function montar(respuesta: VerificacionCierreGeneral) {
   vi.spyOn(libretaNotasService, 'listarAnios').mockResolvedValue([
     { id: 'anio', anio: 2026, estado: 'ACTIVO' },
   ]);
+  vi.spyOn(libretaNotasService, 'listarSecciones').mockResolvedValue([]);
   vi.spyOn(periodoAcademicoService, 'listarPeriodos').mockResolvedValue([
     { id: 'p1', anioEscolarId: 'anio', orden: 1, estado: 'ABIERTO', fechaInicio: '', fechaFin: '' },
     {

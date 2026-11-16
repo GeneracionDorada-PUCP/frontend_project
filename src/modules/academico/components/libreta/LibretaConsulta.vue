@@ -26,6 +26,7 @@ const props = withDefaults(defineProps<Props>(), {
 const store = useLibretaNotasStore();
 const { mensaje, tipoAlerta, manejarError, limpiarError } = useErrorApi();
 const anioSeleccionado = ref(props.anioEscolarId ?? '');
+const seccionSeleccionada = ref('');
 
 const opcionesAnios = computed(() =>
   store.anios.map((anio) => ({ valor: anio.id, etiqueta: String(anio.anio) })),
@@ -39,13 +40,27 @@ async function cargarEstudiantes(): Promise<void> {
   limpiarError();
   store.cerrarLibreta();
   try {
-    await store.cargarEstudiantes(anioSeleccionado.value, props.asignacionCursoId);
+    if (!props.asignacionCursoId) {
+      await store.cargarSecciones(anioSeleccionado.value);
+    }
+    await store.cargarEstudiantes(
+      anioSeleccionado.value,
+      props.asignacionCursoId,
+      seccionSeleccionada.value || undefined,
+    );
     const [estudiante] = store.estudiantes;
     if (estudiante && unicoEstudiante.value) {
       await handleSeleccionar(estudiante.matriculaId);
     }
   } catch (error) {
     manejarError(error);
+  }
+}
+
+function handleCambiarSeccion(valor: string | number | null): void {
+  if (typeof valor === 'string') {
+    seccionSeleccionada.value = valor;
+    void cargarEstudiantes();
   }
 }
 
@@ -81,7 +96,10 @@ onMounted(async () => {
   }
 });
 
-watch(anioSeleccionado, () => void cargarEstudiantes());
+watch(anioSeleccionado, () => {
+  seccionSeleccionada.value = '';
+  void cargarEstudiantes();
+});
 </script>
 
 <template>
@@ -96,6 +114,20 @@ watch(anioSeleccionado, () => void cargarEstudiantes());
           :opciones="opcionesAnios"
           placeholder="Selecciona un año"
           @update:model-value="handleCambiarAnio"
+        />
+      </div>
+      <div v-if="!props.asignacionCursoId" class="consulta__seccion">
+        <BaseSelect
+          :model-value="seccionSeleccionada"
+          etiqueta="Sección"
+          :opciones="[
+            { valor: '', etiqueta: 'Todas las secciones' },
+            ...store.secciones.map((seccion) => ({
+              valor: seccion.id,
+              etiqueta: `${seccion.grado} · ${seccion.nombre}`,
+            })),
+          ]"
+          @update:model-value="handleCambiarSeccion"
         />
       </div>
     </div>
@@ -132,6 +164,9 @@ watch(anioSeleccionado, () => void cargarEstudiantes());
 }
 .consulta__anio {
   max-width: 220px;
+}
+.consulta__seccion {
+  max-width: 300px;
 }
 .consulta__estado {
   padding: var(--espacio-xxl);

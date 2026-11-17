@@ -82,6 +82,9 @@ describe('LayoutAutenticado', () => {
     }
 
     it('no se muestra mientras la sesión avanzada esté apagada, que es lo habitual', () => {
+      // No depende del .env de quien corre la prueba: se apaga a propósito
+      vi.stubEnv('VITE_SESION_AVANZADA', 'false');
+
       const vista = montarLayout();
 
       expect(vista.findComponent({ name: 'ModalSesionPorVencer' }).exists()).toBe(false);

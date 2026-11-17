@@ -65,7 +65,7 @@ describe('ModalFinalizarCompetencias (AC-H11)', () => {
 
     const botones = wrapper.findAll('button');
     const botonConfirmar = botones.find((b) =>
-      b.text().includes('Finalizar fase de competencias colegiada'),
+      b.text().includes('Guardar consolidación de competencias'),
     );
     expect(botonConfirmar).toBeDefined();
     expect(botonConfirmar!.attributes('disabled')).toBeUndefined();
@@ -94,12 +94,12 @@ describe('ModalFinalizarCompetencias (AC-H11)', () => {
       global: globalStubs,
     });
 
-    expect(wrapper.text()).toContain('No se puede finalizar la fase de competencias');
+    expect(wrapper.text()).toContain('No se puede guardar la consolidación todavía');
     expect(wrapper.text()).toContain('1 empate(s) crítico(s) bimodal(es)');
 
     const botones = wrapper.findAll('button');
     const botonConfirmar = botones.find((b) =>
-      b.text().includes('Finalizar fase de competencias colegiada'),
+      b.text().includes('Guardar consolidación de competencias'),
     );
     expect(botonConfirmar!.attributes('disabled')).toBeDefined();
   });

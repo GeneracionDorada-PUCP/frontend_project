@@ -231,7 +231,7 @@ onMounted(() => {
     </section>
 
     <div class="lista-administrativos__panel" :aria-busy="cargandoAdministrativos">
-      <BaseLoader v-if="cargandoAdministrativos" texto="Cargando personal administrativo..." />
+      <BaseLoader v-if="cargandoAdministrativos" texto="Cargando información del personal..." />
 
       <!-- Con error de carga la lista vacía no significa que no haya personal: solo se ve la alerta -->
       <BaseEstadoVacio

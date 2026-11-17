@@ -2,21 +2,13 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { storeToRefs } from 'pinia';
 import { useRoute, useRouter } from 'vue-router';
-import {
-  Eye,
-  GraduationCap,
-  LoaderCircle,
-  RefreshCw,
-  ShieldCheck,
-  User,
-  UserPlus,
-  Users,
-} from '@lucide/vue';
+import { Eye, GraduationCap, RefreshCw, ShieldCheck, User, UserPlus, Users } from '@lucide/vue';
 
 import BaseAlerta from '@/shared/components/feedback/BaseAlerta.vue';
 import BasePaginacion from '@/shared/components/data/BasePaginacion.vue';
 import BaseBoton from '@/shared/components/forms/BaseBoton.vue';
 import BaseEstadoVacio from '@/shared/components/feedback/BaseEstadoVacio.vue';
+import BaseLoader from '@/shared/components/feedback/BaseLoader.vue';
 import BaseInput from '@/shared/components/forms/BaseInput.vue';
 import BaseSelect from '@/shared/components/forms/BaseSelect.vue';
 import type { OpcionSelect } from '@/shared/components/forms/tipos';
@@ -778,10 +770,7 @@ function formatearNombre(persona: {
 
     <div v-if="enPestanaDePersonas" class="registros-panel" :aria-busy="cargando">
       <!-- Estado de Carga -->
-      <div v-if="cargando" class="estado-loading-panel">
-        <LoaderCircle class="spinner" :size="32" />
-        <p>Cargando información del personal...</p>
-      </div>
+      <BaseLoader v-if="cargando" texto="Cargando información del personal..." />
 
       <!-- CONTENIDO: TAB DOCENTES -->
       <div v-else-if="tabActivo === 'docente'">
@@ -1241,22 +1230,6 @@ function formatearNombre(persona: {
   border-radius: var(--radio-modal);
   overflow: hidden;
 }
-.estado-loading-panel {
-  display: grid;
-  place-items: center;
-  gap: var(--espacio-lg);
-  padding: calc(2 * var(--espacio-xxl)) var(--espacio-xl);
-  color: var(--color-texto-secundario);
-}
-.spinner {
-  color: var(--color-primario);
-  animation: spin 1s linear infinite;
-}
-@keyframes spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
 .panel-vacio {
   padding: var(--espacio-xxl);
 }
@@ -1449,11 +1422,6 @@ function formatearNombre(persona: {
   .tabla-moderna th,
   .tabla-moderna td {
     padding: var(--espacio-md) var(--espacio-lg);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .spinner {
-    animation: none;
   }
 }
 </style>

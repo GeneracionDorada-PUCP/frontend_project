@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { storeToRefs } from 'pinia';
 import { Eye, RefreshCw } from '@lucide/vue';
 import { useRouter } from 'vue-router';
@@ -35,19 +35,27 @@ const ACCIONES_FILA: AccionMenu[] = [
   { clave: 'roles', etiqueta: 'Gestionar roles' },
 ];
 
-/** `rolesGuardados`: los roles cambiados aquí pueden sumar o quitar docentes y apoderados de otras pestañas. */
-const emit = defineEmits<{ rolesGuardados: [] }>();
+/**
+ * La carga de la lista es la de toda la pantalla (la misma de las otras pestañas): `cargando` dice si está en
+ * curso y `actualizar` pide repetirla. `rolesGuardados`: los roles cambiados aquí pueden sumar o quitar docentes
+ * y apoderados de otras pestañas.
+ */
+const props = defineProps<{ cargando?: boolean }>();
+const emit = defineEmits<{ rolesGuardados: []; actualizar: [] }>();
 
 const store = useRolesStore();
-const { administrativos, resumen, cargandoAdministrativos } = storeToRefs(store);
+const { administrativos, resumen, cargandoAdministrativos, errorLista } = storeToRefs(store);
 const authStore = useAuthStore();
 const router = useRouter();
 
 /** El texto de búsqueda es el mismo de las otras pestañas: lo guarda la pantalla que las reúne. */
 const busqueda = defineModel<string>('busqueda', { default: '' });
+/** Carga de la pantalla o recarga puntual de esta lista tras cambiar roles. */
+const cargandoLista = computed(() => props.cargando === true || cargandoAdministrativos.value);
 const filtroEstado = ref<FiltroEstado>('todos');
 const pagina = ref(1);
-const errorCarga = ref<string | null>(null);
+/** Solo el fallo de cargar esta lista: los de otras acciones de roles no se muestran aquí. */
+const errorCarga = errorLista;
 /** Avisos del servidor sobre el Director tras la última asignación o edición que lo involucró. */
 const avisos = ref<AdvertenciaRoles[]>([]);
 
@@ -110,7 +118,6 @@ watch([busqueda, filtroEstado], () => {
 
 async function recargar(): Promise<void> {
   await store.cargarAdministrativos();
-  errorCarga.value = store.error;
 }
 
 /** Si una recarga ya no trae a la persona de la ficha abierta, se cierran la ficha y la edición. */
@@ -168,12 +175,6 @@ function alElegirAccion(fila: FilaAdministrativo, clave: string): void {
   }
 }
 
-// La lista vive en el almacén y la pantalla la refresca sola: solo se pide al abrir si todavía no hay ninguna.
-onMounted(() => {
-  if (resumen.value === null) {
-    void recargar();
-  }
-});
 </script>
 
 <template>
@@ -201,7 +202,7 @@ onMounted(() => {
 
     <BaseAlerta v-if="errorCarga" data-testid="error-lista" tipo="error">
       {{ errorCarga }}
-      <BaseBoton variante="secundario" @click="recargar">Reintentar</BaseBoton>
+      <BaseBoton variante="secundario" @click="emit('actualizar')">Reintentar</BaseBoton>
     </BaseAlerta>
 
     <section class="lista-administrativos__filtros" aria-labelledby="filtros-comunes-titulo">
@@ -222,17 +223,17 @@ onMounted(() => {
         />
         <BaseBoton
           variante="secundario"
-          :cargando="cargandoAdministrativos"
+          :cargando="cargandoLista"
           :icono="RefreshCw"
-          @click="recargar"
+          @click="emit('actualizar')"
         >
           Actualizar
         </BaseBoton>
       </div>
     </section>
 
-    <div class="lista-administrativos__panel" :aria-busy="cargandoAdministrativos">
-      <BaseLoader v-if="cargandoAdministrativos" texto="Cargando información del personal..." />
+    <div class="lista-administrativos__panel" :aria-busy="cargandoLista">
+      <BaseLoader v-if="cargandoLista" texto="Cargando información del personal..." />
 
       <!-- Con error de carga la lista vacía no significa que no haya personal: solo se ve la alerta -->
       <BaseEstadoVacio

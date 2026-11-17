@@ -147,7 +147,7 @@ describe('ArmadoHorarioView', () => {
       );
 
       const recuadro = vista.get('[data-testid="advertencias-horario"]');
-      expect(recuadro.findAll('li')).toHaveLength(1);
+      expect(recuadro.findAll('.armado__advertencia')).toHaveLength(1);
       expect(recuadro.text()).toContain('Matemática requiere 5 h por semana');
       expect(recuadro.text()).not.toContain('cambie el docente');
       expect(recuadro.text()).not.toContain('Cambie el docente');

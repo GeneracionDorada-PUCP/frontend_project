@@ -234,12 +234,14 @@ onBeforeUnmount(() => store.cerrarHorario());
           class="armado__alerta"
           data-testid="advertencias-horario"
         >
-          <ul class="armado__advertencias">
-            <li v-for="advertencia in store.advertencias" :key="advertencia.mensaje">
-              {{ advertencia.mensaje }}
-            </li>
-          </ul>
-          <p v-if="hayDocenteNoDisponible && guiaDocenteNoDisponible">
+          <p
+            v-for="advertencia in store.advertencias"
+            :key="advertencia.mensaje"
+            class="armado__advertencia"
+          >
+            {{ advertencia.mensaje }}
+          </p>
+          <p v-if="hayDocenteNoDisponible && guiaDocenteNoDisponible" class="armado__guia">
             {{ guiaDocenteNoDisponible }}
           </p>
         </BaseAlerta>
@@ -291,9 +293,14 @@ onBeforeUnmount(() => store.cerrarHorario());
   margin-bottom: var(--espacio-lg);
 }
 
-.armado__advertencias {
-  padding-left: var(--espacio-lg);
+.armado__advertencia,
+.armado__guia {
   margin: 0;
+}
+
+.armado__guia {
+  margin-top: var(--espacio-xs);
+  font-weight: 600;
 }
 
 .armado__detalles {

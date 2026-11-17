@@ -89,6 +89,26 @@ describe('MiHorarioView', () => {
     expect(aviso.text()).not.toMatch(/aprobó|aprobado por/i);
   });
 
+  it('CA-74: con el perfil de docente inactivo avisa qué limita y deja ver el horario completo', async () => {
+    vi.mocked(obtenerMiHorario).mockResolvedValue(vistaMiHorarioDePrueba({ docenteActivo: false }));
+
+    const wrapper = await montar();
+
+    const aviso = wrapper.find('.base-alerta--advertencia');
+    expect(aviso.exists()).toBe(true);
+    expect(aviso.text()).toContain('Su perfil de docente está inactivo');
+    expect(aviso.text()).toContain('Puede ver su horario');
+    expect(aviso.text()).toContain('calificaciones');
+    expect(aviso.text()).toContain('asistencia');
+    expect(wrapper.findAll('.grilla__clase')).toHaveLength(3);
+  });
+
+  it('CA-74: con el perfil activo no muestra el aviso de inactivo', async () => {
+    const wrapper = await montar();
+
+    expect(wrapper.text()).not.toContain('perfil de docente está inactivo');
+  });
+
   it('sin cambio reciente no muestra ningún aviso', async () => {
     const wrapper = await montar();
 

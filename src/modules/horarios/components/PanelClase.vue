@@ -146,8 +146,20 @@ const docenteFijo = computed(() => {
   return id === null ? null : store.nombreDocente(id);
 });
 
+/** El curso ya tiene docente en esta sección, pero dejó de estar disponible (por ejemplo, quedó inactivo). */
+const docenteFijoNoDisponible = computed(() => {
+  const consulta = disponibilidad.value;
+  if (consulta === null || consulta.docenteFijoId === null) {
+    return false;
+  }
+  return !consulta.docentes.some((d) => d.docente.id === consulta.docenteFijoId);
+});
+
 const sinDocentesHabilitados = computed(
-  () => disponibilidad.value !== null && disponibilidad.value.docentes.length === 0,
+  () =>
+    disponibilidad.value !== null &&
+    disponibilidad.value.docentes.length === 0 &&
+    !docenteFijoNoDisponible.value,
 );
 
 const puedeGuardarClase = computed(
@@ -474,7 +486,11 @@ onMounted(() => {
         :ayuda="docenteFijo ? `${docenteFijo} ya dicta este curso en esta sección.` : undefined"
       />
 
-      <BaseAlerta v-if="sinDocentesHabilitados" tipo="advertencia">
+      <BaseAlerta v-if="docenteFijoNoDisponible" tipo="advertencia">
+        {{ docenteFijo }} ya dicta este curso en esta sección, pero ya no está disponible. Elija
+        otro docente.
+      </BaseAlerta>
+      <BaseAlerta v-else-if="sinDocentesHabilitados" tipo="advertencia">
         Este curso no tiene docentes habilitados.
       </BaseAlerta>
     </template>

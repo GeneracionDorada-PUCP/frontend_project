@@ -93,6 +93,12 @@ onMounted(() => store.cargar());
       <BaseLoader v-if="store.cargando" texto="Cargando su horario..." />
 
       <template v-else-if="store.vista">
+        <BaseAlerta v-if="!store.vista.docenteActivo" tipo="advertencia">
+          Su perfil de docente está inactivo. Puede ver su horario, pero no puede registrar
+          calificaciones ni asistencia, ni recibir clases o tutorías nuevas, hasta que la
+          administración lo active.
+        </BaseAlerta>
+
         <BaseAlerta
           v-if="store.vista.cambioReciente && store.vista.fechaUltimaAprobacion"
           tipo="info"

@@ -2,7 +2,7 @@
 
 Aplicación web (SPA) del proyecto del curso 1INF37, equipo «La Generación Dorada». Se comunica con el backend únicamente por la API REST.
 
-## Tecnologías
+##  Tecnologías
 
 Vue 3 · TypeScript (modo estricto) · Vite · Pinia · Vue Router · Axios · Lucide (`@lucide/vue`) · Vitest · ESLint, Oxlint y Prettier.
 

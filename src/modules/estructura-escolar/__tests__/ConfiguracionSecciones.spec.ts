@@ -291,6 +291,55 @@ describe('CF-H07: integración HTTP aislada', () => {
     ).toBe(false);
   });
 
+  it('CA-75: avisa que el tutor de una sección está inactivo y marca esa fila, sin liberar la tutoría', async () => {
+    const { wrapper, store } = await abrir();
+    expect(wrapper.text()).not.toContain('está inactivo');
+    store.secciones[0] = {
+      ...store.secciones[0]!,
+      tutorDocenteId: DOCENTE,
+      docente: {
+        id: DOCENTE,
+        activo: false,
+        codigoDocente: 'DOC-PRUEBA',
+        persona: { nombres: 'Docente', apellidoPaterno: 'Prueba' },
+      },
+    };
+    await flushPromises();
+    await wrapper.get('[aria-label="Ver secciones de 1.º de Secundaria"]').trigger('click');
+    await flushPromises();
+
+    const aviso = wrapper.find('.base-alerta--advertencia');
+    expect(aviso.text()).toContain(
+      'El tutor de la sección 1.º de Secundaria A (Docente Prueba) está inactivo',
+    );
+    expect(aviso.text()).toContain('Cambie el tutor desde «Editar sección»');
+    const fila = wrapper.get('[data-seccion-id]');
+    expect(fila.text()).toContain('Docente Prueba');
+    expect(fila.text()).toContain('Inactivo');
+    expect(store.secciones[0]?.tutorDocenteId).toBe(DOCENTE);
+    expect(api.patch).not.toHaveBeenCalled();
+  });
+
+  it('CA-75: con el tutor activo no hay aviso ni marca de inactivo', async () => {
+    const { wrapper, store } = await abrir();
+    store.secciones[0] = {
+      ...store.secciones[0]!,
+      tutorDocenteId: DOCENTE,
+      docente: {
+        id: DOCENTE,
+        activo: true,
+        codigoDocente: 'DOC-PRUEBA',
+        persona: { nombres: 'Docente', apellidoPaterno: 'Prueba' },
+      },
+    };
+    await flushPromises();
+    await wrapper.get('[aria-label="Ver secciones de 1.º de Secundaria"]').trigger('click');
+    await flushPromises();
+
+    expect(wrapper.text()).not.toContain('está inactivo');
+    expect(wrapper.get('[data-seccion-id]').text()).not.toContain('Inactivo');
+  });
+
   it('no bloquea crear el mismo nombre en otro grado del mismo año', async () => {
     const { wrapper } = await abrir();
     await wrapper.get('[aria-label="Agregar sección a 2.º de Secundaria"]').trigger('click');

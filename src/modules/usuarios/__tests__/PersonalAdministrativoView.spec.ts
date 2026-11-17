@@ -1,4 +1,5 @@
 import { flushPromises, mount } from '@vue/test-utils';
+import { createPinia, setActivePinia } from 'pinia';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import PersonalAdministrativoView from '../views/PersonalAdministrativoView.vue';
 import ModalAsignarCursos from '../components/ModalAsignarCursos.vue';
@@ -6,6 +7,13 @@ import ModalAsignarTutoria from '../components/ModalAsignarTutoria.vue';
 import ModalDetallePersona from '../components/ModalDetallePersona.vue';
 import { usuariosService } from '../services/usuariosService';
 import type { ApoderadoItem, DocenteItem, EstudianteItem } from '../types/usuarios';
+
+// La vista lee la pestaña de la ruta y navega con el router: se simulan sin instalar uno.
+vi.mock('vue-router', async (importarOriginal) => ({
+  ...(await importarOriginal<typeof import('vue-router')>()),
+  useRouter: () => ({ push: vi.fn<(destino: unknown) => Promise<void>>() }),
+  useRoute: () => ({ query: {} }),
+}));
 
 vi.mock('../services/usuariosService', () => ({
   usuariosService: {
@@ -16,9 +24,9 @@ vi.mock('../services/usuariosService', () => ({
     listarAniosEscolares: vi.fn<() => Promise<unknown>>(),
     listarCursosPorAnio: vi.fn<() => Promise<unknown>>(),
     listarSeccionesDisponiblesTutoria: vi.fn<() => Promise<unknown>>(),
-    crearDocente: vi.fn<() => Promise<unknown>>(),
     actualizarDocente: vi.fn<() => Promise<unknown>>(),
     asignarTutorSeccion: vi.fn<() => Promise<unknown>>(),
+    listarAdministrativos: vi.fn<() => Promise<unknown>>(),
   },
 }));
 
@@ -89,6 +97,7 @@ describe('PersonalAdministrativoView', () => {
   ];
 
   beforeEach(() => {
+    setActivePinia(createPinia());
     vi.clearAllMocks();
     vi.mocked(usuariosService.listarDocentes).mockResolvedValue(
       docentesMock as unknown as DocenteItem[],
@@ -101,6 +110,10 @@ describe('PersonalAdministrativoView', () => {
     );
     vi.mocked(usuariosService.listarCursos).mockResolvedValue([]);
     vi.mocked(usuariosService.listarAniosEscolares).mockResolvedValue([]);
+    vi.mocked(usuariosService.listarAdministrativos).mockResolvedValue({
+      items: [],
+      resumen: { directores: 0, administradores: 0 },
+    });
   });
 
   it('renderiza el título y las pestañas de tipos de personas', async () => {
@@ -118,10 +131,10 @@ describe('PersonalAdministrativoView', () => {
     expect(wrapper.text()).toContain('Docentes');
     expect(wrapper.text()).toContain('Estudiantes');
     expect(wrapper.text()).toContain('Apoderados');
-    expect(wrapper.text()).toContain('Registrar Persona');
+    expect(wrapper.text()).toContain('Registrar persona');
   });
 
-  it('lista los docentes con sus cursos y botones de acciones', async () => {
+  it('lista los docentes con sus cursos, «Ver Ficha» y el menú de más acciones', async () => {
     const wrapper = mount(PersonalAdministrativoView, {
       global: {
         stubs: {
@@ -137,8 +150,8 @@ describe('PersonalAdministrativoView', () => {
     expect(wrapper.text()).toContain('DOC-001');
     expect(wrapper.text()).toContain('Química');
     expect(wrapper.text()).toContain('Ver Ficha');
-    expect(wrapper.text()).toContain('Cursos');
-    expect(wrapper.text()).toContain('Tutoría');
+    expect(wrapper.text()).toContain('Cursos que puede enseñar');
+    expect(wrapper.find('button[aria-haspopup="menu"]').exists()).toBe(true);
   });
 
   it.each([
@@ -212,6 +225,7 @@ describe('PersonalAdministrativoView', () => {
       id: `doc-${i}`,
       codigoDocente: `DOC-${i}`,
       activo: i % 2 === 0,
+      estado: i % 2 === 0 ? ('ACTIVO' as const) : ('INACTIVO' as const),
       persona: { ...docentesMock[0]!.persona, ...persona(i) },
     }));
     const ests = Array.from({ length: 23 }, (_, i) => ({

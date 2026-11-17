@@ -102,6 +102,58 @@ describe('ArmadoHorarioView', () => {
     expect(vista.text()).toContain('cada curso debe tener exactamente sus horas semanales');
   });
 
+  describe('advertencias del servidor', () => {
+    const DOCENTE_NO_DISPONIBLE = {
+      codigo: 'DOCENTE_NO_DISPONIBLE' as const,
+      mensaje: 'Rosa Quispe ya no se encuentra disponible; cambie el docente de Matemática',
+    };
+
+    it('sin advertencias no muestra el recuadro', async () => {
+      const vista = await montar(vistaDePrueba());
+
+      expect(vista.text()).not.toContain('ya no se encuentra disponible');
+      expect(vista.find('[data-testid="advertencias-horario"]').exists()).toBe(false);
+    });
+
+    it('un docente no disponible en un horario en borrador se avisa y se pide cambiarlo', async () => {
+      const vista = await montar(vistaDePrueba({ advertencias: [DOCENTE_NO_DISPONIBLE] }));
+
+      const recuadro = vista.get('[data-testid="advertencias-horario"]');
+      expect(recuadro.text()).toContain(DOCENTE_NO_DISPONIBLE.mensaje);
+      expect(recuadro.text()).toContain('Cambie el docente de ese curso para poder aprobar');
+    });
+
+    it('en un horario aprobado la guía es reabrirlo, cambiar el docente y aprobarlo de nuevo', async () => {
+      const vista = await montar(
+        vistaDePrueba({
+          estado: 'PUBLICADO',
+          completo: true,
+          advertencias: [DOCENTE_NO_DISPONIBLE],
+        }),
+      );
+
+      expect(vista.get('[data-testid="advertencias-horario"]').text()).toContain(
+        'Reabra el horario, cambie el docente y vuelva a aprobarlo.',
+      );
+    });
+
+    it('lista cada advertencia; las que no son de docente no llevan la guía del docente', async () => {
+      const vista = await montar(
+        vistaDePrueba({
+          advertencias: [
+            { codigo: 'HORAS_MODIFICADAS', mensaje: 'Matemática requiere 5 h por semana' },
+          ],
+        }),
+      );
+
+      const recuadro = vista.get('[data-testid="advertencias-horario"]');
+      expect(recuadro.findAll('.armado__advertencia')).toHaveLength(1);
+      expect(recuadro.text()).toContain('Matemática requiere 5 h por semana');
+      expect(recuadro.text()).not.toContain('cambie el docente');
+      expect(recuadro.text()).not.toContain('Cambie el docente');
+    });
+  });
+
   it('aprueba el horario completo tras confirmar', async () => {
     confirmarMock.mockResolvedValue(true);
     vi.mocked(armadoHorariosService.aprobar).mockResolvedValue(

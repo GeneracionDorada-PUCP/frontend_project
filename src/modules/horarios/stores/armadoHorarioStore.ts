@@ -89,6 +89,9 @@ export const useArmadoHorarioStore = defineStore('armadoHorario', () => {
   /** El horario se puede aprobar: es editable y todos sus cursos cumplen sus horas. */
   const puedeAprobar = computed(() => editable.value && vista.value?.completo === true);
 
+  /** Advertencias del servidor sobre el horario (docente no disponible, curso fuera del grado, horas cambiadas). */
+  const advertencias = computed(() => vista.value?.advertencias ?? []);
+
   const cursosPendientes = computed(
     () => vista.value?.cursos.filter((curso) => curso.estado !== 'COMPLETO') ?? [],
   );
@@ -346,6 +349,7 @@ export const useArmadoHorarioStore = defineStore('armadoHorario', () => {
     anioCerrado,
     editable,
     puedeAprobar,
+    advertencias,
     cursosPendientes,
     nombreCurso,
     nombreDocente,

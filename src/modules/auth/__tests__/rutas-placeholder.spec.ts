@@ -33,7 +33,21 @@ describe('Sidebar y rutas placeholder por rol', () => {
   });
 
   it('muestra las rutas correspondientes al rol Director', () => {
-    const titulos = obtenerTextosSidebar('Director');
+    const pinia = createPinia();
+    setActivePinia(pinia);
+
+    const wrapper = mount(AppSidebar, {
+      props: {
+        nombreInstitucion: 'Colegio San Martín',
+        roles: ['Director'],
+      },
+      global: {
+        plugins: [pinia, router],
+      },
+    });
+
+    const titulos = wrapper.findAll('.app-sidebar__enlace').map((enlace) => enlace.text());
+    const subenlaces = wrapper.findAll('.app-sidebar__subenlace').map((sub) => sub.text());
 
     expect(titulos).toEqual([
       'Inicio',
@@ -43,6 +57,9 @@ describe('Sidebar y rutas placeholder por rol', () => {
       'Administración',
       'Mi Perfil',
     ]);
+    expect(subenlaces).toEqual(
+      expect.arrayContaining(['Evaluaciones/Notas', 'Situación y promoción']),
+    );
   });
 
   it('muestra las rutas correspondientes al rol Administrador', () => {

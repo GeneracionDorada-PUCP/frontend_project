@@ -78,7 +78,7 @@ function cuerpoRechazo(detalle: unknown): object {
     codigo: 'CAMBIO_ROLES_RECHAZADO',
     detalle,
     timestamp: '2026-11-15T12:00:00.000Z',
-    path: '/api/usuarios/personas/p1/roles',
+    path: '/api/personas/p1/roles',
   };
 }
 

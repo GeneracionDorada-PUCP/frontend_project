@@ -196,53 +196,6 @@ export interface AsignacionDocente {
   };
 }
 
-export interface CreateDocentePayload {
-  nombres: string;
-  apellidoPaterno: string;
-  apellidoMaterno?: string;
-  dni: string;
-  fechaNacimiento: string;
-  genero: string;
-  direccion?: string;
-  telefono?: string;
-  correo?: string;
-  codigoDocente: string;
-  fechaIngreso: string;
-  activo?: boolean;
-  componentesCurricularesIds: string[];
-}
-
-export interface CreateEstudiantePayload {
-  codigoEstudiante: string;
-  nombres: string;
-  apellidoPaterno: string;
-  apellidoMaterno?: string;
-  dni: string;
-  fechaNacimiento?: string;
-  genero?: string;
-  direccion?: string;
-  telefono?: string;
-  correo?: string;
-  apoderadoId?: string;
-  parentesco?: string;
-  esPrincipal?: boolean;
-}
-
-export interface CreateApoderadoPayload {
-  nombres: string;
-  apellidoPaterno: string;
-  apellidoMaterno?: string;
-  dni: string;
-  fechaNacimiento?: string;
-  genero?: string;
-  direccion?: string;
-  telefono?: string;
-  correo?: string;
-  estudianteId?: string;
-  parentesco?: string;
-  esPrincipal?: boolean;
-}
-
 export interface UpdateDocentePayload {
   nombres?: string;
   apellidoPaterno?: string;
@@ -332,7 +285,7 @@ export interface OpcionRol {
   cantidad: number | null;
 }
 
-/** Respuesta de `GET /usuarios/personas/:personaId/roles`. */
+/** Respuesta de `GET /personas/:personaId/roles`. */
 export interface VistaRolesPersona {
   personaId: string;
   nombre: string;
@@ -348,7 +301,7 @@ export interface VistaRolesPersona {
   cursosAnteriores: string[];
 }
 
-/** Respuesta de `PUT /usuarios/personas/:personaId/roles`. */
+/** Respuesta de `PUT /personas/:personaId/roles`. */
 export interface ResultadoFijarRoles {
   roles: RolNombre[];
   advertencias: AdvertenciaRoles[];
@@ -361,7 +314,7 @@ export interface ResultadoFijarRoles {
 /** Qué se hace con la cuenta: bloquearla o devolverle el acceso. */
 export type AccionBloqueo = 'BLOQUEAR' | 'DESBLOQUEAR';
 
-/** Respuesta de `GET /usuarios/personas/:personaId/cuenta/bloqueo`. */
+/** Respuesta de `GET /personas/:personaId/cuenta/bloqueo`. */
 export interface VistaBloqueo {
   tieneCuenta: boolean;
   estadoCuenta: string | null;
@@ -374,13 +327,13 @@ export interface VistaBloqueo {
   avisaSinDirector: boolean;
 }
 
-/** Respuesta de `POST /usuarios/personas/:personaId/cuenta/bloquear`. */
+/** Respuesta de `POST /personas/:personaId/cuenta/bloquear`. */
 export interface ResultadoBloquear {
   estadoCuenta: string;
   advertencias: AdvertenciaRoles[];
 }
 
-/** Respuesta de `POST /usuarios/personas/:personaId/cuenta/desbloquear`. */
+/** Respuesta de `POST /personas/:personaId/cuenta/desbloquear`. */
 export interface ResultadoDesbloquear {
   estadoCuenta: string;
 }
@@ -423,13 +376,13 @@ export interface ResumenAdministrativos {
   administradores: number;
 }
 
-/** Respuesta de `GET /usuarios/administrativos`: todas las filas y el resumen; el cliente pagina. */
+/** Respuesta de `GET /administrativos`: todas las filas y el resumen; el cliente pagina. */
 export interface ListaAdministrativos {
   items: FilaAdministrativo[];
   resumen: ResumenAdministrativos;
 }
 
-/** Cuerpo de `POST /usuarios/personas`; la fecha va como AAAA-MM-DD y `cursosIds` solo se admite con el rol Docente. */
+/** Cuerpo de `POST /personas`; la fecha va como AAAA-MM-DD y `cursosIds` solo se admite con el rol Docente. */
 export interface PayloadRegistrarPersona {
   nombres: string;
   apellidoPaterno: string;
@@ -458,7 +411,7 @@ export interface PersonaRegistrada {
 }
 
 /**
- * Cuerpo de `PATCH /usuarios/personas/:personaId`: solo se escriben los campos enviados. `null` en un
+ * Cuerpo de `PATCH /personas/:personaId`: solo se escriben los campos enviados. `null` en un
  * campo opcional lo borra; el DNI y el correo de acceso se pueden corregir.
  */
 export interface PayloadActualizarPersona {
@@ -532,7 +485,7 @@ export interface VinculoConEstudiantePayload {
   esPrincipal: boolean;
 }
 
-/** Cuerpo de `POST /usuarios/estudiantes`. */
+/** Cuerpo de `POST /estudiantes`. */
 export interface PayloadRegistrarEstudiante {
   estudiante: EstudianteNuevoPayload;
   apoderados: VinculoConApoderadoPayload[];

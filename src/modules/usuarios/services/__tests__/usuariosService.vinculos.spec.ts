@@ -20,7 +20,7 @@ describe('usuariosService: vínculos de estudiantes y apoderados (TR-H09)', () =
     vi.mocked(http.put).mockReset();
   });
 
-  it('CA-32: buscarApoderados pide GET /usuarios/apoderados/buscar con q y devuelve la lista', async () => {
+  it('CA-32: buscarApoderados pide GET /apoderados/buscar con q y devuelve la lista', async () => {
     const encontrados = [
       {
         apoderadoId: 'a1',
@@ -33,24 +33,24 @@ describe('usuariosService: vínculos de estudiantes y apoderados (TR-H09)', () =
 
     const resultado = await usuariosService.buscarApoderados('marta');
 
-    expect(http.get).toHaveBeenCalledWith('/usuarios/apoderados/buscar', {
+    expect(http.get).toHaveBeenCalledWith('/apoderados/buscar', {
       params: { q: 'marta' },
     });
     expect(resultado).toEqual(encontrados);
   });
 
-  it('CA-32: buscarEstudiantes pide GET /usuarios/estudiantes/buscar con q', async () => {
+  it('CA-32: buscarEstudiantes pide GET /estudiantes/buscar con q', async () => {
     vi.mocked(http.get).mockResolvedValue({ data: [] });
 
     const resultado = await usuariosService.buscarEstudiantes('7123');
 
-    expect(http.get).toHaveBeenCalledWith('/usuarios/estudiantes/buscar', {
+    expect(http.get).toHaveBeenCalledWith('/estudiantes/buscar', {
       params: { q: '7123' },
     });
     expect(resultado).toEqual([]);
   });
 
-  it('CA-25: registrarEstudiante envía el cuerpo por POST /usuarios/estudiantes y devuelve lo creado', async () => {
+  it('CA-25: registrarEstudiante envía el cuerpo por POST /estudiantes y devuelve lo creado', async () => {
     const payload: PayloadRegistrarEstudiante = {
       estudiante: {
         nombres: 'Luis',
@@ -71,16 +71,16 @@ describe('usuariosService: vínculos de estudiantes y apoderados (TR-H09)', () =
 
     const resultado = await usuariosService.registrarEstudiante(payload);
 
-    expect(http.post).toHaveBeenCalledWith('/usuarios/estudiantes', payload);
+    expect(http.post).toHaveBeenCalledWith('/estudiantes', payload);
     expect(resultado).toEqual(creado);
   });
 
-  it('V1: obtenerApoderadosDeEstudiante pide GET /usuarios/estudiantes/:id/apoderados', async () => {
+  it('V1: obtenerApoderadosDeEstudiante pide GET /estudiantes/:id/apoderados', async () => {
     vi.mocked(http.get).mockResolvedValue({ data: [{ apoderadoId: 'a1' }] });
 
     const lista = await usuariosService.obtenerApoderadosDeEstudiante('est-1');
 
-    expect(http.get).toHaveBeenCalledWith('/usuarios/estudiantes/est-1/apoderados');
+    expect(http.get).toHaveBeenCalledWith('/estudiantes/est-1/apoderados');
     expect(lista).toEqual([{ apoderadoId: 'a1' }]);
   });
 
@@ -92,16 +92,16 @@ describe('usuariosService: vínculos de estudiantes y apoderados (TR-H09)', () =
 
     const resultado = await usuariosService.reemplazarApoderadosDeEstudiante('est-1', apoderados);
 
-    expect(http.put).toHaveBeenCalledWith('/usuarios/estudiantes/est-1/apoderados', { apoderados });
+    expect(http.put).toHaveBeenCalledWith('/estudiantes/est-1/apoderados', { apoderados });
     expect(resultado.cuentasPendientes).toEqual([]);
   });
 
-  it('V2: obtenerEstudiantesDeApoderado pide GET /usuarios/apoderados/:id/estudiantes', async () => {
+  it('V2: obtenerEstudiantesDeApoderado pide GET /apoderados/:id/estudiantes', async () => {
     vi.mocked(http.get).mockResolvedValue({ data: [{ estudianteId: 'e1' }] });
 
     const lista = await usuariosService.obtenerEstudiantesDeApoderado('apo-1');
 
-    expect(http.get).toHaveBeenCalledWith('/usuarios/apoderados/apo-1/estudiantes');
+    expect(http.get).toHaveBeenCalledWith('/apoderados/apo-1/estudiantes');
     expect(lista).toEqual([{ estudianteId: 'e1' }]);
   });
 
@@ -113,7 +113,7 @@ describe('usuariosService: vínculos de estudiantes y apoderados (TR-H09)', () =
 
     const resultado = await usuariosService.reemplazarEstudiantesDeApoderado('apo-1', estudiantes);
 
-    expect(http.put).toHaveBeenCalledWith('/usuarios/apoderados/apo-1/estudiantes', {
+    expect(http.put).toHaveBeenCalledWith('/apoderados/apo-1/estudiantes', {
       estudiantes,
     });
     expect(resultado.estudiantesQuitados).toBe(1);

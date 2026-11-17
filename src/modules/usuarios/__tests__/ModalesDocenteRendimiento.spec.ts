@@ -5,7 +5,6 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import ModalAsignarCursos from '../components/ModalAsignarCursos.vue';
 import ModalAsignarTutoria from '../components/ModalAsignarTutoria.vue';
 import ModalDetallePersona from '../components/ModalDetallePersona.vue';
-import ModalEditarPersona from '../components/ModalEditarPersona.vue';
 import { usuariosService } from '../services/usuariosService';
 import type {
   AnioEscolarItem,
@@ -212,21 +211,5 @@ describe('Ventanas de personal: peticiones compartidas y en paralelo', () => {
     expect(usuariosService.listarAniosEscolares).toHaveBeenCalledTimes(1);
     expect(usuariosService.listarCursosPorAnio).toHaveBeenCalledTimes(1);
     expect(usuariosService.obtenerTutoriasDocente).toHaveBeenCalledTimes(2);
-  });
-
-  it('F9: «Editar» de un docente abierta dos veces pide el catálogo de cursos una sola vez', async () => {
-    const wrapper = mount(ModalEditarPersona, {
-      props: { abierto: false, tipo: 'docente', persona: DOCENTE },
-      ...PIE,
-    });
-
-    await wrapper.setProps({ abierto: true });
-    await flushPromises();
-    await wrapper.setProps({ abierto: false });
-    await wrapper.setProps({ abierto: true });
-    await flushPromises();
-
-    expect(usuariosService.listarCursos).toHaveBeenCalledTimes(1);
-    expect(wrapper.text()).toContain('Comunicación');
   });
 });

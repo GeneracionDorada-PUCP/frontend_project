@@ -63,7 +63,9 @@ function abrir(item: IncidenciaJustificable): void {
 }
 
 async function guardar(): Promise<void> {
-  if (!seleccionada.value || !motivo.value) return;
+  if (!seleccionada.value || !motivo.value) {
+    return;
+  }
   guardando.value = true;
   limpiarError();
   try {

@@ -3,12 +3,10 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { storeToRefs } from 'pinia';
 import { useRoute, useRouter } from 'vue-router';
 import {
-  BookOpen,
   Eye,
   GraduationCap,
   LoaderCircle,
   RefreshCw,
-  Shield,
   ShieldCheck,
   User,
   UserPlus,
@@ -25,16 +23,32 @@ import BaseSelect from '@/shared/components/forms/BaseSelect.vue';
 import type { OpcionSelect } from '@/shared/components/forms/tipos';
 import PageHeader from '@/shared/components/layout/PageHeader.vue';
 import { useErrorApi } from '@/shared/composables/useErrorApi';
+import { useRefrescoPeriodico } from '@/shared/composables/useRefrescoPeriodico';
 
 import ListaAdministrativos from '../components/ListaAdministrativos.vue';
 import ModalAsignarCursos from '../components/ModalAsignarCursos.vue';
 import ModalAsignarTutoria from '../components/ModalAsignarTutoria.vue';
+import MenuAccionesPersona, { type AccionMenu } from '../components/MenuAccionesPersona.vue';
+import { useActivoDocente } from '../composables/useActivoDocente';
+import { etiquetaAccionActivo } from '../utils/activoDocente';
 import ModalDetallePersona from '../components/ModalDetallePersona.vue';
 import ModalGestionarRoles from '../components/ModalGestionarRoles.vue';
+import PastillaEstadoCuenta from '../components/PastillaEstadoCuenta.vue';
 import PastillasRol from '../components/PastillasRol.vue';
 import { usuariosService } from '../services/usuariosService';
 import { useCatalogosUsuariosStore } from '../stores/catalogosUsuariosStore';
+import { useListasPersonasStore } from '../stores/listasPersonasStore';
 import { useRolesStore } from '../stores/rolesStore';
+import { filtrarPorEstadoDeCuenta, type FiltroEstadoPorCuenta } from '../utils/estadoPorCuenta';
+import { OPCIONES_FILTRO_APODERADO, OPCIONES_FILTRO_DOCENTE } from '../utils/opcionesFiltroEstado';
+import {
+  activoParaServidor,
+  BADGE_ESTADO_DOCENTE,
+  estadoDeDocente,
+  ETIQUETA_ESTADO_DOCENTE,
+  filtrarPorEstado,
+  type FiltroEstadoDocente,
+} from '../utils/estadoDocente';
 import type {
   ApoderadoItem,
   ComponenteCurricularItem,
@@ -64,13 +78,17 @@ const catalogos = useCatalogosUsuariosStore();
 const { anios: aniosEscolares } = storeToRefs(catalogos);
 
 // Listas de personas
-const docentes = ref<DocenteItem[]>([]);
-const estudiantes = ref<EstudianteItem[]>([]);
-const apoderados = ref<ApoderadoItem[]>([]);
+const {
+  docentes,
+  estudiantes,
+  apoderados,
+  cargadas: listasCargadas,
+} = storeToRefs(useListasPersonasStore());
 
 // Filtros y estados
 const busqueda = ref('');
-const filtroEstadoDocente = ref<'todos' | 'activos' | 'inactivos'>('todos');
+const filtroEstadoDocente = ref<FiltroEstadoDocente>('todos');
+const filtroEstadoApoderado = ref<FiltroEstadoPorCuenta>('todos');
 const filtroAnioDocente = ref('');
 const filtroComponenteDocente = ref('');
 const conflictoComponenteDocente = ref('');
@@ -94,11 +112,11 @@ const personaRolesId = ref<string | null>(null);
 /** En la pestaña Docentes el rol Docente es el de la propia lista: solo se muestran los adicionales. */
 const ROLES_OCULTOS_EN_DOCENTES = ['Docente'] as const;
 
-const opcionesFiltroDocente: OpcionSelect[] = [
-  { valor: 'todos', etiqueta: 'Todos' },
-  { valor: 'activos', etiqueta: 'Activos' },
-  { valor: 'inactivos', etiqueta: 'Inactivos' },
-];
+/** Parámetro `activo` de la consulta de docentes: solo «activos» e «inactivos» lo piden al servidor. */
+function filtroActivo(): { activo?: boolean } {
+  const activo = activoParaServidor(filtroEstadoDocente.value);
+  return activo === undefined ? {} : { activo };
+}
 
 const opcionesAnioDocente = computed<OpcionSelect[]>(() => [
   { valor: '', etiqueta: 'Todos los años' },
@@ -113,9 +131,7 @@ const opcionesComponenteDocente = computed<OpcionSelect[]>(() => [
 /** Pide los docentes con los filtros de estado, año y curso que estén elegidos. */
 function consultarDocentes(): Promise<DocenteItem[]> {
   return usuariosService.listarDocentes({
-    ...(filtroEstadoDocente.value !== 'todos'
-      ? { activo: filtroEstadoDocente.value === 'activos' }
-      : {}),
+    ...filtroActivo(),
     ...(filtroAnioDocente.value ? { anioEscolarId: filtroAnioDocente.value } : {}),
     ...(filtroComponenteDocente.value
       ? { componenteCurricularId: filtroComponenteDocente.value }
@@ -126,8 +142,37 @@ function consultarDocentes(): Promise<DocenteItem[]> {
 /** Listas que quedaron desactualizadas tras un cambio y se vuelven a pedir cuando se abre su pestaña. */
 const listasObsoletas = new Set<TipoPersona>();
 
-async function cargarDatos(): Promise<void> {
-  cargando.value = true;
+/**
+ * Las listas se guardan en memoria; esto las vuelve a pedir solas cada cierto tiempo (y al volver a la pestaña
+ * del navegador) para traer lo que otras personas cambiaron. Sin indicadores de carga ni avisos de error: si
+ * una falla, se conserva la anterior.
+ */
+async function refrescarEnSegundoPlano(): Promise<void> {
+  if (cargando.value) {
+    return;
+  }
+  const [resDocentes, resEstudiantes, resApoderados] = await Promise.allSettled([
+    consultarDocentes(),
+    usuariosService.listarEstudiantes(),
+    usuariosService.listarApoderados(),
+    rolesStore.cargarAdministrativos(undefined, { silencioso: true }),
+  ]);
+  if (resDocentes.status === 'fulfilled') {
+    docentes.value = resDocentes.value;
+  }
+  if (resEstudiantes.status === 'fulfilled') {
+    estudiantes.value = resEstudiantes.value;
+  }
+  if (resApoderados.status === 'fulfilled') {
+    apoderados.value = resApoderados.value;
+  }
+}
+
+const { marcarActualizado } = useRefrescoPeriodico(refrescarEnSegundoPlano);
+
+/** @param conIndicador sin él (al volver a la pantalla con las listas ya en memoria) la carga es en segundo plano */
+async function cargarDatos(conIndicador = true): Promise<void> {
+  cargando.value = conIndicador;
   limpiarError();
   listasObsoletas.clear();
   try {
@@ -143,6 +188,7 @@ async function cargarDatos(): Promise<void> {
     docentes.value = resDocentes;
     estudiantes.value = resEstudiantes;
     apoderados.value = resApoderados;
+    listasCargadas.value = true;
     if (anioFiltro) {
       componentesDocente.value = catalogos.cursosDelAnio(anioFiltro);
     } else {
@@ -153,6 +199,7 @@ async function cargarDatos(): Promise<void> {
     manejarError(err);
   } finally {
     cargando.value = false;
+    marcarActualizado();
   }
 }
 
@@ -198,7 +245,11 @@ watch(tabActivo, (tab) => {
   }
 });
 
-onMounted(actualizar);
+// Al volver con las listas ya en memoria se muestran al instante y se actualizan sin cargador.
+onMounted(() => {
+  catalogos.invalidar();
+  void cargarDatos(!listasCargadas.value);
+});
 // Los catálogos viven solo mientras la pantalla está montada: otros módulos pueden cambiarlos entre visitas.
 onBeforeUnmount(catalogos.invalidar);
 // El contador de la pestaña Administrativos necesita la lista aunque esa pestaña no esté abierta.
@@ -206,12 +257,7 @@ onMounted(() => void rolesStore.cargarAdministrativos());
 
 // --- FILTRADOS ---
 const docentesFiltrados = computed(() => {
-  let lista = docentes.value;
-  if (filtroEstadoDocente.value === 'activos') {
-    lista = lista.filter((d) => d.activo);
-  } else if (filtroEstadoDocente.value === 'inactivos') {
-    lista = lista.filter((d) => !d.activo);
-  }
+  const lista = filtrarPorEstado(docentes.value, filtroEstadoDocente.value);
 
   const query = busqueda.value.toLowerCase().trim();
   if (!query) {
@@ -234,13 +280,7 @@ const docentesFiltrados = computed(() => {
 });
 
 const estudiantesFiltrados = computed(() => {
-  let lista = estudiantes.value;
-  if (filtroEstadoDocente.value === 'activos') {
-    lista = lista.filter((e) => e.activo !== false);
-  }
-  if (filtroEstadoDocente.value === 'inactivos') {
-    lista = lista.filter((e) => e.activo === false);
-  }
+  const lista = estudiantes.value;
   const query = busqueda.value.toLowerCase().trim();
   if (!query) {
     return lista;
@@ -262,13 +302,7 @@ const estudiantesFiltrados = computed(() => {
 });
 
 const apoderadosFiltrados = computed(() => {
-  let lista = apoderados.value;
-  if (filtroEstadoDocente.value === 'activos') {
-    lista = lista.filter((a) => a.activo !== false);
-  }
-  if (filtroEstadoDocente.value === 'inactivos') {
-    lista = lista.filter((a) => a.activo === false);
-  }
+  const lista = filtrarPorEstadoDeCuenta(apoderados.value, filtroEstadoApoderado.value);
   const query = busqueda.value.toLowerCase().trim();
   if (!query) {
     return lista;
@@ -308,7 +342,7 @@ const estudiantesPaginados = computed(() =>
 const apoderadosPaginados = computed(() =>
   apoderadosFiltrados.value.slice((pagina.value - 1) * tamanoPagina, pagina.value * tamanoPagina),
 );
-watch([busqueda, filtroEstadoDocente, tabActivo], () => {
+watch([busqueda, filtroEstadoDocente, filtroEstadoApoderado, tabActivo], () => {
   pagina.value = 1;
 });
 
@@ -337,9 +371,7 @@ watch([filtroAnioDocente, filtroComponenteDocente], async ([anio, componente], [
   }
   try {
     docentes.value = await usuariosService.listarDocentes({
-      ...(filtroEstadoDocente.value !== 'todos'
-        ? { activo: filtroEstadoDocente.value === 'activos' }
-        : {}),
+      ...filtroActivo(),
       ...(anio ? { anioEscolarId: anio } : {}),
       ...(componente && !conflictoComponenteDocente.value
         ? { componenteCurricularId: componente }
@@ -359,6 +391,28 @@ function limpiarFiltrosDocentes(): void {
 watch(conteoFiltrado, (total) => {
   pagina.value = Math.min(pagina.value, Math.max(1, Math.ceil(total / tamanoPagina)));
 });
+
+/** Atajos del menú de cada fila; el bloqueo lo agrega el propio menú. Los estudiantes no tienen menú. */
+const ACCIONES_APODERADO: AccionMenu[] = [
+  { clave: 'editar', etiqueta: 'Editar datos' },
+  { clave: 'roles', etiqueta: 'Gestionar roles' },
+];
+const ACCIONES_BASE_DOCENTE: AccionMenu[] = [
+  { clave: 'editar', etiqueta: 'Editar datos' },
+  { clave: 'cursos', etiqueta: 'Asignar cursos' },
+  { clave: 'tutoria', etiqueta: 'Asignar tutoría' },
+  { clave: 'roles', etiqueta: 'Gestionar roles' },
+];
+
+/** El menú del docente suma, al final, inactivarlo (por ejemplo, de licencia) o activarlo según esté hoy. */
+function accionesDeDocente(doc: DocenteItem): AccionMenu[] {
+  return [
+    ...ACCIONES_BASE_DOCENTE,
+    { clave: 'activo', etiqueta: etiquetaAccionActivo(doc.activo), alFinal: true },
+  ];
+}
+
+const { cambiarActivo } = useActivoDocente();
 
 // --- ACCIONES MODALES ---
 function irARegistrarPersona(): void {
@@ -517,6 +571,33 @@ function abrirModalEditar(persona: DocenteItem | EstudianteItem | ApoderadoItem)
   });
 }
 
+/** Atajo elegido en el menú de una fila de docente o de apoderado. */
+function alElegirAccion(item: DocenteItem | ApoderadoItem, clave: string): void {
+  if (clave === 'editar') {
+    abrirModalEditar(item);
+  } else if (clave === 'roles') {
+    abrirGestionarRoles(item.persona.id);
+  }
+}
+
+function alElegirAccionDocente(doc: DocenteItem, clave: string): void {
+  if (clave === 'cursos') {
+    abrirAsignarCursos(doc);
+  } else if (clave === 'tutoria') {
+    abrirAsignarTutoria(doc);
+  } else if (clave === 'activo') {
+    void alCambiarActivo(doc);
+  } else {
+    alElegirAccion(doc, clave);
+  }
+}
+
+async function alCambiarActivo(doc: DocenteItem): Promise<void> {
+  if (await cambiarActivo(doc.id, formatearNombre(doc.persona), doc.activo)) {
+    await recargarLista('docente');
+  }
+}
+
 function formatearNombre(persona: {
   nombres: string;
   apellidoPaterno: string;
@@ -553,7 +634,7 @@ function formatearNombre(persona: {
         >
           <GraduationCap :size="18" />
           <span>Docentes</span>
-          <span class="tab-badge">{{ docentes.length }}</span>
+          <span v-if="listasCargadas" class="tab-badge">{{ docentes.length }}</span>
         </button>
 
         <button
@@ -566,7 +647,7 @@ function formatearNombre(persona: {
         >
           <User :size="18" />
           <span>Estudiantes</span>
-          <span class="tab-badge">{{ estudiantes.length }}</span>
+          <span v-if="listasCargadas" class="tab-badge">{{ estudiantes.length }}</span>
         </button>
 
         <button
@@ -579,7 +660,7 @@ function formatearNombre(persona: {
         >
           <Users :size="18" />
           <span>Apoderados</span>
-          <span class="tab-badge">{{ apoderados.length }}</span>
+          <span v-if="listasCargadas" class="tab-badge">{{ apoderados.length }}</span>
         </button>
 
         <button
@@ -592,7 +673,7 @@ function formatearNombre(persona: {
         >
           <ShieldCheck :size="18" />
           <span>Administrativos</span>
-          <span class="tab-badge">{{ administrativos.length }}</span>
+          <span v-if="rolesStore.resumen" class="tab-badge">{{ administrativos.length }}</span>
         </button>
       </div>
     </div>
@@ -616,11 +697,18 @@ function formatearNombre(persona: {
               placeholder="Nombre, apellido, DNI o código..."
             />
           </div>
-          <div class="filtro-select">
+          <div v-if="tabActivo === 'docente'" class="filtro-select">
             <BaseSelect
               v-model="filtroEstadoDocente"
               etiqueta="Estado"
-              :opciones="opcionesFiltroDocente"
+              :opciones="OPCIONES_FILTRO_DOCENTE"
+            />
+          </div>
+          <div v-else-if="tabActivo === 'apoderado'" class="filtro-select">
+            <BaseSelect
+              v-model="filtroEstadoApoderado"
+              etiqueta="Estado"
+              :opciones="OPCIONES_FILTRO_APODERADO"
             />
           </div>
           <div class="filtros-acciones filtros-comunes-acciones">
@@ -766,8 +854,8 @@ function formatearNombre(persona: {
                 </td>
                 <td>
                   <BaseBadgeEstado
-                    :estado="doc.activo ? 'activo' : 'inactivo'"
-                    :etiqueta="doc.activo ? 'Activo' : 'Inactivo'"
+                    :estado="BADGE_ESTADO_DOCENTE[estadoDeDocente(doc)]"
+                    :etiqueta="ETIQUETA_ESTADO_DOCENTE[estadoDeDocente(doc)]"
                   />
                 </td>
                 <td class="td-acciones">
@@ -780,22 +868,13 @@ function formatearNombre(persona: {
                     >
                       Ver Ficha
                     </BaseBoton>
-                    <BaseBoton
-                      variante="secundario"
-                      title="Asignar cursos que puede enseñar"
-                      @click="abrirAsignarCursos(doc)"
-                      :icono="BookOpen"
-                    >
-                      Cursos
-                    </BaseBoton>
-                    <BaseBoton
-                      variante="secundario"
-                      title="Asignar tutoría a sección sin tutor"
-                      @click="abrirAsignarTutoria(doc)"
-                      :icono="Shield"
-                    >
-                      Tutoría
-                    </BaseBoton>
+                    <MenuAccionesPersona
+                      :persona-id="doc.persona.id"
+                      :nombre="formatearNombre(doc.persona)"
+                      :acciones="accionesDeDocente(doc)"
+                      @accion="alElegirAccionDocente(doc, $event)"
+                      @bloqueo-cambiado="recargarLista('docente')"
+                    />
                   </div>
                 </td>
               </tr>
@@ -825,6 +904,7 @@ function formatearNombre(persona: {
                 <th scope="col">DNI</th>
                 <th scope="col">Código Estudiante</th>
                 <th scope="col">Apoderado(s) Vinculado(s)</th>
+                <th scope="col">Estado</th>
                 <th scope="col" class="th-acciones">Acciones</th>
               </tr>
             </thead>
@@ -862,6 +942,13 @@ function formatearNombre(persona: {
                   </div>
                   <span v-else class="sin-cursos">Sin apoderado asignado</span>
                 </td>
+                <td>
+                  <!-- El estudiante no tiene cuenta de acceso: su único estado es el del perfil (activo o dado de baja). -->
+                  <BaseBadgeEstado
+                    :estado="est.activo === false ? 'inactivo' : 'activo'"
+                    :etiqueta="est.activo === false ? 'Inactivo' : 'Activo'"
+                  />
+                </td>
                 <td class="td-acciones">
                   <BaseBoton variante="secundario" @click="abrirDetalle(est)" :icono="Eye">
                     Ver Ficha
@@ -879,8 +966,8 @@ function formatearNombre(persona: {
           <BaseEstadoVacio
             mensaje="No se encontraron apoderados"
             :descripcion="
-              busqueda
-                ? 'Prueba modificando tus términos de búsqueda.'
+              busqueda || filtroEstadoApoderado !== 'todos'
+                ? 'Prueba modificando tus términos de búsqueda o filtros.'
                 : 'Aún no hay apoderados registrados.'
             "
           />
@@ -894,6 +981,7 @@ function formatearNombre(persona: {
                 <th scope="col">DNI</th>
                 <th scope="col">Contacto</th>
                 <th scope="col">Estudiantes a Cargo</th>
+                <th scope="col">Estado</th>
                 <th scope="col" class="th-acciones">Acciones</th>
               </tr>
             </thead>
@@ -942,10 +1030,22 @@ function formatearNombre(persona: {
                   </div>
                   <span v-else class="sin-cursos">Sin estudiantes asociados</span>
                 </td>
+                <td>
+                  <PastillaEstadoCuenta :estado-cuenta="apod.estadoCuenta" />
+                </td>
                 <td class="td-acciones">
-                  <BaseBoton variante="secundario" @click="abrirDetalle(apod)" :icono="Eye">
-                    Ver Ficha
-                  </BaseBoton>
+                  <div class="acciones-fila acciones-fila--ajustada">
+                    <BaseBoton variante="secundario" @click="abrirDetalle(apod)" :icono="Eye">
+                      Ver Ficha
+                    </BaseBoton>
+                    <MenuAccionesPersona
+                      :persona-id="apod.persona.id"
+                      :nombre="formatearNombre(apod.persona)"
+                      :acciones="ACCIONES_APODERADO"
+                      @accion="alElegirAccion(apod, $event)"
+                      @bloqueo-cambiado="recargarLista('apoderado')"
+                    />
+                  </div>
                 </td>
               </tr>
             </tbody>
@@ -971,6 +1071,7 @@ function formatearNombre(persona: {
       @gestionar-tutoria="abrirAsignarTutoria"
       @gestionar-roles="abrirGestionarRoles"
       @editar="abrirModalEditar"
+      @bloqueo-cambiado="recargarLista(tipoPersonaActivo)"
     />
 
     <ModalGestionarRoles
@@ -1176,30 +1277,18 @@ function formatearNombre(persona: {
   text-align: left;
   font-size: var(--texto-secundario);
 }
+/*
+ * Estudiantes y Apoderados: las columnas se ajustan a su contenido y las dos últimas (Estado y Acciones) ocupan
+ * solo lo que necesitan, para que no quede un hueco entre el estado y los botones.
+ */
 .tabla-moderna[aria-label='Estudiantes'],
 .tabla-moderna[aria-label='Apoderados'] {
-  table-layout: fixed;
   min-width: 820px;
 }
-.tabla-moderna[aria-label='Estudiantes'] th:nth-child(1),
-.tabla-moderna[aria-label='Apoderados'] th:nth-child(1) {
-  width: 25%;
-}
-.tabla-moderna[aria-label='Estudiantes'] th:nth-child(2),
-.tabla-moderna[aria-label='Apoderados'] th:nth-child(2) {
-  width: 13%;
-}
-.tabla-moderna[aria-label='Estudiantes'] th:nth-child(3),
-.tabla-moderna[aria-label='Apoderados'] th:nth-child(3) {
-  width: 19%;
-}
-.tabla-moderna[aria-label='Estudiantes'] th:nth-child(4),
-.tabla-moderna[aria-label='Apoderados'] th:nth-child(4) {
-  width: 28%;
-}
-.tabla-moderna[aria-label='Estudiantes'] th:nth-child(5),
-.tabla-moderna[aria-label='Apoderados'] th:nth-child(5) {
-  width: 15%;
+.tabla-moderna[aria-label='Estudiantes'] th:nth-last-child(-n + 2),
+.tabla-moderna[aria-label='Apoderados'] th:nth-last-child(-n + 2) {
+  width: 1%;
+  white-space: nowrap;
 }
 .tabla-moderna th,
 .tabla-moderna td {
@@ -1255,6 +1344,11 @@ function formatearNombre(persona: {
 .contacto-col {
   display: grid;
   gap: var(--espacio-xs);
+}
+/* Cada dato de contacto en su fila y sin partirse: el correo no se separa de su emoji. */
+.contacto-tel,
+.contacto-mail {
+  white-space: nowrap;
 }
 .nombre-persona,
 .chip-nombre {
@@ -1331,6 +1425,11 @@ function formatearNombre(persona: {
   justify-content: flex-end;
   gap: var(--espacio-sm);
   min-width: 260px;
+}
+/* En una tabla de columnas fijas el mínimo de 260 px desborda la celda. */
+.acciones-fila--ajustada {
+  flex-wrap: nowrap;
+  min-width: 0;
 }
 .acciones-fila :deep(.base-boton),
 .td-acciones :deep(.base-boton) {

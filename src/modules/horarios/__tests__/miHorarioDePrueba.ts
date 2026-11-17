@@ -77,6 +77,7 @@ export function vistaMiHorarioDePrueba(cambios: Partial<VistaMiHorario> = {}): V
     ],
     fechaUltimaAprobacion: '2026-11-12T15:00:00.000Z',
     cambioReciente: false,
+    docenteActivo: true,
     mensaje: null,
     ...cambios,
   };

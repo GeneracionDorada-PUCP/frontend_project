@@ -1,8 +1,28 @@
-import { mount, type VueWrapper } from '@vue/test-utils';
-import { describe, expect, it } from 'vitest';
+import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
+import { createPinia, setActivePinia } from 'pinia';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { useConfirmacionStore } from '@/shared/stores/useConfirmacionStore';
 
 import ModalFichaAdministrativo from '../components/ModalFichaAdministrativo.vue';
-import type { FilaAdministrativo } from '../types/usuarios';
+import { usuariosService } from '../services/usuariosService';
+import type { FilaAdministrativo, VistaBloqueo } from '../types/usuarios';
+
+vi.mock('../services/usuariosService', () => ({
+  usuariosService: {
+    obtenerBloqueo: vi.fn<(personaId: string) => Promise<unknown>>(),
+    bloquearUsuario: vi.fn<(personaId: string) => Promise<unknown>>(),
+  },
+}));
+
+const VISTA_BLOQUEO: VistaBloqueo = {
+  tieneCuenta: true,
+  estadoCuenta: 'ACTIVA',
+  accion: 'BLOQUEAR',
+  permitido: true,
+  motivo: null,
+  avisaSinDirector: false,
+};
 
 const FILA: FilaAdministrativo = {
   personaId: 'per-3',
@@ -35,6 +55,12 @@ function boton(wrapper: VueWrapper, texto: string): ReturnType<VueWrapper['find'
 }
 
 describe('ModalFichaAdministrativo', () => {
+  beforeEach(() => {
+    setActivePinia(createPinia());
+    vi.mocked(usuariosService.obtenerBloqueo).mockReset().mockResolvedValue(VISTA_BLOQUEO);
+    vi.mocked(usuariosService.bloquearUsuario).mockReset();
+  });
+
   it('CA-23: muestra el nombre, el aviso de que no tiene perfil y los datos personales y de contacto', () => {
     const wrapper = montar();
 
@@ -89,6 +115,58 @@ describe('ModalFichaAdministrativo', () => {
     await boton(wrapper, 'Cerrar').trigger('click');
 
     expect(wrapper.emitted('update:abierto')).toEqual([[false]]);
+  });
+
+  it('CA-64: el pie trae «Bloquear usuario» a la izquierda de «Editar» y «Cerrar»', async () => {
+    const wrapper = montar();
+    await flushPromises();
+
+    expect(usuariosService.obtenerBloqueo).toHaveBeenCalledWith('per-3');
+    expect(
+      wrapper
+        .get('footer')
+        .findAll('button')
+        .map((b) => b.text()),
+    ).toEqual(['Bloquear usuario', 'Editar', 'Cerrar']);
+  });
+
+  it('CA-64: con la cuenta bloqueada el pie ofrece «Desbloquear usuario»', async () => {
+    vi.mocked(usuariosService.obtenerBloqueo).mockResolvedValue({
+      ...VISTA_BLOQUEO,
+      accion: 'DESBLOQUEAR',
+      estadoCuenta: 'BLOQUEADA',
+    });
+    const wrapper = montar({ ...FILA, estadoCuenta: 'BLOQUEADA' });
+    await flushPromises();
+
+    expect(boton(wrapper, 'Desbloquear usuario')).toBeDefined();
+  });
+
+  it('CA-68: una cuenta bloqueada se muestra en rojo en «Roles y acceso»', () => {
+    const wrapper = montar({ ...FILA, estadoCuenta: 'BLOQUEADA' });
+
+    const estado = wrapper.get('[data-testid="estado-cuenta"]');
+    expect(estado.text()).toBe('Bloqueada');
+    expect(estado.classes()).toContain('dato__valor--bloqueada');
+    expect(montar().get('[data-testid="estado-cuenta"]').classes()).not.toContain(
+      'dato__valor--bloqueada',
+    );
+  });
+
+  it('CA-69: al bloquear desde la ficha avisa con bloqueoCambiado para que la lista se actualice', async () => {
+    vi.spyOn(useConfirmacionStore(), 'pedir').mockResolvedValue(true);
+    vi.mocked(usuariosService.bloquearUsuario).mockResolvedValue({
+      estadoCuenta: 'BLOQUEADA',
+      advertencias: [],
+    });
+    const wrapper = montar();
+    await flushPromises();
+
+    await boton(wrapper, 'Bloquear usuario').trigger('click');
+    await flushPromises();
+
+    expect(usuariosService.bloquearUsuario).toHaveBeenCalledWith('per-3');
+    expect(wrapper.emitted('bloqueoCambiado')).toHaveLength(1);
   });
 
   it('CA-23: sin fila no pinta la ficha', () => {

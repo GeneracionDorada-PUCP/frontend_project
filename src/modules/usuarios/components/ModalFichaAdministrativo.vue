@@ -7,6 +7,7 @@ import BaseModal from '@/shared/components/overlays/BaseModal.vue';
 
 import type { FilaAdministrativo } from '../types/usuarios';
 import { etiquetaEstadoCuenta } from '../utils/estadoCuenta';
+import BotonBloqueoUsuario from './BotonBloqueoUsuario.vue';
 import PastillasRol from './PastillasRol.vue';
 
 const props = defineProps<{
@@ -20,6 +21,8 @@ const emit = defineEmits<{
   'update:abierto': [valor: boolean];
   gestionarRoles: [personaId: string];
   editar: [fila: FilaAdministrativo];
+  /** La cuenta se bloqueó o desbloqueó desde la ficha: la lista debe actualizarse. */
+  bloqueoCambiado: [];
 }>();
 
 const modelAbierto = computed({
@@ -121,13 +124,24 @@ const resumenDePerfiles = computed(() => {
           </div>
           <div class="dato">
             <dt>Cuenta</dt>
-            <dd>{{ etiquetaEstadoCuenta(fila.estadoCuenta) }}</dd>
+            <dd
+              data-testid="estado-cuenta"
+              :class="{ 'dato__valor--bloqueada': fila.estadoCuenta === 'BLOQUEADA' }"
+            >
+              {{ etiquetaEstadoCuenta(fila.estadoCuenta) }}
+            </dd>
           </div>
         </dl>
       </section>
     </div>
 
     <template #pie>
+      <BotonBloqueoUsuario
+        v-if="fila"
+        :persona-id="fila.personaId"
+        :nombre="nombreCompleto"
+        @bloqueo-cambiado="emit('bloqueoCambiado')"
+      />
       <BaseBoton
         variante="secundario"
         :icono="Pencil"
@@ -238,6 +252,11 @@ const resumenDePerfiles = computed(() => {
   flex-direction: column;
   gap: 2px;
   min-width: 0;
+}
+
+.dato__valor--bloqueada {
+  font-weight: 600;
+  color: var(--color-error);
 }
 
 .dato dt {

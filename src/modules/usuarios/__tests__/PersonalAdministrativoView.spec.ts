@@ -135,7 +135,7 @@ describe('PersonalAdministrativoView', () => {
     expect(wrapper.text()).toContain('Registrar persona');
   });
 
-  it('lista los docentes con sus cursos y botones de acciones', async () => {
+  it('lista los docentes con sus cursos, «Ver Ficha» y el menú de más acciones', async () => {
     const wrapper = mount(PersonalAdministrativoView, {
       global: {
         stubs: {
@@ -151,8 +151,8 @@ describe('PersonalAdministrativoView', () => {
     expect(wrapper.text()).toContain('DOC-001');
     expect(wrapper.text()).toContain('Química');
     expect(wrapper.text()).toContain('Ver Ficha');
-    expect(wrapper.text()).toContain('Cursos');
-    expect(wrapper.text()).toContain('Tutoría');
+    expect(wrapper.text()).toContain('Cursos que puede enseñar');
+    expect(wrapper.find('button[aria-haspopup="menu"]').exists()).toBe(true);
   });
 
   it.each([

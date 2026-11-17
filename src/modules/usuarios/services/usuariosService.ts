@@ -26,6 +26,8 @@ import type {
   VinculoConEstudiantePayload,
   PersonaEncontradaDni,
   PersonaRegistrada,
+  ResultadoBloquear,
+  ResultadoDesbloquear,
   ResultadoFijarRoles,
   RolNombre,
   SeccionDisponibleTutoria,
@@ -33,6 +35,7 @@ import type {
   UpdateApoderadoPayload,
   UpdateDocentePayload,
   UpdateEstudiantePayload,
+  VistaBloqueo,
   VistaRolesPersona,
 } from '../types/usuarios';
 
@@ -205,6 +208,26 @@ export const usuariosService = {
       roles,
       cursosIds,
     });
+    return data;
+  },
+
+  // --- BLOQUEO DE CUENTAS (TR-H18) ---
+  async obtenerBloqueo(personaId: string): Promise<VistaBloqueo> {
+    const { data } = await http.get<VistaBloqueo>(`/usuarios/personas/${personaId}/cuenta/bloqueo`);
+    return data;
+  },
+
+  async bloquearUsuario(personaId: string): Promise<ResultadoBloquear> {
+    const { data } = await http.post<ResultadoBloquear>(
+      `/usuarios/personas/${personaId}/cuenta/bloquear`,
+    );
+    return data;
+  },
+
+  async desbloquearUsuario(personaId: string): Promise<ResultadoDesbloquear> {
+    const { data } = await http.post<ResultadoDesbloquear>(
+      `/usuarios/personas/${personaId}/cuenta/desbloquear`,
+    );
     return data;
   },
 

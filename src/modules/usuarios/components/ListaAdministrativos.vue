@@ -5,43 +5,32 @@ import { Eye, RefreshCw } from '@lucide/vue';
 import { useRouter } from 'vue-router';
 
 import { useAuthStore } from '@/modules/auth/stores/authStore';
-import BaseBadgeEstado from '@/shared/components/data/BaseBadgeEstado.vue';
 import BasePaginacion from '@/shared/components/data/BasePaginacion.vue';
-import type { EstadoBadge } from '@/shared/components/data/estados';
 import BaseAlerta from '@/shared/components/feedback/BaseAlerta.vue';
 import BaseEstadoVacio from '@/shared/components/feedback/BaseEstadoVacio.vue';
 import BaseLoader from '@/shared/components/feedback/BaseLoader.vue';
 import BaseBoton from '@/shared/components/forms/BaseBoton.vue';
 import BaseInput from '@/shared/components/forms/BaseInput.vue';
 import BaseSelect from '@/shared/components/forms/BaseSelect.vue';
-import type { OpcionSelect } from '@/shared/components/forms/tipos';
 
 import { useRolesStore } from '../stores/rolesStore';
 import type { AdvertenciaRoles, FilaAdministrativo } from '../types/usuarios';
 import { textosDeAdvertencias } from '../utils/advertenciasRoles';
-import { etiquetaEstadoCuenta } from '../utils/estadoCuenta';
+import { filtrarPorEstadoDeCuenta, type FiltroEstadoPorCuenta } from '../utils/estadoPorCuenta';
+import { OPCIONES_FILTRO_ADMINISTRATIVO } from '../utils/opcionesFiltroEstado';
 import ModalFichaAdministrativo from './ModalFichaAdministrativo.vue';
+import MenuAccionesPersona, { type AccionMenu } from './MenuAccionesPersona.vue';
 import ModalGestionarRoles from './ModalGestionarRoles.vue';
+import PastillaEstadoCuenta from './PastillaEstadoCuenta.vue';
 import PastillasRol from './PastillasRol.vue';
 
 const TAMANO_PAGINA = 10;
 
-/** Filtro por el estado de la cuenta; los valores son los que envía el servidor. */
-const OPCIONES_ESTADO: OpcionSelect[] = [
-  { valor: 'todos', etiqueta: 'Todos' },
-  { valor: 'ACTIVA', etiqueta: 'Activa' },
-  { valor: 'PENDIENTE', etiqueta: 'Pendiente' },
-  { valor: 'BLOQUEADA', etiqueta: 'Bloqueada' },
-  { valor: 'INACTIVA', etiqueta: 'Inactiva' },
+/** Atajos del menú de cada fila; el bloqueo lo agrega el propio menú. */
+const ACCIONES_FILA: AccionMenu[] = [
+  { clave: 'editar', etiqueta: 'Editar datos' },
+  { clave: 'roles', etiqueta: 'Gestionar roles' },
 ];
-
-/** Pastilla que corresponde a cada estado de cuenta; un estado desconocido se muestra neutro. */
-const BADGE_DE_CUENTA: Record<string, EstadoBadge> = {
-  ACTIVA: 'activo',
-  PENDIENTE: 'pendiente',
-  BLOQUEADA: 'moroso',
-  INACTIVA: 'inactivo',
-};
 
 /** `rolesGuardados`: los roles cambiados aquí pueden sumar o quitar docentes y apoderados de otras pestañas. */
 const emit = defineEmits<{ rolesGuardados: [] }>();
@@ -52,7 +41,7 @@ const authStore = useAuthStore();
 const router = useRouter();
 
 const busqueda = ref('');
-const filtroEstado = ref('todos');
+const filtroEstado = ref<FiltroEstadoPorCuenta>('todos');
 const pagina = ref(1);
 const errorCarga = ref<string | null>(null);
 /** Avisos del servidor sobre el Director tras la última asignación o edición que lo involucró. */
@@ -82,10 +71,8 @@ function coincide(fila: FilaAdministrativo, consulta: string): boolean {
 
 const filtradas = computed<FilaAdministrativo[]>(() => {
   const consulta = busqueda.value.trim().toLowerCase();
-  return administrativos.value.filter(
-    (fila) =>
-      (filtroEstado.value === 'todos' || fila.estadoCuenta === filtroEstado.value) &&
-      (!consulta || coincide(fila, consulta)),
+  return filtrarPorEstadoDeCuenta(administrativos.value, filtroEstado.value).filter(
+    (fila) => !consulta || coincide(fila, consulta),
   );
 });
 
@@ -137,7 +124,9 @@ function abrirFicha(fila: FilaAdministrativo): void {
 /** Como en las demás fichas: se cierra la ficha y queda solo la ventana de roles. */
 function abrirGestionarRoles(personaId: string): void {
   personaRolesId.value = personaId;
-  eraDirector.value = filaFicha.value?.roles.includes('Director') ?? false;
+  eraDirector.value =
+    administrativos.value.find((f) => f.personaId === personaId)?.roles.includes('Director') ??
+    false;
   modalFichaAbierto.value = false;
   modalRolesAbierto.value = true;
 }
@@ -152,17 +141,35 @@ async function alEditarRoles(advertencias: AdvertenciaRoles[]): Promise<void> {
 }
 
 /** Los datos de quien no tiene perfil se editan en la pantalla propia de edición. */
-function abrirEdicion(): void {
-  if (!personaFichaId.value) {
+function abrirEdicionDe(personaId: string | null): void {
+  if (!personaId) {
     return;
   }
   void router.push({
     name: 'admin-personal-administrativo-editar',
-    params: { tipo: 'administrativo', id: personaFichaId.value },
+    params: { tipo: 'administrativo', id: personaId },
   });
 }
 
-onMounted(recargar);
+/** «Editar» de la ficha abierta. */
+function abrirEdicion(): void {
+  abrirEdicionDe(personaFichaId.value);
+}
+
+function alElegirAccion(fila: FilaAdministrativo, clave: string): void {
+  if (clave === 'editar') {
+    abrirEdicionDe(fila.personaId);
+  } else if (clave === 'roles') {
+    abrirGestionarRoles(fila.personaId);
+  }
+}
+
+// La lista vive en el almacén y la pantalla la refresca sola: solo se pide al abrir si todavía no hay ninguna.
+onMounted(() => {
+  if (resumen.value === null) {
+    void recargar();
+  }
+});
 </script>
 
 <template>
@@ -204,7 +211,11 @@ onMounted(recargar);
           etiqueta="Buscar por nombre, apellido o DNI"
           placeholder="Nombre, apellido, DNI o correo..."
         />
-        <BaseSelect v-model="filtroEstado" etiqueta="Estado" :opciones="OPCIONES_ESTADO" />
+        <BaseSelect
+          v-model="filtroEstado"
+          etiqueta="Estado"
+          :opciones="OPCIONES_FILTRO_ADMINISTRATIVO"
+        />
         <BaseBoton
           variante="secundario"
           :cargando="cargandoAdministrativos"
@@ -237,7 +248,7 @@ onMounted(recargar);
               <th>Persona</th>
               <th>Correo de acceso</th>
               <th>Roles</th>
-              <th>Cuenta</th>
+              <th>Estado</th>
               <th class="lista-administrativos__th-acciones">Acciones</th>
             </tr>
           </thead>
@@ -260,15 +271,21 @@ onMounted(recargar);
               <td class="lista-administrativos__correo">{{ fila.correoAcceso }}</td>
               <td><PastillasRol :roles="fila.roles" /></td>
               <td>
-                <BaseBadgeEstado
-                  :estado="BADGE_DE_CUENTA[fila.estadoCuenta] ?? 'inactivo'"
-                  :etiqueta="etiquetaEstadoCuenta(fila.estadoCuenta)"
-                />
+                <PastillaEstadoCuenta :estado-cuenta="fila.estadoCuenta" />
               </td>
               <td class="lista-administrativos__td-acciones">
-                <BaseBoton variante="secundario" :icono="Eye" @click="abrirFicha(fila)">
-                  Ver Ficha
-                </BaseBoton>
+                <div class="lista-administrativos__acciones">
+                  <BaseBoton variante="secundario" :icono="Eye" @click="abrirFicha(fila)">
+                    Ver Ficha
+                  </BaseBoton>
+                  <MenuAccionesPersona
+                    :persona-id="fila.personaId"
+                    :nombre="nombreCompleto(fila)"
+                    :acciones="ACCIONES_FILA"
+                    @accion="alElegirAccion(fila, $event)"
+                    @bloqueo-cambiado="recargar"
+                  />
+                </div>
               </td>
             </tr>
           </tbody>
@@ -290,6 +307,7 @@ onMounted(recargar);
       :es-usted="filaFicha?.cuentaId === authStore.usuario?.id"
       @gestionar-roles="abrirGestionarRoles"
       @editar="abrirEdicion"
+      @bloqueo-cambiado="recargar"
     />
     <ModalGestionarRoles
       v-model:abierto="modalRolesAbierto"
@@ -378,6 +396,12 @@ th {
 .lista-administrativos__td-acciones {
   text-align: right;
   white-space: nowrap;
+}
+
+.lista-administrativos__acciones {
+  display: inline-flex;
+  gap: var(--espacio-sm);
+  align-items: center;
 }
 
 .persona {

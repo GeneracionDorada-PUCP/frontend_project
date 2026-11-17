@@ -3,6 +3,7 @@ import { createPinia, setActivePinia } from 'pinia';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { useConfirmacionStore } from '@/shared/stores/useConfirmacionStore';
+import { useNotificacionesStore } from '@/shared/stores/useNotificacionesStore';
 
 import { usuariosService } from '../services/usuariosService';
 import VinculosPersona from '../components/VinculosPersona.vue';
@@ -124,6 +125,34 @@ describe('EditarPersonaView', () => {
       name: 'admin-personal-administrativo',
       query: { pestana: 'docente' },
     });
+  });
+
+  it('CA-76: al terminar de guardar muestra un aviso de éxito con el nombre de la persona', async () => {
+    vi.mocked(usuariosService.actualizarDocente).mockResolvedValue(DOCENTE as never);
+    const wrapper = await montar('docente', 'doc-1');
+
+    await wrapper.get('#edicion-dni').setValue('87654321');
+    await wrapper.get('form').trigger('submit');
+    await flushPromises();
+
+    const avisos = useNotificacionesStore().cola;
+    expect(avisos).toHaveLength(1);
+    expect(avisos[0]).toMatchObject({ tipo: 'exito' });
+    expect(avisos[0]!.mensaje).toMatch(/^Se guardaron los datos de .+\.$/);
+  });
+
+  it('CA-76: si el guardado falla no muestra el aviso de éxito', async () => {
+    vi.mocked(usuariosService.actualizarDocente).mockRejectedValue({
+      isAxiosError: true,
+      response: { status: 409, data: { message: 'Ya existe otra persona registrada con ese DNI' } },
+    });
+    const wrapper = await montar('docente', 'doc-1');
+
+    await wrapper.get('#edicion-dni').setValue('87654321');
+    await wrapper.get('form').trigger('submit');
+    await flushPromises();
+
+    expect(useNotificacionesStore().cola.filter((n) => n.tipo === 'exito')).toEqual([]);
   });
 
   it('si el servidor rechaza el DNI por repetido, muestra su mensaje y se queda en la pantalla', async () => {

@@ -2,6 +2,8 @@ import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { createPinia, setActivePinia } from 'pinia';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { useConfirmacionStore } from '@/shared/stores/useConfirmacionStore';
+
 import ModalDetallePersona from '../components/ModalDetallePersona.vue';
 import { usuariosService } from '../services/usuariosService';
 import type {
@@ -17,6 +19,8 @@ import type {
 vi.mock('../services/usuariosService', () => ({
   usuariosService: {
     obtenerRolesPersona: vi.fn<(personaId: string) => Promise<unknown>>(),
+    obtenerBloqueo: vi.fn<(personaId: string) => Promise<unknown>>(),
+    bloquearUsuario: vi.fn<(personaId: string) => Promise<unknown>>(),
     listarAniosEscolares: vi.fn<() => Promise<unknown>>(),
     obtenerTutoriasDocente: vi.fn<() => Promise<unknown>>(),
     obtenerAsignacionesDocente: vi.fn<() => Promise<unknown>>(),
@@ -99,6 +103,15 @@ describe('ModalDetallePersona: bloque «Roles y acceso»', () => {
   beforeEach(() => {
     setActivePinia(createPinia());
     vi.mocked(usuariosService.obtenerRolesPersona).mockReset();
+    vi.mocked(usuariosService.obtenerBloqueo).mockReset().mockResolvedValue({
+      tieneCuenta: true,
+      estadoCuenta: 'ACTIVA',
+      accion: 'BLOQUEAR',
+      permitido: true,
+      motivo: null,
+      avisaSinDirector: false,
+    });
+    vi.mocked(usuariosService.bloquearUsuario).mockReset();
     vi.mocked(usuariosService.listarAniosEscolares).mockResolvedValue([]);
     vi.mocked(usuariosService.obtenerTutoriasDocente).mockResolvedValue([]);
     vi.mocked(usuariosService.obtenerAsignacionesDocente).mockResolvedValue([]);
@@ -115,6 +128,82 @@ describe('ModalDetallePersona: bloque «Roles y acceso»', () => {
     expect(bloque.text()).toContain('mquispe@colegio.edu.pe');
     expect(bloque.text()).toContain('Activa');
     expect(botonGestionar(wrapper)).toBeDefined();
+  });
+
+  it('CA-64: el pie de la ficha de un docente trae «Bloquear usuario» a la izquierda de «Editar» y «Cerrar»', async () => {
+    const wrapper = await abrirFicha('docente', docente);
+
+    expect(usuariosService.obtenerBloqueo).toHaveBeenCalledWith(PERSONA);
+    expect(
+      wrapper
+        .get('footer')
+        .findAll('button')
+        .map((b) => b.text()),
+    ).toEqual(['Bloquear usuario', 'Editar', 'Cerrar']);
+  });
+
+  it('CA-62: la ficha de un estudiante no ofrece bloquear ni consulta el bloqueo', async () => {
+    const wrapper = await abrirFicha(
+      'estudiante',
+      estudiante,
+      vistaDePrueba({ tieneCuenta: false }),
+    );
+
+    expect(
+      wrapper
+        .get('footer')
+        .findAll('button')
+        .map((b) => b.text()),
+    ).toEqual(['Editar', 'Cerrar']);
+    expect(usuariosService.obtenerBloqueo).not.toHaveBeenCalled();
+  });
+
+  it('CA-68: una cuenta bloqueada se muestra en rojo en «Roles y acceso»', async () => {
+    const wrapper = await abrirFicha(
+      'docente',
+      docente,
+      vistaDePrueba({ estadoCuenta: 'BLOQUEADA' }),
+    );
+
+    const estado = wrapper.get('[data-testid="estado-cuenta"]');
+    expect(estado.text()).toBe('Bloqueada');
+    expect(estado.classes()).toContain('dato-item__valor--bloqueada');
+  });
+
+  it('CA-69: tras bloquear desde la ficha se vuelve a pedir el estado de la cuenta', async () => {
+    vi.spyOn(useConfirmacionStore(), 'pedir').mockResolvedValue(true);
+    vi.mocked(usuariosService.bloquearUsuario).mockResolvedValue({
+      estadoCuenta: 'BLOQUEADA',
+      advertencias: [],
+    });
+    const wrapper = await abrirFicha('docente', docente);
+    expect(usuariosService.obtenerRolesPersona).toHaveBeenCalledTimes(1);
+
+    await wrapper
+      .findAll('button')
+      .find((b) => b.text().includes('Bloquear usuario'))!
+      .trigger('click');
+    await flushPromises();
+
+    expect(usuariosService.bloquearUsuario).toHaveBeenCalledWith(PERSONA);
+    expect(usuariosService.obtenerRolesPersona).toHaveBeenCalledTimes(2);
+  });
+
+  it('CA-69: tras bloquear desde la ficha avisa con bloqueoCambiado para que la tabla se actualice', async () => {
+    vi.spyOn(useConfirmacionStore(), 'pedir').mockResolvedValue(true);
+    vi.mocked(usuariosService.bloquearUsuario).mockResolvedValue({
+      estadoCuenta: 'BLOQUEADA',
+      advertencias: [],
+    });
+    const wrapper = await abrirFicha('docente', docente);
+
+    await wrapper
+      .findAll('button')
+      .find((b) => b.text().includes('Bloquear usuario'))!
+      .trigger('click');
+    await flushPromises();
+
+    expect(wrapper.emitted('bloqueoCambiado')).toHaveLength(1);
   });
 
   it('CA-16: mientras carga muestra el indicador de carga', async () => {

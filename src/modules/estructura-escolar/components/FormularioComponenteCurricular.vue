@@ -154,7 +154,9 @@ const gradosFiltrados = computed(() => {
 });
 
 function agregarGrado(gradoId: string): void {
-  if (!gradoIds.value.includes(gradoId)) gradoIds.value.push(gradoId);
+  if (!gradoIds.value.includes(gradoId)) {
+    gradoIds.value.push(gradoId);
+  }
   busquedaGrado.value = '';
   listaGradosAbierta.value = false;
 }
@@ -171,7 +173,9 @@ function manejarTeclaGrado(evento: KeyboardEvent): void {
     agregarGrado(gradosFiltrados.value[0].id);
   } else if (evento.key === 'Backspace' && busquedaGrado.value === '') {
     const ultimoId = gradoIds.value[gradoIds.value.length - 1];
-    if (ultimoId) quitarGrado(ultimoId);
+    if (ultimoId) {
+      quitarGrado(ultimoId);
+    }
   }
 }
 

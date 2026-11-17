@@ -50,6 +50,7 @@ function handleConfirmarEliminar(componente: ComponenteCurricular): void {
         <tr>
           <th scope="col">Área / Curso</th>
           <th scope="col">Código</th>
+          <th scope="col">Grados</th>
           <th scope="col">Horas semanales</th>
           <th scope="col">Competencias evaluables</th>
           <th v-if="!soloLectura" scope="col" class="tabla__acciones-cabecera">Acciones</th>
@@ -57,7 +58,7 @@ function handleConfirmarEliminar(componente: ComponenteCurricular): void {
       </thead>
       <tbody>
         <tr v-if="componentes.length === 0">
-          <td :colspan="soloLectura ? 4 : 5" class="tabla__vacio">
+          <td :colspan="soloLectura ? 5 : 6" class="tabla__vacio">
             No hay cursos vigentes en este año escolar.
           </td>
         </tr>
@@ -69,6 +70,12 @@ function handleConfirmarEliminar(componente: ComponenteCurricular): void {
             </span>
           </td>
           <td>{{ componente.codigo }}</td>
+          <td>
+            <span v-if="componente.grados.length" class="tabla__detalle">
+              {{ componente.grados.map((grado) => grado.nombre).join(', ') }}
+            </span>
+            <span v-else class="tabla__detalle">Sin grados</span>
+          </td>
           <td>{{ componente.horasSemanas ?? '—' }}</td>
           <td>
             <template v-if="componente.competencias.length > 0">

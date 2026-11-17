@@ -83,7 +83,7 @@ describe('Integración de los cuatro bimestres en Registro de Entregables (A2)',
       api.periodos.length,
       cuatroPeriodos2026[2]!,
       cuatroPeriodos2026[0]!,
-      cuatroPeriodos2026[3]!,
+      { ...cuatroPeriodos2026[3]!, estado: 'POR_ABRIR' },
       cuatroPeriodos2026[1]!,
     );
     const ordenados = await periodoAcademicoService.listarPeriodos('anio-prueba');
@@ -139,6 +139,9 @@ describe('Integración de los cuatro bimestres en Registro de Entregables (A2)',
     expect(tabs[2]!.text()).toContain('3');
     expect(tabs[3]!.text()).toContain('Bimestre');
     expect(tabs[3]!.text()).toContain('4');
+    expect(tabs[0]!.text()).toContain('Cerrado');
+    expect(tabs[1]!.text()).toContain('Abierto');
+    expect(tabs[2]!.text()).toContain('Por abrir');
   });
 
   it('permite cambiar de bimestre haciendo clic en la pestaña y recarga los entregables de ese bimestre', async () => {
@@ -172,27 +175,44 @@ describe('Integración de los cuatro bimestres en Registro de Entregables (A2)',
 
     const { wrapper, store } = await abrirVistaEntregables();
 
-    // Por defecto abre Periodo 1 (Cerrado)
-    expect(store.entregables.map((e) => e.id)).toEqual(['entregable-bim-1']);
+    // Por defecto abre el primer periodo ABIERTO: Periodo 2.
+    expect(store.entregables.map((e) => e.id)).toEqual(['entregable-bim-2']);
     const tabs = wrapper.findAll('.selector-bimestres__tab');
-    expect(tabs[0]!.classes()).toContain('selector-bimestres__tab--activo');
+    expect(tabs[1]!.classes()).toContain('selector-bimestres__tab--activo');
 
-    // Cambiar a Bimestre 2 (Abierto)
-    await tabs[1]!.trigger('click');
+    // Cambiar a Bimestre 1 (Cerrado)
+    await tabs[0]!.trigger('click');
     await flushPromises();
 
     const tabsActualizados = wrapper.findAll('.selector-bimestres__tab');
-    expect(tabsActualizados[1]!.classes()).toContain('selector-bimestres__tab--activo');
-    expect(tabsActualizados[0]!.classes()).not.toContain('selector-bimestres__tab--activo');
-    expect(store.entregables.map((e) => e.id)).toEqual(['entregable-bim-2']);
+    expect(tabsActualizados[0]!.classes()).toContain('selector-bimestres__tab--activo');
+    expect(tabsActualizados[1]!.classes()).not.toContain('selector-bimestres__tab--activo');
+    expect(store.entregables.map((e) => e.id)).toEqual(['entregable-bim-1']);
     expect(api.get).toHaveBeenCalledWith('/entregable', {
-      params: { asignacionCursoId: 'asignacion-a', periodoAcademicoId: 'periodo-bim-2' },
+      params: { asignacionCursoId: 'asignacion-a', periodoAcademicoId: 'periodo-bim-1' },
     });
+  });
+
+  it('si no hay periodos ABIERTO selecciona el último periodo CERRADO', async () => {
+    api.periodos.splice(
+      0,
+      api.periodos.length,
+      { ...cuatroPeriodos2026[0]!, estado: 'CERRADO' },
+      { ...cuatroPeriodos2026[1]!, estado: 'CERRADO' },
+      cuatroPeriodos2026[2]!,
+      { ...cuatroPeriodos2026[3]!, estado: 'POR_ABRIR' },
+    );
+
+    const { wrapper } = await abrirVistaEntregables();
+    const tabs = wrapper.findAll('.selector-bimestres__tab');
+
+    expect(tabs[1]!.classes()).toContain('selector-bimestres__tab--activo');
+    expect(tabs[1]!.text()).toContain('Cerrado');
   });
 
   it('bloquea la creación/edición en bimestre CERRADO y la permite en bimestre ABIERTO/FUTURO', async () => {
     api.periodos.splice(0, api.periodos.length, ...cuatroPeriodos2026);
-    const { wrapper } = await abrirVistaEntregables();
+    const { wrapper } = await abrirVistaEntregables('?periodoId=periodo-bim-1');
 
     // En Bimestre 1 (Cerrado), el botón Crear entregable está deshabilitado
     const botonCrear = wrapper
@@ -246,7 +266,7 @@ describe('Integración de los cuatro bimestres en Registro de Entregables (A2)',
       fechaLimite: null,
     });
 
-    const { wrapper } = await abrirVistaEntregables();
+    const { wrapper } = await abrirVistaEntregables('?periodoId=periodo-bim-1');
 
     const pestanas = wrapper.findAll('.pestanas-modulo__tab');
     expect(pestanas).toHaveLength(2);

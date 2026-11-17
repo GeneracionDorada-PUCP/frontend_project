@@ -2,7 +2,8 @@ import { defineStore } from 'pinia';
 import { computed, ref } from 'vue';
 
 import { matriculaService } from '@/modules/matricula/services/matriculaService';
-import type { TarifasAnioEscolar } from '@/modules/matricula/types/Matricula';
+import { portalApoderadoService } from '@/modules/matricula/services/portalApoderadoService';
+import type { ResumenApoderado, TarifasAnioEscolar } from '@/modules/matricula/types/Matricula';
 
 /**
  * Estado compartido por las pantallas de matrícula: los años escolares que admiten matrícula y
@@ -51,6 +52,11 @@ export const useMatriculaStore = defineStore('matricula', () => {
     anioSeleccionadoId.value = id;
   }
 
+  /** AD-H07: resumen de los hijos del apoderado para su panel principal. */
+  function obtenerResumenApoderado(): Promise<ResumenApoderado> {
+    return portalApoderadoService.obtenerResumen();
+  }
+
   return {
     anios,
     anioSeleccionadoId,
@@ -59,5 +65,6 @@ export const useMatriculaStore = defineStore('matricula', () => {
     anioPorAbrir,
     cargarAnios,
     seleccionarAnio,
+    obtenerResumenApoderado,
   };
 });

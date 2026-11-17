@@ -43,8 +43,10 @@ export function filtrarAniosEvaluaciones(
 function periodoInicial(periodos: PeriodoAcademicoApiDto[]): PeriodoAcademicoApiDto | undefined {
   return (
     periodos.find((periodo) => periodo.estado === 'ABIERTO') ??
-    [...periodos].reverse().find((periodo) => periodo.estado === 'CERRADO') ??
-    periodos[0]
+    periodos
+      .filter((periodo) => periodo.estado === 'CERRADO')
+      .sort((a, b) => b.orden - a.orden)[0] ??
+    [...periodos].sort((a, b) => a.orden - b.orden)[0]
   );
 }
 
@@ -60,6 +62,8 @@ export const useEvaluacionesNotasStore = defineStore('evaluacionesNotas', () => 
   const cursos = ref<ResumenCursoNotas[]>([]);
   const validaciones = ref<ValidacionPorCurso>({});
   const cargando = ref(false);
+  const resumenesCache = new Map<string, ResumenCursoNotas[]>();
+  const validacionesCache = new Map<string, ValidacionPorCurso>();
   let version = 0;
 
   const anioSeleccionado = computed(() => anios.value.find((anio) => anio.id === anioId.value));
@@ -116,11 +120,18 @@ export const useEvaluacionesNotasStore = defineStore('evaluacionesNotas', () => 
   }
 
   /** Vuelve a consultar el avance y la validación de A4 de los cursos completos. */
-  async function cargarCursos(): Promise<void> {
+  async function cargarCursos(forzar = false): Promise<void> {
     const actual = ++version;
     if (!anioId.value || !periodoId.value) {
       cursos.value = [];
       validaciones.value = {};
+      return;
+    }
+    const clave = `${anioId.value}:${periodoId.value}`;
+    if (!forzar && resumenesCache.has(clave)) {
+      cursos.value = resumenesCache.get(clave)!;
+      validaciones.value = validacionesCache.get(clave) ?? {};
+      cargando.value = false;
       return;
     }
     cargando.value = true;
@@ -137,6 +148,8 @@ export const useEvaluacionesNotasStore = defineStore('evaluacionesNotas', () => 
       }
       cursos.value = resumenes;
       validaciones.value = nuevasValidaciones;
+      resumenesCache.set(clave, resumenes);
+      validacionesCache.set(clave, nuevasValidaciones);
     } finally {
       if (actual === version) {
         cargando.value = false;
@@ -145,6 +158,11 @@ export const useEvaluacionesNotasStore = defineStore('evaluacionesNotas', () => 
   }
 
   async function validarCompletos(resumenes: ResumenCursoNotas[]): Promise<ValidacionPorCurso> {
+    const esUltimoPeriodo =
+      periodoSeleccionado.value?.orden === Math.max(...periodos.value.map((periodo) => periodo.orden));
+    if (!esUltimoPeriodo) {
+      return {};
+    }
     const candidatos = resumenes.filter(
       (curso) =>
         curso.estadoFinalizacion === 'EN_PROCESO' &&

@@ -21,7 +21,12 @@ export type EstadoProceso =
   | 'PENDIENTE_VALIDACION'
   | 'PENDIENTE_PAGO'
   | 'MATRICULADO'
-  | 'ANULADA';
+  | 'ANULADA'
+  | 'RETIRADO';
+
+/** Resultado de promoción del año de origen que registra el módulo Académico (AC-H27). */
+export type ResultadoPromocion =
+  'PROMOVIDO' | 'REQUIERE_RECUPERACION' | 'PERMANECE' | 'PENDIENTE_VALIDACION' | 'NO_PROMOVIDO';
 
 /** Continuidad (AD-H01) o estudiante nuevo (AD-H02). */
 export type TipoSolicitud = 'CONTINUIDAD' | 'ADMISION';
@@ -61,9 +66,71 @@ export interface FilaProceso {
   seccionActual: string | null;
   porcentajeDescuento: number;
   ordenPago: OrdenPago | null;
+  /** Resultado de promoción del año anterior (AC-H27); null si Académico aún no lo registra. */
+  resultadoPromocion: ResultadoPromocion | null;
+  /** Motivo académico por el que todavía no puede continuar. */
+  bloqueoAcademico: string | null;
+  fechaRetiro: string | null;
+  motivoRetiro: string | null;
+}
+
+/** Resultado de registrar o revertir el retiro de un estudiante. */
+export interface ResultadoRetiro {
+  matriculaId: string;
+  estado: EstadoProceso;
+  fechaRetiro: string | null;
+  motivoRetiro: string | null;
+  obligacionesAfectadas: number;
+  deudaPendiente: number;
+  matriculasSiguientesAnuladas: number;
+}
+
+/** Matrícula por continuidad iniciada por el administrador (AD-H01). */
+export interface ContinuidadIniciada {
+  matriculaId: string;
+  estudianteId: string;
+  gradoDestino: string;
+  repite: boolean;
 }
 
 // ---------- Portal del apoderado ----------
+
+/** Próximo pago que el apoderado puede realizar. */
+export interface ProximoPago {
+  obligacionId: string;
+  concepto: string;
+  fechaLimitePago: string;
+  monto: number;
+}
+
+/** Resumen de un hijo en el panel principal del apoderado (AD-H07). */
+export interface ResumenHijo {
+  estudianteId: string;
+  codigoEstudiante: string;
+  nombres: string;
+  apellidoPaterno: string;
+  apellidoMaterno: string | null;
+  anio: number | null;
+  anioEscolarId: string | null;
+  grado: string | null;
+  seccion: string | null;
+  tutor: string | null;
+  estadoMatricula: EstadoProceso | null;
+  anioSiguiente: number | null;
+  estadoMatriculaSiguiente: EstadoProceso | null;
+  cantidadPendientes: number;
+  montoPendiente: number;
+  cantidadVencidas: number;
+  montoVencido: number;
+  actividadesPendientes: number;
+  proximoPago: ProximoPago | null;
+}
+
+/** Panel principal del apoderado: periodo activo y resumen de cada hijo. */
+export interface ResumenApoderado {
+  anioActivo: number | null;
+  hijos: ResumenHijo[];
+}
 
 export interface RepresentadoMatricula extends FilaProceso {
   parentesco: Parentesco;
@@ -171,6 +238,7 @@ export interface ResumenProceso {
   pendienteActualizacion: number;
   pendientePago: number;
   matriculados: number;
+  retirados: number;
 }
 
 export interface ListadoProceso {

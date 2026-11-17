@@ -21,6 +21,7 @@ function fila(extra: Partial<FilaCierreGeneral> = {}): FilaCierreGeneral {
     estadoFinalizacion: 'FINALIZADO',
     bloquea: false,
     motivo: null,
+    detalleBloqueos: [],
     ...extra,
   };
 }
@@ -37,6 +38,7 @@ function verificacion(extra: Partial<VerificacionCierreGeneral> = {}): Verificac
     asignaciones: [fila()],
     resumen: { total: 1, finalizadas: 1, enProceso: 0, noEvaluables: 0, incompletas: 0 },
     ...extra,
+    bloqueosAnuales: extra.bloqueosAnuales ?? [],
   };
 }
 
@@ -59,6 +61,7 @@ async function montar(respuesta: VerificacionCierreGeneral) {
   vi.spyOn(libretaNotasService, 'listarAnios').mockResolvedValue([
     { id: 'anio', anio: 2026, estado: 'ACTIVO' },
   ]);
+  vi.spyOn(libretaNotasService, 'listarSecciones').mockResolvedValue([]);
   vi.spyOn(periodoAcademicoService, 'listarPeriodos').mockResolvedValue([
     { id: 'p1', anioEscolarId: 'anio', orden: 1, estado: 'ABIERTO', fechaInicio: '', fechaFin: '' },
     {
@@ -103,6 +106,34 @@ describe('Cierre general del Director', () => {
     expect(wrapper.text()).toContain('El docente aún no finaliza el curso');
     expect(botonCerrar(wrapper)!.attributes('disabled')).toBeDefined();
     expect(wrapper.findAll('tbody tr')[0]!.text()).toContain('Física');
+  });
+
+  it('muestra matrícula, competencia y entregable de los resultados pendientes', async () => {
+    const wrapper = await montar(
+      verificacion({
+        asignaciones: [
+          fila({
+            bloquea: true,
+            estadoFinalizacion: 'EN_PROCESO',
+            motivo: 'El docente aún no finaliza el curso',
+            detalleBloqueos: [
+              {
+                matriculaId: 'mat-1',
+                estudiante: 'Ana Pérez',
+                competenciaId: 'comp-1',
+                competencia: 'Gestiona datos',
+                estado: 'PENDIENTE',
+                entregables: [{ id: 'ent-1', titulo: 'Informe' }],
+              },
+            ],
+          }),
+        ],
+      }),
+    );
+
+    expect(wrapper.text()).toContain('Matrícula mat-1');
+    expect(wrapper.text()).toContain('Gestiona datos (comp-1)');
+    expect(wrapper.text()).toContain('Informe (ent-1)');
   });
 
   it('cierra el bimestre seleccionado tras confirmar', async () => {
@@ -166,7 +197,11 @@ describe('Cierre general del Director', () => {
   it('la pestaña Libreta abre la consulta de libretas', async () => {
     const wrapper = await montar(verificacion());
 
-    await wrapper.findAll('.cierre-general__pestana')[1]!.trigger('click');
+    const pestanaLibreta = wrapper
+      .findAll('.cierre-general__pestana')
+      .find((pestana) => pestana.text().includes('Libreta'));
+    expect(pestanaLibreta).toBeDefined();
+    await pestanaLibreta!.trigger('click');
 
     expect(wrapper.find('.libreta-stub').exists()).toBe(true);
   });

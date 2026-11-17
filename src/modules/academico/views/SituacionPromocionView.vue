@@ -563,6 +563,18 @@ async function imprimir() {
           <p class="promocion__banner-descripcion">
             {{ descripcionSituacion(seleccion) }}
           </p>
+          <!-- AD-H01: la matrícula por continuidad usa este resultado (siguiente grado o el mismo) -->
+          <RouterLink
+            v-if="seleccion.situacion === 'PROMOVIDO' || seleccion.situacion === 'PERMANECE'"
+            class="promocion__enlace-continuidad"
+            data-html2canvas-ignore
+            :to="{
+              name: 'admin-matricula',
+              query: { buscar: seleccion.estudiante.codigo, anio: String(seleccion.anio + 1) },
+            }"
+          >
+            Gestionar matrícula por continuidad →
+          </RouterLink>
         </div>
 
         <!-- Sección de Resultados Anuales por Área -->
@@ -1199,6 +1211,15 @@ async function imprimir() {
   display: flex;
   align-items: center;
   gap: 8px;
+}
+
+.promocion__enlace-continuidad {
+  display: inline-block;
+  margin-top: var(--espacio-sm);
+  font-size: var(--texto-pequeno);
+  font-weight: 600;
+  color: var(--color-primario);
+  text-decoration: underline;
 }
 
 .promocion__btn-imprimir {

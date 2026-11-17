@@ -5,6 +5,8 @@ import type {
   DiaDeAsistencia,
   RegistroEntrada,
   ReporteDeAsistencia,
+  IncidenciaJustificable,
+  MotivoJustificacion,
 } from '@/modules/asistencia/types/Asistencia';
 
 /**
@@ -56,6 +58,27 @@ async function exportarReporte(periodoId: string): Promise<ArchivoReporte> {
   return { blob: respuesta.data, nombreArchivo: nombre ?? NOMBRE_ARCHIVO_POR_DEFECTO };
 }
 
+async function listarIncidencias(): Promise<IncidenciaJustificable[]> {
+  const respuesta = await http.get<IncidenciaJustificable[]>('/asistencia/mi-seccion/justificaciones');
+  return respuesta.data;
+}
+
+async function justificar(registroId: string, motivo: MotivoJustificacion): Promise<IncidenciaJustificable> {
+  const respuesta = await http.post<IncidenciaJustificable>(
+    `/asistencia/mi-seccion/justificaciones/${registroId}`,
+    { motivo },
+  );
+  return respuesta.data;
+}
+
+async function editarJustificacion(id: string, motivo: MotivoJustificacion): Promise<IncidenciaJustificable> {
+  const respuesta = await http.patch<IncidenciaJustificable>(
+    `/asistencia/mi-seccion/justificaciones/${id}`,
+    { motivo },
+  );
+  return respuesta.data;
+}
+
 /** Acceso a la API de asistencia diaria y del reporte de la sección del tutor. */
 export const asistenciaService = {
   consultar,
@@ -63,4 +86,7 @@ export const asistenciaService = {
   corregirHoy,
   obtenerReporte,
   exportarReporte,
+  listarIncidencias,
+  justificar,
+  editarJustificacion,
 };

@@ -1,9 +1,13 @@
 import { http } from '@/shared/api/http';
 import type { VerificacionCierreGeneral } from '../types/CierreGeneral';
 
-async function verificar(periodoAcademicoId: string): Promise<VerificacionCierreGeneral> {
+async function verificar(
+  periodoAcademicoId: string,
+  seccionGradoAnioId?: string,
+): Promise<VerificacionCierreGeneral> {
   const { data } = await http.get<VerificacionCierreGeneral>(
     `/cierre-general/periodos/${periodoAcademicoId}`,
+    { params: { seccionGradoAnioId } },
   );
   return data;
 }

@@ -100,6 +100,11 @@ async function montar(respuesta: DiaDeAsistencia) {
         name: 'tutor-asistencia-reporte',
         component: { template: '<div />' },
       },
+      {
+        path: '/tutor/asistencia/justificaciones',
+        name: 'tutor-asistencia-justificaciones',
+        component: { template: '<div />' },
+      },
     ],
   });
   await router.push({ name: 'tutor-asistencia' });
@@ -266,6 +271,11 @@ describe('AsistenciaDiariaView: aviso de cierre del día', () => {
         {
           path: '/tutor/asistencia/reporte',
           name: 'tutor-asistencia-reporte',
+          component: { template: '<div />' },
+        },
+        {
+          path: '/tutor/asistencia/justificaciones',
+          name: 'tutor-asistencia-justificaciones',
           component: { template: '<div />' },
         },
       ],
@@ -987,6 +997,11 @@ describe('AsistenciaDiariaView: salir de la pantalla con cambios sin guardar', (
           name: 'tutor-asistencia-reporte',
           component: { template: '<div />' },
         },
+        {
+          path: '/tutor/asistencia/justificaciones',
+          name: 'tutor-asistencia-justificaciones',
+          component: { template: '<div />' },
+        },
       ],
     });
     await router.push({ name: 'tutor-asistencia' });
@@ -1321,6 +1336,11 @@ describe('AsistenciaDiariaView: día de una sesión anterior', () => {
           name: 'tutor-asistencia-reporte',
           component: { template: '<div />' },
         },
+        {
+          path: '/tutor/asistencia/justificaciones',
+          name: 'tutor-asistencia-justificaciones',
+          component: { template: '<div />' },
+        },
       ],
     });
     const wrapper = mount(AsistenciaDiariaView, {
@@ -1385,6 +1405,11 @@ describe('AsistenciaDiariaView: errores de carga', () => {
         {
           path: '/tutor/asistencia/reporte',
           name: 'tutor-asistencia-reporte',
+          component: { template: '<div />' },
+        },
+        {
+          path: '/tutor/asistencia/justificaciones',
+          name: 'tutor-asistencia-justificaciones',
           component: { template: '<div />' },
         },
       ],

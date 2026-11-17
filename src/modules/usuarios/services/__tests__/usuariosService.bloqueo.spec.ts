@@ -25,7 +25,7 @@ describe('usuariosService: bloqueo de cuentas (TR-H18)', () => {
 
     const resultado = await usuariosService.obtenerBloqueo(PERSONA);
 
-    expect(http.get).toHaveBeenCalledWith(`/usuarios/personas/${PERSONA}/cuenta/bloqueo`);
+    expect(http.get).toHaveBeenCalledWith(`/personas/${PERSONA}/cuenta/bloqueo`);
     expect(resultado).toEqual(vista);
   });
 
@@ -36,7 +36,7 @@ describe('usuariosService: bloqueo de cuentas (TR-H18)', () => {
 
     const resultado = await usuariosService.bloquearUsuario(PERSONA);
 
-    expect(http.post).toHaveBeenCalledWith(`/usuarios/personas/${PERSONA}/cuenta/bloquear`);
+    expect(http.post).toHaveBeenCalledWith(`/personas/${PERSONA}/cuenta/bloquear`);
     expect(resultado).toEqual({ estadoCuenta: 'BLOQUEADA', advertencias: ['SIN_DIRECTOR'] });
   });
 
@@ -45,7 +45,7 @@ describe('usuariosService: bloqueo de cuentas (TR-H18)', () => {
 
     const resultado = await usuariosService.desbloquearUsuario(PERSONA);
 
-    expect(http.post).toHaveBeenCalledWith(`/usuarios/personas/${PERSONA}/cuenta/desbloquear`);
+    expect(http.post).toHaveBeenCalledWith(`/personas/${PERSONA}/cuenta/desbloquear`);
     expect(resultado).toEqual({ estadoCuenta: 'ACTIVA' });
   });
 });

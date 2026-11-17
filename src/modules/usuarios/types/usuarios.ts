@@ -62,6 +62,8 @@ export interface DocenteItem {
   docente_componente?: DocenteComponenteItem[];
   /** Roles de la cuenta del docente; el servidor solo los envía a quien tiene el rol Administrador. */
   roles?: string[];
+  /** Estado de la cuenta (`null` si no tiene); el servidor solo lo envía al Administrador y al Director. */
+  estadoCuenta?: string | null;
 }
 
 export interface EstudianteApoderadoItem {
@@ -106,6 +108,8 @@ export interface ApoderadoItem {
   id: string;
   personaId?: string;
   activo?: boolean;
+  /** Estado de la cuenta (`null` si no tiene); el servidor solo lo envía al Administrador y al Director. */
+  estadoCuenta?: string | null;
   fechaCreacion?: string;
   persona: PersonaDatos;
   estudiantes?: ApoderadoEstudianteItem[];
@@ -344,6 +348,33 @@ export interface ResultadoFijarRoles {
   perfilesActivados: PerfilGestionado[];
   /** Perfiles que se dieron de baja con el cambio (baja lógica, el historial se conserva). */
   perfilesDadosDeBaja: PerfilGestionado[];
+}
+
+/** Qué se hace con la cuenta: bloquearla o devolverle el acceso. */
+export type AccionBloqueo = 'BLOQUEAR' | 'DESBLOQUEAR';
+
+/** Respuesta de `GET /usuarios/personas/:personaId/cuenta/bloqueo`. */
+export interface VistaBloqueo {
+  tieneCuenta: boolean;
+  estadoCuenta: string | null;
+  /** Acción que corresponde; `null` si no tiene cuenta o está inactiva. */
+  accion: AccionBloqueo | null;
+  permitido: boolean;
+  /** Por qué no se puede (`CUENTA_PROPIA`, `ULTIMO_ADMINISTRADOR`, `SIN_CUENTA`...); `null` si se puede. */
+  motivo: string | null;
+  /** Bloquearla dejaría al colegio sin Director activo. */
+  avisaSinDirector: boolean;
+}
+
+/** Respuesta de `POST /usuarios/personas/:personaId/cuenta/bloquear`. */
+export interface ResultadoBloquear {
+  estadoCuenta: string;
+  advertencias: AdvertenciaRoles[];
+}
+
+/** Respuesta de `POST /usuarios/personas/:personaId/cuenta/desbloquear`. */
+export interface ResultadoDesbloquear {
+  estadoCuenta: string;
 }
 
 /**

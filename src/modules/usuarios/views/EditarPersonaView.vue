@@ -14,6 +14,7 @@ import type { OpcionSelect } from '@/shared/components/forms/tipos';
 import SeleccionCursos from '../components/SeleccionCursos.vue';
 import VinculosPersona from '../components/VinculosPersona.vue';
 import { useConfirmar } from '@/shared/composables/useConfirmar';
+import { useToast } from '@/shared/composables/useToast';
 
 import { useConfirmarSalida } from '../composables/useConfirmarSalida';
 import {
@@ -54,6 +55,7 @@ const router = useRouter();
 const store = useEdicionPersonaStore();
 const roles = useRolesStore();
 const confirmar = useConfirmar();
+const toast = useToast();
 const { cargando, guardando, mensaje } = storeToRefs(store);
 const { cursos } = storeToRefs(roles);
 
@@ -231,6 +233,7 @@ async function guardar(): Promise<void> {
   if (!respuesta) {
     return;
   }
+  toast.exito(`Se guardaron los datos de ${formulario.nombres} ${formulario.apellidoPaterno}.`);
   if (respuesta.cuentaGenerada || respuesta.cuentasPendientes.length > 0) {
     resultado.value = respuesta;
     return;

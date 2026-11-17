@@ -385,6 +385,40 @@ describe('useRolesStore', () => {
     expect(store.cargandoAdministrativos).toBe(false);
   });
 
+  it('CA-72: cargarAdministrativos en segundo plano actualiza la lista sin encender el indicador de carga', async () => {
+    let terminar: (lista: ListaAdministrativos) => void = () => undefined;
+    vi.mocked(usuariosService.listarAdministrativos).mockReturnValue(
+      new Promise<ListaAdministrativos>((resolver) => {
+        terminar = resolver;
+      }),
+    );
+    const store = useRolesStore();
+
+    const carga = store.cargarAdministrativos(undefined, { silencioso: true });
+
+    expect(store.cargandoAdministrativos).toBe(false);
+    terminar({ items: [], resumen: { directores: 1, administradores: 2 } });
+    await carga;
+    expect(store.resumen).toEqual({ directores: 1, administradores: 2 });
+    expect(store.cargandoAdministrativos).toBe(false);
+  });
+
+  it('CA-72: si la carga en segundo plano falla no deja error y conserva la lista anterior', async () => {
+    const anterior: ListaAdministrativos = {
+      items: [],
+      resumen: { directores: 1, administradores: 1 },
+    };
+    vi.mocked(usuariosService.listarAdministrativos).mockResolvedValueOnce(anterior);
+    const store = useRolesStore();
+    await store.cargarAdministrativos();
+    vi.mocked(usuariosService.listarAdministrativos).mockRejectedValue(new Error('sin conexión'));
+
+    await store.cargarAdministrativos(undefined, { silencioso: true });
+
+    expect(store.error).toBeNull();
+    expect(store.resumen).toEqual(anterior.resumen);
+  });
+
   it('CA-23: limpiarError borra el error y los motivos de rechazo que dejó una operación anterior', async () => {
     vi.mocked(usuariosService.actualizarPersona).mockRejectedValue(
       errorHttp(409, { message: 'La persona tiene un perfil vigente.' }),

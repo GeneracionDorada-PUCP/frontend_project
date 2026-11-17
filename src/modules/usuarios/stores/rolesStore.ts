@@ -156,20 +156,30 @@ export const useRolesStore = defineStore('roles', () => {
     }
   }
 
-  async function cargarAdministrativos(filtro?: {
-    busqueda?: string;
-    rol?: 'Director' | 'Administrador';
-  }): Promise<void> {
-    cargandoAdministrativos.value = true;
-    limpiarError();
+  /**
+   * Pide la lista de administrativos. Con `silencioso` es una actualización en segundo plano: no enciende el
+   * indicador de carga y, si falla, deja la lista anterior sin mostrar ningún error.
+   */
+  async function cargarAdministrativos(
+    filtro?: { busqueda?: string; rol?: 'Director' | 'Administrador' },
+    { silencioso = false }: { silencioso?: boolean } = {},
+  ): Promise<void> {
+    if (!silencioso) {
+      cargandoAdministrativos.value = true;
+      limpiarError();
+    }
     try {
       const lista = await usuariosService.listarAdministrativos(filtro);
       administrativos.value = lista.items;
       resumen.value = lista.resumen;
     } catch (causa) {
-      registrarError(causa);
+      if (!silencioso) {
+        registrarError(causa);
+      }
     } finally {
-      cargandoAdministrativos.value = false;
+      if (!silencioso) {
+        cargandoAdministrativos.value = false;
+      }
     }
   }
 

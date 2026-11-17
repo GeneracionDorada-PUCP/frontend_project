@@ -36,6 +36,7 @@ import type {
 } from '../types/usuarios';
 import { etiquetaEstadoCuenta } from '../utils/estadoCuenta';
 import { ubicacionDeAsignacion } from '../utils/asignaciones';
+import BotonBloqueoUsuario from './BotonBloqueoUsuario.vue';
 import PastillasRol from './PastillasRol.vue';
 
 const props = defineProps<{
@@ -50,6 +51,8 @@ const emit = defineEmits<{
   gestionarTutoria: [docente: DocenteItem];
   gestionarRoles: [personaId: string];
   editar: [persona: DocenteItem | EstudianteItem | ApoderadoItem];
+  /** La cuenta se bloqueó o desbloqueó desde la ficha: la tabla de la pestaña debe actualizarse. */
+  bloqueoCambiado: [];
 }>();
 
 const modelAbierto = computed({
@@ -94,6 +97,26 @@ const personaId = computed(() => props.persona?.persona.id ?? null);
 const rolesDePersona = computed<VistaRolesPersona | null>(() =>
   vistaRoles.value && vistaRoles.value.personaId === personaId.value ? vistaRoles.value : null,
 );
+
+const nombrePersona = computed(() =>
+  props.persona
+    ? [
+        props.persona.persona.nombres,
+        props.persona.persona.apellidoPaterno,
+        props.persona.persona.apellidoMaterno,
+      ]
+        .filter(Boolean)
+        .join(' ')
+    : '',
+);
+
+/** Tras bloquear o desbloquear se vuelve a pedir el estado de la cuenta que muestra «Roles y acceso». */
+function recargarRoles(): void {
+  if (personaId.value) {
+    void rolesStore.cargarRoles(personaId.value);
+  }
+  emit('bloqueoCambiado');
+}
 
 /** El rol de Estudiante es exclusivo, por lo que su ficha no ofrece gestionar roles. */
 const esEstudiante = computed(
@@ -519,7 +542,14 @@ const listaEstudiantesApoderado = computed(() => {
             </div>
             <div class="dato-item">
               <span class="dato-item__label">Cuenta</span>
-              <span class="dato-item__valor">{{ etiquetaCuenta }}</span>
+              <span
+                class="dato-item__valor"
+                data-testid="estado-cuenta"
+                :class="{
+                  'dato-item__valor--bloqueada': rolesDePersona.estadoCuenta === 'BLOQUEADA',
+                }"
+                >{{ etiquetaCuenta }}</span
+              >
             </div>
           </div>
         </template>
@@ -528,6 +558,12 @@ const listaEstudiantesApoderado = computed(() => {
     </div>
 
     <template #pie>
+      <BotonBloqueoUsuario
+        v-if="personaId && !esEstudiante"
+        :persona-id="personaId"
+        :nombre="nombrePersona"
+        @bloqueo-cambiado="recargarRoles"
+      />
       <BaseBoton variante="secundario" :icono="Pencil" @click="handleEditar"> Editar </BaseBoton>
       <BaseBoton variante="primario" @click="modelAbierto = false"> Cerrar </BaseBoton>
     </template>
@@ -670,6 +706,11 @@ const listaEstudiantesApoderado = computed(() => {
 .dato-item__label {
   font-size: var(--texto-pequeno);
   color: var(--color-texto-secundario);
+}
+
+.dato-item__valor--bloqueada {
+  font-weight: 600;
+  color: var(--color-error);
 }
 
 .dato-item__valor {

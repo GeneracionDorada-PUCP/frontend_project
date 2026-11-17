@@ -8,8 +8,11 @@ import BaseSelect from '@/shared/components/forms/BaseSelect.vue';
 import BasePaginacion from '@/shared/components/data/BasePaginacion.vue';
 
 import ListaAdministrativos from '../components/ListaAdministrativos.vue';
+import { useRolesStore } from '../stores/rolesStore';
 import ModalFichaAdministrativo from '../components/ModalFichaAdministrativo.vue';
 import ModalGestionarRoles from '../components/ModalGestionarRoles.vue';
+import { useConfirmacionStore } from '@/shared/stores/useConfirmacionStore';
+
 import { usuariosService } from '../services/usuariosService';
 import type {
   FilaAdministrativo,
@@ -20,6 +23,8 @@ import type {
 vi.mock('../services/usuariosService', () => ({
   usuariosService: {
     listarAdministrativos: vi.fn<(filtro?: unknown) => Promise<unknown>>(),
+    obtenerBloqueo: vi.fn<(personaId: string) => Promise<unknown>>(),
+    bloquearUsuario: vi.fn<(personaId: string) => Promise<unknown>>(),
   },
 }));
 
@@ -121,6 +126,23 @@ describe('ListaAdministrativos', () => {
     expect(filasDeTabla(wrapper)).toHaveLength(3);
   });
 
+  it('CA-72: si la lista ya está en memoria, abrir la pestaña no la vuelve a pedir ni muestra el cargador', async () => {
+    const pinia = createPinia();
+    setActivePinia(pinia);
+    vi.mocked(usuariosService.listarAdministrativos).mockResolvedValue(lista(TRES_FILAS));
+    await useRolesStore().cargarAdministrativos();
+    vi.mocked(usuariosService.listarAdministrativos).mockClear();
+
+    const wrapper = mount(ListaAdministrativos, {
+      global: { plugins: [pinia], stubs: { teleport: true } },
+    });
+    await flushPromises();
+
+    expect(usuariosService.listarAdministrativos).not.toHaveBeenCalled();
+    expect(wrapper.findComponent(BaseLoader).exists()).toBe(false);
+    expect(filasDeTabla(wrapper)).toHaveLength(3);
+  });
+
   it('CA-16: un docente que es Director aparece con las dos pastillas, su DNI, su correo y su cuenta', async () => {
     const wrapper = await montar();
 
@@ -129,7 +151,7 @@ describe('ListaAdministrativos', () => {
     expect(primera.text()).toContain('DNI 40000001');
     expect(primera.text()).toContain('usuario1@colegio.edu.pe');
     expect(primera.findAll('.pastilla-rol').map((p) => p.text())).toEqual(['Director', 'Docente']);
-    expect(primera.text()).toContain('Activa');
+    expect(primera.text()).toContain('Activo');
     expect(filasDeTabla(wrapper)[2]!.text()).toContain('Pendiente');
   });
 
@@ -162,17 +184,24 @@ describe('ListaAdministrativos', () => {
     expect(tarjeta.text()).not.toContain('Rol');
   });
 
-  it('CA-23: el filtro «Estado» ofrece Todos, Activa, Pendiente, Bloqueada e Inactiva', async () => {
+  it('CA-68: la columna se llama «Estado», como en las demás tablas de personas', async () => {
+    const wrapper = await montar();
+
+    expect(wrapper.findAll('thead th').map((th) => th.text())).toContain('Estado');
+    expect(wrapper.findAll('thead th').map((th) => th.text())).not.toContain('Cuenta');
+  });
+
+  it('CA-68: el filtro «Estado» ofrece las mismas opciones que Docentes y Apoderados y suma Inactivos', async () => {
     const wrapper = await montar();
 
     const opciones = wrapper.getComponent(BaseSelect).props('opciones') as { etiqueta: string }[];
 
     expect(opciones.map((o) => o.etiqueta)).toEqual([
       'Todos',
-      'Activa',
-      'Pendiente',
-      'Bloqueada',
-      'Inactiva',
+      'Activos',
+      'Pendientes',
+      'Bloqueados',
+      'Inactivos',
     ]);
   });
 
@@ -181,14 +210,14 @@ describe('ListaAdministrativos', () => {
       lista([...TRES_FILAS, fila(4, ['Administrador'], { estadoCuenta: 'BLOQUEADA' })]),
     );
 
-    await wrapper.getComponent(BaseSelect).setValue('PENDIENTE');
+    await wrapper.getComponent(BaseSelect).setValue('pendientes');
     expect(filasDeTabla(wrapper)).toHaveLength(1);
     expect(filasDeTabla(wrapper)[0]!.text()).toContain('Nombre3');
 
-    await wrapper.getComponent(BaseSelect).setValue('BLOQUEADA');
+    await wrapper.getComponent(BaseSelect).setValue('bloqueados');
     expect(filasDeTabla(wrapper)[0]!.text()).toContain('Nombre4');
 
-    await wrapper.getComponent(BaseSelect).setValue('INACTIVA');
+    await wrapper.getComponent(BaseSelect).setValue('inactivos');
     expect(wrapper.text()).toContain('No se encontró personal administrativo');
 
     await wrapper.getComponent(BaseSelect).setValue('todos');
@@ -280,11 +309,14 @@ describe('ListaAdministrativos', () => {
     expect(filasDeTabla(wrapper)).toHaveLength(3);
   });
 
-  it('CA-23: «Ver Ficha» es la única acción de la fila y abre la ficha de esa persona', async () => {
+  it('CA-61: la fila trae «Ver Ficha» y el menú de más acciones, y «Ver Ficha» abre la ficha de esa persona', async () => {
     const wrapper = await montar();
 
     const botones = filasDeTabla(wrapper)[1]!.findAll('button');
-    expect(botones.map((b) => b.text())).toEqual(['Ver Ficha']);
+    expect(botones.map((b) => b.text() || b.attributes('aria-label'))).toEqual([
+      'Ver Ficha',
+      'Más acciones de Nombre2 Prueba',
+    ]);
     expect(wrapper.getComponent(ModalFichaAdministrativo).props('abierto')).toBe(false);
 
     await botones[0]!.trigger('click');
@@ -391,6 +423,89 @@ describe('ListaAdministrativos', () => {
     expect(irA).toHaveBeenCalledWith({
       name: 'admin-personal-administrativo-editar',
       params: { tipo: 'administrativo', id: 'per-2' },
+    });
+  });
+
+  describe('menú de más acciones (TR-H18)', () => {
+    async function abrirMenu(wrapper: VueWrapper, indiceFila: number): Promise<void> {
+      await filasDeTabla(wrapper)[indiceFila]!.get('button[aria-haspopup="menu"]').trigger('click');
+      await flushPromises();
+    }
+
+    function opcion(wrapper: VueWrapper, texto: string): ReturnType<VueWrapper['find']> {
+      return wrapper.findAll('[role="menuitem"]').find((o) => o.text().includes(texto))!;
+    }
+
+    beforeEach(() => {
+      vi.mocked(usuariosService.obtenerBloqueo).mockReset().mockResolvedValue({
+        tieneCuenta: true,
+        estadoCuenta: 'ACTIVA',
+        accion: 'BLOQUEAR',
+        permitido: true,
+        motivo: null,
+        avisaSinDirector: false,
+      });
+    });
+
+    it('CA-61: el menú de una fila ofrece Editar datos, Gestionar roles y Bloquear usuario', async () => {
+      const wrapper = await montar();
+
+      await abrirMenu(wrapper, 0);
+
+      expect(wrapper.findAll('[role="menuitem"]').map((o) => o.text())).toEqual([
+        'Editar datos',
+        'Gestionar roles',
+        'Bloquear usuario',
+      ]);
+      expect(usuariosService.obtenerBloqueo).toHaveBeenCalledWith('per-1');
+    });
+
+    it('«Editar datos» del menú lleva a la edición de la persona de esa fila sin abrir la ficha', async () => {
+      const wrapper = await montar();
+      await abrirMenu(wrapper, 2);
+
+      await opcion(wrapper, 'Editar datos').trigger('click');
+
+      expect(irA).toHaveBeenCalledWith({
+        name: 'admin-personal-administrativo-editar',
+        params: { tipo: 'administrativo', id: 'per-3' },
+      });
+      expect(wrapper.getComponent(ModalFichaAdministrativo).props('abierto')).toBe(false);
+    });
+
+    it('«Gestionar roles» del menú abre la ventana de roles de la persona de esa fila', async () => {
+      const wrapper = await montar();
+      await abrirMenu(wrapper, 1);
+
+      await opcion(wrapper, 'Gestionar roles').trigger('click');
+
+      const ventana = wrapper.getComponent(ModalGestionarRoles);
+      expect(ventana.props('abierto')).toBe(true);
+      expect(ventana.props('personaId')).toBe('per-2');
+    });
+
+    it('CA-69: tras bloquear desde el menú la lista se vuelve a pedir', async () => {
+      vi.mocked(usuariosService.bloquearUsuario).mockResolvedValue({
+        estadoCuenta: 'BLOQUEADA',
+        advertencias: [],
+      });
+      const wrapper = await montar();
+      vi.spyOn(useConfirmacionStore(), 'pedir').mockResolvedValue(true);
+      await abrirMenu(wrapper, 0);
+
+      await opcion(wrapper, 'Bloquear usuario').trigger('click');
+      await flushPromises();
+
+      expect(usuariosService.bloquearUsuario).toHaveBeenCalledWith('per-1');
+      expect(usuariosService.listarAdministrativos).toHaveBeenCalledTimes(2);
+    });
+
+    it('CA-68: una cuenta bloqueada se muestra con la pastilla «Bloqueado»', async () => {
+      const wrapper = await montar(
+        lista([fila(1, ['Administrador'], { estadoCuenta: 'BLOQUEADA' })]),
+      );
+
+      expect(filasDeTabla(wrapper)[0]!.text()).toContain('Bloqueado');
     });
   });
 });

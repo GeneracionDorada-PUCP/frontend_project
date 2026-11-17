@@ -16,7 +16,6 @@ import {
 } from '@lucide/vue';
 import { storeToRefs } from 'pinia';
 
-import BaseBadgeEstado from '@/shared/components/data/BaseBadgeEstado.vue';
 import BaseLoader from '@/shared/components/feedback/BaseLoader.vue';
 import BaseBoton from '@/shared/components/forms/BaseBoton.vue';
 import BaseSelect from '@/shared/components/forms/BaseSelect.vue';
@@ -37,6 +36,7 @@ import type {
 import { etiquetaEstadoCuenta } from '../utils/estadoCuenta';
 import { ubicacionDeAsignacion } from '../utils/asignaciones';
 import BotonBloqueoUsuario from './BotonBloqueoUsuario.vue';
+import PastillaEstadoPersona from './PastillaEstadoPersona.vue';
 import PastillasRol from './PastillasRol.vue';
 
 const props = defineProps<{
@@ -322,8 +322,12 @@ const listaEstudiantesApoderado = computed(() => {
               <GraduationCap :size="14" />
               Cód: {{ estudiante.codigoEstudiante }}
             </span>
-            <BaseBadgeEstado
-              :estado="docente ? (docente.activo ? 'activo' : 'inactivo') : 'activo'"
+            <!-- El mismo estado que calcula el servidor y que muestra la tabla de la pestaña. -->
+            <PastillaEstadoPersona
+              v-if="persona"
+              :estado="persona.estado"
+              :perfil="tipo"
+              data-testid="estado-persona"
             />
           </div>
         </div>

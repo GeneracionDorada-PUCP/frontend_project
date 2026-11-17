@@ -335,7 +335,6 @@ watch(conteoFiltrado, (total) => {
   pagina.value = Math.min(pagina.value, Math.max(1, Math.ceil(total / tamanoPagina)));
 });
 
-/** Atajos del menú de cada fila; el bloqueo lo agrega el propio menú. Los estudiantes no tienen menú. */
 const { cambiarActivo } = useActivoDocente();
 
 // --- ACCIONES MODALES ---

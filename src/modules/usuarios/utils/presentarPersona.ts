@@ -41,9 +41,7 @@ export function apoderadosDelEstudiante(
       id: a.id,
       parentesco: a.parentesco,
       esPrincipal: a.esPrincipal ?? a.es_principal,
-      nombreCompleto: a.persona
-        ? `${a.persona.nombres} ${a.persona.apellidoPaterno} ${a.persona.apellidoMaterno || ''}`.trim()
-        : 'Apoderado',
+      nombreCompleto: a.persona ? formatearNombre(a.persona) : 'Apoderado',
     }));
   }
   if (est.estudiante_apoderado && est.estudiante_apoderado.length > 0) {
@@ -68,9 +66,7 @@ export function estudiantesDelApoderado(
       id: e.id,
       codigoEstudiante: e.codigoEstudiante,
       parentesco: e.parentesco,
-      nombreCompleto: e.persona
-        ? `${e.persona.nombres} ${e.persona.apellidoPaterno} ${e.persona.apellidoMaterno || ''}`.trim()
-        : 'Estudiante',
+      nombreCompleto: e.persona ? formatearNombre(e.persona) : 'Estudiante',
     }));
   }
   if (apod.estudiante_apoderado && apod.estudiante_apoderado.length > 0) {

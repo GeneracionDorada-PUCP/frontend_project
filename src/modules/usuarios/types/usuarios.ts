@@ -45,6 +45,12 @@ export interface DocenteComponenteItem {
   };
 }
 
+/**
+ * Estado que el servidor calcula de cada persona para mostrarlo: la interfaz solo lo pinta. Solo lo reciben
+ * el Administrador y el Director; `null` o ausente significa que no hay estado que mostrar.
+ */
+export type EstadoPersona = 'ACTIVO' | 'INACTIVO' | 'PENDIENTE' | 'BLOQUEADO';
+
 export interface DocenteItem {
   id: string;
   personaId?: string;
@@ -62,8 +68,8 @@ export interface DocenteItem {
   docente_componente?: DocenteComponenteItem[];
   /** Roles de la cuenta del docente; el servidor solo los envía a quien tiene el rol Administrador. */
   roles?: string[];
-  /** Estado de la cuenta (`null` si no tiene); el servidor solo lo envía al Administrador y al Director. */
-  estadoCuenta?: string | null;
+  /** Estado que se muestra; el servidor solo lo envía al Administrador y al Director. */
+  estado?: EstadoPersona | null;
 }
 
 export interface EstudianteApoderadoItem {
@@ -83,6 +89,8 @@ export interface EstudianteItem {
   personaId?: string;
   codigoEstudiante: string;
   activo?: boolean;
+  /** Activo si tiene matrícula vigente en el año escolar activo; el servidor solo lo envía al Administrador y al Director. */
+  estado?: EstadoPersona | null;
   fechaCreacion?: string;
   persona: PersonaDatos;
   apoderados?: EstudianteApoderadoItem[];
@@ -108,8 +116,8 @@ export interface ApoderadoItem {
   id: string;
   personaId?: string;
   activo?: boolean;
-  /** Estado de la cuenta (`null` si no tiene); el servidor solo lo envía al Administrador y al Director. */
-  estadoCuenta?: string | null;
+  /** Estado que se muestra, según su cuenta; el servidor solo lo envía al Administrador y al Director. */
+  estado?: EstadoPersona | null;
   fechaCreacion?: string;
   persona: PersonaDatos;
   estudiantes?: ApoderadoEstudianteItem[];
@@ -405,6 +413,7 @@ export interface FilaAdministrativo extends FichaPersona {
   cuentaId: string;
   correoAcceso: string;
   estadoCuenta: string;
+  estado: EstadoPersona;
   roles: RolNombre[];
 }
 

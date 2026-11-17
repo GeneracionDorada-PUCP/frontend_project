@@ -226,6 +226,7 @@ describe('PersonalAdministrativoView', () => {
       id: `doc-${i}`,
       codigoDocente: `DOC-${i}`,
       activo: i % 2 === 0,
+      estado: i % 2 === 0 ? ('ACTIVO' as const) : ('INACTIVO' as const),
       persona: { ...docentesMock[0]!.persona, ...persona(i) },
     }));
     const ests = Array.from({ length: 23 }, (_, i) => ({

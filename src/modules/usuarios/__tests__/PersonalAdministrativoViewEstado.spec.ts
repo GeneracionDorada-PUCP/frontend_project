@@ -29,18 +29,15 @@ vi.mock('../services/usuariosService', () => ({
   },
 }));
 
-function docente(
-  n: number,
-  activo: boolean,
-  estadoCuenta: string | null | undefined,
-): Record<string, unknown> {
+/** El servidor ya decidió el estado: la pantalla solo lo pinta (sin estado, la celda queda vacía). */
+function docente(n: number, estado: string | null | undefined): Record<string, unknown> {
   return {
     id: `doc-${n}`,
     personaId: `per-${n}`,
     codigoDocente: `DOC-00${n}`,
     fechaIngreso: '2024-01-01',
-    activo,
-    ...(estadoCuenta === undefined ? {} : { estadoCuenta }),
+    activo: true,
+    ...(estado === undefined ? {} : { estado }),
     persona: {
       id: `per-${n}`,
       nombres: `Docente${n}`,
@@ -52,11 +49,11 @@ function docente(
   };
 }
 
-function apoderado(n: number, estadoCuenta: string | null | undefined): Record<string, unknown> {
+function apoderado(n: number, estado: string | null | undefined): Record<string, unknown> {
   return {
     id: `apo-${n}`,
     personaId: `per-${n + 7}`,
-    ...(estadoCuenta === undefined ? {} : { estadoCuenta }),
+    ...(estado === undefined ? {} : { estado }),
     persona: {
       id: `per-${n + 7}`,
       nombres: `Apoderado${n}`,
@@ -68,17 +65,17 @@ function apoderado(n: number, estadoCuenta: string | null | undefined): Record<s
 }
 
 const APODERADOS = [
-  apoderado(1, 'ACTIVA'),
+  apoderado(1, 'ACTIVO'),
   apoderado(2, 'PENDIENTE'),
-  apoderado(3, 'BLOQUEADA'),
+  apoderado(3, 'BLOQUEADO'),
   apoderado(4, null),
 ];
 
 const DOCENTES = [
-  docente(1, true, 'ACTIVA'),
-  docente(2, false, 'ACTIVA'),
-  docente(3, true, 'PENDIENTE'),
-  docente(4, true, 'BLOQUEADA'),
+  docente(1, 'ACTIVO'),
+  docente(2, 'INACTIVO'),
+  docente(3, 'PENDIENTE'),
+  docente(4, 'BLOQUEADO'),
 ];
 
 async function montar(
@@ -102,7 +99,6 @@ function filas(wrapper: VueWrapper): string[] {
   return wrapper.findAll('tbody tr').map((fila) => fila.text());
 }
 
-/** El parámetro `activo` viaja al servidor al actualizar la lista, no al elegir el estado. */
 async function actualizarLista(wrapper: VueWrapper): Promise<void> {
   await wrapper
     .findAll('button')
@@ -157,7 +153,7 @@ describe('PersonalAdministrativoView: estado del docente (cuenta incluida)', () 
     });
   });
 
-  it('CA-68: la columna Estado muestra Activo, Inactivo, Pendiente y Bloqueado según perfil y cuenta', async () => {
+  it('CA-68: la columna Estado pinta el estado que calculó el servidor: Activo, Inactivo, Pendiente y Bloqueado', async () => {
     const wrapper = await montar();
 
     const [uno, dos, tres, cuatro] = filas(wrapper);
@@ -168,16 +164,13 @@ describe('PersonalAdministrativoView: estado del docente (cuenta incluida)', () 
     wrapper.unmount();
   });
 
-  it('un docente sin el dato de la cuenta se muestra con el estado de su perfil', async () => {
+  it('un docente sin estado (quien consulta no lo ve) deja la celda vacía: la pantalla no lo deduce', async () => {
     vi.mocked(usuariosService.listarDocentes).mockResolvedValue([
-      docente(5, true, undefined),
-      docente(6, false, undefined),
+      docente(5, undefined),
     ] as unknown as DocenteItem[]);
     const wrapper = await montar();
 
-    const [activo, inactivo] = filas(wrapper);
-    expect(activo).toContain('Activo');
-    expect(inactivo).toContain('Inactivo');
+    expect(filas(wrapper)[0]).not.toMatch(/Activo|Inactivo|Pendiente|Bloqueado/);
     wrapper.unmount();
   });
 
@@ -195,7 +188,7 @@ describe('PersonalAdministrativoView: estado del docente (cuenta incluida)', () 
     wrapper.unmount();
   });
 
-  it('CA-68: «Bloqueados» deja solo a los docentes con la cuenta bloqueada, sin pedir `activo` al servidor', async () => {
+  it('CA-68: «Bloqueados» deja solo a los docentes bloqueados, sin pedir `activo` al servidor', async () => {
     const wrapper = await montar();
 
     await elegirEstado(wrapper, 'bloqueados');
@@ -210,7 +203,7 @@ describe('PersonalAdministrativoView: estado del docente (cuenta incluida)', () 
     wrapper.unmount();
   });
 
-  it('CA-68: «Pendientes» deja solo a los docentes con la cuenta pendiente', async () => {
+  it('CA-68: «Pendientes» deja solo a los docentes pendientes', async () => {
     const wrapper = await montar();
 
     await elegirEstado(wrapper, 'pendientes');
@@ -221,7 +214,7 @@ describe('PersonalAdministrativoView: estado del docente (cuenta incluida)', () 
     wrapper.unmount();
   });
 
-  it('«Activos» e «Inactivos» piden `activo` al actualizar y no mezclan cuentas pendientes ni bloqueadas', async () => {
+  it('CA-68: «Activos» e «Inactivos» filtran en la pantalla por el estado del servidor, sin pedir `activo`', async () => {
     const wrapper = await montar();
 
     await elegirEstado(wrapper, 'activos');
@@ -229,60 +222,69 @@ describe('PersonalAdministrativoView: estado del docente (cuenta incluida)', () 
     expect(filas(wrapper)[0]).toContain('Docente1');
     vi.mocked(usuariosService.listarDocentes).mockClear();
     await actualizarLista(wrapper);
-    expect(vi.mocked(usuariosService.listarDocentes).mock.lastCall?.[0]).toMatchObject({
-      activo: true,
-    });
+    expect(vi.mocked(usuariosService.listarDocentes).mock.lastCall?.[0]).not.toHaveProperty(
+      'activo',
+    );
 
     await elegirEstado(wrapper, 'inactivos');
     expect(filas(wrapper)).toHaveLength(1);
     expect(filas(wrapper)[0]).toContain('Docente2');
     await actualizarLista(wrapper);
-    expect(vi.mocked(usuariosService.listarDocentes).mock.lastCall?.[0]).toMatchObject({
-      activo: false,
-    });
+    expect(vi.mocked(usuariosService.listarDocentes).mock.lastCall?.[0]).not.toHaveProperty(
+      'activo',
+    );
     wrapper.unmount();
   });
 
-  it('CA-68: la pestaña Estudiantes no tiene selector de estado ni lista filtrada por él', async () => {
+  const ESTUDIANTES_CON_ESTADO = [
+    {
+      id: 'est-1',
+      personaId: 'per-9',
+      codigoEstudiante: 'EST-1',
+      estado: 'ACTIVO',
+      persona: { id: 'per-9', nombres: 'Lucía', apellidoPaterno: 'Ramos', dni: '77889900' },
+      estudiante_apoderado: [],
+    },
+    {
+      id: 'est-2',
+      personaId: 'per-10',
+      codigoEstudiante: 'EST-2',
+      estado: 'INACTIVO',
+      persona: { id: 'per-10', nombres: 'Mario', apellidoPaterno: 'Paz', dni: '77889901' },
+      estudiante_apoderado: [],
+    },
+  ] as unknown as EstudianteItem[];
+
+  it('CA-68: la pestaña Estudiantes ofrece Todos, Activos e Inactivos (no tienen cuenta) y filtra por ellos', async () => {
+    vi.mocked(usuariosService.listarEstudiantes).mockResolvedValue(ESTUDIANTES_CON_ESTADO);
     const wrapper = await montar('estudiante');
 
-    expect(selectorEstado(wrapper)).toBeUndefined();
-    expect(wrapper.findAll('tbody tr')).toHaveLength(1);
+    const opciones = selectorEstado(wrapper)!.props('opciones') as { etiqueta: string }[];
+    expect(opciones.map((o) => o.etiqueta)).toEqual(['Todos', 'Activos', 'Inactivos']);
+    await elegirEstado(wrapper, 'inactivos');
+    expect(filas(wrapper)).toHaveLength(1);
+    expect(filas(wrapper)[0]).toContain('Mario');
     wrapper.unmount();
   });
 
-  it('CA-68: la tabla de Estudiantes tiene la columna Estado: Activo, o Inactivo si fue dado de baja', async () => {
-    vi.mocked(usuariosService.listarEstudiantes).mockResolvedValue([
-      {
-        id: 'est-1',
-        personaId: 'per-9',
-        codigoEstudiante: 'EST-1',
-        activo: true,
-        persona: { id: 'per-9', nombres: 'Lucía', apellidoPaterno: 'Ramos', dni: '77889900' },
-        estudiante_apoderado: [],
-      },
-      {
-        id: 'est-2',
-        personaId: 'per-10',
-        codigoEstudiante: 'EST-2',
-        activo: false,
-        persona: { id: 'per-10', nombres: 'Mario', apellidoPaterno: 'Paz', dni: '77889901' },
-        estudiante_apoderado: [],
-      },
-    ] as unknown as EstudianteItem[]);
+  it('CA-68: la tabla de Estudiantes pinta el estado del servidor y explica qué significa Inactivo', async () => {
+    vi.mocked(usuariosService.listarEstudiantes).mockResolvedValue(ESTUDIANTES_CON_ESTADO);
     const wrapper = await montar('estudiante');
 
     expect(wrapper.findAll('thead th').map((th) => th.text())).toContain('Estado');
     const [uno, dos] = filas(wrapper);
     expect(uno).toContain('Activo');
     expect(dos).toContain('Inactivo');
+    expect(
+      wrapper.find('[title="No tiene matrícula vigente en el año escolar activo"]').exists(),
+    ).toBe(true);
     wrapper.unmount();
   });
 
-  it('un estudiante sin el dato de baja se muestra Activo', async () => {
+  it('CA-68: un estudiante sin estado (no hay año activo o quien consulta no lo ve) deja la celda vacía', async () => {
     const wrapper = await montar('estudiante');
 
-    expect(filas(wrapper)[0]).toContain('Activo');
+    expect(filas(wrapper)[0]).not.toMatch(/Activo|Inactivo/);
     wrapper.unmount();
   });
 
@@ -325,7 +327,7 @@ describe('PersonalAdministrativoView: estado del docente (cuenta incluida)', () 
   it('el contacto del apoderado pone el teléfono y el correo cada uno en su fila, con su emoji de siempre', async () => {
     vi.mocked(usuariosService.listarApoderados).mockResolvedValue([
       {
-        ...apoderado(1, 'ACTIVA'),
+        ...apoderado(1, 'ACTIVO'),
         persona: {
           id: 'per-8',
           nombres: 'Apoderado1',

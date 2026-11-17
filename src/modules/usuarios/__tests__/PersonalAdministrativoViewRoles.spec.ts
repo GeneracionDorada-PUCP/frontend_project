@@ -98,6 +98,7 @@ const LISTA_ADMINISTRATIVOS = {
     dni: `5000000${n}`,
     correoAcceso: `admin${n}@colegio.edu.pe`,
     estadoCuenta: 'ACTIVA',
+    estado: 'ACTIVO' as const,
     roles: ['Administrador' as const],
     fechaNacimiento: '1985-05-12',
     genero: 'Femenino',

@@ -16,12 +16,15 @@ import BaseSelect from '@/shared/components/forms/BaseSelect.vue';
 import { useRolesStore } from '../stores/rolesStore';
 import type { AdvertenciaRoles, FilaAdministrativo } from '../types/usuarios';
 import { textosDeAdvertencias } from '../utils/advertenciasRoles';
-import { filtrarPorEstadoDeCuenta, type FiltroEstadoPorCuenta } from '../utils/estadoPorCuenta';
-import { OPCIONES_FILTRO_ADMINISTRATIVO } from '../utils/opcionesFiltroEstado';
+import {
+  filtrarPorEstado,
+  OPCIONES_FILTRO_ADMINISTRATIVO,
+  type FiltroEstado,
+} from '../utils/estadoPersona';
 import ModalFichaAdministrativo from './ModalFichaAdministrativo.vue';
 import MenuAccionesPersona, { type AccionMenu } from './MenuAccionesPersona.vue';
 import ModalGestionarRoles from './ModalGestionarRoles.vue';
-import PastillaEstadoCuenta from './PastillaEstadoCuenta.vue';
+import PastillaEstadoPersona from './PastillaEstadoPersona.vue';
 import PastillasRol from './PastillasRol.vue';
 
 const TAMANO_PAGINA = 10;
@@ -41,7 +44,7 @@ const authStore = useAuthStore();
 const router = useRouter();
 
 const busqueda = ref('');
-const filtroEstado = ref<FiltroEstadoPorCuenta>('todos');
+const filtroEstado = ref<FiltroEstado>('todos');
 const pagina = ref(1);
 const errorCarga = ref<string | null>(null);
 /** Avisos del servidor sobre el Director tras la última asignación o edición que lo involucró. */
@@ -71,7 +74,7 @@ function coincide(fila: FilaAdministrativo, consulta: string): boolean {
 
 const filtradas = computed<FilaAdministrativo[]>(() => {
   const consulta = busqueda.value.trim().toLowerCase();
-  return filtrarPorEstadoDeCuenta(administrativos.value, filtroEstado.value).filter(
+  return filtrarPorEstado(administrativos.value, filtroEstado.value).filter(
     (fila) => !consulta || coincide(fila, consulta),
   );
 });
@@ -228,7 +231,7 @@ onMounted(() => {
     </section>
 
     <div class="lista-administrativos__panel" :aria-busy="cargandoAdministrativos">
-      <BaseLoader v-if="cargandoAdministrativos" texto="Cargando personal administrativo..." />
+      <BaseLoader v-if="cargandoAdministrativos" texto="Cargando información del personal..." />
 
       <!-- Con error de carga la lista vacía no significa que no haya personal: solo se ve la alerta -->
       <BaseEstadoVacio
@@ -271,7 +274,7 @@ onMounted(() => {
               <td class="lista-administrativos__correo">{{ fila.correoAcceso }}</td>
               <td><PastillasRol :roles="fila.roles" /></td>
               <td>
-                <PastillaEstadoCuenta :estado-cuenta="fila.estadoCuenta" />
+                <PastillaEstadoPersona :estado="fila.estado" perfil="administrativo" />
               </td>
               <td class="lista-administrativos__td-acciones">
                 <div class="lista-administrativos__acciones">

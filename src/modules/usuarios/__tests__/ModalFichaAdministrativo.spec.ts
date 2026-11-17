@@ -33,6 +33,7 @@ const FILA: FilaAdministrativo = {
   dni: '70234561',
   correoAcceso: 'lparedes@colegio.edu.pe',
   estadoCuenta: 'PENDIENTE',
+  estado: 'PENDIENTE',
   roles: ['Administrador'],
   fechaNacimiento: '1988-03-14',
   genero: 'Femenino',

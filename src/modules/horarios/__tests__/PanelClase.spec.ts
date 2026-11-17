@@ -309,6 +309,20 @@ describe('PanelClase: clase nueva', () => {
     expect(cuerpo().text()).toContain('Rosa Quispe ya dicta este curso en esta sección.');
   });
 
+  it('si el docente fijo del curso ya no está disponible lo dice y no afirma que no haya docentes', async () => {
+    vi.mocked(armadoHorariosService.consultarDisponibilidad).mockResolvedValue(
+      disponibilidad({ docenteFijoId: 'd1', docentes: [] }),
+    );
+    await montar(MARTES_PRIMERA);
+
+    await elegir(0, 'Matemática');
+
+    expect(cuerpo().text()).toContain(
+      'Rosa Quispe ya dicta este curso en esta sección, pero ya no está disponible. Elija otro docente.',
+    );
+    expect(cuerpo().text()).not.toContain('Este curso no tiene docentes habilitados.');
+  });
+
   it('avisa cuando el curso no tiene docentes habilitados', async () => {
     vi.mocked(armadoHorariosService.consultarDisponibilidad).mockResolvedValue(
       disponibilidad({ docentes: [] }),

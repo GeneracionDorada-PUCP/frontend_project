@@ -17,7 +17,12 @@ import type { DocenteItem } from '@/modules/usuarios/types/usuarios';
 import FormularioSeccion from '../components/FormularioSeccion.vue';
 import { useSeccionesStore } from '../stores/seccionesStore';
 import type { EditarSeccionDto, SeccionGradoAnio } from '../types/EstructuraEscolar';
-import { nombreTutor, type FormularioSeccion as DatosFormulario } from '../utils/secciones';
+import {
+  nombreTutor,
+  seccionesConTutorInactivo,
+  textoAvisoTutorInactivo,
+  type FormularioSeccion as DatosFormulario,
+} from '../utils/secciones';
 
 const route = useRoute();
 const router = useRouter();
@@ -38,6 +43,8 @@ const cargandoDocentes = ref(false);
 let consultaDocentes = 0;
 
 const cargando = computed(() => store.cargandoCatalogos || store.cargandoSecciones);
+/** Tutores con el perfil de docente inactivo: conservan su tutoría hasta que se cambie a mano. */
+const conTutorInactivo = computed(() => seccionesConTutorInactivo(store.secciones));
 const opcionesAnio = computed<OpcionSelect[]>(() =>
   store.anios.map((a) => ({
     valor: a.id,
@@ -299,6 +306,9 @@ async function guardar(datos: DatosFormulario): Promise<void> {
         descripcion="Registre el año escolar antes de configurar sus secciones."
       />
       <template v-else-if="store.listadoDisponible">
+        <BaseAlerta v-if="conTutorInactivo.length" tipo="advertencia">{{
+          textoAvisoTutorInactivo(conTutorInactivo)
+        }}</BaseAlerta>
         <BaseAlerta v-if="!store.secciones.length" tipo="info"
           >Este año todavía no tiene secciones. Agregue la primera desde el grado
           correspondiente.</BaseAlerta
@@ -381,7 +391,15 @@ async function guardar(datos: DatosFormulario): Promise<void> {
                       >
                         <th scope="row">{{ seccion.nombre }}</th>
                         <td>{{ seccion.aforo }}</td>
-                        <td>{{ nombreTutor(seccion) }}</td>
+                        <td>
+                          {{ nombreTutor(seccion) }}
+                          <BaseBadgeEstado
+                            v-if="seccion.docente?.activo === false"
+                            estado="inactivo"
+                            etiqueta="Inactivo"
+                            class="seccion-tutor-inactivo"
+                          />
+                        </td>
                         <td>
                           <BaseBoton
                             variante="secundario"

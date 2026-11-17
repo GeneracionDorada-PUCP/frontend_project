@@ -117,6 +117,11 @@ async function montar(respuesta: ReporteDeAsistencia | Promise<ReporteDeAsistenc
         name: 'tutor-asistencia-reporte',
         component: ReporteAsistenciaView,
       },
+      {
+        path: '/tutor/asistencia/justificaciones',
+        name: 'tutor-asistencia-justificaciones',
+        component: { template: '<div />' },
+      },
     ],
   });
   await router.push({ name: 'tutor-asistencia-reporte' });

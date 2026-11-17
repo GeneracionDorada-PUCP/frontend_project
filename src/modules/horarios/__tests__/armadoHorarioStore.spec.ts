@@ -162,7 +162,7 @@ describe('useArmadoHorarioStore', () => {
       expect(store.anioSeleccionadoId).toBe('a1');
     });
 
-    it('al elegir el año trae sus secciones para el selector, sin mostrar resultados', async () => {
+    it('al elegir el año trae sus secciones para el selector y lista sus resultados', async () => {
       prepararCatalogos();
       const store = useArmadoHorarioStore();
       await store.inicializar();
@@ -171,7 +171,8 @@ describe('useArmadoHorarioStore', () => {
 
       expect(armadoHorariosService.listarSecciones).toHaveBeenLastCalledWith('a1', undefined);
       expect(store.secciones).toHaveLength(2);
-      expect(store.buscado).toBe(false);
+      expect(store.buscado).toBe(true);
+      expect(store.resultados).toHaveLength(2);
     });
 
     it('al elegir un grado pide las secciones de ese grado', async () => {
@@ -185,20 +186,19 @@ describe('useArmadoHorarioStore', () => {
       expect(armadoHorariosService.listarSecciones).toHaveBeenLastCalledWith('a1', 'g2');
     });
 
-    it('cambiar el año o el grado limpia la sección elegida pero conserva los resultados', async () => {
+    it('cambiar el año o el grado limpia la sección elegida y actualiza los resultados', async () => {
       prepararCatalogos();
       const store = useArmadoHorarioStore();
       await store.inicializar();
       await store.seleccionarAnio('a1');
-      store.seleccionarSeccion('s2');
-      await store.buscar();
+      await store.seleccionarSeccion('s2');
       expect(store.resultados).toHaveLength(1);
 
       await store.seleccionarGrado('g1');
 
       expect(store.seccionFiltroId).toBeNull();
       expect(store.buscado).toBe(true);
-      expect(store.resultados.map((r) => r.seccion.id)).toEqual(['s2']);
+      expect(store.resultados.map((r) => r.seccion.id)).toEqual(['s1', 's2']);
     });
 
     it('buscar solo con el año muestra todas las secciones', async () => {
@@ -273,17 +273,22 @@ describe('useArmadoHorarioStore', () => {
         () => new Promise((resolver) => respuestas.push(resolver)),
       );
 
+      // Cada cambio de filtro pide dos listas: las del selector de sección y las de los resultados
       const primero = store.seleccionarAnio('a1');
       const segundo = store.seleccionarGrado('g2');
-      respuestas[1]?.([fila('s9', 'Z', null)]);
+      respuestas[2]?.([fila('s9', 'Z', null)]);
+      respuestas[3]?.([fila('s9', 'Z', null)]);
       await segundo;
       expect(store.cargandoSecciones).toBe(false);
 
       respuestas[0]?.([fila('s1', 'A', null)]);
+      respuestas[1]?.([fila('s1', 'A', null)]);
       await primero;
 
       expect(store.secciones.map((f) => f.seccion.id)).toEqual(['s9']);
+      expect(store.resultados.map((f) => f.seccion.id)).toEqual(['s9']);
       expect(store.cargandoSecciones).toBe(false);
+      expect(store.buscando).toBe(false);
     });
 
     it('marca que está buscando mientras espera la respuesta', async () => {
@@ -336,16 +341,14 @@ describe('useArmadoHorarioStore', () => {
       expect(store.resultadosDesactualizados).toBe(false);
     });
 
-    it('al actualizar usa los filtros de la última búsqueda, no los que se cambiaron después', async () => {
+    it('al actualizar usa los filtros de la última búsqueda', async () => {
       prepararCatalogos();
       vi.mocked(armadoHorariosService.obtener).mockResolvedValue(vistaDe());
       const store = useArmadoHorarioStore();
       await store.inicializar();
       await store.seleccionarAnio('a1');
       await store.seleccionarGrado('g1');
-      await store.buscar();
       await store.abrirHorario('sec1');
-      await store.seleccionarGrado('g2');
       vi.mocked(armadoHorariosService.listarSecciones).mockClear();
 
       await store.actualizarResultados();
@@ -474,7 +477,7 @@ describe('useArmadoHorarioStore', () => {
       prepararCatalogos();
       const store = useArmadoHorarioStore();
       await store.inicializar();
-      await store.seleccionarAnio('a1');
+      store.anioSeleccionadoId = 'a1';
       vi.mocked(armadoHorariosService.listarSecciones).mockRejectedValue(new Error('sin red'));
 
       await expect(store.buscar()).rejects.toThrow('sin red');

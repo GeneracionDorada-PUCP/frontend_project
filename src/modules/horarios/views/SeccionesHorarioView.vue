@@ -1,10 +1,13 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { CalendarDays, CalendarX, LoaderCircle, Search } from '@lucide/vue';
+import { CalendarDays, CalendarX, LoaderCircle } from '@lucide/vue';
 
 import { opcionesDeAnios } from '@/modules/estructura-escolar/utils/estadoAnio';
-import { useArmadoHorarioStore } from '@/modules/horarios/stores/armadoHorarioStore';
+import {
+  useArmadoHorarioStore,
+  type FiltroEstadoHorario,
+} from '@/modules/horarios/stores/armadoHorarioStore';
 import type { EstadoHorario } from '@/modules/horarios/types/Horario';
 import BaseBadgeEstado from '@/shared/components/data/BaseBadgeEstado.vue';
 import BasePaginacion from '@/shared/components/data/BasePaginacion.vue';
@@ -34,7 +37,6 @@ const {
 } = usePaginacion(() => store.resultados);
 const { mensaje, tipoAlerta, manejarError, limpiarError } = useErrorApi();
 
-const errorAnio = ref('');
 // Dejar un filtro sin restringir ("Todos") es una elección: el selector debe mostrarla rellenada y
 // no volver a "-- Seleccionar --", que queda para el campo que aún no se tocó.
 const gradoTodos = ref(false);
@@ -60,6 +62,13 @@ const opcionesSeccion = computed<OpcionSelect[]>(() => [
   })),
 ]);
 
+const opcionesEstado: OpcionSelect[] = [
+  { valor: 'todos', etiqueta: 'Todos los estados' },
+  { valor: 'PUBLICADO', etiqueta: 'Aprobado' },
+  { valor: 'BORRADOR', etiqueta: 'Borrador' },
+  { valor: 'SIN_HORARIO', etiqueta: 'Sin horario' },
+];
+
 async function cambiarFiltro(accion: () => Promise<void>): Promise<void> {
   limpiarError();
   try {
@@ -73,7 +82,6 @@ const anioElegido = computed<ValorSelect>({
   get: () => store.anioSeleccionadoId,
   set: (id) => {
     if (typeof id === 'string' && id !== store.anioSeleccionadoId) {
-      errorAnio.value = '';
       void cambiarFiltro(() => store.seleccionarAnio(id));
     }
   },
@@ -95,7 +103,16 @@ const seccionElegida = computed<ValorSelect>({
   set: (id) => {
     const nueva = typeof id === 'string' && id !== SIN_FILTRO ? id : null;
     seccionTodas.value = nueva === null;
-    store.seleccionarSeccion(nueva);
+    void cambiarFiltro(() => store.seleccionarSeccion(nueva));
+  },
+});
+
+const estadoElegido = computed<ValorSelect>({
+  get: () => store.estadoFiltro,
+  set: (estado) => {
+    if (typeof estado === 'string' && estado !== store.estadoFiltro) {
+      void cambiarFiltro(() => store.seleccionarEstado(estado as FiltroEstadoHorario));
+    }
   },
 });
 
@@ -125,21 +142,11 @@ function textoAccion(estado: EstadoHorario | null): string {
   return estado === 'BORRADOR' ? 'Continuar armado' : 'Ver horario';
 }
 
-async function handleBuscar(): Promise<void> {
-  limpiarError();
-  if (store.anioSeleccionadoId === null) {
-    errorAnio.value = 'Seleccione el año académico';
-    return;
-  }
-  errorAnio.value = '';
-  try {
-    if (await store.buscar()) {
-      reiniciarPaginacion();
-    }
-  } catch (error) {
-    manejarError(error);
-  }
-}
+// Cada cambio de filtro actualiza la lista: la paginación vuelve a la primera página.
+watch(
+  () => [store.anioSeleccionadoId, store.gradoFiltroId, store.seccionFiltroId, store.estadoFiltro],
+  reiniciarPaginacion,
+);
 
 function handleAbrir(seccionId: string): void {
   void router.push({ name: 'admin-horario-seccion', params: { seccionId } });
@@ -171,14 +178,13 @@ onMounted(async () => {
       {{ mensaje }}
     </BaseAlerta>
 
-    <form class="secciones__filtros" role="search" @submit.prevent="handleBuscar">
+    <div class="secciones__filtros" role="search">
       <BaseSelect
         v-model="anioElegido"
         :opciones="opcionesAnio"
         etiqueta="Año escolar"
         obligatorio
         placeholder="Seleccionar año"
-        :error="errorAnio"
         :deshabilitado="store.anios.length === 0"
       />
       <BaseSelect
@@ -195,14 +201,11 @@ onMounted(async () => {
         :cargando="store.cargandoSecciones"
         :deshabilitado="store.secciones.length === 0"
       />
-      <div class="secciones__buscar">
-        <!-- Ocupa el lugar de la etiqueta para que el botón quede a la altura de los controles. -->
-        <span class="secciones__espaciador" aria-hidden="true">&nbsp;</span>
-        <BaseBoton tipo="submit" :icono="Search" :cargando="store.buscando"> Buscar </BaseBoton>
-      </div>
-    </form>
+      <BaseSelect v-model="estadoElegido" :opciones="opcionesEstado" etiqueta="Estado" />
+    </div>
 
-    <div v-if="store.buscando" class="secciones__cargando" role="status">
+    <!-- Solo la primera consulta tapa la lista: después las filas se quedan y se actualizan. -->
+    <div v-if="store.buscando && !store.buscado" class="secciones__cargando" role="status">
       <LoaderCircle class="secciones__giro" aria-hidden="true" />
       <p>Buscando secciones…</p>
     </div>
@@ -211,7 +214,7 @@ onMounted(async () => {
       v-else-if="!store.buscado"
       :icono="CalendarDays"
       mensaje="No se ha seleccionado ningún horario"
-      descripcion="Seleccione el año académico y, si lo desea, el grado y la sección; luego pulse Buscar para consultar o editar la grilla horaria."
+      descripcion="Seleccione el año escolar para ver las secciones y consultar o editar su grilla horaria."
     />
 
     <BaseEstadoVacio
@@ -264,7 +267,7 @@ onMounted(async () => {
 
 .secciones__filtros {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: var(--espacio-lg);
   align-items: start;
   padding: var(--espacio-lg);
@@ -274,25 +277,9 @@ onMounted(async () => {
   border-radius: var(--radio);
 }
 
-.secciones__buscar {
-  display: flex;
-  flex-direction: column;
-  gap: var(--espacio-sm);
-}
-
-/* Misma tipografía que la etiqueta de los selectores, para que el botón quede alineado con ellos. */
-.secciones__espaciador {
-  font-size: var(--texto-secundario);
-  line-height: 1.5;
-}
-
 @media (max-width: 899px) {
   .secciones__filtros {
     grid-template-columns: minmax(0, 1fr);
-  }
-
-  .secciones__espaciador {
-    display: none;
   }
 }
 

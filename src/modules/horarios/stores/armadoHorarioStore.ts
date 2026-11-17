@@ -8,6 +8,7 @@ import type {
   ColocarClaseDto,
   ConsultaDisponibilidad,
   DiaSemana,
+  EstadoHorario,
   SeccionConEstadoHorario,
   VistaDisponibilidad,
   VistaDocentesCurso,
@@ -26,11 +27,26 @@ const CODIGOS_HORARIO_DESACTUALIZADO = new Set([
   'ESTADO_INVALIDO',
 ]);
 
-/** Filtros de una búsqueda de secciones; el grado y la sección son opcionales. */
+/** Estado del horario por el que se filtra la lista de secciones; `todos` no restringe. */
+export type FiltroEstadoHorario = 'todos' | 'PUBLICADO' | 'BORRADOR' | 'SIN_HORARIO';
+
+/** Si el estado del horario de una sección cumple el filtro; «sin horario» es la ausencia de horario. */
+function coincideConEstado(
+  estadoHorario: EstadoHorario | null,
+  filtro: FiltroEstadoHorario,
+): boolean {
+  if (filtro === 'todos') {
+    return true;
+  }
+  return filtro === 'SIN_HORARIO' ? estadoHorario === null : estadoHorario === filtro;
+}
+
+/** Filtros de una búsqueda de secciones; el grado, la sección y el estado son opcionales. */
 interface FiltrosBusqueda {
   anioId: string;
   gradoId: string | null;
   seccionId: string | null;
+  estado: FiltroEstadoHorario;
 }
 
 /**
@@ -44,12 +60,10 @@ export const useArmadoHorarioStore = defineStore('armadoHorario', () => {
   const anioSeleccionadoId = ref<string | null>(null);
   const gradoFiltroId = ref<string | null>(null);
   const seccionFiltroId = ref<string | null>(null);
+  const estadoFiltro = ref<FiltroEstadoHorario>('todos');
   /** Secciones del año y grado elegidos: alimentan el selector de sección. */
   const secciones = ref<SeccionConEstadoHorario[]>([]);
-  /**
-   * Resultado de la última búsqueda. Solo cambia al pulsar Buscar: modificar un filtro después no
-   * altera lo que se está mostrando.
-   */
+  /** Resultado de la última búsqueda: la lista se actualiza sola cada vez que cambia un filtro. */
   const resultados = ref<SeccionConEstadoHorario[]>([]);
   /** Verdadero una vez hecha la primera búsqueda; hasta entonces la pantalla no muestra resultados. */
   const buscado = ref(false);
@@ -108,9 +122,9 @@ export const useArmadoHorarioStore = defineStore('armadoHorario', () => {
   }
 
   /**
-   * Carga los años y grados para los selectores; si ya están cargados no los vuelve a pedir. Si se
-   * indica un año (por ejemplo, al volver desde un horario), queda elegido y se buscan sus
-   * secciones; si no, el selector arranca sin elegir.
+   * Carga los años y grados para los selectores; si ya están cargados no los vuelve a pedir. Elige el
+   * año indicado (por ejemplo, al volver desde un horario) o, si no hay, el año activo, y lista de
+   * una vez sus secciones; si tampoco hay año activo, el selector arranca sin elegir.
    */
   async function inicializar(anioPreferidoId?: string): Promise<void> {
     cargando.value = true;
@@ -124,10 +138,12 @@ export const useArmadoHorarioStore = defineStore('armadoHorario', () => {
         grados.value = listaGrados;
       }
 
-      const preferido = anios.value.find((anio) => anio.id === anioPreferidoId);
-      if (preferido && anioSeleccionadoId.value === null) {
-        anioSeleccionadoId.value = preferido.id;
-        await buscar();
+      const inicial =
+        anios.value.find((anio) => anio.id === anioPreferidoId) ??
+        anios.value.find((anio) => anio.activo === 'ACTIVO');
+      if (inicial && anioSeleccionadoId.value === null) {
+        anioSeleccionadoId.value = inicial.id;
+        await Promise.all([cargarSecciones(), buscar()]);
       }
     } finally {
       cargando.value = false;
@@ -160,15 +176,15 @@ export const useArmadoHorarioStore = defineStore('armadoHorario', () => {
   }
 
   /**
-   * Cambia el año o el grado y vuelve a pedir las secciones para que el selector de sección ofrezca
-   * solo las que corresponden. Los resultados mostrados no cambian hasta que se pulse Buscar.
+   * Cambia el año o el grado, vuelve a pedir las secciones para que el selector de sección ofrezca
+   * solo las que corresponden y actualiza la lista de resultados.
    */
   async function cambiarFiltro(aplicar: () => void): Promise<void> {
     cargando.value = true;
     try {
       aplicar();
       seccionFiltroId.value = null;
-      await cargarSecciones();
+      await Promise.all([cargarSecciones(), buscar()]);
     } finally {
       cargando.value = false;
     }
@@ -184,25 +200,33 @@ export const useArmadoHorarioStore = defineStore('armadoHorario', () => {
       gradoFiltroId.value = gradoId;
     });
 
-  function seleccionarSeccion(seccionId: string | null): void {
+  async function seleccionarSeccion(seccionId: string | null): Promise<void> {
     seccionFiltroId.value = seccionId;
+    await buscar();
   }
 
-  /** Pide las secciones de unos filtros y deja como resultado todas, o solo la sección elegida. */
+  async function seleccionarEstado(estado: FiltroEstadoHorario): Promise<void> {
+    estadoFiltro.value = estado;
+    await buscar();
+  }
+
+  /** Pide las secciones de unos filtros y deja las que cumplen la sección y el estado elegidos. */
   async function consultarResultados(filtros: FiltrosBusqueda): Promise<SeccionConEstadoHorario[]> {
     const lista = await armadoHorariosService.listarSecciones(
       filtros.anioId,
       filtros.gradoId ?? undefined,
     );
-    return filtros.seccionId === null
-      ? lista
-      : lista.filter((fila) => fila.seccion.id === filtros.seccionId);
+    return lista.filter(
+      (fila) =>
+        (filtros.seccionId === null || fila.seccion.id === filtros.seccionId) &&
+        coincideConEstado(fila.estadoHorario, filtros.estado),
+    );
   }
 
   /**
-   * Busca las secciones con los filtros elegidos, completos o parciales, y muestra los
-   * resultados. Pide el año: sin él no se puede buscar y devuelve false. Si la búsqueda falla se
-   * conservan los resultados anteriores.
+   * Busca las secciones con los filtros elegidos y muestra los resultados. Pide el año: sin él no se
+   * puede buscar y devuelve false. Si la búsqueda falla se conservan los resultados anteriores, y una
+   * respuesta que llega después de otra búsqueda más reciente se descarta.
    */
   async function buscar(): Promise<boolean> {
     if (anioSeleccionadoId.value === null) {
@@ -212,18 +236,24 @@ export const useArmadoHorarioStore = defineStore('armadoHorario', () => {
       anioId: anioSeleccionadoId.value,
       gradoId: gradoFiltroId.value,
       seccionId: seccionFiltroId.value,
+      estado: estadoFiltro.value,
     };
 
-    versionResultados += 1;
+    const version = ++versionResultados;
     buscando.value = true;
     try {
-      resultados.value = await consultarResultados(filtros);
-      filtrosBuscados = filtros;
-      buscado.value = true;
-      resultadosDesactualizados.value = false;
+      const lista = await consultarResultados(filtros);
+      if (version === versionResultados) {
+        resultados.value = lista;
+        filtrosBuscados = filtros;
+        buscado.value = true;
+        resultadosDesactualizados.value = false;
+      }
       return true;
     } finally {
-      buscando.value = false;
+      if (version === versionResultados) {
+        buscando.value = false;
+      }
     }
   }
 
@@ -333,6 +363,7 @@ export const useArmadoHorarioStore = defineStore('armadoHorario', () => {
     anioSeleccionado,
     gradoFiltroId,
     seccionFiltroId,
+    estadoFiltro,
     secciones,
     resultados,
     buscado,
@@ -358,6 +389,7 @@ export const useArmadoHorarioStore = defineStore('armadoHorario', () => {
     seleccionarAnio,
     seleccionarGrado,
     seleccionarSeccion,
+    seleccionarEstado,
     buscar,
     actualizarResultados,
     abrirHorario,

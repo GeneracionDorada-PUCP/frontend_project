@@ -520,9 +520,10 @@ async function alCambiarActivo(doc: DocenteItem): Promise<void> {
       </div>
     </div>
 
-    <!-- La pestaña Administrativos trae su propia búsqueda, filtro, tabla y ventanas -->
+    <!-- La pestaña Administrativos trae su propio filtro, tabla y ventanas; la búsqueda es la de las demás pestañas -->
     <ListaAdministrativos
       v-if="!enPestanaDePersonas"
+      v-model:busqueda="busqueda"
       @roles-guardados="marcarListasTrasRolesDeAdministrativos"
     />
 

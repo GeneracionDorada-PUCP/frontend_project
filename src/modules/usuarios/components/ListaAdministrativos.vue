@@ -43,7 +43,8 @@ const { administrativos, resumen, cargandoAdministrativos } = storeToRefs(store)
 const authStore = useAuthStore();
 const router = useRouter();
 
-const busqueda = ref('');
+/** El texto de búsqueda es el mismo de las otras pestañas: lo guarda la pantalla que las reúne. */
+const busqueda = defineModel<string>('busqueda', { default: '' });
 const filtroEstado = ref<FiltroEstado>('todos');
 const pagina = ref(1);
 const errorCarga = ref<string | null>(null);

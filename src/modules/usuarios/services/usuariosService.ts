@@ -12,9 +12,6 @@ import type {
   ApoderadoItem,
   AsignacionDocente,
   ComponenteCurricularItem,
-  CreateApoderadoPayload,
-  CreateDocentePayload,
-  CreateEstudiantePayload,
   DocenteItem,
   EstudianteItem,
   FichaPersona,
@@ -55,18 +52,8 @@ export const usuariosService = {
     return data;
   },
 
-  async crearDocente(payload: CreateDocentePayload): Promise<DocenteItem> {
-    const { data } = await http.post<DocenteItem>('/docentes', payload);
-    return data;
-  },
-
   async actualizarDocente(id: string, payload: UpdateDocentePayload): Promise<DocenteItem> {
     const { data } = await http.patch<DocenteItem>(`/docentes/${id}`, payload);
-    return data;
-  },
-
-  async eliminarDocente(id: string): Promise<{ message: string }> {
-    const { data } = await http.delete<{ message: string }>(`/docentes/${id}`);
     return data;
   },
 
@@ -98,11 +85,6 @@ export const usuariosService = {
     return data;
   },
 
-  async crearEstudiante(payload: CreateEstudiantePayload): Promise<EstudianteItem> {
-    const { data } = await http.post<EstudianteItem>('/estudiantes', payload);
-    return data;
-  },
-
   async actualizarEstudiante(
     id: string,
     payload: UpdateEstudiantePayload,
@@ -119,11 +101,6 @@ export const usuariosService = {
 
   async obtenerApoderado(id: string): Promise<ApoderadoItem> {
     const { data } = await http.get<ApoderadoItem>(`/apoderados/${id}`);
-    return data;
-  },
-
-  async crearApoderado(payload: CreateApoderadoPayload): Promise<ApoderadoItem> {
-    const { data } = await http.post<ApoderadoItem>('/apoderados', payload);
     return data;
   },
 

@@ -196,53 +196,6 @@ export interface AsignacionDocente {
   };
 }
 
-export interface CreateDocentePayload {
-  nombres: string;
-  apellidoPaterno: string;
-  apellidoMaterno?: string;
-  dni: string;
-  fechaNacimiento: string;
-  genero: string;
-  direccion?: string;
-  telefono?: string;
-  correo?: string;
-  codigoDocente: string;
-  fechaIngreso: string;
-  activo?: boolean;
-  componentesCurricularesIds: string[];
-}
-
-export interface CreateEstudiantePayload {
-  codigoEstudiante: string;
-  nombres: string;
-  apellidoPaterno: string;
-  apellidoMaterno?: string;
-  dni: string;
-  fechaNacimiento?: string;
-  genero?: string;
-  direccion?: string;
-  telefono?: string;
-  correo?: string;
-  apoderadoId?: string;
-  parentesco?: string;
-  esPrincipal?: boolean;
-}
-
-export interface CreateApoderadoPayload {
-  nombres: string;
-  apellidoPaterno: string;
-  apellidoMaterno?: string;
-  dni: string;
-  fechaNacimiento?: string;
-  genero?: string;
-  direccion?: string;
-  telefono?: string;
-  correo?: string;
-  estudianteId?: string;
-  parentesco?: string;
-  esPrincipal?: boolean;
-}
-
 export interface UpdateDocentePayload {
   nombres?: string;
   apellidoPaterno?: string;

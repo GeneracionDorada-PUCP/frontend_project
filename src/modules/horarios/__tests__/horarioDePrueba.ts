@@ -94,6 +94,7 @@ export function vistaDePrueba(parcial: Partial<VistaHorario> = {}): VistaHorario
       },
     ],
     docentes: [{ id: 'd1', nombre: 'Rosa Quispe' }],
+    advertencias: [],
     completo: false,
     ...parcial,
   };

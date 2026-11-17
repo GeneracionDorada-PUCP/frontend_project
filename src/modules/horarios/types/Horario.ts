@@ -102,6 +102,12 @@ export interface DocenteResumen {
   nombre: string;
 }
 
+/** Cambio de configuración que dejó el horario desactualizado; el servidor redacta el mensaje. */
+export interface AdvertenciaHorario {
+  codigo: 'DOCENTE_NO_DISPONIBLE' | 'CURSO_FUERA_DEL_GRADO' | 'HORAS_MODIFICADAS';
+  mensaje: string;
+}
+
 /** Horario de una sección tal como lo devuelve `GET /horarios/secciones/:id` y toda edición. */
 export interface VistaHorario {
   seccion: SeccionResumen;
@@ -113,6 +119,8 @@ export interface VistaHorario {
   matriz: MatrizHorario | null;
   cursos: AvanceCurso[];
   docentes: DocenteResumen[];
+  /** Cambios de configuración que dejaron el horario desactualizado; vacío si todo está al día. */
+  advertencias: AdvertenciaHorario[];
   /** Verdadero cuando todos los cursos cumplen exactamente sus horas: solo entonces se aprueba. */
   completo: boolean;
 }

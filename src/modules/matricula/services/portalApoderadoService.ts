@@ -7,6 +7,7 @@ import type {
   MatriculaFamilia,
   OpcionesAdmision,
   Parentesco,
+  ResumenApoderado,
   SolicitudEnviada,
 } from '@/modules/matricula/types/Matricula';
 import type { DetalleCobro, EstadoCuenta } from '@/modules/financiero/types/Pago';
@@ -105,8 +106,15 @@ async function obtenerCobro(obligacionId: string): Promise<DetalleCobro> {
   return respuesta.data;
 }
 
+/** AD-H07: resumen de los hijos para el panel principal, ligado al periodo activo. */
+async function obtenerResumen(): Promise<ResumenApoderado> {
+  const respuesta = await http.get<ResumenApoderado>('/portal-apoderado/resumen');
+  return respuesta.data;
+}
+
 /**
- * Servicio del portal del apoderado: matrícula de sus hijos (AD-H05) y estado de cuenta.
+ * Servicio del portal del apoderado: matrícula de sus hijos (AD-H05), estado de cuenta y
+ * resumen del panel principal (AD-H07).
  */
 export const portalApoderadoService = {
   obtenerMatricula,
@@ -116,4 +124,5 @@ export const portalApoderadoService = {
   inscribirEstudiante,
   obtenerEstadoCuenta,
   obtenerCobro,
+  obtenerResumen,
 };

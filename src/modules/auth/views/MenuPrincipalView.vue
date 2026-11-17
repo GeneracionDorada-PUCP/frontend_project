@@ -13,6 +13,7 @@ import {
 } from '@lucide/vue';
 
 import TarjetaDashboard from '@/modules/auth/components/TarjetaDashboard.vue';
+import ResumenRepresentados from '@/modules/matricula/components/ResumenRepresentados.vue';
 import { useAuthStore } from '@/modules/auth/stores/authStore';
 import BaseAlerta from '@/shared/components/feedback/BaseAlerta.vue';
 
@@ -83,6 +84,7 @@ const TARJETAS_ADMINISTRADOR: TarjetaAcceso[] = [
     titulo: 'Pagos',
     descripcion: 'Control de recaudación de pensiones, moras y actividades.',
     icono: CreditCard,
+    ruta: { name: 'admin-pagos' },
   },
   {
     id: 'usuarios',
@@ -176,6 +178,18 @@ const TARJETAS_APODERADO: TarjetaAcceso[] = [
     icono: BarChart3,
   },
   {
+    id: 'asistencia',
+    titulo: 'Asistencia',
+    descripcion: 'Asistencia, tardanzas y justificaciones de sus representados.',
+    icono: ClipboardCheck,
+  },
+  {
+    id: 'horario',
+    titulo: 'Horario',
+    descripcion: 'Horario de clases de la sección de cada representado.',
+    icono: Calendar,
+  },
+  {
     id: 'matricula',
     titulo: 'Matrícula',
     descripcion: 'Ficha del estudiante, verificación de datos y trámite de matrícula.',
@@ -194,6 +208,8 @@ const TARJETAS_APODERADO: TarjetaAcceso[] = [
 const rolNormalizado = computed<string>(() => {
   return authStore.rolPrincipal?.trim().toLowerCase() ?? '';
 });
+
+const esApoderado = computed(() => rolNormalizado.value === 'apoderado');
 
 const tarjetas = computed<TarjetaAcceso[]>(() => {
   switch (rolNormalizado.value) {
@@ -243,6 +259,12 @@ function handleSeleccionarTarjeta(tarjeta: TarjetaAcceso): void {
       sprints.
     </BaseAlerta>
 
+    <!-- AD-H07: tras la matrícula, el apoderado ve el resumen de sus hijos del periodo activo -->
+    <ResumenRepresentados v-if="esApoderado" />
+
+    <h2 v-if="esApoderado && tarjetas.length > 0" class="menu-principal__seccion">
+      Accesos directos
+    </h2>
     <div v-if="tarjetas.length > 0" class="menu-principal__grilla">
       <TarjetaDashboard
         v-for="tarjeta in tarjetas"
@@ -285,6 +307,11 @@ function handleSeleccionarTarjeta(tarjeta: TarjetaAcceso): void {
   font-size: var(--texto-subtitulo);
   font-weight: 400;
   color: var(--color-texto-secundario);
+}
+
+.menu-principal__seccion {
+  font-size: var(--texto-seccion);
+  font-weight: 700;
 }
 
 .menu-principal__alerta {

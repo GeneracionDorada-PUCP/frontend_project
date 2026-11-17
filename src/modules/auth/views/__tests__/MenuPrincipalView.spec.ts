@@ -133,7 +133,13 @@ describe('MenuPrincipalView', () => {
     const wrapper = montar();
 
     const titulos = wrapper.findAll('.tarjeta-dashboard__titulo').map((t) => t.text());
-    expect(titulos).toEqual(['Evaluaciones/Notas', 'Matrícula', 'Pagos y pensiones']);
+    expect(titulos).toEqual([
+      'Evaluaciones/Notas',
+      'Asistencia',
+      'Horario',
+      'Matrícula',
+      'Pagos y pensiones',
+    ]);
   });
 
   it('lleva Mis cursos del Director a su sección', async () => {

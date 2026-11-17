@@ -53,7 +53,7 @@ const gradosDisponibles = computed(() => {
 
 // Secciones filtradas por el grado seleccionado (si hay filtro de grado)
 const seccionesFiltradas = computed(() => {
-  if (!gradoFiltro.value) return store.secciones;
+  if (!gradoFiltro.value) {return store.secciones;}
   return store.secciones.filter((s) => s.grado.nombre === gradoFiltro.value);
 });
 
@@ -90,10 +90,10 @@ const kpis = computed(() => {
 // Filtrado de la nómina según filtro rápido y grado
 const nominaFiltrada = computed(() => {
   return store.nomina.filter((fila) => {
-    if (gradoFiltro.value && fila.grado !== gradoFiltro.value) return false;
-    if (filtroRapido.value === 'RECUPERACION' && fila.situacion !== 'REQUIERE_RECUPERACION') return false;
-    if (filtroRapido.value === 'PERMANENCIA' && fila.situacion !== 'PERMANECE') return false;
-    if (filtroRapido.value === 'PENDIENTES' && fila.situacion !== 'PENDIENTE_VALIDACION') return false;
+    if (gradoFiltro.value && fila.grado !== gradoFiltro.value) {return false;}
+    if (filtroRapido.value === 'RECUPERACION' && fila.situacion !== 'REQUIERE_RECUPERACION') {return false;}
+    if (filtroRapido.value === 'PERMANENCIA' && fila.situacion !== 'PERMANECE') {return false;}
+    if (filtroRapido.value === 'PENDIENTES' && fila.situacion !== 'PENDIENTE_VALIDACION') {return false;}
     return true;
   });
 });
@@ -106,7 +106,7 @@ const nominaPaginada = computed(() => {
 });
 
 async function consultar() {
-  if (!anioId.value) return;
+  if (!anioId.value) {return;}
   await store.cargarNomina(anioId.value, seccionId.value || undefined, busqueda.value || undefined);
   paginaActual.value = 1;
   // Mantener el seleccionado si sigue existiendo en la nueva lista, o seleccionar el primero
@@ -154,12 +154,12 @@ onMounted(async () => {
 // Iconos temáticos según el área curricular
 function iconoArea(nombre: string) {
   const norm = nombre.toLowerCase();
-  if (norm.includes('matem')) return Calculator;
-  if (norm.includes('ciencia') || norm.includes('tecnolog')) return Atom;
-  if (norm.includes('social') || norm.includes('historia')) return Globe;
-  if (norm.includes('personal') || norm.includes('ciudadan') || norm.includes('cívic')) return Users;
-  if (norm.includes('arte') || norm.includes('cultura')) return Palette;
-  if (norm.includes('física') || norm.includes('deporte')) return Activity;
+  if (norm.includes('matem')) {return Calculator;}
+  if (norm.includes('ciencia') || norm.includes('tecnolog')) {return Atom;}
+  if (norm.includes('social') || norm.includes('historia')) {return Globe;}
+  if (norm.includes('personal') || norm.includes('ciudadan') || norm.includes('cívic')) {return Users;}
+  if (norm.includes('arte') || norm.includes('cultura')) {return Palette;}
+  if (norm.includes('física') || norm.includes('deporte')) {return Activity;}
   return BookOpen;
 }
 
@@ -204,13 +204,13 @@ function descripcionSituacion(estudiante: SituacionAcademica): string {
 
 // Cantidad de áreas que requieren atención
 const areasRequierenAtencion = computed(() => {
-  if (!seleccion.value?.detalle?.areas) return 0;
+  if (!seleccion.value?.detalle?.areas) {return 0;}
   return seleccion.value.detalle.areas.filter((a) => a.requiereAtencion).length;
 });
 
 // Formateo de fecha para el pie de ficha
 const fechaCalculoFormateada = computed(() => {
-  if (!seleccion.value?.fechaCalculo) return '15/12/2026';
+  if (!seleccion.value?.fechaCalculo) {return '15/12/2026';}
   try {
     const d = new Date(seleccion.value.fechaCalculo);
     return d.toLocaleDateString('es-PE', { day: '2-digit', month: '2-digit', year: 'numeric' });
@@ -220,9 +220,9 @@ const fechaCalculoFormateada = computed(() => {
 });
 
 async function imprimir() {
-  if (!seleccion.value) return;
+  if (!seleccion.value) {return;}
   const ficha = document.getElementById('ficha-promocion');
-  if (!ficha) return;
+  if (!ficha) {return;}
   const { default: html2pdf } = await import('html2pdf.js/dist/html2pdf.bundle.min.js');
   await html2pdf()
     .set({
@@ -563,6 +563,18 @@ async function imprimir() {
           <p class="promocion__banner-descripcion">
             {{ descripcionSituacion(seleccion) }}
           </p>
+          <!-- AD-H01: la matrícula por continuidad usa este resultado (siguiente grado o el mismo) -->
+          <RouterLink
+            v-if="seleccion.situacion === 'PROMOVIDO' || seleccion.situacion === 'PERMANECE'"
+            class="promocion__enlace-continuidad"
+            data-html2canvas-ignore
+            :to="{
+              name: 'admin-matricula',
+              query: { buscar: seleccion.estudiante.codigo, anio: String(seleccion.anio + 1) },
+            }"
+          >
+            Gestionar matrícula por continuidad →
+          </RouterLink>
         </div>
 
         <!-- Sección de Resultados Anuales por Área -->
@@ -1199,6 +1211,15 @@ async function imprimir() {
   display: flex;
   align-items: center;
   gap: 8px;
+}
+
+.promocion__enlace-continuidad {
+  display: inline-block;
+  margin-top: var(--espacio-sm);
+  font-size: var(--texto-pequeno);
+  font-weight: 600;
+  color: var(--color-primario);
+  text-decoration: underline;
 }
 
 .promocion__btn-imprimir {

@@ -83,7 +83,7 @@ function handleCambiarPeriodo(valor: string | number | null): void {
 function handleVolverDelCurso(): void {
   cursoAbierto.value = null;
   pestanaInicial.value = 'registro';
-  void ejecutar(() => store.cargarCursos());
+  void ejecutar(() => store.cargarCursos(true));
 }
 
 function handlePedirCierre(curso: ResumenCursoNotas): void {
@@ -107,12 +107,12 @@ async function handleConfirmarCierre(): Promise<void> {
     await finalizacionCursoService.finalizar(curso.asignacionCursoId, curso.periodoAcademicoId);
     toast.exito(`${curso.curso} quedó cerrado para el ${nombrePeriodoCierre.value}.`);
     confirmacionAbierta.value = false;
-    await store.cargarCursos();
+    await store.cargarCursos(true);
   } catch (error) {
     // Algo cambió desde la validación: se informa y se actualizan las tarjetas.
     confirmacionAbierta.value = false;
     manejarError(error);
-    await store.cargarCursos().catch(() => undefined);
+    await store.cargarCursos(true).catch(() => undefined);
   } finally {
     finalizando.value = false;
   }

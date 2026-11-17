@@ -47,6 +47,7 @@ function fila(n: number, roles: RolNombre[], sobrescribir: Partial<FilaAdministr
     dni: `4000000${n}`,
     correoAcceso: `usuario${n}@colegio.edu.pe`,
     estadoCuenta: 'ACTIVA',
+    estado: 'ACTIVO',
     roles,
     fechaNacimiento: '1985-05-12',
     genero: 'Femenino',
@@ -63,7 +64,7 @@ function lista(items: FilaAdministrativo[], directores = 1, administradores = 2)
 const TRES_FILAS = [
   fila(1, ['Director', 'Docente']),
   fila(2, ['Administrador']),
-  fila(3, ['Administrador'], { estadoCuenta: 'PENDIENTE' }),
+  fila(3, ['Administrador'], { estadoCuenta: 'PENDIENTE', estado: 'PENDIENTE' }),
 ];
 
 async function montar(datos: Lista = lista(TRES_FILAS)): Promise<VueWrapper> {
@@ -207,7 +208,10 @@ describe('ListaAdministrativos', () => {
 
   it('CA-23: el filtro «Estado» deja solo las cuentas en ese estado', async () => {
     const wrapper = await montar(
-      lista([...TRES_FILAS, fila(4, ['Administrador'], { estadoCuenta: 'BLOQUEADA' })]),
+      lista([
+        ...TRES_FILAS,
+        fila(4, ['Administrador'], { estadoCuenta: 'BLOQUEADA', estado: 'BLOQUEADO' }),
+      ]),
     );
 
     await wrapper.getComponent(BaseSelect).setValue('pendientes');
@@ -502,7 +506,7 @@ describe('ListaAdministrativos', () => {
 
     it('CA-68: una cuenta bloqueada se muestra con la pastilla «Bloqueado»', async () => {
       const wrapper = await montar(
-        lista([fila(1, ['Administrador'], { estadoCuenta: 'BLOQUEADA' })]),
+        lista([fila(1, ['Administrador'], { estadoCuenta: 'BLOQUEADA', estado: 'BLOQUEADO' })]),
       );
 
       expect(filasDeTabla(wrapper)[0]!.text()).toContain('Bloqueado');

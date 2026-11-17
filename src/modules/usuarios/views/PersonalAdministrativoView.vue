@@ -14,7 +14,6 @@ import {
 } from '@lucide/vue';
 
 import BaseAlerta from '@/shared/components/feedback/BaseAlerta.vue';
-import BaseBadgeEstado from '@/shared/components/data/BaseBadgeEstado.vue';
 import BasePaginacion from '@/shared/components/data/BasePaginacion.vue';
 import BaseBoton from '@/shared/components/forms/BaseBoton.vue';
 import BaseEstadoVacio from '@/shared/components/feedback/BaseEstadoVacio.vue';
@@ -33,22 +32,19 @@ import { useActivoDocente } from '../composables/useActivoDocente';
 import { etiquetaAccionActivo } from '../utils/activoDocente';
 import ModalDetallePersona from '../components/ModalDetallePersona.vue';
 import ModalGestionarRoles from '../components/ModalGestionarRoles.vue';
-import PastillaEstadoCuenta from '../components/PastillaEstadoCuenta.vue';
+import PastillaEstadoPersona from '../components/PastillaEstadoPersona.vue';
 import PastillasRol from '../components/PastillasRol.vue';
 import { usuariosService } from '../services/usuariosService';
 import { useCatalogosUsuariosStore } from '../stores/catalogosUsuariosStore';
 import { useListasPersonasStore } from '../stores/listasPersonasStore';
 import { useRolesStore } from '../stores/rolesStore';
-import { filtrarPorEstadoDeCuenta, type FiltroEstadoPorCuenta } from '../utils/estadoPorCuenta';
-import { OPCIONES_FILTRO_APODERADO, OPCIONES_FILTRO_DOCENTE } from '../utils/opcionesFiltroEstado';
 import {
-  activoParaServidor,
-  BADGE_ESTADO_DOCENTE,
-  estadoDeDocente,
-  ETIQUETA_ESTADO_DOCENTE,
   filtrarPorEstado,
-  type FiltroEstadoDocente,
-} from '../utils/estadoDocente';
+  OPCIONES_FILTRO_APODERADO,
+  OPCIONES_FILTRO_DOCENTE,
+  OPCIONES_FILTRO_ESTUDIANTE,
+  type FiltroEstado,
+} from '../utils/estadoPersona';
 import type {
   ApoderadoItem,
   ComponenteCurricularItem,
@@ -87,8 +83,9 @@ const {
 
 // Filtros y estados
 const busqueda = ref('');
-const filtroEstadoDocente = ref<FiltroEstadoDocente>('todos');
-const filtroEstadoApoderado = ref<FiltroEstadoPorCuenta>('todos');
+const filtroEstadoDocente = ref<FiltroEstado>('todos');
+const filtroEstadoEstudiante = ref<FiltroEstado>('todos');
+const filtroEstadoApoderado = ref<FiltroEstado>('todos');
 const filtroAnioDocente = ref('');
 const filtroComponenteDocente = ref('');
 const conflictoComponenteDocente = ref('');
@@ -112,12 +109,6 @@ const personaRolesId = ref<string | null>(null);
 /** En la pestaña Docentes el rol Docente es el de la propia lista: solo se muestran los adicionales. */
 const ROLES_OCULTOS_EN_DOCENTES = ['Docente'] as const;
 
-/** Parámetro `activo` de la consulta de docentes: solo «activos» e «inactivos» lo piden al servidor. */
-function filtroActivo(): { activo?: boolean } {
-  const activo = activoParaServidor(filtroEstadoDocente.value);
-  return activo === undefined ? {} : { activo };
-}
-
 const opcionesAnioDocente = computed<OpcionSelect[]>(() => [
   { valor: '', etiqueta: 'Todos los años' },
   ...aniosEscolares.value.map((a) => ({ valor: a.id, etiqueta: `Año escolar ${a.anio}` })),
@@ -128,10 +119,9 @@ const opcionesComponenteDocente = computed<OpcionSelect[]>(() => [
   ...componentesDocente.value.map((c) => ({ valor: c.id, etiqueta: `${c.codigo} — ${c.nombre}` })),
 ]);
 
-/** Pide los docentes con los filtros de estado, año y curso que estén elegidos. */
+/** Pide los docentes con los filtros de año y curso que estén elegidos; el de estado se aplica aquí. */
 function consultarDocentes(): Promise<DocenteItem[]> {
   return usuariosService.listarDocentes({
-    ...filtroActivo(),
     ...(filtroAnioDocente.value ? { anioEscolarId: filtroAnioDocente.value } : {}),
     ...(filtroComponenteDocente.value
       ? { componenteCurricularId: filtroComponenteDocente.value }
@@ -280,7 +270,7 @@ const docentesFiltrados = computed(() => {
 });
 
 const estudiantesFiltrados = computed(() => {
-  const lista = estudiantes.value;
+  const lista = filtrarPorEstado(estudiantes.value, filtroEstadoEstudiante.value);
   const query = busqueda.value.toLowerCase().trim();
   if (!query) {
     return lista;
@@ -302,7 +292,7 @@ const estudiantesFiltrados = computed(() => {
 });
 
 const apoderadosFiltrados = computed(() => {
-  const lista = filtrarPorEstadoDeCuenta(apoderados.value, filtroEstadoApoderado.value);
+  const lista = filtrarPorEstado(apoderados.value, filtroEstadoApoderado.value);
   const query = busqueda.value.toLowerCase().trim();
   if (!query) {
     return lista;
@@ -342,9 +332,12 @@ const estudiantesPaginados = computed(() =>
 const apoderadosPaginados = computed(() =>
   apoderadosFiltrados.value.slice((pagina.value - 1) * tamanoPagina, pagina.value * tamanoPagina),
 );
-watch([busqueda, filtroEstadoDocente, filtroEstadoApoderado, tabActivo], () => {
-  pagina.value = 1;
-});
+watch(
+  [busqueda, filtroEstadoDocente, filtroEstadoEstudiante, filtroEstadoApoderado, tabActivo],
+  () => {
+    pagina.value = 1;
+  },
+);
 
 watch([filtroAnioDocente, filtroComponenteDocente], async ([anio, componente], [anioAnterior]) => {
   if (tabActivo.value !== 'docente' || (anio === anioAnterior && componente === undefined)) {
@@ -371,7 +364,6 @@ watch([filtroAnioDocente, filtroComponenteDocente], async ([anio, componente], [
   }
   try {
     docentes.value = await usuariosService.listarDocentes({
-      ...filtroActivo(),
       ...(anio ? { anioEscolarId: anio } : {}),
       ...(componente && !conflictoComponenteDocente.value
         ? { componenteCurricularId: componente }
@@ -704,6 +696,13 @@ function formatearNombre(persona: {
               :opciones="OPCIONES_FILTRO_DOCENTE"
             />
           </div>
+          <div v-else-if="tabActivo === 'estudiante'" class="filtro-select">
+            <BaseSelect
+              v-model="filtroEstadoEstudiante"
+              etiqueta="Estado"
+              :opciones="OPCIONES_FILTRO_ESTUDIANTE"
+            />
+          </div>
           <div v-else-if="tabActivo === 'apoderado'" class="filtro-select">
             <BaseSelect
               v-model="filtroEstadoApoderado"
@@ -853,10 +852,7 @@ function formatearNombre(persona: {
                   </div>
                 </td>
                 <td>
-                  <BaseBadgeEstado
-                    :estado="BADGE_ESTADO_DOCENTE[estadoDeDocente(doc)]"
-                    :etiqueta="ETIQUETA_ESTADO_DOCENTE[estadoDeDocente(doc)]"
-                  />
+                  <PastillaEstadoPersona :estado="doc.estado" perfil="docente" />
                 </td>
                 <td class="td-acciones">
                   <div class="acciones-fila">
@@ -889,8 +885,8 @@ function formatearNombre(persona: {
           <BaseEstadoVacio
             mensaje="No se encontraron estudiantes"
             :descripcion="
-              busqueda
-                ? 'Prueba modificando tus términos de búsqueda.'
+              busqueda || filtroEstadoEstudiante !== 'todos'
+                ? 'Prueba modificando tus términos de búsqueda o filtros.'
                 : 'Aún no hay estudiantes registrados.'
             "
           />
@@ -943,11 +939,8 @@ function formatearNombre(persona: {
                   <span v-else class="sin-cursos">Sin apoderado asignado</span>
                 </td>
                 <td>
-                  <!-- El estudiante no tiene cuenta de acceso: su único estado es el del perfil (activo o dado de baja). -->
-                  <BaseBadgeEstado
-                    :estado="est.activo === false ? 'inactivo' : 'activo'"
-                    :etiqueta="est.activo === false ? 'Inactivo' : 'Activo'"
-                  />
+                  <!-- El estudiante no tiene cuenta: el servidor decide su estado según su matrícula vigente. -->
+                  <PastillaEstadoPersona :estado="est.estado" perfil="estudiante" />
                 </td>
                 <td class="td-acciones">
                   <BaseBoton variante="secundario" @click="abrirDetalle(est)" :icono="Eye">
@@ -1031,7 +1024,7 @@ function formatearNombre(persona: {
                   <span v-else class="sin-cursos">Sin estudiantes asociados</span>
                 </td>
                 <td>
-                  <PastillaEstadoCuenta :estado-cuenta="apod.estadoCuenta" />
+                  <PastillaEstadoPersona :estado="apod.estado" perfil="apoderado" />
                 </td>
                 <td class="td-acciones">
                   <div class="acciones-fila acciones-fila--ajustada">

@@ -264,7 +264,6 @@ describe('ModalDetallePersona: bloque «Roles y acceso»', () => {
     ['ACTIVA', 'Activa'],
     ['PENDIENTE', 'Pendiente'],
     ['BLOQUEADA', 'Bloqueada'],
-    ['INACTIVA', 'Inactiva'],
   ])('CA-16: la cuenta %s se muestra como «%s»', async (estado, etiqueta) => {
     const wrapper = await abrirFicha('docente', docente, vistaDePrueba({ estadoCuenta: estado }));
 

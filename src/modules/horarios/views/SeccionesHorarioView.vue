@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { CalendarDays, CalendarX, LoaderCircle } from '@lucide/vue';
+import { CalendarDays, CalendarX, FilterX, LoaderCircle, RefreshCw } from '@lucide/vue';
 
 import { opcionesDeAnios } from '@/modules/estructura-escolar/utils/estadoAnio';
 import {
@@ -20,6 +20,7 @@ import type { OpcionSelect, ValorSelect } from '@/shared/components/forms/tipos'
 import PageHeader from '@/shared/components/layout/PageHeader.vue';
 import { useErrorApi } from '@/shared/composables/useErrorApi';
 import { usePaginacion } from '@/shared/composables/usePaginacion';
+import { useRefrescoPeriodico } from '@/shared/composables/useRefrescoPeriodico';
 
 /** Valor de la opción que deja un filtro sin restringir (todos los grados o todas las secciones). */
 const SIN_FILTRO = '';
@@ -49,17 +50,10 @@ const opcionesGrado = computed<OpcionSelect[]>(() => [
   ...store.grados.map((grado) => ({ valor: grado.id, etiqueta: grado.nombre })),
 ]);
 
-// Si ya se eligió un grado, basta el nombre de la sección; si no, se aclara de qué grado es.
+// Las secciones A, B… se repiten en cada grado: se ofrece cada nombre una sola vez.
 const opcionesSeccion = computed<OpcionSelect[]>(() => [
   { valor: SIN_FILTRO, etiqueta: 'Todas las secciones' },
-  ...store.secciones.map(({ seccion, estadoHorario }) => ({
-    valor: seccion.id,
-    insignia: badgeDe(estadoHorario),
-    etiqueta:
-      store.gradoFiltroId === null
-        ? `${seccion.gradoNombre} · Sección ${seccion.nombre}`
-        : `Sección ${seccion.nombre}`,
-  })),
+  ...store.nombresSecciones.map((nombre) => ({ valor: nombre, etiqueta: `Sección ${nombre}` })),
 ]);
 
 const opcionesEstado: OpcionSelect[] = [
@@ -69,7 +63,8 @@ const opcionesEstado: OpcionSelect[] = [
   { valor: 'SIN_HORARIO', etiqueta: 'Sin horario' },
 ];
 
-async function cambiarFiltro(accion: () => Promise<void>): Promise<void> {
+/** Las cargas al servidor (abrir, elegir un año nuevo, «Actualizar») muestran su error; el resto se filtra en memoria. */
+async function conAviso(accion: () => Promise<void>): Promise<void> {
   limpiarError();
   try {
     await accion();
@@ -82,7 +77,7 @@ const anioElegido = computed<ValorSelect>({
   get: () => store.anioSeleccionadoId,
   set: (id) => {
     if (typeof id === 'string' && id !== store.anioSeleccionadoId) {
-      void cambiarFiltro(() => store.seleccionarAnio(id));
+      void conAviso(() => store.seleccionarAnio(id));
     }
   },
 });
@@ -93,17 +88,17 @@ const gradoElegido = computed<ValorSelect>({
     const nuevo = typeof id === 'string' && id !== SIN_FILTRO ? id : null;
     gradoTodos.value = nuevo === null;
     if (nuevo !== store.gradoFiltroId) {
-      void cambiarFiltro(() => store.seleccionarGrado(nuevo));
+      store.seleccionarGrado(nuevo);
     }
   },
 });
 
 const seccionElegida = computed<ValorSelect>({
-  get: () => store.seccionFiltroId ?? (seccionTodas.value ? SIN_FILTRO : null),
-  set: (id) => {
-    const nueva = typeof id === 'string' && id !== SIN_FILTRO ? id : null;
+  get: () => store.seccionFiltroNombre ?? (seccionTodas.value ? SIN_FILTRO : null),
+  set: (nombre) => {
+    const nueva = typeof nombre === 'string' && nombre !== SIN_FILTRO ? nombre : null;
     seccionTodas.value = nueva === null;
-    void cambiarFiltro(() => store.seleccionarSeccion(nueva));
+    store.seleccionarSeccion(nueva);
   },
 });
 
@@ -111,10 +106,27 @@ const estadoElegido = computed<ValorSelect>({
   get: () => store.estadoFiltro,
   set: (estado) => {
     if (typeof estado === 'string' && estado !== store.estadoFiltro) {
-      void cambiarFiltro(() => store.seleccionarEstado(estado as FiltroEstadoHorario));
+      store.seleccionarEstado(estado as FiltroEstadoHorario);
     }
   },
 });
+
+/** «Actualizar»: vuelve a pedir años, grados y las secciones del año elegido sin perder los filtros. */
+async function actualizar(): Promise<void> {
+  await conAviso(() => store.actualizar());
+  marcarActualizado();
+}
+
+/** «Limpiar filtros»: los selectores vuelven a mostrarse como al abrir la pantalla. */
+async function limpiarFiltros(): Promise<void> {
+  gradoTodos.value = false;
+  seccionTodas.value = false;
+  await conAviso(() => store.limpiarFiltros());
+}
+
+// Los registros se guardan en memoria: se muestran al instante al volver y esto los renueva solos, sin
+// cargadores ni avisos, para traer lo que otras personas armaron o aprobaron.
+const { marcarActualizado } = useRefrescoPeriodico(() => store.actualizar({ silencioso: true }));
 
 // Al cambiar el año o el grado, las secciones ofrecidas son otras: la elección anterior ya no vale.
 watch(
@@ -144,7 +156,7 @@ function textoAccion(estado: EstadoHorario | null): string {
 
 // Cada cambio de filtro actualiza la lista: la paginación vuelve a la primera página.
 watch(
-  () => [store.anioSeleccionadoId, store.gradoFiltroId, store.seccionFiltroId, store.estadoFiltro],
+  () => [store.anioSeleccionadoId, store.gradoFiltroId, store.seccionFiltroNombre, store.estadoFiltro],
   reiniciarPaginacion,
 );
 
@@ -160,7 +172,7 @@ onMounted(async () => {
     manejarError(error);
     return;
   }
-  // Los filtros y la búsqueda se conservan al volver desde un horario. Si en él pudo cambiar un
+  // Los filtros y las secciones se conservan al volver desde un horario. Si en él pudo cambiar un
   // estado, se actualizan los resultados en segundo plano, sin esperar ni tapar la tabla.
   void store.actualizarResultados();
 });
@@ -202,16 +214,38 @@ onMounted(async () => {
         :deshabilitado="store.secciones.length === 0"
       />
       <BaseSelect v-model="estadoElegido" :opciones="opcionesEstado" etiqueta="Estado" />
+      <div class="secciones__acciones">
+        <BaseBoton
+          variante="secundario"
+          :icono="FilterX"
+          :deshabilitado="!store.hayFiltros"
+          @click="limpiarFiltros"
+        >
+          Limpiar filtros
+        </BaseBoton>
+        <BaseBoton
+          variante="secundario"
+          :icono="RefreshCw"
+          :cargando="store.actualizando"
+          @click="actualizar"
+        >
+          Actualizar
+        </BaseBoton>
+      </div>
     </div>
 
     <!-- Solo la primera consulta tapa la lista: después las filas se quedan y se actualizan. -->
-    <div v-if="store.buscando && !store.buscado" class="secciones__cargando" role="status">
+    <div
+      v-if="store.cargandoSecciones || store.actualizando"
+      class="secciones__cargando"
+      role="status"
+    >
       <LoaderCircle class="secciones__giro" aria-hidden="true" />
-      <p>Buscando secciones…</p>
+      <p>{{ store.actualizando ? 'Actualizando secciones…' : 'Cargando secciones…' }}</p>
     </div>
 
     <BaseEstadoVacio
-      v-else-if="!store.buscado"
+      v-else-if="store.anioSeleccionadoId === null"
       :icono="CalendarDays"
       mensaje="No se ha seleccionado ningún horario"
       descripcion="Seleccione el año escolar para ver las secciones y consultar o editar su grilla horaria."
@@ -265,6 +299,13 @@ onMounted(async () => {
   margin-bottom: var(--espacio-lg);
 }
 
+.secciones__acciones {
+  display: flex;
+  grid-column: 1 / -1;
+  gap: var(--espacio-md);
+  justify-content: flex-end;
+}
+
 .secciones__filtros {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -280,6 +321,10 @@ onMounted(async () => {
 @media (max-width: 899px) {
   .secciones__filtros {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .secciones__acciones {
+    grid-column: 1;
   }
 }
 

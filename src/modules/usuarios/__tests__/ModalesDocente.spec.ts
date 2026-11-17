@@ -1,4 +1,5 @@
 import { mount, flushPromises } from '@vue/test-utils';
+import { createPinia, setActivePinia } from 'pinia';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import ModalAsignarTutoria from '../components/ModalAsignarTutoria.vue';
 import ModalAsignarCursos from '../components/ModalAsignarCursos.vue';
@@ -32,6 +33,8 @@ describe('ModalAsignarTutoria - Liberar tutoría', () => {
   };
 
   beforeEach(() => {
+    // Las ventanas piden años y cursos al store de catálogos, que necesita un Pinia activo.
+    setActivePinia(createPinia());
     vi.clearAllMocks();
     vi.mocked(usuariosService.listarAniosEscolares).mockResolvedValue([
       { id: 'anio-2026', anio: 2026, activo: 'ACTIVO' },
@@ -94,6 +97,8 @@ describe('ModalAsignarCursos - Asignación de 0 y múltiples cursos', () => {
   };
 
   beforeEach(() => {
+    // Las ventanas piden años y cursos al store de catálogos, que necesita un Pinia activo.
+    setActivePinia(createPinia());
     vi.clearAllMocks();
     vi.mocked(usuariosService.listarAniosEscolares).mockResolvedValue([
       { id: 'anio-2026', anio: 2026, activo: 'ACTIVO' },

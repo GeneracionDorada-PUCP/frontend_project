@@ -6,6 +6,7 @@ import {
   CheckCircle2,
   Clock,
   GraduationCap,
+  Lock,
   Mail,
   MapPin,
   Pencil,
@@ -13,22 +14,30 @@ import {
   ShieldCheck,
   User,
 } from '@lucide/vue';
+import { storeToRefs } from 'pinia';
 
-import BaseBadgeEstado from '@/shared/components/data/BaseBadgeEstado.vue';
+import BaseLoader from '@/shared/components/feedback/BaseLoader.vue';
 import BaseBoton from '@/shared/components/forms/BaseBoton.vue';
 import BaseSelect from '@/shared/components/forms/BaseSelect.vue';
 import BaseModal from '@/shared/components/overlays/BaseModal.vue';
 import type { OpcionSelect } from '@/shared/components/forms/tipos';
 import { usuariosService } from '../services/usuariosService';
+import { useCatalogosUsuariosStore } from '../stores/catalogosUsuariosStore';
+import { useRolesStore } from '../stores/rolesStore';
 import type {
   ApoderadoItem,
   AsignacionDocente,
-  AnioEscolarItem,
   DocenteItem,
   EstudianteItem,
   TipoPersona,
   TutoriaDocente,
+  VistaRolesPersona,
 } from '../types/usuarios';
+import { etiquetaEstadoCuenta } from '../utils/estadoCuenta';
+import { ubicacionDeAsignacion } from '../utils/asignaciones';
+import BotonBloqueoUsuario from './BotonBloqueoUsuario.vue';
+import PastillaEstadoPersona from './PastillaEstadoPersona.vue';
+import PastillasRol from './PastillasRol.vue';
 
 const props = defineProps<{
   abierto: boolean;
@@ -40,7 +49,10 @@ const emit = defineEmits<{
   'update:abierto': [valor: boolean];
   gestionarCursos: [docente: DocenteItem];
   gestionarTutoria: [docente: DocenteItem];
+  gestionarRoles: [personaId: string];
   editar: [persona: DocenteItem | EstudianteItem | ApoderadoItem];
+  /** La cuenta se bloqueó o desbloqueó desde la ficha: la tabla de la pestaña debe actualizarse. */
+  bloqueoCambiado: [];
 }>();
 
 const modelAbierto = computed({
@@ -57,7 +69,9 @@ function handleEditar(): void {
 
 const tutorias = ref<TutoriaDocente[]>([]);
 const asignaciones = ref<AsignacionDocente[]>([]);
-const anios = ref<AnioEscolarItem[]>([]);
+// Los años y los cursos vigentes vienen del store de catálogos, que los pide una sola vez y los comparte con las demás ventanas.
+const catalogos = useCatalogosUsuariosStore();
+const { anios } = storeToRefs(catalogos);
 const anioSeleccionadoId = ref('');
 const componentesVigentesIds = ref<Set<string> | null>(null);
 const cargandoExtras = ref(false);
@@ -74,37 +88,95 @@ const opcionesAnio = computed<OpcionSelect[]>(() =>
   anios.value.map((a) => ({ valor: a.id, etiqueta: `Año escolar ${a.anio}` })),
 );
 
+// --- Roles y acceso: la vista vive en el store, que comparte con la ventana de gestión de roles ---
+const rolesStore = useRolesStore();
+const { vista: vistaRoles, cargando: cargandoRoles, error: errorRoles } = storeToRefs(rolesStore);
+const personaId = computed(() => props.persona?.persona.id ?? null);
+
+/** Solo la vista de la persona de la ficha: la respuesta tardía de otra persona no se muestra. */
+const rolesDePersona = computed<VistaRolesPersona | null>(() =>
+  vistaRoles.value && vistaRoles.value.personaId === personaId.value ? vistaRoles.value : null,
+);
+
+const nombrePersona = computed(() =>
+  props.persona
+    ? [
+        props.persona.persona.nombres,
+        props.persona.persona.apellidoPaterno,
+        props.persona.persona.apellidoMaterno,
+      ]
+        .filter(Boolean)
+        .join(' ')
+    : '',
+);
+
+/** Tras bloquear o desbloquear se vuelve a pedir el estado de la cuenta que muestra «Roles y acceso». */
+function recargarRoles(): void {
+  if (personaId.value) {
+    void rolesStore.cargarRoles(personaId.value);
+  }
+  emit('bloqueoCambiado');
+}
+
+/** El rol de Estudiante es exclusivo, por lo que su ficha no ofrece gestionar roles. */
+const esEstudiante = computed(
+  () =>
+    props.tipo === 'estudiante' || (rolesDePersona.value?.roles.includes('Estudiante') ?? false),
+);
+
+const etiquetaCuenta = computed(() => {
+  const vista = rolesDePersona.value;
+  if (!vista?.tieneCuenta) {
+    return 'Sin cuenta de acceso';
+  }
+  return etiquetaEstadoCuenta(vista.estadoCuenta);
+});
+
+watch(
+  [() => props.abierto, personaId],
+  ([abierto, id]) => {
+    if (abierto && id) {
+      void rolesStore.cargarRoles(id);
+    }
+  },
+  { immediate: true },
+);
+
+/** Deja elegido el año activo (o el primero) si todavía no hay uno elegido. */
+function elegirAnioInicial(): void {
+  const activo = anios.value.find((a) => a.activo === 'ACTIVO') ?? anios.value[0];
+  if (activo && !anioSeleccionadoId.value) {
+    anioSeleccionadoId.value = activo.id;
+  }
+}
+
+/** Pide juntas las tutorías, las asignaciones y los cursos vigentes del año; ninguna depende de otra. */
+async function cargarExtrasDelAnio(docenteId: string, anioId: string | undefined): Promise<void> {
+  const [resTutorias, resAsignaciones] = await Promise.all([
+    usuariosService.obtenerTutoriasDocente(docenteId, anioId),
+    usuariosService.obtenerAsignacionesDocente(docenteId, anioId),
+    anioId ? catalogos.cargarCursosDelAnio(anioId) : Promise.resolve(),
+  ]);
+  tutorias.value = resTutorias;
+  asignaciones.value = resAsignaciones;
+  componentesVigentesIds.value = anioId
+    ? new Set(catalogos.cursosDelAnio(anioId).map((curso) => curso.id))
+    : null;
+}
+
 watch(
   () => props.abierto,
   async (abierto) => {
     if (abierto && esDocente.value && docente.value) {
       cargandoExtras.value = true;
       try {
-        if (anios.value.length === 0) {
-          anios.value = await usuariosService.listarAniosEscolares();
-          const activo = anios.value.find((a) => a.activo === 'ACTIVO') ?? anios.value[0];
-          if (activo) {
-            anioSeleccionadoId.value = activo.id;
-          }
+        const anioAntes = anioSeleccionadoId.value;
+        await catalogos.cargarAnios();
+        elegirAnioInicial();
+        // Si elegir el año lo cambia, la carga la hace el observador del año y aquí no se repite.
+        if (anioSeleccionadoId.value === anioAntes) {
+          await cargarExtrasDelAnio(docente.value.id, anioSeleccionadoId.value || undefined);
         }
-        const [resTutorias, resAsignaciones, cursosVigentes] = await Promise.all([
-          usuariosService.obtenerTutoriasDocente(
-            docente.value.id,
-            anioSeleccionadoId.value || undefined,
-          ),
-          usuariosService.obtenerAsignacionesDocente(
-            docente.value.id,
-            anioSeleccionadoId.value || undefined,
-          ),
-          anioSeleccionadoId.value
-            ? usuariosService.listarCursosPorAnio(anioSeleccionadoId.value)
-            : Promise.resolve([]),
-        ]);
-        tutorias.value = resTutorias;
-        asignaciones.value = resAsignaciones;
-        componentesVigentesIds.value = anioSeleccionadoId.value
-          ? new Set(cursosVigentes.map((curso) => curso.id))
-          : null;
       } catch {
         tutorias.value = [];
         asignaciones.value = [];
@@ -121,14 +193,7 @@ watch(anioSeleccionadoId, async (nuevo, anterior) => {
   }
   cargandoExtras.value = true;
   try {
-    const [resTutorias, resAsignaciones, cursosVigentes] = await Promise.all([
-      usuariosService.obtenerTutoriasDocente(docente.value.id, nuevo),
-      usuariosService.obtenerAsignacionesDocente(docente.value.id, nuevo),
-      usuariosService.listarCursosPorAnio(nuevo),
-    ]);
-    tutorias.value = resTutorias;
-    asignaciones.value = resAsignaciones;
-    componentesVigentesIds.value = new Set(cursosVigentes.map((curso) => curso.id));
+    await cargarExtrasDelAnio(docente.value.id, nuevo);
   } finally {
     cargandoExtras.value = false;
   }
@@ -257,8 +322,12 @@ const listaEstudiantesApoderado = computed(() => {
               <GraduationCap :size="14" />
               Cód: {{ estudiante.codigoEstudiante }}
             </span>
-            <BaseBadgeEstado
-              :estado="docente ? (docente.activo ? 'activo' : 'inactivo') : 'activo'"
+            <!-- El mismo estado que calcula el servidor y que muestra la tabla de la pestaña. -->
+            <PastillaEstadoPersona
+              v-if="persona"
+              :estado="persona.estado"
+              :perfil="tipo"
+              data-testid="estado-persona"
             />
           </div>
         </div>
@@ -392,12 +461,7 @@ const listaEstudiantesApoderado = computed(() => {
                   asig.docente_componente?.componente_curricular?.nombre
                 }}
               </span>
-              <span class="item-asignacion__seccion">
-                {{ asig.seccion?.grado?.nombre ?? asig.horario?.seccion_grado_anio?.grado?.nombre }}
-                "{{ asig.seccion?.nombre ?? asig.horario?.seccion_grado_anio?.nombre }}" ({{
-                  asig.anioEscolar?.anio ?? asig.horario?.seccion_grado_anio?.anio_escolar?.anio
-                }})
-              </span>
+              <span class="item-asignacion__seccion">{{ ubicacionDeAsignacion(asig) }}</span>
             </div>
           </div>
         </div>
@@ -450,9 +514,60 @@ const listaEstudiantesApoderado = computed(() => {
           </div>
         </div>
       </template>
+
+      <!-- Roles y acceso de la cuenta -->
+      <div class="bloque-detalle" data-testid="bloque-roles">
+        <div class="bloque-detalle__cabecera">
+          <h3 class="bloque-detalle__titulo">
+            <ShieldCheck :size="18" />
+            Roles y acceso
+          </h3>
+          <BaseBoton
+            v-if="!esEstudiante"
+            variante="secundario"
+            :icono="ShieldCheck"
+            @click="personaId && emit('gestionarRoles', personaId)"
+          >
+            Gestionar roles
+          </BaseBoton>
+        </div>
+
+        <BaseLoader v-if="cargandoRoles" texto="Cargando roles..." />
+        <template v-else-if="rolesDePersona">
+          <PastillasRol :roles="rolesDePersona.roles" />
+          <p v-if="esEstudiante" class="nota-roles">
+            <Lock :size="14" aria-hidden="true" />
+            El rol de Estudiante es exclusivo: no se puede combinar con otros ni cambiar desde aquí.
+          </p>
+          <div class="grilla-datos grilla-datos--roles">
+            <div v-if="rolesDePersona.tieneCuenta" class="dato-item">
+              <span class="dato-item__label">Correo de acceso</span>
+              <span class="dato-item__valor">{{ rolesDePersona.correoAcceso }}</span>
+            </div>
+            <div class="dato-item">
+              <span class="dato-item__label">Cuenta</span>
+              <span
+                class="dato-item__valor"
+                data-testid="estado-cuenta"
+                :class="{
+                  'dato-item__valor--bloqueada': rolesDePersona.estadoCuenta === 'BLOQUEADA',
+                }"
+                >{{ etiquetaCuenta }}</span
+              >
+            </div>
+          </div>
+        </template>
+        <div v-else-if="errorRoles" class="vacio-mensaje">{{ errorRoles }}</div>
+      </div>
     </div>
 
     <template #pie>
+      <BotonBloqueoUsuario
+        v-if="personaId && !esEstudiante"
+        :persona-id="personaId"
+        :nombre="nombrePersona"
+        @bloqueo-cambiado="recargarRoles"
+      />
       <BaseBoton variante="secundario" :icono="Pencil" @click="handleEditar"> Editar </BaseBoton>
       <BaseBoton variante="primario" @click="modelAbierto = false"> Cerrar </BaseBoton>
     </template>
@@ -573,6 +688,19 @@ const listaEstudiantesApoderado = computed(() => {
   }
 }
 
+.grilla-datos--roles {
+  padding: 0;
+}
+
+.nota-roles {
+  display: flex;
+  align-items: center;
+  gap: var(--espacio-xs);
+  margin: 0;
+  font-size: var(--texto-pequeno);
+  color: var(--color-texto-secundario);
+}
+
 .dato-item {
   display: flex;
   flex-direction: column;
@@ -582,6 +710,11 @@ const listaEstudiantesApoderado = computed(() => {
 .dato-item__label {
   font-size: var(--texto-pequeno);
   color: var(--color-texto-secundario);
+}
+
+.dato-item__valor--bloqueada {
+  font-weight: 600;
+  color: var(--color-error);
 }
 
 .dato-item__valor {

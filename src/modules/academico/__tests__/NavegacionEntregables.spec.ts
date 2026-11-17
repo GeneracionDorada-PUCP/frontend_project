@@ -61,7 +61,7 @@ describe('Accesos existentes a AC09 / AC10', () => {
       await navegar.mock.results[0]!.value;
       await flushPromises();
       expect(router.currentRoute.value.name).toBe('docente-cursos-entregables');
-      expect(router.currentRoute.value.meta.roles).toEqual(['Docente']);
+      expect(router.currentRoute.value.meta.roles).toEqual(['Docente', 'Tutor']);
       await router.push('/docente/rendimiento/asignacion-a');
       expect(router.currentRoute.value.name).toBe('docente-registro-entregables');
       expect(router.currentRoute.value.params.asignacionCursoId).toBe('asignacion-a');
@@ -83,4 +83,11 @@ describe('Accesos existentes a AC09 / AC10', () => {
     expect(router.currentRoute.value.name).toBe('director-administracion');
     expect(router.currentRoute.value.meta.roles).toContain('Director');
   }, 15000);
+
+  it('reserva la libreta de mi secciÃ³n exclusivamente al Tutor', () => {
+    const ruta = rutasAcademicoPrivadas.find((item) => item.name === 'docente-libreta');
+
+    expect(ruta?.meta?.roles).toEqual(['Tutor']);
+    expect(ruta?.meta?.menuRoles).toEqual(['Tutor']);
+  });
 });

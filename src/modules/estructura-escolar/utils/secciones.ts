@@ -45,6 +45,25 @@ export function validarSeccion(
   return errores;
 }
 
+/** Las secciones cuyo tutor tiene el perfil de docente inactivo (por ejemplo, de licencia). */
+export function seccionesConTutorInactivo(secciones: SeccionGradoAnio[]): SeccionGradoAnio[] {
+  return secciones.filter((seccion) => seccion.docente?.activo === false);
+}
+
+/**
+ * Aviso para quien configura las secciones: un tutor inactivo conserva su tutoría, pero no puede registrar
+ * asistencia, así que hay que cambiarlo a mano (no se libera solo).
+ */
+export function textoAvisoTutorInactivo(secciones: SeccionGradoAnio[]): string {
+  const etiqueta = (s: SeccionGradoAnio): string =>
+    `${s.grado?.nombre ?? 'Grado'} ${s.nombre} (${nombreTutor(s)})`;
+  const accion = 'Cambie el tutor desde «Editar sección».';
+  if (secciones.length === 1) {
+    return `El tutor de la sección ${etiqueta(secciones[0]!)} está inactivo y no puede registrar su asistencia. ${accion}`;
+  }
+  return `El tutor de ${secciones.length} secciones está inactivo y no puede registrar su asistencia: ${secciones.map(etiqueta).join(', ')}. ${accion}`;
+}
+
 export function nombreTutor(seccion: SeccionGradoAnio): string {
   const persona = seccion.docente?.persona;
   return persona

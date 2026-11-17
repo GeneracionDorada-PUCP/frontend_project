@@ -35,6 +35,20 @@ const existe = computed(() => vista.value?.existe === true);
 /** Solo el Administrador edita, y solo un horario en borrador de un año que no esté cerrado. */
 const puedeEditar = computed(() => store.editable);
 
+/** Qué hacer ante un docente no disponible según el estado del horario; el año cerrado no se edita. */
+const guiaDocenteNoDisponible = computed(() => {
+  if (store.anioCerrado) {
+    return null;
+  }
+  return store.esAprobado
+    ? 'Reabra el horario, cambie el docente y vuelva a aprobarlo.'
+    : 'Cambie el docente de ese curso para poder aprobar el horario.';
+});
+
+const hayDocenteNoDisponible = computed(() =>
+  store.advertencias.some((advertencia) => advertencia.codigo === 'DOCENTE_NO_DISPONIBLE'),
+);
+
 const titulo = computed(() =>
   vista.value
     ? `${vista.value.seccion.gradoNombre} · Sección ${vista.value.seccion.nombre}`
@@ -214,6 +228,24 @@ onBeforeUnmount(() => store.cerrarHorario());
           Para aprobar el horario, cada curso debe tener exactamente sus horas semanales.
         </BaseAlerta>
 
+        <BaseAlerta
+          v-if="store.advertencias.length > 0"
+          tipo="advertencia"
+          class="armado__alerta"
+          data-testid="advertencias-horario"
+        >
+          <p
+            v-for="advertencia in store.advertencias"
+            :key="advertencia.mensaje"
+            class="armado__advertencia"
+          >
+            {{ advertencia.mensaje }}
+          </p>
+          <p v-if="hayDocenteNoDisponible && guiaDocenteNoDisponible" class="armado__guia">
+            {{ guiaDocenteNoDisponible }}
+          </p>
+        </BaseAlerta>
+
         <div class="armado__principal">
           <GrillaHorario
             :filas="store.filas"
@@ -259,6 +291,16 @@ onBeforeUnmount(() => store.cerrarHorario());
 <style scoped>
 .armado__alerta {
   margin-bottom: var(--espacio-lg);
+}
+
+.armado__advertencia,
+.armado__guia {
+  margin: 0;
+}
+
+.armado__guia {
+  margin-top: var(--espacio-xs);
+  font-weight: 600;
 }
 
 .armado__detalles {

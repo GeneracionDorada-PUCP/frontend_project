@@ -6,11 +6,21 @@ import type { ComponenteCurricular } from '@/modules/estructura-escolar/types/Co
 
 const areas = [{ id: 'ar1', nombre: 'Ciencia y Tecnología', vigencia: true }];
 
+const grados = [
+  { id: 'g1', nombre: '1.º de Secundaria', vigente: true },
+  { id: 'g2', nombre: '2.º de Secundaria', vigente: true },
+];
+
 function montar(
   componente: ComponenteCurricular | null = null,
   componentes: ComponenteCurricular[] = [],
 ) {
-  return mount(FormularioComponenteCurricular, { props: { areas, componente, componentes } });
+  return mount(FormularioComponenteCurricular, { props: { areas, grados, componente, componentes } });
+}
+
+async function seleccionarGrado(wrapper: ReturnType<typeof montar>) {
+  await wrapper.get('input[role="combobox"]').trigger('focus');
+  await wrapper.findAll('[role="option"]').find((opcion) => opcion.text() === '1.º de Secundaria')?.trigger('mousedown');
 }
 
 describe('FormularioComponenteCurricular (AC-H22)', () => {
@@ -32,6 +42,7 @@ describe('FormularioComponenteCurricular (AC-H22)', () => {
     await codigo?.setValue('TUT-01');
     await wrapper.find('input[type="number"]').setValue('2');
     await wrapper.find('textarea').setValue('Acompañamiento y orientación estudiantil.');
+    await seleccionarGrado(wrapper);
 
     await wrapper.find('form').trigger('submit');
 
@@ -39,6 +50,7 @@ describe('FormularioComponenteCurricular (AC-H22)', () => {
       {
         nombre: 'Tutoría',
         codigo: 'TUT-01',
+        gradoIds: ['g1'],
         descripcion: 'Acompañamiento y orientación estudiantil.',
         horasSemanas: 2,
         areaCurricularId: null,
@@ -55,6 +67,7 @@ describe('FormularioComponenteCurricular (AC-H22)', () => {
     await codigo?.setValue('FIS');
     await wrapper.find('select').setValue('ar1');
     await wrapper.find('input[type="number"]').setValue('4');
+    await seleccionarGrado(wrapper);
 
     await wrapper.find('form').trigger('submit');
 
@@ -62,6 +75,7 @@ describe('FormularioComponenteCurricular (AC-H22)', () => {
       {
         nombre: 'Física',
         codigo: 'FIS',
+        gradoIds: ['g1'],
         descripcion: null,
         horasSemanas: 4,
         areaCurricularId: 'ar1',
@@ -111,7 +125,7 @@ describe('FormularioComponenteCurricular (AC-H22)', () => {
       horasSemanas: 4,
       descripcion: 'Introducción a robótica.',
       areaCurricularId: 'ar1',
-      grados: [],
+      grados: [{ id: 'g1', nombre: '1.º de Secundaria' }],
       competencias: [],
     });
     expect(wrapper.text()).toContain('Editar componente curricular');
@@ -123,6 +137,7 @@ describe('FormularioComponenteCurricular (AC-H22)', () => {
       {
         nombre: 'Robótica',
         codigo: 'ROB-01',
+        gradoIds: ['g1'],
         descripcion: 'Introducción a robótica.',
         horasSemanas: 4,
         areaCurricularId: null,

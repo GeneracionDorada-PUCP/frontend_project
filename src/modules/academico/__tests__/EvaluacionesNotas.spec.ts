@@ -404,11 +404,12 @@ describe('Evaluaciones y notas', () => {
       expect(wrapper.find('.curso__tab-competencias').exists()).toBe(true);
     });
 
-    it('agrupa por unidad y muestra la competencia asociada del entregable', async () => {
+    it('muestra la competencia en el padre y no la duplica en sus hojas', async () => {
       const wrapper = await abrirCurso();
 
       expect(wrapper.find('.grupo h4').text()).toBe('Unidad 1 — Genética');
-      expect(wrapper.get('.hoja').text()).toContain('Indaga mediante métodos científicos');
+      expect(wrapper.get('.grupo').text()).toContain('Indaga mediante métodos científicos');
+      expect(wrapper.get('.hoja').text()).toContain('Sin competencia directa');
       expect(wrapper.get('.hoja').text()).toContain('27 de 30 calificados');
     });
 
@@ -449,7 +450,7 @@ describe('Evaluaciones y notas', () => {
       await botonLibreta.trigger('click');
       await flushPromises();
 
-      expect(libretaNotasService.listarEstudiantes).toHaveBeenCalledWith('anio', 'a1');
+      expect(libretaNotasService.listarEstudiantes).toHaveBeenCalledWith('anio', 'a1', undefined);
     });
   });
 });

@@ -14,6 +14,7 @@ withDefaults(defineProps<Props>(), { resultado: null });
   <span v-else-if="estado === 'PENDIENTE'" class="celda celda--pendiente">Pendiente</span>
   <span v-else-if="estado === 'EXONERADO'" class="celda celda--exo" title="Exonerado">EXO</span>
   <span v-else-if="estado === 'NO_VERIFICABLE'" class="celda celda--pendiente">Por verificar</span>
+  <span v-else-if="estado === 'NO_TRABAJADA'" class="celda celda--no-trabajada">No trabajada</span>
 </template>
 
 <style scoped>
@@ -36,5 +37,10 @@ withDefaults(defineProps<Props>(), { resultado: null });
   color: var(--color-texto-secundario);
   font-size: var(--texto-pequeno);
   font-weight: 600;
+}
+.celda--no-trabajada {
+  color: var(--color-texto-secundario);
+  font-size: var(--texto-pequeno);
+  white-space: nowrap;
 }
 </style>

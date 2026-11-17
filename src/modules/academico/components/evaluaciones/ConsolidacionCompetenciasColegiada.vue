@@ -43,6 +43,7 @@ const cargando = ref(false);
 const guardando = ref(false);
 const guardandoCompetencia = ref(false);
 const finalizada = ref(false);
+const contenidoAreaCompleto = ref(false);
 const mensajeExito = ref('');
 const { mensaje, tipoAlerta, manejarError, limpiarError } = useErrorApi();
 
@@ -93,11 +94,12 @@ async function cargarDatos(): Promise<void> {
       })
       .catch(() => null);
 
-    if (
-      preview?.origen === 'PERSISTIDO' ||
-      props.curso.estadoFinalizacion === 'FINALIZADO' ||
-      props.curso.periodoEstado === 'CERRADO'
-    ) {
+    contenidoAreaCompleto.value = preview?.contenidoAreaCompleto ?? false;
+
+    // El cierre de contenido de una asignacion no equivale al sellado colegiado. La fase de
+    // competencias solo queda en lectura cuando el backend devuelve resultados persistidos o el
+    // periodo ya fue cerrado institucionalmente.
+    if (preview?.origen === 'PERSISTIDO' || props.curso.periodoEstado === 'CERRADO') {
       finalizada.value = true;
     }
 
@@ -662,9 +664,9 @@ async function handleConfirmarFinalizacionFase(): Promise<void> {
       todasValidaciones,
     );
 
-    finalizada.value = true;
     modalFinalizarAbierto.value = false;
-    mensajeExito.value = 'Fase de competencias colegiada finalizada exitosamente en modo solo lectura.';
+    mensajeExito.value =
+      'Consolidación de competencias guardada. La nota por periodo sigue editable hasta el cierre institucional.';
   } catch (error) {
     modalFinalizarAbierto.value = false;
     manejarError(error);
@@ -704,6 +706,7 @@ watch(
         :periodo-nombre="periodoNombre"
         :competencias="competenciasLista"
         :finalizada="finalizada"
+        :contenido-area-completo="contenidoAreaCompleto"
         @seleccionar-competencia="competenciaSeleccionadaId = $event"
         @abrir-finalizacion-fase="modalFinalizarAbierto = true"
       />

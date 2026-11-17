@@ -2,12 +2,18 @@ import { defineStore } from 'pinia';
 import { ref } from 'vue';
 
 import { libretaNotasService } from '../services/libretaNotasService';
-import type { AnioLibreta, EstudianteLibreta, LibretaNotas } from '../types/LibretaNotas';
+import type {
+  AnioLibreta,
+  EstudianteLibreta,
+  LibretaNotas,
+  SeccionLibreta,
+} from '../types/LibretaNotas';
 
 /** Estado de la consulta de libretas; los permisos y los resultados los decide el backend. */
 export const useLibretaNotasStore = defineStore('libretaNotas', () => {
   const anios = ref<AnioLibreta[]>([]);
   const estudiantes = ref<EstudianteLibreta[]>([]);
+  const secciones = ref<SeccionLibreta[]>([]);
   const libreta = ref<LibretaNotas | null>(null);
   const cargandoEstudiantes = ref(false);
   const cargandoLibreta = ref(false);
@@ -21,11 +27,16 @@ export const useLibretaNotasStore = defineStore('libretaNotas', () => {
   async function cargarEstudiantes(
     anioEscolarId: string,
     asignacionCursoId?: string,
+    seccionGradoAnioId?: string,
   ): Promise<void> {
     const actual = ++versionEstudiantes;
     cargandoEstudiantes.value = true;
     try {
-      const lista = await libretaNotasService.listarEstudiantes(anioEscolarId, asignacionCursoId);
+      const lista = await libretaNotasService.listarEstudiantes(
+        anioEscolarId,
+        asignacionCursoId,
+        seccionGradoAnioId,
+      );
       if (actual === versionEstudiantes) {
         estudiantes.value = lista;
       }
@@ -34,6 +45,10 @@ export const useLibretaNotasStore = defineStore('libretaNotas', () => {
         cargandoEstudiantes.value = false;
       }
     }
+  }
+
+  async function cargarSecciones(anioEscolarId: string): Promise<void> {
+    secciones.value = await libretaNotasService.listarSecciones(anioEscolarId);
   }
 
   async function abrirLibreta(matriculaId: string): Promise<void> {
@@ -60,11 +75,13 @@ export const useLibretaNotasStore = defineStore('libretaNotas', () => {
   return {
     anios,
     estudiantes,
+    secciones,
     libreta,
     cargandoEstudiantes,
     cargandoLibreta,
     cargarAnios,
     cargarEstudiantes,
+    cargarSecciones,
     abrirLibreta,
     cerrarLibreta,
   };

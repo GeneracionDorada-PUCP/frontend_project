@@ -149,7 +149,7 @@ function guardar(): void {
                     :aria-label="`Nuevo peso de ${fila.nombre}`"
                     min="0"
                     max="100"
-                    step="any"
+                    step="1"
                     obligatorio
                     :deshabilitado="!periodoActivo || guardando || confirmando"
                     :error="

@@ -16,12 +16,22 @@ jobs:
         run: npm ci
         shell: powershell
 
+      - name: Generar archivo .env para producción
+        run: |
+          @"
+          VITE_API_URL=/api
+          VITE_INSTITUCION_NOMBRE=Colegio San Martin
+          VITE_SESION_AVANZADA=true
+          "@ | Out-File -FilePath .env -Encoding utf8
+        shell: powershell
+
       - name: Compilar el proyecto
         run: npm run build
         shell: powershell
 
       - name: Desplegar en Apache
         run: |
-          Remove-Item -Path "C:\Apache24\htdocs\*" -Recurse -Force
-          Copy-Item -Path "dist\*" -Destination "C:\Apache24\htdocs" -Recurse -Force
+          robocopy dist C:\Apache24\htdocs /MIR /NFL /NDL /NJH /NJS /NP
+          if ($LASTEXITCODE -ge 8) { throw "robocopy falló ($LASTEXITCODE)" }
+          $global:LASTEXITCODE = 0
         shell: powershell

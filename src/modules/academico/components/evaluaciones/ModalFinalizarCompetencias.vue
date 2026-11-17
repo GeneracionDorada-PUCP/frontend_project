@@ -62,7 +62,7 @@ function cerrar(): void {
 <template>
   <BaseModal
     v-model="abierto"
-    :titulo="`¿Confirmar la finalización de competencias de ${areaNombre}?`"
+    :titulo="`¿Guardar la consolidación de competencias de ${areaNombre}?`"
     tamano="amplio"
     @cerrar="cerrar"
   >
@@ -72,13 +72,13 @@ function cerrar(): void {
         {{ periodoNombre }} · {{ gradoSeccion }}
       </p>
 
-      <!-- Alerta Bloqueante si hay empates o pendientes -->
+      <!-- Alerta bloqueante si hay empates, pendientes o cursos sin cerrar -->
       <div v-if="!puedeFinalizar" class="alerta-bloqueo" role="alert">
         <div class="alerta-bloqueo__icono">
           <AlertTriangle :size="20" aria-hidden="true" />
         </div>
         <div class="alerta-bloqueo__contenido">
-          <h4>No se puede finalizar la fase de competencias</h4>
+          <h4>No se puede guardar la consolidación todavía</h4>
           <p v-if="empatesTotales > 0">
             Aún existen <strong>{{ empatesTotales }} empate(s) crítico(s) bimodal(es)</strong> que requieren
             resolución colegiada del docente con justificación antes de proceder.
@@ -97,9 +97,9 @@ function cerrar(): void {
         <div class="alerta-inmutabilidad__contenido">
           <h4>Advertencia de Inmutabilidad Normativa</h4>
           <p>
-            Al finalizar esta fase colegiada, los calificativos cualitativos oficiales de las
-            competencias evaluadas quedarán consolidados y en <strong>modo SOLO LECTURA</strong>.
-            Ningún docente del área podrá modificar los niveles finales ni agregar nuevas evidencias para el {{ periodoNombre }}.
+            Esta acción registra la nota final por competencia usando los aportes ponderados y la
+            moda del área. El resultado seguirá editable por los docentes autorizados hasta el
+            cierre institucional del {{ periodoNombre }}.
           </p>
         </div>
       </div>
@@ -108,7 +108,7 @@ function cerrar(): void {
       <div class="nota-alcance">
         <Info :size="16" class="nota-alcance__icono" aria-hidden="true" />
         <div class="nota-alcance__texto">
-          <strong>Alcance Institucional:</strong> La finalización colegiada de competencias
+          <strong>Alcance Institucional:</strong> La consolidación colegiada de competencias
           NO representa el cierre general del bimestre ni genera la libreta oficial. El cierre bimestral y emisión
           de actas es potestad exclusiva de la Dirección General.
         </div>
@@ -117,7 +117,7 @@ function cerrar(): void {
       <!-- Resumen de Competencias a Sellar -->
       <section class="resumen-sello" aria-labelledby="titulo-resumen-sello">
         <h4 id="titulo-resumen-sello" class="resumen-sello__titulo">
-          Resumen de resultados a sellar
+          Resumen de resultados a guardar
         </h4>
 
         <div class="resumen-sello__lista">
@@ -147,7 +147,7 @@ function cerrar(): void {
         <div class="resumen-sello__responsable">
           <Award :size="16" aria-hidden="true" />
           <span>
-            Responsable del sellado: <strong>{{ docenteNombre }}</strong> (en representación del equipo colegiado de {{ areaNombre }}).
+            Responsable del registro: <strong>{{ docenteNombre }}</strong> (en representación del equipo colegiado de {{ areaNombre }}).
           </span>
         </div>
       </section>
@@ -164,7 +164,7 @@ function cerrar(): void {
         :cargando="finalizando"
         @click="emit('confirmar')"
       >
-        Finalizar fase de competencias colegiada
+        Guardar consolidación de competencias
       </BaseBoton>
     </template>
   </BaseModal>

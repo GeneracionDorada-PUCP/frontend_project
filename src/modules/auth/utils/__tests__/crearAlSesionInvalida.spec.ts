@@ -52,6 +52,23 @@ describe('crearAlSesionInvalida', () => {
     );
   });
 
+  it('CA-71: si el servidor dice que la cuenta fue bloqueada, el aviso lo indica', async () => {
+    const asignar = vi.fn<(url: string) => void>();
+    vi.stubGlobal('location', { assign: asignar });
+    const limpiarSesion = vi.fn<(token: string) => void>();
+    const alSesionInvalida = crearAlSesionInvalida(
+      { estaAutenticado: true, limpiarSesion },
+      await crearRouter(),
+    );
+
+    alSesionInvalida('token-viejo', 'CUENTA_BLOQUEADA');
+
+    expect(limpiarSesion).toHaveBeenCalledExactlyOnceWith('token-viejo');
+    expect(asignar).toHaveBeenCalledExactlyOnceWith(
+      '/login?motivo=cuenta-bloqueada&redirigir=/tutor/asistencia',
+    );
+  });
+
   it('sin token enviado (por ejemplo, una clave errónea en el login) no borra nada ni recarga', async () => {
     const asignar = vi.fn<(url: string) => void>();
     vi.stubGlobal('location', { assign: asignar });

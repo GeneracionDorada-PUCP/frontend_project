@@ -7,7 +7,7 @@ import type {
   ComponenteCurricular,
   ComponenteCurricularFormularioDto,
 } from '@/modules/estructura-escolar/types/ComponenteCurricular';
-import type { AreaCurricular } from '@/modules/estructura-escolar/types/EstructuraEscolar';
+import type { AreaCurricular, Grado } from '@/modules/estructura-escolar/types/EstructuraEscolar';
 
 /**
  * Estado de los componentes curriculares (AC-H22) y de los catálogos que necesita el formulario
@@ -16,6 +16,7 @@ import type { AreaCurricular } from '@/modules/estructura-escolar/types/Estructu
 export const useComponentesCurricularesStore = defineStore('componentesCurriculares', () => {
   const componentes = ref<ComponenteCurricular[]>([]);
   const areas = ref<AreaCurricular[]>([]);
+  const grados = ref<Grado[]>([]);
   const cargando = ref(false);
   const codigosReservados = ref<string[]>([]);
   const anioEscolarIdActual = ref('');
@@ -25,18 +26,27 @@ export const useComponentesCurricularesStore = defineStore('componentesCurricula
     anioEscolarIdActual.value = anioEscolarId;
     cargando.value = true;
     try {
-      const [resultadoComponentes, resultadoAreas] = await Promise.allSettled([
+      const [resultadoComponentes, resultadoAreas, resultadoGrados] = await Promise.allSettled([
         componenteCurricularService.listarCatalogo(anioEscolarId),
         estructuraEscolarService.listarAreasCurriculares(),
+        estructuraEscolarService.listarGradosVigentes(),
       ]);
       if (resultadoAreas.status === 'fulfilled') {
         areas.value = resultadoAreas.value;
+      }
+      if (resultadoGrados.status === 'fulfilled') {
+        grados.value = [...resultadoGrados.value].sort((a, b) =>
+          a.nombre.localeCompare(b.nombre, 'es'),
+        );
       }
       if (resultadoComponentes.status === 'rejected') {
         throw resultadoComponentes.reason;
       }
       if (resultadoAreas.status === 'rejected') {
         throw resultadoAreas.reason;
+      }
+      if (resultadoGrados.status === 'rejected') {
+        throw resultadoGrados.reason;
       }
       componentes.value = resultadoComponentes.value.componentes;
       codigosReservados.value = resultadoComponentes.value.codigosReservados;
@@ -78,6 +88,7 @@ export const useComponentesCurricularesStore = defineStore('componentesCurricula
   return {
     componentes,
     areas,
+    grados,
     codigosReservados,
     cargando,
     cargar,

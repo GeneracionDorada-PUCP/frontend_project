@@ -172,7 +172,7 @@ export const usuariosService = {
 
   // --- GESTIÓN DE ROLES (TR-H09) ---
   async obtenerRolesPersona(personaId: string): Promise<VistaRolesPersona> {
-    const { data } = await http.get<VistaRolesPersona>(`/usuarios/personas/${personaId}/roles`);
+    const { data } = await http.get<VistaRolesPersona>(`/personas/${personaId}/roles`);
     return data;
   },
 
@@ -181,7 +181,7 @@ export const usuariosService = {
     roles: RolNombre[],
     cursosIds?: string[],
   ): Promise<ResultadoFijarRoles> {
-    const { data } = await http.put<ResultadoFijarRoles>(`/usuarios/personas/${personaId}/roles`, {
+    const { data } = await http.put<ResultadoFijarRoles>(`/personas/${personaId}/roles`, {
       roles,
       cursosIds,
     });
@@ -190,20 +190,18 @@ export const usuariosService = {
 
   // --- BLOQUEO DE CUENTAS (TR-H18) ---
   async obtenerBloqueo(personaId: string): Promise<VistaBloqueo> {
-    const { data } = await http.get<VistaBloqueo>(`/usuarios/personas/${personaId}/cuenta/bloqueo`);
+    const { data } = await http.get<VistaBloqueo>(`/personas/${personaId}/cuenta/bloqueo`);
     return data;
   },
 
   async bloquearUsuario(personaId: string): Promise<ResultadoBloquear> {
-    const { data } = await http.post<ResultadoBloquear>(
-      `/usuarios/personas/${personaId}/cuenta/bloquear`,
-    );
+    const { data } = await http.post<ResultadoBloquear>(`/personas/${personaId}/cuenta/bloquear`);
     return data;
   },
 
   async desbloquearUsuario(personaId: string): Promise<ResultadoDesbloquear> {
     const { data } = await http.post<ResultadoDesbloquear>(
-      `/usuarios/personas/${personaId}/cuenta/desbloquear`,
+      `/personas/${personaId}/cuenta/desbloquear`,
     );
     return data;
   },
@@ -212,39 +210,39 @@ export const usuariosService = {
     busqueda?: string;
     rol?: 'Director' | 'Administrador';
   }): Promise<ListaAdministrativos> {
-    const { data } = await http.get<ListaAdministrativos>('/usuarios/administrativos', {
+    const { data } = await http.get<ListaAdministrativos>('/administrativos', {
       params: filtro,
     });
     return data;
   },
 
   async registrarPersona(payload: PayloadRegistrarPersona): Promise<PersonaRegistrada> {
-    const { data } = await http.post<PersonaRegistrada>('/usuarios/personas', payload);
+    const { data } = await http.post<PersonaRegistrada>('/personas', payload);
     return data;
   },
 
   async buscarApoderados(q: string): Promise<ApoderadoEncontrado[]> {
-    const { data } = await http.get<ApoderadoEncontrado[]>('/usuarios/apoderados/buscar', {
+    const { data } = await http.get<ApoderadoEncontrado[]>('/apoderados/buscar', {
       params: { q },
     });
     return data;
   },
 
   async buscarEstudiantes(q: string): Promise<EstudianteEncontrado[]> {
-    const { data } = await http.get<EstudianteEncontrado[]>('/usuarios/estudiantes/buscar', {
+    const { data } = await http.get<EstudianteEncontrado[]>('/estudiantes/buscar', {
       params: { q },
     });
     return data;
   },
 
   async registrarEstudiante(payload: PayloadRegistrarEstudiante): Promise<EstudianteRegistrado> {
-    const { data } = await http.post<EstudianteRegistrado>('/usuarios/estudiantes', payload);
+    const { data } = await http.post<EstudianteRegistrado>('/estudiantes', payload);
     return data;
   },
 
   async obtenerApoderadosDeEstudiante(estudianteId: string): Promise<ApoderadoDelEstudiante[]> {
     const { data } = await http.get<ApoderadoDelEstudiante[]>(
-      `/usuarios/estudiantes/${estudianteId}/apoderados`,
+      `/estudiantes/${estudianteId}/apoderados`,
     );
     return data;
   },
@@ -254,7 +252,7 @@ export const usuariosService = {
     apoderados: VinculoConApoderadoPayload[],
   ): Promise<ApoderadosReemplazados> {
     const { data } = await http.put<ApoderadosReemplazados>(
-      `/usuarios/estudiantes/${estudianteId}/apoderados`,
+      `/estudiantes/${estudianteId}/apoderados`,
       { apoderados },
     );
     return data;
@@ -262,7 +260,7 @@ export const usuariosService = {
 
   async obtenerEstudiantesDeApoderado(apoderadoId: string): Promise<EstudianteDelApoderado[]> {
     const { data } = await http.get<EstudianteDelApoderado[]>(
-      `/usuarios/apoderados/${apoderadoId}/estudiantes`,
+      `/apoderados/${apoderadoId}/estudiantes`,
     );
     return data;
   },
@@ -272,7 +270,7 @@ export const usuariosService = {
     estudiantes: VinculoConEstudiantePayload[],
   ): Promise<EstudiantesReemplazados> {
     const { data } = await http.put<EstudiantesReemplazados>(
-      `/usuarios/apoderados/${apoderadoId}/estudiantes`,
+      `/apoderados/${apoderadoId}/estudiantes`,
       { estudiantes },
     );
     return data;
@@ -282,7 +280,7 @@ export const usuariosService = {
     personaId: string,
     payload: PayloadActualizarPersona,
   ): Promise<FichaPersona> {
-    const { data } = await http.patch<FichaPersona>(`/usuarios/personas/${personaId}`, payload);
+    const { data } = await http.patch<FichaPersona>(`/personas/${personaId}`, payload);
     return data;
   },
 

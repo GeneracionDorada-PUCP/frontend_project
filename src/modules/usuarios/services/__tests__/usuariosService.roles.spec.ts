@@ -29,7 +29,7 @@ describe('usuariosService: gestión de roles (TR-H09)', () => {
 
     const vista = await usuariosService.obtenerRolesPersona(PERSONA);
 
-    expect(http.get).toHaveBeenCalledWith(`/usuarios/personas/${PERSONA}/roles`);
+    expect(http.get).toHaveBeenCalledWith(`/personas/${PERSONA}/roles`);
     expect(vista).toEqual({ personaId: PERSONA, roles: ['Docente'] });
   });
 
@@ -40,7 +40,7 @@ describe('usuariosService: gestión de roles (TR-H09)', () => {
 
     const resultado = await usuariosService.fijarRolesPersona(PERSONA, ['Docente', 'Director']);
 
-    expect(http.put).toHaveBeenCalledWith(`/usuarios/personas/${PERSONA}/roles`, {
+    expect(http.put).toHaveBeenCalledWith(`/personas/${PERSONA}/roles`, {
       roles: ['Docente', 'Director'],
     });
     expect(resultado.advertencias).toEqual(['VARIOS_DIRECTORES']);
@@ -58,7 +58,7 @@ describe('usuariosService: gestión de roles (TR-H09)', () => {
 
     const resultado = await usuariosService.fijarRolesPersona(PERSONA, ['Docente'], ['c1', 'c2']);
 
-    expect(http.put).toHaveBeenCalledWith(`/usuarios/personas/${PERSONA}/roles`, {
+    expect(http.put).toHaveBeenCalledWith(`/personas/${PERSONA}/roles`, {
       roles: ['Docente'],
       cursosIds: ['c1', 'c2'],
     });
@@ -76,7 +76,7 @@ describe('usuariosService: gestión de roles (TR-H09)', () => {
       rol: 'Administrador',
     });
 
-    expect(http.get).toHaveBeenCalledWith('/usuarios/administrativos', {
+    expect(http.get).toHaveBeenCalledWith('/administrativos', {
       params: { busqueda: 'quispe', rol: 'Administrador' },
     });
     expect(lista.resumen).toEqual({ directores: 1, administradores: 2 });
@@ -87,10 +87,10 @@ describe('usuariosService: gestión de roles (TR-H09)', () => {
 
     await usuariosService.listarAdministrativos();
 
-    expect(http.get).toHaveBeenCalledWith('/usuarios/administrativos', { params: undefined });
+    expect(http.get).toHaveBeenCalledWith('/administrativos', { params: undefined });
   });
 
-  it('CA-17: registrarPersona envía los datos y los cursos por POST a /usuarios/personas y devuelve el resultado', async () => {
+  it('CA-17: registrarPersona envía los datos y los cursos por POST a /personas y devuelve el resultado', async () => {
     const payload: PayloadRegistrarPersona = {
       nombres: 'Ana María',
       apellidoPaterno: 'Quispe',
@@ -113,7 +113,7 @@ describe('usuariosService: gestión de roles (TR-H09)', () => {
 
     const resultado = await usuariosService.registrarPersona(payload);
 
-    expect(http.post).toHaveBeenCalledWith('/usuarios/personas', payload);
+    expect(http.post).toHaveBeenCalledWith('/personas', payload);
     expect(resultado.advertencias).toEqual(['SIN_DIRECTOR']);
     expect(resultado.perfilesActivados).toEqual(['Docente']);
   });
@@ -127,7 +127,7 @@ describe('usuariosService: gestión de roles (TR-H09)', () => {
       telefono: null,
     });
 
-    expect(http.patch).toHaveBeenCalledWith(`/usuarios/personas/${PERSONA}`, {
+    expect(http.patch).toHaveBeenCalledWith(`/personas/${PERSONA}`, {
       nombres: 'Ana',
       telefono: null,
     });

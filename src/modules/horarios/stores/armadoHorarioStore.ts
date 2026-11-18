@@ -5,16 +5,22 @@ import { estructuraEscolarService } from '@/modules/estructura-escolar/services/
 import type { AnioEscolar, Grado } from '@/modules/estructura-escolar/types/EstructuraEscolar';
 import { armadoHorariosService } from '@/modules/horarios/services/armadoHorariosService';
 import type {
+  ClaseSinAula,
   ColocarClaseDto,
   ConsultaDisponibilidad,
+  ConsultaEspacios,
   DiaSemana,
   EstadoHorario,
   SeccionConEstadoHorario,
   VistaDisponibilidad,
   VistaDocentesCurso,
+  VistaEspacios,
   VistaHorario,
 } from '@/modules/horarios/types/Horario';
-import { listarFranjas } from '@/modules/horarios/utils/grilla';
+import {
+  clasesSinAula as listarClasesSinAula,
+  listarFranjas,
+} from '@/modules/horarios/utils/grilla';
 import { obtenerCodigoError } from '@/shared/api/errores';
 
 /**
@@ -130,6 +136,15 @@ export const useArmadoHorarioStore = defineStore('armadoHorario', () => {
 
   /** Advertencias del servidor sobre el horario (docente no disponible, curso fuera del grado, horas cambiadas). */
   const advertencias = computed(() => vista.value?.advertencias ?? []);
+
+  /** Aula base de la sección abierta; null si todavía no tiene. */
+  const aulaBase = computed(() => vista.value?.seccion.aulaBase ?? null);
+
+  /** El horario existe pero su sección no tiene aula base: las clases sin espacio propio no tienen aula. */
+  const sinAulaBase = computed(() => vista.value !== null && aulaBase.value === null);
+
+  /** Clases que todavía no tienen aula (impiden aprobar el horario). */
+  const clasesSinAula = computed<ClaseSinAula[]>(() => listarClasesSinAula(filas.value));
 
   const cursosPendientes = computed(
     () => vista.value?.cursos.filter((curso) => curso.estado !== 'COMPLETO') ?? [],
@@ -350,6 +365,11 @@ export const useArmadoHorarioStore = defineStore('armadoHorario', () => {
   const reasignarDocente = (componenteId: string, docenteId: string) =>
     ejecutarCambio((id) => armadoHorariosService.reasignarDocente(id, componenteId, docenteId));
 
+  const cambiarEspacioClase = (dia: DiaSemana, franjaIds: string[], espacioId: string | null) =>
+    ejecutarCambio((id) =>
+      armadoHorariosService.cambiarEspacioClase(id, { dia, franjaIds, espacioId }),
+    );
+
   const aprobar = () => ejecutarCambio((id) => armadoHorariosService.aprobar(id));
 
   const reabrir = () => ejecutarCambio((id) => armadoHorariosService.reabrir(id));
@@ -357,6 +377,11 @@ export const useArmadoHorarioStore = defineStore('armadoHorario', () => {
   /** Qué docentes pueden dictar un curso en unas franjas del horario abierto. */
   function consultarDisponibilidad(consulta: ConsultaDisponibilidad): Promise<VistaDisponibilidad> {
     return armadoHorariosService.consultarDisponibilidad(seccionAbiertaId(), consulta);
+  }
+
+  /** Espacios que se pueden elegir para una clase del horario abierto, y los que no con su motivo. */
+  function consultarEspacios(consulta: ConsultaEspacios): Promise<VistaEspacios> {
+    return armadoHorariosService.consultarEspacios(seccionAbiertaId(), consulta);
   }
 
   /** Docentes a los que se puede cambiar un curso del horario abierto, con sus cruces. */
@@ -390,6 +415,9 @@ export const useArmadoHorarioStore = defineStore('armadoHorario', () => {
     editable,
     puedeAprobar,
     advertencias,
+    aulaBase,
+    sinAulaBase,
+    clasesSinAula,
     cursosPendientes,
     nombreCurso,
     nombreDocente,
@@ -407,8 +435,10 @@ export const useArmadoHorarioStore = defineStore('armadoHorario', () => {
     colocarClase,
     liberarClase,
     reasignarDocente,
+    cambiarEspacioClase,
     aprobar,
     reabrir,
+    consultarEspacios,
     consultarDisponibilidad,
     consultarDocentesDeCurso,
   };

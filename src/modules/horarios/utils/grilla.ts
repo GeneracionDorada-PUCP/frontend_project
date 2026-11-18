@@ -1,4 +1,10 @@
-import type { CeldaMatriz, DiaSemana, FilaMatriz, Franja } from '@/modules/horarios/types/Horario';
+import type {
+  CeldaMatriz,
+  ClaseSinAula,
+  DiaSemana,
+  FilaMatriz,
+  Franja,
+} from '@/modules/horarios/types/Horario';
 import { DIAS_SEMANA } from '@/modules/horarios/types/Horario';
 
 /** Franja de la jornada junto con lo que hay en ella un día concreto. */
@@ -45,6 +51,24 @@ export interface GrillaHorario {
 
 /** Líneas de la grilla que ocupan el encabezado de los días y la columna de las horas. */
 const FILA_ENCABEZADO = 1;
+
+/**
+ * Clases que no tienen aula: las que no traen `espacio` en su celda de inicio (ni espacio propio ni
+ * aula base en la sección). Cada una con sus franjas, en el orden de la jornada.
+ */
+export function clasesSinAula(filas: readonly FilaMatriz[]): ClaseSinAula[] {
+  const franjas = filas.flatMap((fila) => (fila.tipo === 'FRANJA' ? [fila] : []));
+  return DIAS_SEMANA.flatMap(({ valor: dia }) =>
+    franjas.flatMap((fila, indice) => {
+      const celda = fila.celdas[dia];
+      if (celda.tipo !== 'INICIO' || celda.espacio) {
+        return [];
+      }
+      const franjaIds = franjas.slice(indice, indice + celda.alto).map((f) => f.franja.id);
+      return [{ componenteId: celda.componenteId, dia, franjaIds }];
+    }),
+  );
+}
 
 /** Franjas de la jornada en orden, sin los recesos. */
 export function listarFranjas(filas: readonly FilaMatriz[]): Franja[] {

@@ -7,9 +7,18 @@ import type { SeleccionCelda } from '@/modules/horarios/components/GrillaHorario
 import { useArmadoHorarioStore } from '@/modules/horarios/stores/armadoHorarioStore';
 import {
   DIAS_SEMANA,
+  type Franja,
   type VistaDisponibilidad,
   type VistaDocentesCurso,
+  type VistaEspacios,
 } from '@/modules/horarios/types/Horario';
+import {
+  AULA_BASE_ELEGIDA,
+  espacioIdAEnviar,
+  opcionesDeEspacio,
+  textoNoDisponibles,
+  valorInicialDeEspacio,
+} from '@/modules/horarios/utils/espaciosClase';
 import {
   describirRango,
   duracionMinutos,
@@ -51,6 +60,11 @@ const docentesCurso = ref<VistaDocentesCurso | null>(null);
 // Cada lista de docentes se pide al servidor: mientras llega, su selector muestra una carga.
 const consultandoDisponibilidad = ref(false);
 const cargandoDocentesCurso = ref(false);
+const espacios = ref<VistaEspacios | null>(null);
+const espacioElegido = ref<ValorSelect>(AULA_BASE_ELEGIDA);
+const cargandoEspacios = ref(false);
+// Igual que `consultaVigente`: una respuesta tardía de otra consulta de espacios se descarta.
+let consultaEspaciosVigente = 0;
 // Verdadero cuando el servidor rechazó el guardado por un cruce de horario.
 const hayConflicto = ref(false);
 // Identifica la última consulta lanzada: una respuesta tardía de una anterior se descarta.
@@ -218,6 +232,34 @@ async function consultarDisponibilidad(): Promise<void> {
   }
 }
 
+/** Pide los espacios que se pueden elegir para esas franjas; sin franjas no hay nada que ofrecer. */
+async function consultarEspacios(franjas: readonly Franja[]): Promise<void> {
+  const numero = ++consultaEspaciosVigente;
+  espacios.value = null;
+  if (franjas.length === 0) {
+    cargandoEspacios.value = false;
+    return;
+  }
+  cargandoEspacios.value = true;
+  try {
+    const respuesta = await store.consultarEspacios({
+      dia: props.seleccion.dia,
+      franjaIds: franjas.map((franja) => franja.id),
+    });
+    if (numero === consultaEspaciosVigente) {
+      espacios.value = respuesta;
+    }
+  } catch (error) {
+    if (numero === consultaEspaciosVigente) {
+      mostrarError(error);
+    }
+  } finally {
+    if (numero === consultaEspaciosVigente) {
+      cargandoEspacios.value = false;
+    }
+  }
+}
+
 // Al cambiar de curso se propone 1 hora (o ninguna si no queda nada por colocar).
 watch(cursoId, () => {
   horas.value = maximoHoras.value >= 1 ? 1 : null;
@@ -227,6 +269,17 @@ watch(cursoId, () => {
 watch([cursoId, horas], () => {
   void consultarDisponibilidad();
 });
+
+// Los espacios libres dependen solo de las franjas que ocuparía la clase; al cambiarlas se vuelve al aula base.
+watch(
+  () => franjasElegidas.value.map((franja) => franja.id).join(','),
+  () => {
+    if (esNueva.value) {
+      espacioElegido.value = AULA_BASE_ELEGIDA;
+      void consultarEspacios(franjasElegidas.value);
+    }
+  },
+);
 
 async function handleGuardarClase(): Promise<void> {
   if (!puedeGuardarClase.value || typeof cursoId.value !== 'string') {
@@ -239,6 +292,10 @@ async function handleGuardarClase(): Promise<void> {
       docenteId: String(docenteId.value),
       dia: props.seleccion.dia,
       franjaIds: franjasElegidas.value.map((franja) => franja.id),
+      // Sin espacio propio la clase usa el aula base de la sección: no se envía nada.
+      ...(espacioIdAEnviar(espacioElegido.value) === null
+        ? {}
+        : { espacioId: espacioIdAEnviar(espacioElegido.value) }),
     });
     toast.exito(`Clase de ${store.nombreCurso(cursoId.value)} agregada al horario.`);
     emit('cerrar');
@@ -284,6 +341,15 @@ const opcionesNuevoDocente = computed<OpcionSelect[]>(() =>
   }),
 );
 
+/** El espacio elegido es distinto del que tiene hoy la clase. */
+const puedeCambiarEspacio = computed(
+  () =>
+    claseActual.value !== null &&
+    espacios.value !== null &&
+    espacioElegido.value !== valorInicialDeEspacio(claseActual.value.espacio) &&
+    !store.guardando,
+);
+
 const puedeCambiarDocente = computed(
   () =>
     nuevoDocenteId.value !== null &&
@@ -307,17 +373,28 @@ async function cargarDocentesDelCurso(): Promise<void> {
   }
 }
 
-async function handleCambiarDocente(): Promise<void> {
+async function handleCambiarClase(): Promise<void> {
   const clase = claseActual.value;
-  if (!clase || !puedeCambiarDocente.value) {
+  if (!clase || !(puedeCambiarDocente.value || puedeCambiarEspacio.value)) {
     return;
   }
+  const cambiaEspacio = puedeCambiarEspacio.value;
   limpiar();
   try {
-    await store.reasignarDocente(clase.componenteId, String(nuevoDocenteId.value));
-    toast.exito(
-      `Docente actualizado en todas las clases de ${store.nombreCurso(clase.componenteId)}.`,
-    );
+    if (puedeCambiarDocente.value) {
+      await store.reasignarDocente(clase.componenteId, String(nuevoDocenteId.value));
+      toast.exito(
+        `Docente actualizado en todas las clases de ${store.nombreCurso(clase.componenteId)}.`,
+      );
+    }
+    if (cambiaEspacio) {
+      await store.cambiarEspacioClase(
+        props.seleccion.dia,
+        franjasClase.value.map((franja) => franja.id),
+        espacioIdAEnviar(espacioElegido.value),
+      );
+      toast.exito(`Espacio de la clase de ${store.nombreCurso(clase.componenteId)} actualizado.`);
+    }
     emit('cerrar');
   } catch (error) {
     mostrarError(error);
@@ -393,19 +470,57 @@ const titulo = computed(() => {
 });
 
 const puedeGuardar = computed(() =>
-  esNueva.value ? puedeGuardarClase.value : puedeCambiarDocente.value,
+  esNueva.value ? puedeGuardarClase.value : puedeCambiarDocente.value || puedeCambiarEspacio.value,
 );
 
 function handleGuardar(): Promise<void> {
-  return esNueva.value ? handleGuardarClase() : handleCambiarDocente();
+  return esNueva.value ? handleGuardarClase() : handleCambiarClase();
 }
 
 function handleCerrar(): void {
   emit('cerrar');
 }
 
+// --- Espacio / aula ------------------------------------------------------------------------
+
+const opcionesEspacio = computed(() => opcionesDeEspacio(espacios.value));
+
+const noDisponibles = computed(() => espacios.value?.noDisponibles ?? []);
+
+/** La sección no tiene aula base y la clase tampoco tendría espacio propio: se avisa, aunque se pueda guardar. */
+const avisoSinAula = computed(
+  () => store.sinAulaBase && espacioElegido.value === AULA_BASE_ELEGIDA,
+);
+
+/** Aula que se muestra en solo lectura: la de la clase o, en una franja libre, la base de la sección. */
+const aulaSoloLectura = computed(() => {
+  const espacio = claseActual.value?.espacio;
+  if (claseActual.value) {
+    return espacio
+      ? {
+          nombre: espacio.nombre,
+          detalle:
+            espacio.origen === 'PROPIA' ? 'Espacio propio de la clase' : 'Aula base de la sección',
+        }
+      : { nombre: 'Sin aula', detalle: 'La sección no tiene aula base ni la clase espacio propio' };
+  }
+  const base = store.aulaBase;
+  return base
+    ? { nombre: base.nombre, detalle: 'Aula base de la sección' }
+    : { nombre: 'Sin aula base', detalle: 'La sección no tiene aula base' };
+});
+
+function cargarEspaciosDeLaClase(): void {
+  if (!claseActual.value || props.soloLectura) {
+    return;
+  }
+  espacioElegido.value = valorInicialDeEspacio(claseActual.value.espacio);
+  void consultarEspacios(franjasClase.value);
+}
+
 onMounted(() => {
   void cargarDocentesDelCurso();
+  cargarEspaciosDeLaClase();
 });
 </script>
 
@@ -525,19 +640,49 @@ onMounted(() => {
 
     <p v-else class="panel__vacio">Esta franja está libre.</p>
 
-    <div v-if="store.vista" class="panel__campo">
-      <span class="panel__campo-etiqueta">Espacio / Aula</span>
-      <div class="panel__aula">
-        <DoorOpen class="panel__aula-icono" aria-hidden="true" />
-        <div class="panel__aula-datos">
-          <strong>
-            {{ store.vista.seccion.gradoNombre }} · Sección {{ store.vista.seccion.nombre }}
-          </strong>
-          <span>Asignada a la sección · Aforo {{ store.vista.seccion.aforo }}</span>
+    <template v-if="store.vista">
+      <template v-if="!soloLectura && (esNueva || claseActual)">
+        <BaseSelect
+          v-model="espacioElegido"
+          :opciones="opcionesEspacio"
+          etiqueta="Espacio / Aula"
+          :cargando="cargandoEspacios"
+          :deshabilitado="espacios === null"
+          :ayuda="
+            esNueva && espacios === null
+              ? 'Elija primero el curso y las horas.'
+              : `Aforo de la sección: ${store.vista.seccion.aforo}. Solo se ofrecen los espacios libres que alcanzan.`
+          "
+        />
+        <details v-if="noDisponibles.length > 0" class="panel__no-disponibles">
+          <summary>{{ textoNoDisponibles(noDisponibles.length) }}</summary>
+          <ul>
+            <li v-for="item in noDisponibles" :key="item.espacio.id">
+              <strong>{{ item.espacio.nombre }}</strong> · {{ item.motivo.mensaje }}
+            </li>
+          </ul>
+        </details>
+        <BaseAlerta v-if="avisoSinAula" tipo="advertencia">
+          Esta sección no tiene aula base. Elija un espacio para esta clase o configure el aula base
+          de la sección; sin aula no se podrá aprobar el horario.
+        </BaseAlerta>
+      </template>
+      <div v-else class="panel__campo">
+        <span class="panel__campo-etiqueta">Espacio / Aula</span>
+        <div class="panel__aula">
+          <DoorOpen class="panel__aula-icono" aria-hidden="true" />
+          <div class="panel__aula-datos">
+            <strong>{{ aulaSoloLectura.nombre }}</strong>
+            <span>{{ aulaSoloLectura.detalle }} · Aforo {{ store.vista.seccion.aforo }}</span>
+          </div>
+          <Lock class="panel__aula-candado" aria-hidden="true" />
         </div>
-        <Lock class="panel__aula-candado" aria-hidden="true" />
+        <p v-if="claseActual && store.esAprobado" class="panel__nota">
+          <Info aria-hidden="true" />
+          Para cambiar el espacio de una clase, reabra el horario.
+        </p>
       </div>
-    </div>
+    </template>
 
     <aside v-if="!soloLectura" class="panel__regla" aria-label="Regla institucional">
       <ShieldCheck class="panel__regla-icono" aria-hidden="true" />
@@ -725,6 +870,20 @@ onMounted(() => {
 .panel__aula-datos span {
   font-size: var(--texto-pequeno);
   color: var(--color-texto-secundario);
+}
+
+.panel__no-disponibles {
+  font-size: var(--texto-pequeno);
+  color: var(--color-texto-secundario);
+}
+
+.panel__no-disponibles summary {
+  cursor: pointer;
+}
+
+.panel__no-disponibles ul {
+  padding-left: var(--espacio-lg);
+  margin-top: var(--espacio-xs);
 }
 
 .panel__regla {

@@ -22,6 +22,7 @@ import type {
   MotivoJustificacion,
 } from '@/modules/asistencia/types/Asistencia';
 import BaseBadgeEstado from '@/shared/components/data/BaseBadgeEstado.vue';
+import BasePersona from '@/shared/components/data/BasePersona.vue';
 import BasePaginacion from '@/shared/components/data/BasePaginacion.vue';
 import type { EstadoBadge } from '@/shared/components/data/estados';
 import BaseAlerta from '@/shared/components/feedback/BaseAlerta.vue';
@@ -255,8 +256,7 @@ onMounted(async () => {
           <tr v-for="item in incidenciasPagina" :key="item.registroAsistenciaId">
             <td>{{ fecha(item.fecha) }}</td>
             <td>
-              <span class="justificaciones__nombre">{{ nombreCompleto(item) }}</span>
-              <small>DNI {{ item.dni }}</small>
+              <BasePersona :persona="item" :subtitulo="`DNI ${item.dni}`" />
             </td>
             <td><BaseBadgeEstado v-bind="badgeIncidencia(item)" /></td>
             <td>
@@ -468,10 +468,6 @@ onMounted(async () => {
   margin-top: 3px;
   font-size: var(--texto-pequeno);
   color: var(--color-texto-secundario);
-}
-
-.justificaciones__nombre {
-  font-weight: 500;
 }
 
 .justificaciones__formulario {

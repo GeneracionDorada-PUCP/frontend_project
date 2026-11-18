@@ -2,7 +2,7 @@
 import { useId } from 'vue';
 
 import type { ResumenAlumno } from '@/modules/asistencia/types/Asistencia';
-import { nombreCompleto } from '@/shared/utils/personas';
+import BasePersona from '@/shared/components/data/BasePersona.vue';
 
 interface Props {
   alumnos: ResumenAlumno[];
@@ -57,8 +57,7 @@ function justificadas(alumno: ResumenAlumno): string {
         <tr v-for="(alumno, indice) in alumnos" :key="alumno.matriculaId">
           <td class="tabla-reporte__orden">{{ String(indice + 1).padStart(2, '0') }}</td>
           <td>
-            <span class="tabla-reporte__nombre">{{ nombreCompleto(alumno) }}</span>
-            <span class="tabla-reporte__dni">DNI {{ alumno.dni }}</span>
+            <BasePersona :persona="alumno" :subtitulo="`DNI ${alumno.dni}`" />
           </td>
           <td class="tabla-reporte__numero">{{ alumno.presentes }}</td>
           <td class="tabla-reporte__numero tabla-reporte__numero--tardanza">
@@ -154,16 +153,6 @@ function justificadas(alumno: ResumenAlumno): string {
 .tabla-reporte__orden {
   width: 56px;
   font-variant-numeric: tabular-nums;
-  color: var(--color-texto-secundario);
-}
-
-.tabla-reporte__nombre,
-.tabla-reporte__dni {
-  display: block;
-}
-
-.tabla-reporte__dni {
-  font-size: var(--texto-pequeno);
   color: var(--color-texto-secundario);
 }
 

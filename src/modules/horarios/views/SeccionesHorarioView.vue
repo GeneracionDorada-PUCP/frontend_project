@@ -1,10 +1,13 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { CalendarDays, CalendarX, LoaderCircle, Search } from '@lucide/vue';
+import { CalendarDays, CalendarX, FilterX, LoaderCircle, RefreshCw } from '@lucide/vue';
 
 import { opcionesDeAnios } from '@/modules/estructura-escolar/utils/estadoAnio';
-import { useArmadoHorarioStore } from '@/modules/horarios/stores/armadoHorarioStore';
+import {
+  useArmadoHorarioStore,
+  type FiltroEstadoHorario,
+} from '@/modules/horarios/stores/armadoHorarioStore';
 import type { EstadoHorario } from '@/modules/horarios/types/Horario';
 import BaseBadgeEstado from '@/shared/components/data/BaseBadgeEstado.vue';
 import BasePaginacion from '@/shared/components/data/BasePaginacion.vue';
@@ -17,6 +20,7 @@ import type { OpcionSelect, ValorSelect } from '@/shared/components/forms/tipos'
 import PageHeader from '@/shared/components/layout/PageHeader.vue';
 import { useErrorApi } from '@/shared/composables/useErrorApi';
 import { usePaginacion } from '@/shared/composables/usePaginacion';
+import { useRefrescoPeriodico } from '@/shared/composables/useRefrescoPeriodico';
 
 /** Valor de la opción que deja un filtro sin restringir (todos los grados o todas las secciones). */
 const SIN_FILTRO = '';
@@ -34,7 +38,6 @@ const {
 } = usePaginacion(() => store.resultados);
 const { mensaje, tipoAlerta, manejarError, limpiarError } = useErrorApi();
 
-const errorAnio = ref('');
 // Dejar un filtro sin restringir ("Todos") es una elección: el selector debe mostrarla rellenada y
 // no volver a "-- Seleccionar --", que queda para el campo que aún no se tocó.
 const gradoTodos = ref(false);
@@ -47,20 +50,21 @@ const opcionesGrado = computed<OpcionSelect[]>(() => [
   ...store.grados.map((grado) => ({ valor: grado.id, etiqueta: grado.nombre })),
 ]);
 
-// Si ya se eligió un grado, basta el nombre de la sección; si no, se aclara de qué grado es.
+// Las secciones A, B… se repiten en cada grado: se ofrece cada nombre una sola vez.
 const opcionesSeccion = computed<OpcionSelect[]>(() => [
   { valor: SIN_FILTRO, etiqueta: 'Todas las secciones' },
-  ...store.secciones.map(({ seccion, estadoHorario }) => ({
-    valor: seccion.id,
-    insignia: badgeDe(estadoHorario),
-    etiqueta:
-      store.gradoFiltroId === null
-        ? `${seccion.gradoNombre} · Sección ${seccion.nombre}`
-        : `Sección ${seccion.nombre}`,
-  })),
+  ...store.nombresSecciones.map((nombre) => ({ valor: nombre, etiqueta: `Sección ${nombre}` })),
 ]);
 
-async function cambiarFiltro(accion: () => Promise<void>): Promise<void> {
+const opcionesEstado: OpcionSelect[] = [
+  { valor: 'todos', etiqueta: 'Todos los estados' },
+  { valor: 'PUBLICADO', etiqueta: 'Aprobado' },
+  { valor: 'BORRADOR', etiqueta: 'Borrador' },
+  { valor: 'SIN_HORARIO', etiqueta: 'Sin horario' },
+];
+
+/** Las cargas al servidor (abrir, elegir un año nuevo, «Actualizar») muestran su error; el resto se filtra en memoria. */
+async function conAviso(accion: () => Promise<void>): Promise<void> {
   limpiarError();
   try {
     await accion();
@@ -73,8 +77,7 @@ const anioElegido = computed<ValorSelect>({
   get: () => store.anioSeleccionadoId,
   set: (id) => {
     if (typeof id === 'string' && id !== store.anioSeleccionadoId) {
-      errorAnio.value = '';
-      void cambiarFiltro(() => store.seleccionarAnio(id));
+      void conAviso(() => store.seleccionarAnio(id));
     }
   },
 });
@@ -85,19 +88,45 @@ const gradoElegido = computed<ValorSelect>({
     const nuevo = typeof id === 'string' && id !== SIN_FILTRO ? id : null;
     gradoTodos.value = nuevo === null;
     if (nuevo !== store.gradoFiltroId) {
-      void cambiarFiltro(() => store.seleccionarGrado(nuevo));
+      store.seleccionarGrado(nuevo);
     }
   },
 });
 
 const seccionElegida = computed<ValorSelect>({
-  get: () => store.seccionFiltroId ?? (seccionTodas.value ? SIN_FILTRO : null),
-  set: (id) => {
-    const nueva = typeof id === 'string' && id !== SIN_FILTRO ? id : null;
+  get: () => store.seccionFiltroNombre ?? (seccionTodas.value ? SIN_FILTRO : null),
+  set: (nombre) => {
+    const nueva = typeof nombre === 'string' && nombre !== SIN_FILTRO ? nombre : null;
     seccionTodas.value = nueva === null;
     store.seleccionarSeccion(nueva);
   },
 });
+
+const estadoElegido = computed<ValorSelect>({
+  get: () => store.estadoFiltro,
+  set: (estado) => {
+    if (typeof estado === 'string' && estado !== store.estadoFiltro) {
+      store.seleccionarEstado(estado as FiltroEstadoHorario);
+    }
+  },
+});
+
+/** «Actualizar»: vuelve a pedir años, grados y las secciones del año elegido sin perder los filtros. */
+async function actualizar(): Promise<void> {
+  await conAviso(() => store.actualizar());
+  marcarActualizado();
+}
+
+/** «Limpiar filtros»: los selectores vuelven a mostrarse como al abrir la pantalla. */
+async function limpiarFiltros(): Promise<void> {
+  gradoTodos.value = false;
+  seccionTodas.value = false;
+  await conAviso(() => store.limpiarFiltros());
+}
+
+// Los registros se guardan en memoria: se muestran al instante al volver y esto los renueva solos, sin
+// cargadores ni avisos, para traer lo que otras personas armaron o aprobaron.
+const { marcarActualizado } = useRefrescoPeriodico(() => store.actualizar({ silencioso: true }));
 
 // Al cambiar el año o el grado, las secciones ofrecidas son otras: la elección anterior ya no vale.
 watch(
@@ -125,21 +154,11 @@ function textoAccion(estado: EstadoHorario | null): string {
   return estado === 'BORRADOR' ? 'Continuar armado' : 'Ver horario';
 }
 
-async function handleBuscar(): Promise<void> {
-  limpiarError();
-  if (store.anioSeleccionadoId === null) {
-    errorAnio.value = 'Seleccione el año académico';
-    return;
-  }
-  errorAnio.value = '';
-  try {
-    if (await store.buscar()) {
-      reiniciarPaginacion();
-    }
-  } catch (error) {
-    manejarError(error);
-  }
-}
+// Cada cambio de filtro actualiza la lista: la paginación vuelve a la primera página.
+watch(
+  () => [store.anioSeleccionadoId, store.gradoFiltroId, store.seccionFiltroNombre, store.estadoFiltro],
+  reiniciarPaginacion,
+);
 
 function handleAbrir(seccionId: string): void {
   void router.push({ name: 'admin-horario-seccion', params: { seccionId } });
@@ -153,7 +172,7 @@ onMounted(async () => {
     manejarError(error);
     return;
   }
-  // Los filtros y la búsqueda se conservan al volver desde un horario. Si en él pudo cambiar un
+  // Los filtros y las secciones se conservan al volver desde un horario. Si en él pudo cambiar un
   // estado, se actualizan los resultados en segundo plano, sin esperar ni tapar la tabla.
   void store.actualizarResultados();
 });
@@ -171,14 +190,13 @@ onMounted(async () => {
       {{ mensaje }}
     </BaseAlerta>
 
-    <form class="secciones__filtros" role="search" @submit.prevent="handleBuscar">
+    <div class="secciones__filtros" role="search">
       <BaseSelect
         v-model="anioElegido"
         :opciones="opcionesAnio"
         etiqueta="Año escolar"
         obligatorio
         placeholder="Seleccionar año"
-        :error="errorAnio"
         :deshabilitado="store.anios.length === 0"
       />
       <BaseSelect
@@ -195,23 +213,42 @@ onMounted(async () => {
         :cargando="store.cargandoSecciones"
         :deshabilitado="store.secciones.length === 0"
       />
-      <div class="secciones__buscar">
-        <!-- Ocupa el lugar de la etiqueta para que el botón quede a la altura de los controles. -->
-        <span class="secciones__espaciador" aria-hidden="true">&nbsp;</span>
-        <BaseBoton tipo="submit" :icono="Search" :cargando="store.buscando"> Buscar </BaseBoton>
+      <BaseSelect v-model="estadoElegido" :opciones="opcionesEstado" etiqueta="Estado" />
+      <div class="secciones__acciones">
+        <BaseBoton
+          variante="secundario"
+          :icono="FilterX"
+          :deshabilitado="!store.hayFiltros"
+          @click="limpiarFiltros"
+        >
+          Limpiar filtros
+        </BaseBoton>
+        <BaseBoton
+          variante="secundario"
+          :icono="RefreshCw"
+          :cargando="store.actualizando"
+          @click="actualizar"
+        >
+          Actualizar
+        </BaseBoton>
       </div>
-    </form>
+    </div>
 
-    <div v-if="store.buscando" class="secciones__cargando" role="status">
+    <!-- Solo la primera consulta tapa la lista: después las filas se quedan y se actualizan. -->
+    <div
+      v-if="store.cargandoSecciones || store.actualizando"
+      class="secciones__cargando"
+      role="status"
+    >
       <LoaderCircle class="secciones__giro" aria-hidden="true" />
-      <p>Buscando secciones…</p>
+      <p>{{ store.actualizando ? 'Actualizando secciones…' : 'Cargando secciones…' }}</p>
     </div>
 
     <BaseEstadoVacio
-      v-else-if="!store.buscado"
+      v-else-if="store.anioSeleccionadoId === null"
       :icono="CalendarDays"
       mensaje="No se ha seleccionado ningún horario"
-      descripcion="Seleccione el año académico y, si lo desea, el grado y la sección; luego pulse Buscar para consultar o editar la grilla horaria."
+      descripcion="Seleccione el año escolar para ver las secciones y consultar o editar su grilla horaria."
     />
 
     <BaseEstadoVacio
@@ -262,9 +299,16 @@ onMounted(async () => {
   margin-bottom: var(--espacio-lg);
 }
 
+.secciones__acciones {
+  display: flex;
+  grid-column: 1 / -1;
+  gap: var(--espacio-md);
+  justify-content: flex-end;
+}
+
 .secciones__filtros {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: var(--espacio-lg);
   align-items: start;
   padding: var(--espacio-lg);
@@ -274,25 +318,13 @@ onMounted(async () => {
   border-radius: var(--radio);
 }
 
-.secciones__buscar {
-  display: flex;
-  flex-direction: column;
-  gap: var(--espacio-sm);
-}
-
-/* Misma tipografía que la etiqueta de los selectores, para que el botón quede alineado con ellos. */
-.secciones__espaciador {
-  font-size: var(--texto-secundario);
-  line-height: 1.5;
-}
-
 @media (max-width: 899px) {
   .secciones__filtros {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .secciones__espaciador {
-    display: none;
+  .secciones__acciones {
+    grid-column: 1;
   }
 }
 

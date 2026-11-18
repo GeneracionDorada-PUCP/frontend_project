@@ -359,6 +359,26 @@ describe('useRolesStore', () => {
     expect(store.error).toBeTruthy();
   });
 
+  it('CA-12: el error de la lista es solo el de cargarla: el de otra acción de roles no lo pisa ni lo crea', async () => {
+    vi.mocked(usuariosService.obtenerRolesPersona).mockRejectedValue(new Error('Cannot GET'));
+    const store = useRolesStore();
+
+    await store.cargarRoles(PERSONA);
+    expect(store.error).toBeTruthy();
+    expect(store.errorLista).toBeNull();
+
+    vi.mocked(usuariosService.listarAdministrativos).mockRejectedValue(new Error('sin conexión'));
+    await store.cargarAdministrativos();
+    expect(store.errorLista).toBeTruthy();
+
+    vi.mocked(usuariosService.listarAdministrativos).mockResolvedValue({
+      items: [],
+      resumen: { directores: 1, administradores: 0 },
+    });
+    await store.cargarAdministrativos();
+    expect(store.errorLista).toBeNull();
+  });
+
   it('CA-12: cargarAdministrativos usa su propio indicador y no toca `cargando` de la ventana de roles', async () => {
     let terminar: (lista: ListaAdministrativos) => void = () => undefined;
     vi.mocked(usuariosService.listarAdministrativos).mockReturnValue(

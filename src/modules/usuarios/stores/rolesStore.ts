@@ -101,6 +101,8 @@ export const useRolesStore = defineStore('roles', () => {
   const cargandoAdministrativos = ref(false);
   const guardando = ref(false);
   const error = ref<string | null>(null);
+  /** Mensaje del último fallo al cargar la lista de administrativos; ninguna otra acción lo toca. */
+  const errorLista = ref<string | null>(null);
   const motivosRechazo = ref<RechazoRol[]>([]);
 
   function limpiarError(): void {
@@ -167,6 +169,7 @@ export const useRolesStore = defineStore('roles', () => {
     if (!silencioso) {
       cargandoAdministrativos.value = true;
       limpiarError();
+      errorLista.value = null;
     }
     try {
       const lista = await usuariosService.listarAdministrativos(filtro);
@@ -175,6 +178,7 @@ export const useRolesStore = defineStore('roles', () => {
     } catch (causa) {
       if (!silencioso) {
         registrarError(causa);
+        errorLista.value = error.value;
       }
     } finally {
       if (!silencioso) {
@@ -252,6 +256,7 @@ export const useRolesStore = defineStore('roles', () => {
     cargandoAdministrativos,
     guardando,
     error,
+    errorLista,
     motivosRechazo,
     limpiarError,
     cargarRoles,

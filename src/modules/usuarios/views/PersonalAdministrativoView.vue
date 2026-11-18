@@ -154,7 +154,10 @@ async function refrescarEnSegundoPlano(): Promise<void> {
 
 const { marcarActualizado } = useRefrescoPeriodico(refrescarEnSegundoPlano);
 
-/** @param conIndicador sin él (al volver a la pantalla con las listas ya en memoria) la carga es en segundo plano */
+/**
+ * Una sola carga para las cuatro pestañas: docentes, estudiantes, apoderados y administrativos salen juntos.
+ * @param conIndicador sin él (al volver a la pantalla con las listas ya en memoria) la carga es en segundo plano
+ */
 async function cargarDatos(conIndicador = true): Promise<void> {
   cargando.value = conIndicador;
   limpiarError();
@@ -166,6 +169,7 @@ async function cargarDatos(conIndicador = true): Promise<void> {
       consultarDocentes(),
       usuariosService.listarEstudiantes(),
       usuariosService.listarApoderados(),
+      rolesStore.cargarAdministrativos(undefined, { silencioso: !conIndicador }),
       catalogos.cargarAnios(),
       anioFiltro ? catalogos.cargarCursosDelAnio(anioFiltro) : Promise.resolve(),
     ]);
@@ -236,8 +240,6 @@ onMounted(() => {
 });
 // Los catálogos viven solo mientras la pantalla está montada: otros módulos pueden cambiarlos entre visitas.
 onBeforeUnmount(catalogos.invalidar);
-// El contador de la pestaña Administrativos necesita la lista aunque esa pestaña no esté abierta.
-onMounted(() => void rolesStore.cargarAdministrativos());
 
 // --- FILTRADOS ---
 const docentesFiltrados = computed(() =>
@@ -524,6 +526,8 @@ async function alCambiarActivo(doc: DocenteItem): Promise<void> {
     <ListaAdministrativos
       v-if="!enPestanaDePersonas"
       v-model:busqueda="busqueda"
+      :cargando="cargando"
+      @actualizar="actualizar"
       @roles-guardados="marcarListasTrasRolesDeAdministrativos"
     />
 

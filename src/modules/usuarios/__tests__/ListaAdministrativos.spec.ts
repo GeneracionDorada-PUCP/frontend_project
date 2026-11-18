@@ -67,8 +67,11 @@ const TRES_FILAS = [
   fila(3, ['Administrador'], { estadoCuenta: 'PENDIENTE', estado: 'PENDIENTE' }),
 ];
 
+/** La lista la carga la pantalla que contiene este componente: aquí se deja ya en el almacén, como ella. */
 async function montar(datos: Lista = lista(TRES_FILAS)): Promise<VueWrapper> {
   vi.mocked(usuariosService.listarAdministrativos).mockResolvedValue(datos);
+  await useRolesStore().cargarAdministrativos();
+  vi.mocked(usuariosService.listarAdministrativos).mockClear();
   const wrapper = mount(ListaAdministrativos, {
     global: {
       stubs: {
@@ -108,20 +111,18 @@ describe('ListaAdministrativos', () => {
     };
   });
 
-  it('CA-12: al montar carga la lista y muestra el cargador mientras espera', async () => {
-    let terminar: (valor: Lista) => void = () => undefined;
-    vi.mocked(usuariosService.listarAdministrativos).mockReturnValue(
-      new Promise<Lista>((resolver) => {
-        terminar = resolver;
-      }),
-    );
-
-    const wrapper = mount(ListaAdministrativos, { global: { stubs: { teleport: true } } });
+  it('CA-12: muestra el cargador mientras la pantalla carga la lista y no la pide por su cuenta', async () => {
+    const wrapper = mount(ListaAdministrativos, {
+      props: { cargando: true },
+      global: { stubs: { teleport: true } },
+    });
     await flushPromises();
     expect(wrapper.findComponent(BaseLoader).exists()).toBe(true);
+    expect(usuariosService.listarAdministrativos).not.toHaveBeenCalled();
 
-    terminar(lista(TRES_FILAS));
-    await flushPromises();
+    vi.mocked(usuariosService.listarAdministrativos).mockResolvedValue(lista(TRES_FILAS));
+    await useRolesStore().cargarAdministrativos();
+    await wrapper.setProps({ cargando: false });
 
     expect(wrapper.findComponent(BaseLoader).exists()).toBe(false);
     expect(filasDeTabla(wrapper)).toHaveLength(3);
@@ -228,17 +229,14 @@ describe('ListaAdministrativos', () => {
     expect(filasDeTabla(wrapper)).toHaveLength(4);
   });
 
-  it('CA-23: «Actualizar» vuelve a pedir la lista', async () => {
+  it('CA-23: «Actualizar» pide a la pantalla que vuelva a cargar, sin pedir la lista por su cuenta', async () => {
     const wrapper = await montar();
-    vi.mocked(usuariosService.listarAdministrativos).mockResolvedValue(
-      lista([fila(1, ['Director'])]),
-    );
 
     await boton(wrapper, 'Actualizar').trigger('click');
     await flushPromises();
 
-    expect(usuariosService.listarAdministrativos).toHaveBeenCalledTimes(2);
-    expect(filasDeTabla(wrapper)).toHaveLength(1);
+    expect(wrapper.emitted('actualizar')).toHaveLength(1);
+    expect(usuariosService.listarAdministrativos).not.toHaveBeenCalled();
   });
 
   it('CA-12: pagina de a 10 filas y el total que informa es el de todas las filas', async () => {
@@ -289,16 +287,16 @@ describe('ListaAdministrativos', () => {
 
   it('CA-12: si la lista falla muestra el mensaje de error', async () => {
     vi.mocked(usuariosService.listarAdministrativos).mockRejectedValue(new Error('sin conexión'));
+    await useRolesStore().cargarAdministrativos();
     const wrapper = mount(ListaAdministrativos, { global: { stubs: { teleport: true } } });
     await flushPromises();
 
     expect(wrapper.find('[data-testid="error-lista"]').exists()).toBe(true);
   });
 
-  it('CA-12: si la carga falla no muestra el estado vacío y «Reintentar» vuelve a cargar', async () => {
-    vi.mocked(usuariosService.listarAdministrativos)
-      .mockRejectedValueOnce(new Error('sin conexión'))
-      .mockResolvedValueOnce(lista(TRES_FILAS));
+  it('CA-12: si la carga falla no muestra el estado vacío y «Reintentar» pide cargar de nuevo', async () => {
+    vi.mocked(usuariosService.listarAdministrativos).mockRejectedValueOnce(new Error('sin conexión'));
+    await useRolesStore().cargarAdministrativos();
     const wrapper = mount(ListaAdministrativos, { global: { stubs: { teleport: true } } });
     await flushPromises();
 
@@ -306,11 +304,8 @@ describe('ListaAdministrativos', () => {
     expect(wrapper.find('.base-estado-vacio').exists()).toBe(false);
 
     await wrapper.find('[data-testid="error-lista"]').find('button').trigger('click');
-    await flushPromises();
 
-    expect(usuariosService.listarAdministrativos).toHaveBeenCalledTimes(2);
-    expect(wrapper.find('[data-testid="error-lista"]').exists()).toBe(false);
-    expect(filasDeTabla(wrapper)).toHaveLength(3);
+    expect(wrapper.emitted('actualizar')).toHaveLength(1);
   });
 
   it('CA-61: la fila trae «Ver Ficha» y el menú de más acciones, y «Ver Ficha» abre la ficha de esa persona', async () => {
@@ -357,7 +352,7 @@ describe('ListaAdministrativos', () => {
     ventana.vm.$emit('guardado', []);
     await flushPromises();
 
-    expect(usuariosService.listarAdministrativos).toHaveBeenCalledTimes(2);
+    expect(usuariosService.listarAdministrativos).toHaveBeenCalledTimes(1);
     expect(filasDeTabla(wrapper)).toHaveLength(2);
     expect(filasDeTabla(wrapper)[1]!.text()).toContain('Docente');
     expect(wrapper.getComponent(ModalFichaAdministrativo).props('abierto')).toBe(false);
@@ -405,7 +400,7 @@ describe('ListaAdministrativos', () => {
     vi.mocked(usuariosService.listarAdministrativos).mockResolvedValue(
       lista([fila(1, ['Director'])]),
     );
-    await boton(wrapper, 'Actualizar').trigger('click');
+    await useRolesStore().cargarAdministrativos();
     await flushPromises();
 
     expect(wrapper.getComponent(ModalFichaAdministrativo).props('abierto')).toBe(false);
@@ -501,7 +496,7 @@ describe('ListaAdministrativos', () => {
       await flushPromises();
 
       expect(usuariosService.bloquearUsuario).toHaveBeenCalledWith('per-1');
-      expect(usuariosService.listarAdministrativos).toHaveBeenCalledTimes(2);
+      expect(usuariosService.listarAdministrativos).toHaveBeenCalledTimes(1);
     });
 
     it('CA-68: una cuenta bloqueada se muestra con la pastilla «Bloqueado»', async () => {

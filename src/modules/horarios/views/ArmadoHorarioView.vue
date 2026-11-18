@@ -8,7 +8,8 @@ import GrillaHorario, {
 } from '@/modules/horarios/components/GrillaHorario.vue';
 import PanelClase from '@/modules/horarios/components/PanelClase.vue';
 import { useArmadoHorarioStore } from '@/modules/horarios/stores/armadoHorarioStore';
-import type { AvanceCurso } from '@/modules/horarios/types/Horario';
+import { DIAS_SEMANA, type AvanceCurso } from '@/modules/horarios/types/Horario';
+import { describirRango } from '@/modules/horarios/utils/grilla';
 import BaseBadgeEstado from '@/shared/components/data/BaseBadgeEstado.vue';
 import type { EstadoBadge } from '@/shared/components/data/estados';
 import BaseAlerta from '@/shared/components/feedback/BaseAlerta.vue';
@@ -70,6 +71,24 @@ const subtituloAnio = computed(() =>
 const fechaAprobacion = computed(() => {
   const fecha = vista.value?.fechaAprobacion;
   return fecha ? new Date(fecha).toLocaleDateString('es-PE') : '';
+});
+
+/**
+ * Clases que todavía no tienen aula, para avisarlo mientras se arma: sin aula no se aprueba. Cada una con
+ * su curso, día y hora. Solo aplica a un horario en borrador.
+ */
+const clasesSinAula = computed(() => {
+  if (!store.editable) {
+    return [];
+  }
+  return store.clasesSinAula.map((clase) => {
+    const franjas = store.franjas.filter((franja) => clase.franjaIds.includes(franja.id));
+    const dia = DIAS_SEMANA.find((d) => d.valor === clase.dia)?.etiqueta ?? clase.dia;
+    return {
+      clave: `${clase.componenteId}-${clase.dia}-${clase.franjaIds[0]}`,
+      texto: `${store.nombreCurso(clase.componenteId)} · ${dia} ${describirRango(franjas)}`,
+    };
+  });
 });
 
 function badgeCurso(curso: AvanceCurso): { estado: EstadoBadge; etiqueta: string } {
@@ -226,6 +245,22 @@ onBeforeUnmount(() => store.cerrarHorario());
           class="armado__alerta"
         >
           Para aprobar el horario, cada curso debe tener exactamente sus horas semanales.
+        </BaseAlerta>
+
+        <BaseAlerta
+          v-if="clasesSinAula.length > 0"
+          tipo="advertencia"
+          class="armado__alerta"
+          data-testid="clases-sin-aula"
+        >
+          <p v-if="store.sinAulaBase">
+            Esta sección no tiene aula base. Configúrela en Secciones o asigne un espacio a cada
+            clase: sin aula no se puede aprobar el horario.
+          </p>
+          <p v-else>Hay clases sin aula; asígnele un espacio para poder aprobar el horario.</p>
+          <ul class="armado__detalles">
+            <li v-for="clase in clasesSinAula" :key="clase.clave">{{ clase.texto }}</li>
+          </ul>
         </BaseAlerta>
 
         <BaseAlerta

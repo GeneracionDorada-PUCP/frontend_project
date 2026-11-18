@@ -206,7 +206,7 @@ onMounted(async () => {
       subtitulo="Define la jornada escolar: inicio, duración de la hora pedagógica y recesos."
       :migas="[
         { etiqueta: 'Inicio', destino: { name: 'inicio' } },
-        { etiqueta: 'Administración', destino: { name: 'director-administracion' } },
+        { etiqueta: 'Configuración', destino: { name: 'director-administracion' } },
         { etiqueta: 'Configuración de horario' },
       ]"
     />
@@ -355,7 +355,7 @@ onMounted(async () => {
       </div>
       <div class="acciones">
         <BaseBoton variante="secundario" :deshabilitado="store.guardando" @click="handleCancelar"
-          >Volver a Administración</BaseBoton
+          >Volver a Configuración</BaseBoton
         ><BaseBoton
           :deshabilitado="!puedeGuardar"
           :cargando="store.guardando"

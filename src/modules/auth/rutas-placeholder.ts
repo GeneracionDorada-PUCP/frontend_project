@@ -24,7 +24,7 @@ const VistaEnConstruccion = () => import('@/shared/views/VistaEnConstruccion.vue
 export const rutasPlaceholder: RouteRecordRaw[] = [
   // --- Módulos Director ---
   // Menú del Director: Inicio, Mis cursos, Académico (Evaluaciones/Notas y Situación y promoción),
-  // Asistencia y Administración. Académico y Administración viven en `modules/academico/rutas.ts`.
+  // Asistencia y Configuración. Académico y Configuración viven en `modules/academico/rutas.ts`.
   {
     path: '/director/mis-cursos',
     name: 'director-mis-cursos',

@@ -183,7 +183,7 @@ function textoClases(cantidad: number): string {
       subtitulo="Registre las aulas y salas del colegio, su capacidad y para qué se usan."
       :migas="[
         { etiqueta: 'Inicio', destino: { name: 'inicio' } },
-        { etiqueta: 'Administración', destino: { name: 'director-administracion' } },
+        { etiqueta: 'Configuración', destino: { name: 'director-administracion' } },
         { etiqueta: 'Configuración de espacios' },
       ]"
     >

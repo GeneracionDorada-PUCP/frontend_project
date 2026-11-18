@@ -46,7 +46,7 @@ describe('MenuPrincipalView', () => {
     const wrapper = montar();
 
     const titulos = wrapper.findAll('.tarjeta-dashboard__titulo').map((t) => t.text());
-    expect(titulos).toEqual(['Mis cursos', 'Evaluaciones/Notas', 'Asistencia', 'Administración']);
+    expect(titulos).toEqual(['Mis cursos', 'Evaluaciones/Notas', 'Asistencia', 'Configuración']);
   });
 
   it('muestra las tarjetas correspondientes al rol Administrador', () => {
@@ -171,14 +171,14 @@ describe('MenuPrincipalView', () => {
     expect(pushSpy).toHaveBeenCalledWith({ name: ruta });
   });
 
-  it('navega a la configuración académica al hacer clic en Administración', async () => {
+  it('navega a la configuración académica al hacer clic en Configuración', async () => {
     configurarSesion('Director');
     const pushSpy = vi.spyOn(router, 'push').mockResolvedValue(undefined);
     const wrapper = montar();
 
     const tarjetas = wrapper.findAll('.tarjeta-dashboard');
     const tarjetaAdministracion = tarjetas.find(
-      (tarjeta) => tarjeta.find('.tarjeta-dashboard__titulo').text() === 'Administración',
+      (tarjeta) => tarjeta.find('.tarjeta-dashboard__titulo').text() === 'Configuración',
     );
     expect(tarjetaAdministracion).toBeDefined();
     await tarjetaAdministracion!.trigger('click');

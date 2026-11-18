@@ -6,6 +6,8 @@ import type {
   EntradaBorrador,
   EstadoAsistencia,
 } from '@/modules/asistencia/types/Asistencia';
+import BasePersona from '@/shared/components/data/BasePersona.vue';
+import { nombreCompleto } from '@/shared/utils/personas';
 
 interface Props {
   alumnos: AlumnoDelDia[];
@@ -42,12 +44,6 @@ function claseFila(alumno: AlumnoDelDia): string | undefined {
   return !props.editable && estado && estado !== 'PRESENTE'
     ? `tabla-asistencia__fila--${estado.toLowerCase()}`
     : undefined;
-}
-
-/** `Apellido paterno Apellido materno, Nombres`; el materno puede faltar. */
-function nombreCompleto(alumno: AlumnoDelDia): string {
-  const apellidos = [alumno.apellidoPaterno, alumno.apellidoMaterno].filter(Boolean).join(' ');
-  return `${apellidos}, ${alumno.nombres}`;
 }
 
 /**
@@ -99,8 +95,7 @@ function handleMarcar(matriculaId: string, estado: EstadoAsistencia, evento: Eve
         >
           <td class="tabla-asistencia__numero">{{ String(indice + 1).padStart(2, '0') }}</td>
           <td>
-            <span class="tabla-asistencia__nombre">{{ nombreCompleto(alumno) }}</span>
-            <span class="tabla-asistencia__dni">DNI: {{ alumno.dni }}</span>
+            <BasePersona :persona="alumno" :subtitulo="`DNI ${alumno.dni}`" />
           </td>
           <td>
             <template v-if="!editable">
@@ -174,7 +169,7 @@ function handleMarcar(matriculaId: string, estado: EstadoAsistencia, evento: Eve
 
 .tabla-asistencia__tabla {
   width: 100%;
-  font-size: var(--texto-normal);
+  font-size: var(--texto-secundario);
   color: var(--color-texto);
   border-collapse: collapse;
 }
@@ -212,16 +207,6 @@ function handleMarcar(matriculaId: string, estado: EstadoAsistencia, evento: Eve
 .tabla-asistencia__numero {
   width: 56px;
   font-variant-numeric: tabular-nums;
-  color: var(--color-texto-secundario);
-}
-
-.tabla-asistencia__nombre,
-.tabla-asistencia__dni {
-  display: block;
-}
-
-.tabla-asistencia__dni {
-  font-size: var(--texto-pequeno);
   color: var(--color-texto-secundario);
 }
 

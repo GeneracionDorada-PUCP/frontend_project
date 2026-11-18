@@ -117,7 +117,8 @@ describe('CF-H07: integración HTTP aislada', () => {
     await wrapper.get('[aria-label="Editar sección A de 1.º de Secundaria"]').trigger('click');
     await flushPromises();
     const form = wrapper.getComponent(FormularioSeccion);
-    expect(form.findAll('[role="combobox"]')).toHaveLength(1);
+    // Al editar no se elige el grado: quedan el tutor y el aula base.
+    expect(form.findAll('[role="combobox"]')).toHaveLength(2);
     expect(form.get('input[type="text"]').element).toHaveProperty('value', 'A');
     const id = store.secciones[0]!.id;
     await completar(form, 'C', '40');

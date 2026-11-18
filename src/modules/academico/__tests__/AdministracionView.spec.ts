@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import AdministracionView from '@/modules/academico/views/AdministracionView.vue';
 import { configuracionEvaluacionService } from '@/modules/academico/services/configuracionEvaluacionService';
+import { espaciosService } from '@/modules/estructura-escolar/services/espaciosService';
 import { estructuraEscolarService } from '@/modules/estructura-escolar/services/estructuraEscolarService';
 import { configuracionHorarioService } from '@/modules/horarios/services/configuracionHorarioService';
 import { configuracionFinancieraService } from '@/modules/financiero/services/configuracionFinancieraService';
@@ -12,6 +13,7 @@ import type { AnioEscolar } from '@/modules/estructura-escolar/types/EstructuraE
 import { jornadaDePrueba } from '@/modules/horarios/__tests__/jornadaDePrueba';
 
 vi.mock('@/modules/academico/services/configuracionEvaluacionService');
+vi.mock('@/modules/estructura-escolar/services/espaciosService');
 vi.mock('@/modules/estructura-escolar/services/estructuraEscolarService');
 vi.mock('@/modules/horarios/services/configuracionHorarioService');
 vi.mock('@/modules/financiero/services/configuracionFinancieraService');
@@ -40,6 +42,32 @@ describe('AdministracionView', () => {
     vi.mocked(configuracionFinancieraService.obtenerConfiguracionFinanciera).mockResolvedValue(
       FINANCIERA,
     );
+    vi.mocked(espaciosService.listar).mockResolvedValue([
+      {
+        id: 'e1',
+        nombre: 'Aula 1.° A',
+        tipo: 'AULA',
+        descripcion: null,
+        capacidad: 30,
+        activo: true,
+      },
+      {
+        id: 'e2',
+        nombre: 'Sala de música',
+        tipo: 'SALA_DE_MUSICA',
+        descripcion: null,
+        capacidad: 25,
+        activo: true,
+      },
+      {
+        id: 'e3',
+        nombre: 'Taller de arte',
+        tipo: 'TALLER',
+        descripcion: null,
+        capacidad: 20,
+        activo: false,
+      },
+    ]);
     vi.mocked(estructuraEscolarService.listarAniosEscolares).mockResolvedValue([POR_ABRIR, ACTIVO]);
     vi.mocked(estructuraEscolarService.listarGradosVigentes).mockResolvedValue([
       { id: 'g1', nombre: 'Primero', vigente: true },
@@ -84,6 +112,11 @@ describe('AdministracionView', () => {
           component: { template: '<div />' },
         },
         {
+          path: '/espacios',
+          name: 'director-configuracion-espacios',
+          component: { template: '<div />' },
+        },
+        {
           path: '/academica',
           name: 'director-configuracion-academica',
           component: { template: '<div />' },
@@ -125,6 +158,11 @@ describe('AdministracionView', () => {
         {
           path: '/horarios',
           name: 'director-configuracion-horario',
+          component: { template: '<div />' },
+        },
+        {
+          path: '/espacios',
+          name: 'director-configuracion-espacios',
           component: { template: '<div />' },
         },
         {
@@ -195,6 +233,11 @@ describe('AdministracionView', () => {
           component: { template: '<div />' },
         },
         {
+          path: '/espacios',
+          name: 'director-configuracion-espacios',
+          component: { template: '<div />' },
+        },
+        {
           path: '/academica',
           name: 'director-configuracion-academica',
           component: { template: '<div />' },
@@ -238,6 +281,11 @@ describe('AdministracionView', () => {
         {
           path: '/horarios',
           name: 'director-configuracion-horario',
+          component: { template: '<div />' },
+        },
+        {
+          path: '/espacios',
+          name: 'director-configuracion-espacios',
           component: { template: '<div />' },
         },
         {
@@ -286,6 +334,11 @@ describe('AdministracionView', () => {
           {
             path: '/horarios',
             name: 'director-configuracion-horario',
+            component: { template: '<div />' },
+          },
+          {
+            path: '/espacios',
+            name: 'director-configuracion-espacios',
             component: { template: '<div />' },
           },
           {
@@ -350,6 +403,82 @@ describe('AdministracionView', () => {
       const { wrapper, tarjeta } = await montarPanel();
 
       expect(tarjeta?.text()).toContain('No se pudo consultar la configuración financiera.');
+      expect(wrapper.text()).toContain('1 secciones');
+    });
+  });
+
+  describe('tarjeta de configuración de espacios', () => {
+    async function montarPanel() {
+      const router = createRouter({
+        history: createMemoryHistory(),
+        routes: [
+          {
+            path: '/director/administracion',
+            name: 'director-administracion',
+            component: AdministracionView,
+          },
+          {
+            path: '/secciones',
+            name: 'director-configuracion-secciones',
+            component: { template: '<div />' },
+          },
+          {
+            path: '/horarios',
+            name: 'director-configuracion-horario',
+            component: { template: '<div />' },
+          },
+          {
+            path: '/espacios',
+            name: 'director-configuracion-espacios',
+            component: { template: '<div />' },
+          },
+          {
+            path: '/academica',
+            name: 'director-configuracion-academica',
+            component: { template: '<div />' },
+          },
+          {
+            path: '/financiera',
+            name: 'director-configuracion-financiera',
+            component: { template: '<div />' },
+          },
+        ],
+      });
+      await router.push({ name: 'director-administracion' });
+      const wrapper = mount(AdministracionView, { global: { plugins: [router] } });
+      await flushPromises();
+      const tarjeta = wrapper
+        .findAll('.configuracion-card')
+        .find((card) => card.text().includes('Configuración de espacios'));
+      return { wrapper, tarjeta };
+    }
+
+    it('es un enlace a la pantalla de configuración de espacios', async () => {
+      const { tarjeta } = await montarPanel();
+
+      expect(tarjeta?.element.tagName).toBe('A');
+      expect(tarjeta?.attributes('href')).toBe('/espacios');
+    });
+
+    it('resume cuántos espacios activos hay', async () => {
+      const { tarjeta } = await montarPanel();
+
+      expect(tarjeta?.text()).toContain('Información disponible');
+      expect(tarjeta?.text()).toContain('2 espacios activos');
+    });
+
+    it('indica que no hay espacios cuando la lista está vacía', async () => {
+      vi.mocked(espaciosService.listar).mockResolvedValue([]);
+      const { tarjeta } = await montarPanel();
+
+      expect(tarjeta?.text()).toContain('Aún no hay espacios registrados.');
+    });
+
+    it('avisa si no se pudo consultar sin afectar a las demás tarjetas', async () => {
+      vi.mocked(espaciosService.listar).mockRejectedValue(new Error('caída'));
+      const { wrapper, tarjeta } = await montarPanel();
+
+      expect(tarjeta?.text()).toContain('No se pudo consultar los espacios.');
       expect(wrapper.text()).toContain('1 secciones');
     });
   });

@@ -1,4 +1,4 @@
-import type { DiaSemana, Franja } from '@/modules/horarios/types/Horario';
+import type { DiaSemana, EspacioDeClase, Franja } from '@/modules/horarios/types/Horario';
 
 /**
  * Celda de la matriz del docente. `INICIO` es la primera franja de una clase y trae su `alto` en
@@ -7,8 +7,14 @@ import type { DiaSemana, Franja } from '@/modules/horarios/types/Horario';
  */
 export type CeldaMiHorario =
   | { tipo: 'VACIA' }
-  | { tipo: 'INICIO'; componenteId: string; seccionId: string; alto: number }
-  | { tipo: 'CONTINUACION'; componenteId: string; seccionId: string };
+  | {
+      tipo: 'INICIO';
+      componenteId: string;
+      seccionId: string;
+      alto: number;
+      espacio?: EspacioDeClase;
+    }
+  | { tipo: 'CONTINUACION'; componenteId: string; seccionId: string; espacio?: EspacioDeClase };
 
 /** Fila de la matriz del docente: una franja con sus cinco celdas, o un receso entre dos horas. */
 export type FilaMiHorario =

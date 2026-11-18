@@ -9,8 +9,9 @@ import { aMinutos, describirRango, duracionMinutos } from '@/modules/horarios/ut
 
 interface Props {
   curso: string;
-  /** Sección de la clase; es también el aula. */
   seccion: string;
+  /** Aula de la clase y de dónde viene; sin ella solo se muestra la sección. */
+  aula?: { nombre: string; origen: 'PROPIA' | 'AULA_BASE' } | null;
   dia: DiaSemana;
   /** Franjas de la clase completa, en orden. */
   franjas: Franja[];
@@ -89,6 +90,14 @@ function handleCerrarDesdePie(): void {
       <div class="detalle__seccion-datos">
         <span class="detalle__etiqueta">Sección y aula</span>
         <strong>{{ seccion }}</strong>
+        <template v-if="aula">
+          <strong>{{ aula.nombre }}</strong>
+          <span class="detalle__origen">
+            {{
+              aula.origen === 'PROPIA' ? 'Espacio propio de la clase' : 'Aula base de la sección'
+            }}
+          </span>
+        </template>
       </div>
     </section>
 

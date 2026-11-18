@@ -1,6 +1,10 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, ref, watch } from 'vue';
+import { Pencil } from '@lucide/vue';
 
+import BaseBoton from '@/shared/components/forms/BaseBoton.vue';
+import BaseSelect from '@/shared/components/forms/BaseSelect.vue';
+import type { OpcionSelect, ValorSelect } from '@/shared/components/forms/tipos';
 import { configuracionFinancieraService } from '../services/configuracionFinancieraService';
 import { isAxiosError } from 'axios';
 
@@ -13,6 +17,19 @@ import type {
 // Años escolares disponibles
 const aniosEscolares = ref<AnioEscolarFinanciero[]>([]);
 const anioSeleccionadoId = ref('');
+
+// Opciones del selector de año escolar y su valor elegido.
+const opcionesAnio = computed<OpcionSelect[]>(() =>
+  aniosEscolares.value.map((anio) => ({ valor: anio.id, etiqueta: String(anio.anio) })),
+);
+const anioElegido = computed<ValorSelect>({
+  get: () => anioSeleccionadoId.value || null,
+  set: (valor) => {
+    if (typeof valor === 'string') {
+      anioSeleccionadoId.value = valor;
+    }
+  },
+});
 
 // Configuración del año seleccionado
 const configuracion = ref<ConfiguracionFinanciera | null>(null);
@@ -637,18 +654,24 @@ async function handleGuardar(): Promise<void> {
         </p>
       </div>
 
-      <div class="selector-anio">
-        <label for="anio-escolar">Año escolar</label>
+      <div class="barra-anio">
+        <div class="selector-anio">
+          <BaseSelect
+            v-model="anioElegido"
+            :opciones="opcionesAnio"
+            etiqueta="Año escolar"
+            :cargando="cargandoAnios"
+            :deshabilitado="aniosEscolares.length === 0 || guardando"
+          />
+        </div>
 
-        <select
-          id="anio-escolar"
-          v-model="anioSeleccionadoId"
-          :disabled="cargandoAnios || aniosEscolares.length === 0 || guardando"
+        <BaseBoton
+          v-if="configuracion?.configurado && configuracion.puedeEditar && !modoEdicion"
+          :icono="Pencil"
+          @click="handleEditar"
         >
-          <option v-for="anio in aniosEscolares" :key="anio.id" :value="anio.id">
-            {{ anio.anio }}
-          </option>
-        </select>
+          Editar configuración
+        </BaseBoton>
       </div>
     </header>
 
@@ -961,14 +984,6 @@ async function handleGuardar(): Promise<void> {
       </div>
 
       <div class="acciones">
-        <button
-          v-if="configuracion.configurado && configuracion.puedeEditar && !modoEdicion"
-          type="button"
-          @click="handleEditar"
-        >
-          Editar configuración
-        </button>
-
         <template v-if="modoEdicion">
           <button
             v-if="configuracion.configurado"
@@ -1024,20 +1039,24 @@ async function handleGuardar(): Promise<void> {
   margin: 0;
 }
 
-.selector-anio {
+.barra-anio {
   display: flex;
-  flex-direction: column;
-  gap: 8px;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  width: 100%;
+}
+
+.selector-anio {
   min-width: 170px;
 }
 
-.selector-anio label,
 .campo label {
   font-weight: 600;
   font-size: 14px;
 }
 
-.selector-anio select,
 .campo input {
   width: 100%;
   min-height: 44px;

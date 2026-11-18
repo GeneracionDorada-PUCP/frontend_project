@@ -55,10 +55,12 @@ async function actualizar(
 }
 
 /**
- * Realiza el borrado lógico de un área curricular en el backend.
+ * Realiza el borrado lógico de un área curricular actualizando su vigencia a falso mediante PATCH.
  */
 async function eliminar(id: string): Promise<AreaCurricular> {
-  const respuesta = await http.delete<AreaCurricular>(`/area-curricular/${id}`);
+  const respuesta = await http.patch<AreaCurricular>(`/area-curricular/${id}`, {
+    vigencia: false,
+  });
   return respuesta.data;
 }
 

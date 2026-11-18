@@ -135,15 +135,18 @@ describe('ConfiguracionCurricularView', () => {
     expect(wrapper.text()).toContain('Se actualizó correctamente el área curricular');
   });
 
-  it('permite eliminar un área curricular mediante borrado lógico', async () => {
+  it('permite eliminar un área curricular mediante borrado lógico (PATCH vigencia false)', async () => {
     const { wrapper } = await montarVista();
     await flushPromises();
 
     vi.mocked(areaCurricularService.eliminar).mockResolvedValue({
       ...mockAreas[0]!,
-      fechaEliminacion: '2026-11-17T00:00:00Z',
+      vigencia: false,
     });
-    vi.mocked(areaCurricularService.listar).mockResolvedValue([mockAreas[1]!]);
+    vi.mocked(areaCurricularService.listar).mockResolvedValue([
+      { ...mockAreas[0]!, vigencia: false },
+      mockAreas[1]!,
+    ]);
 
     // Clic en Eliminar
     const botonEliminar = wrapper
@@ -160,7 +163,7 @@ describe('ConfiguracionCurricularView', () => {
 
     expect(areaCurricularService.eliminar).toHaveBeenCalledWith('uuid-1');
     expect(wrapper.text()).toContain('Se eliminó el área curricular "Matemática"');
-    expect(wrapper.text()).toContain('borrado lógico');
+    expect(wrapper.text()).toContain('trazabilidad');
   });
 
   it('el botón Salir redirige a la vista de administración', async () => {

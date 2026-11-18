@@ -95,18 +95,19 @@ describe('areaCurricularService', () => {
     expect(resultado).toEqual(mockActualizada);
   });
 
-  it('eliminar envía petición DELETE al endpoint con ID para borrado lógico', async () => {
-    const mockEliminada: AreaCurricular = {
+  it('eliminar envía petición PATCH con vigencia en false para borrado lógico', async () => {
+    const mockInactivada: AreaCurricular = {
       id: 'uuid-1',
       nombre: 'Educación Física',
-      vigencia: true,
-      fechaEliminacion: '2026-11-17T00:00:00Z',
+      vigencia: false,
     };
-    vi.mocked(http.delete).mockResolvedValue({ data: mockEliminada });
+    vi.mocked(http.patch).mockResolvedValue({ data: mockInactivada });
 
     const resultado = await areaCurricularService.eliminar('uuid-1');
 
-    expect(http.delete).toHaveBeenCalledWith('/area-curricular/uuid-1');
-    expect(resultado).toEqual(mockEliminada);
+    expect(http.patch).toHaveBeenCalledWith('/area-curricular/uuid-1', {
+      vigencia: false,
+    });
+    expect(resultado).toEqual(mockInactivada);
   });
 });

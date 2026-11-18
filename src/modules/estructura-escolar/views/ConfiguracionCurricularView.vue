@@ -80,7 +80,7 @@ async function handleEliminar(area: AreaCurricular): Promise<void> {
     if (areaEnEdicion.value?.id === area.id) {
       areaEnEdicion.value = null;
     }
-    avisoExito.value = `Se eliminó el área curricular "${area.nombre}". Se aplicó borrado lógico para conservar la trazabilidad histórica.`;
+    avisoExito.value = `Se eliminó el área curricular "${area.nombre}" (su vigencia se cambió a falso para conservar la trazabilidad histórica).`;
     cambiosGuardados.value = true;
   } catch (error) {
     manejarError(error);
@@ -120,9 +120,9 @@ function handleSalir(): void {
     </header>
 
     <BaseAlerta tipo="info">
-      El sistema aplica un borrado lógico al eliminar áreas curriculares. Los registros se conservan
-      en la base de datos para no romper la trazabilidad de evaluaciones ni componentes de años
-      anteriores, pero dejan de considerarse como activos.
+      Al eliminar un área curricular se aplica un borrado lógico cambiando su vigencia a falso
+      (PATCH). De esta manera el registro se mantiene en la base de datos sin romper la trazabilidad
+      ni los cursos de años anteriores.
     </BaseAlerta>
 
     <BaseAlerta v-if="mensaje" :tipo="tipoAlerta">{{ mensaje }}</BaseAlerta>

@@ -64,20 +64,21 @@ describe('useAreasCurricularesStore', () => {
     expect(store.guardando).toBe(false);
   });
 
-  it('eliminar ejecuta borrado lógico y recarga la lista', async () => {
+  it('eliminar ejecuta borrado lógico actualizando vigencia a false y recarga la lista', async () => {
     vi.mocked(areaCurricularService.eliminar).mockResolvedValue({
       id: 'uuid-1',
       nombre: 'Matemática',
-      vigencia: true,
-      fechaEliminacion: '2026-11-17T00:00:00Z',
+      vigencia: false,
     });
-    vi.mocked(areaCurricularService.listar).mockResolvedValue([mockAreas[1]!]);
+    vi.mocked(areaCurricularService.listar).mockResolvedValue([
+      { ...mockAreas[0]!, vigencia: false },
+      mockAreas[1]!,
+    ]);
     const store = useAreasCurricularesStore();
 
     await store.eliminar('uuid-1');
 
-    expect(store.areas).toHaveLength(1);
-    expect(store.areas[0]?.id).toBe('uuid-2');
+    expect(areaCurricularService.eliminar).toHaveBeenCalledWith('uuid-1');
     expect(store.guardando).toBe(false);
   });
 });

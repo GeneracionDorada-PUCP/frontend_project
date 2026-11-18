@@ -36,6 +36,7 @@ import { useErrorApi } from '@/shared/composables/useErrorApi';
 import { usePaginacion } from '@/shared/composables/usePaginacion';
 import { useRefrescoPeriodico } from '@/shared/composables/useRefrescoPeriodico';
 import { useToast } from '@/shared/composables/useToast';
+import { nombreCompleto } from '@/shared/utils/personas';
 
 const motivos: { valor: MotivoJustificacion; etiqueta: string }[] = [
   { valor: 'ENFERMEDAD', etiqueta: 'Enfermedad' },
@@ -94,10 +95,6 @@ const justificacionElegida = computed<ValorSelect>({
     }
   },
 });
-
-function nombre(item: IncidenciaJustificable): string {
-  return `${[item.apellidoPaterno, item.apellidoMaterno].filter(Boolean).join(' ')}, ${item.nombres}`;
-}
 
 function fecha(fechaIso: string): string {
   return fechaIso.split('-').reverse().join('/');
@@ -258,8 +255,8 @@ onMounted(async () => {
           <tr v-for="item in incidenciasPagina" :key="item.registroAsistenciaId">
             <td>{{ fecha(item.fecha) }}</td>
             <td>
-              <span class="justificaciones__nombre">{{ nombre(item) }}</span>
-              <small>DNI: {{ item.dni }}</small>
+              <span class="justificaciones__nombre">{{ nombreCompleto(item) }}</span>
+              <small>DNI {{ item.dni }}</small>
             </td>
             <td><BaseBadgeEstado v-bind="badgeIncidencia(item)" /></td>
             <td>
@@ -299,7 +296,7 @@ onMounted(async () => {
     >
       <div v-if="seleccionada" class="justificaciones__formulario">
         <p>
-          <strong>{{ nombre(seleccionada) }}</strong> · {{ fecha(seleccionada.fecha) }} ·
+          <strong>{{ nombreCompleto(seleccionada) }}</strong> · {{ fecha(seleccionada.fecha) }} ·
           {{ seleccionada.estado === 'AUSENTE' ? 'Inasistencia' : 'Tardanza' }}
         </p>
         <BaseSelect

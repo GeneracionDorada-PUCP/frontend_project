@@ -2,6 +2,7 @@
 import { useId } from 'vue';
 
 import type { ResumenAlumno } from '@/modules/asistencia/types/Asistencia';
+import { nombreCompleto } from '@/shared/utils/personas';
 
 interface Props {
   alumnos: ResumenAlumno[];
@@ -12,12 +13,6 @@ defineProps<Props>();
 const idTitulo = useId();
 
 const SIN_DATO = '—';
-
-/** `Apellido paterno Apellido materno, Nombres`; el materno puede faltar. */
-function nombreCompleto(alumno: ResumenAlumno): string {
-  const apellidos = [alumno.apellidoPaterno, alumno.apellidoMaterno].filter(Boolean).join(' ');
-  return `${apellidos}, ${alumno.nombres}`;
-}
 
 function porcentaje(alumno: ResumenAlumno): string {
   return alumno.porcentajeAsistencia === null ? SIN_DATO : `${alumno.porcentajeAsistencia}%`;
@@ -63,7 +58,7 @@ function justificadas(alumno: ResumenAlumno): string {
           <td class="tabla-reporte__orden">{{ String(indice + 1).padStart(2, '0') }}</td>
           <td>
             <span class="tabla-reporte__nombre">{{ nombreCompleto(alumno) }}</span>
-            <span class="tabla-reporte__dni">DNI: {{ alumno.dni }}</span>
+            <span class="tabla-reporte__dni">DNI {{ alumno.dni }}</span>
           </td>
           <td class="tabla-reporte__numero">{{ alumno.presentes }}</td>
           <td class="tabla-reporte__numero tabla-reporte__numero--tardanza">

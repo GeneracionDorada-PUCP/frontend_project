@@ -6,6 +6,7 @@ import type {
   EntradaBorrador,
   EstadoAsistencia,
 } from '@/modules/asistencia/types/Asistencia';
+import { nombreCompleto } from '@/shared/utils/personas';
 
 interface Props {
   alumnos: AlumnoDelDia[];
@@ -42,12 +43,6 @@ function claseFila(alumno: AlumnoDelDia): string | undefined {
   return !props.editable && estado && estado !== 'PRESENTE'
     ? `tabla-asistencia__fila--${estado.toLowerCase()}`
     : undefined;
-}
-
-/** `Apellido paterno Apellido materno, Nombres`; el materno puede faltar. */
-function nombreCompleto(alumno: AlumnoDelDia): string {
-  const apellidos = [alumno.apellidoPaterno, alumno.apellidoMaterno].filter(Boolean).join(' ');
-  return `${apellidos}, ${alumno.nombres}`;
 }
 
 /**
@@ -100,7 +95,7 @@ function handleMarcar(matriculaId: string, estado: EstadoAsistencia, evento: Eve
           <td class="tabla-asistencia__numero">{{ String(indice + 1).padStart(2, '0') }}</td>
           <td>
             <span class="tabla-asistencia__nombre">{{ nombreCompleto(alumno) }}</span>
-            <span class="tabla-asistencia__dni">DNI: {{ alumno.dni }}</span>
+            <span class="tabla-asistencia__dni">DNI {{ alumno.dni }}</span>
           </td>
           <td>
             <template v-if="!editable">

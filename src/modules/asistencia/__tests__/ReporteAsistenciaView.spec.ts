@@ -359,7 +359,7 @@ describe('ReporteAsistenciaView: tarjetas y tabla', () => {
     expect(filas(wrapper)).toHaveLength(3);
     expect(wrapper.text()).toContain('Mostrando 3 estudiantes');
     const primera = filas(wrapper)[0]!.text();
-    expect(primera).toContain('Paterno1 Materno1, Nombre1');
+    expect(primera).toContain('Nombre1 Paterno1 Materno1');
     expect(primera).toContain('12345671');
     expect(primera).toContain('88.9%');
     expect(primera).toContain('1/3');

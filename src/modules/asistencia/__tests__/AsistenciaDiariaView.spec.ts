@@ -467,7 +467,7 @@ describe('AsistenciaDiariaView: pendiente de registro', () => {
     const wrapper = await montar(dia('HOY', false));
 
     expect(casilla(wrapper, 0, 'Presente').attributes('aria-label')).toBe(
-      'Presente: Paterno1 Materno1, Nombre1',
+      'Presente: Nombre1 Paterno1 Materno1',
     );
   });
 
@@ -483,7 +483,7 @@ describe('AsistenciaDiariaView: pendiente de registro', () => {
     expect(entrada.attributes('maxlength')).toBe('500');
     expect(entrada.attributes('rows')).toBe('1');
     expect(entrada.attributes('placeholder')).toBe('Observación opcional...');
-    expect(entrada.attributes('aria-label')).toBe('Observación de Paterno1 Materno1, Nombre1');
+    expect(entrada.attributes('aria-label')).toBe('Observación de Nombre1 Paterno1 Materno1');
   });
 
   it('la observación crece en vertical al escribir y al cambiar el borrador desde la tienda', async () => {
@@ -1309,9 +1309,9 @@ describe('AsistenciaDiariaView: resumen y tabla', () => {
     ]);
     const filas = wrapper.findAll('tbody tr');
     expect(filas[0]!.findAll('td')[0]!.text()).toBe('01');
-    expect(filas[0]!.findAll('td')[1]!.text()).toContain('Paterno1 Materno1, Nombre1');
-    expect(filas[0]!.findAll('td')[1]!.text()).toContain('DNI: 12345671');
-    expect(filas[1]!.findAll('td')[1]!.text()).toContain('Paterno2, Ana María');
+    expect(filas[0]!.findAll('td')[1]!.text()).toContain('Nombre1 Paterno1 Materno1');
+    expect(filas[0]!.findAll('td')[1]!.text()).toContain('DNI 12345671');
+    expect(filas[1]!.findAll('td')[1]!.text()).toContain('Ana María Paterno2');
     expect(filas[0]!.text()).toContain('Inasistencia');
   });
 });

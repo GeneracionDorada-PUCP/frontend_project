@@ -347,8 +347,8 @@ describe('SeccionesHorarioView', () => {
     await elegir(wrapper, 0, '2026');
 
     expect(wrapper.findAll('tbody tr')).toHaveLength(10);
-    expect(wrapper.find('.base-paginacion__resumen').text()).toBe(
-      'Mostrando 1 – 10 de 25 secciones',
+    expect(wrapper.find('.base-paginacion__contador').text()).toBe(
+      'Mostrando 1–10 de 25 secciones',
     );
 
     await wrapper.find('[aria-label="Página 3"]').trigger('click');
@@ -380,7 +380,7 @@ describe('SeccionesHorarioView', () => {
     await elegir(wrapper, 0, '2026');
 
     expect(wrapper.find('.base-paginacion nav').exists()).toBe(false);
-    expect(wrapper.find('.base-paginacion__resumen').text()).toBe('Mostrando 1 – 3 de 3 secciones');
+    expect(wrapper.find('.base-paginacion__contador').text()).toBe('Mostrando 1–3 de 3 secciones');
   });
 
   it('cambiar el grado filtra al instante en memoria y avisa si no hay secciones', async () => {

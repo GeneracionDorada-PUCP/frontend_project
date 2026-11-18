@@ -8,11 +8,21 @@ const props = withDefaults(
     pagina: number;
     total: number;
     tamanoPagina?: number;
+    /** Nombre accesible de los controles; por defecto «Paginación de {nombre}» o «Paginación del listado». */
     etiqueta?: string;
+    /** Qué se está listando, en plural («secciones»); aparece en el resumen. Sin él se dice «registros». */
+    nombre?: string;
   }>(),
-  { tamanoPagina: 10, etiqueta: 'Paginación del listado' },
+  { tamanoPagina: 10, etiqueta: undefined, nombre: undefined },
 );
 const emit = defineEmits<{ 'update:pagina': [pagina: number] }>();
+
+const etiquetaControles = computed(
+  () =>
+    props.etiqueta ?? (props.nombre ? `Paginación de ${props.nombre}` : 'Paginación del listado'),
+);
+// Con `nombre` (listas que se filtran) los controles sobran cuando todo cabe en una página.
+const mostrarControles = computed(() => totalPaginas.value > 1 || props.nombre === undefined);
 
 const totalPaginas = computed(() => Math.ceil(props.total / props.tamanoPagina));
 const actual = computed(() => Math.max(1, Math.min(props.pagina, totalPaginas.value || 1)));
@@ -45,17 +55,10 @@ function ir(pagina: number): void {
 
 <template>
   <div class="base-paginacion">
-    <span class="base-paginacion__resumen" aria-hidden="true">
-      {{ total === 0 ? `Sin ${etiqueta}` : `Mostrando ${inicio} – ${fin} de ${total} ${etiqueta}` }}
-    </span>
     <p class="base-paginacion__contador" aria-live="polite" aria-atomic="true">
-      Mostrando {{ inicio }}–{{ fin }} de {{ total }} registros
+      Mostrando {{ inicio }}–{{ fin }} de {{ total }} {{ nombre ?? 'registros' }}
     </p>
-    <nav
-      v-if="totalPaginas > 1 || etiqueta.startsWith('Paginación')"
-      class="base-paginacion__controles"
-      :aria-label="etiqueta"
-    >
+    <nav v-if="mostrarControles" class="base-paginacion__controles" :aria-label="etiquetaControles">
       <BaseBoton
         variante="secundario"
         :icono="ChevronLeft"

@@ -308,7 +308,7 @@ function textoClases(cantidad: number): string {
         v-model:pagina="pagina"
         :total="total"
         :tamano-pagina="tamanoPagina"
-        etiqueta="espacios"
+        nombre="espacios"
       />
     </div>
 

@@ -273,18 +273,30 @@ function textoClases(cantidad: number): string {
             </td>
             <td>
               <div class="espacios__fila-acciones">
-                <BaseBoton variante="secundario" :icono="Pencil" @click="abrirFormulario(espacio)">
+                <BaseBoton
+                  variante="secundario"
+                  :icono="Pencil"
+                  :aria-label="`Editar ${espacio.nombre}`"
+                  @click="abrirFormulario(espacio)"
+                >
                   Editar
                 </BaseBoton>
                 <BaseBoton
                   v-if="espacio.activo"
                   variante="secundario"
                   :icono="Ban"
+                  :aria-label="`Desactivar ${espacio.nombre}`"
                   @click="desactivar(espacio)"
                 >
                   Desactivar
                 </BaseBoton>
-                <BaseBoton v-else variante="secundario" :icono="Undo2" @click="reactivar(espacio)">
+                <BaseBoton
+                  v-else
+                  variante="secundario"
+                  :icono="Undo2"
+                  :aria-label="`Reactivar ${espacio.nombre}`"
+                  @click="reactivar(espacio)"
+                >
                   Reactivar
                 </BaseBoton>
               </div>

@@ -116,6 +116,37 @@ describe('FormularioEspacio', () => {
     expect(wrapper.text()).toContain('No se pudo guardar.');
   });
 
+  it('el error del servidor de un campo desaparece apenas se corrige ese campo', async () => {
+    const wrapper = montar({
+      espacio: ESPACIO,
+      errores: {
+        nombre: 'Ya existe un espacio con ese nombre.',
+        capacidad: 'Capacidad insuficiente.',
+      },
+    });
+    expect(wrapper.text()).toContain('Ya existe un espacio con ese nombre.');
+
+    await wrapper.get('#espacio-nombre').setValue('Otra sala');
+
+    expect(wrapper.text()).not.toContain('Ya existe un espacio con ese nombre.');
+    expect(wrapper.text()).toContain('Capacidad insuficiente.');
+
+    await wrapper.get('#espacio-capacidad').setValue('40');
+    expect(wrapper.text()).not.toContain('Capacidad insuficiente.');
+  });
+
+  it('un error nuevo del servidor vuelve a mostrarse aunque el campo ya se hubiera corregido', async () => {
+    const wrapper = montar({
+      espacio: ESPACIO,
+      errores: { nombre: 'Ya existe un espacio con ese nombre.' },
+    });
+    await wrapper.get('#espacio-nombre').setValue('Otra sala');
+
+    await wrapper.setProps({ errores: { nombre: 'Ya existe un espacio con ese nombre.' } });
+
+    expect(wrapper.text()).toContain('Ya existe un espacio con ese nombre.');
+  });
+
   it('mientras guarda no se puede cancelar ni reenviar', async () => {
     const wrapper = montar({ espacio: ESPACIO, guardando: true });
 

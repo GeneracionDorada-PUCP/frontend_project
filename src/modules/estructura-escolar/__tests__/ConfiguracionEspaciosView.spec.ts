@@ -95,6 +95,19 @@ describe('ConfiguracionEspaciosView', () => {
     expect(espaciosService.listar).toHaveBeenCalledTimes(1);
   });
 
+  it('cada botón de acción de una fila dice a qué espacio se refiere', async () => {
+    const { wrapper } = await montar();
+
+    const etiquetas = wrapper
+      .findAll('tbody button')
+      .map((b) => b.attributes('aria-label'))
+      .filter(Boolean);
+
+    expect(etiquetas).toContain('Editar Sala de música');
+    expect(etiquetas).toContain('Desactivar Sala de música');
+    expect(etiquetas).toContain('Reactivar Taller de arte');
+  });
+
   it('muestra un aviso cuando no hay espacios', async () => {
     const { wrapper } = await montar([]);
 

@@ -169,6 +169,49 @@ describe('useEspaciosStore', () => {
     await silenciosa;
   });
 
+  it('un refresco que empezó antes de una escritura no la borra al responder', async () => {
+    const store = useEspaciosStore();
+    await store.inicializar();
+    let responderRefresco: (lista: Espacio[]) => void = () => undefined;
+    vi.mocked(espaciosService.listar).mockReturnValue(
+      new Promise((resolver) => {
+        responderRefresco = resolver;
+      }),
+    );
+    const refresco = store.actualizar({ silencioso: true });
+    vi.mocked(espaciosService.desactivar).mockResolvedValue(
+      espacio('e1', 'Aula 1.° A', { activo: false }),
+    );
+
+    await store.desactivar('e1');
+    responderRefresco(LISTA);
+    await refresco;
+
+    expect(store.espacios.find((e) => e.id === 'e1')?.activo).toBe(false);
+  });
+
+  it('con dos actualizaciones a la vez gana la más reciente, aunque la vieja responda al final', async () => {
+    const store = useEspaciosStore();
+    await store.inicializar();
+    const respuestas: Array<(lista: Espacio[]) => void> = [];
+    vi.mocked(espaciosService.listar).mockImplementation(
+      () =>
+        new Promise((resolver) => {
+          respuestas.push(resolver);
+        }),
+    );
+
+    const vieja = store.actualizar({ silencioso: true });
+    const nueva = store.actualizar();
+    respuestas[1]!([espacio('e9', 'Reciente')]);
+    await nueva;
+    respuestas[0]!([espacio('e8', 'Vieja')]);
+    await vieja;
+
+    expect(nombres(store.espacios)).toEqual(['Reciente']);
+    expect(store.actualizando).toBe(false);
+  });
+
   it('si falla actualizar se conserva la lista y se propaga el error', async () => {
     const store = useEspaciosStore();
     await store.inicializar();

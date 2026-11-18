@@ -25,6 +25,9 @@ export const useEspaciosStore = defineStore('espacios', () => {
   const actualizando = ref(false);
   const filtroEstado = ref<FiltroEstadoEspacio>('todos');
   const filtroTipo = ref<'todos' | TipoEspacio>('todos');
+  // Cuenta las cargas de la lista y las escrituras: una respuesta de lista que llega después de una escritura
+  // (o de otra carga más reciente) está desactualizada y se descarta, para no pisar lo último que se guardó.
+  let version = 0;
 
   const espaciosFiltrados = computed(() =>
     espacios.value.filter(
@@ -42,9 +45,13 @@ export const useEspaciosStore = defineStore('espacios', () => {
       return;
     }
     cargando.value = true;
+    const mia = ++version;
     try {
-      espacios.value = await espaciosService.listar();
-      cargada.value = true;
+      const lista = await espaciosService.listar();
+      if (mia === version) {
+        espacios.value = lista;
+        cargada.value = true;
+      }
     } finally {
       cargando.value = false;
     }
@@ -58,9 +65,13 @@ export const useEspaciosStore = defineStore('espacios', () => {
     if (!silencioso) {
       actualizando.value = true;
     }
+    const mia = ++version;
     try {
-      espacios.value = await espaciosService.listar();
-      cargada.value = true;
+      const lista = await espaciosService.listar();
+      if (mia === version) {
+        espacios.value = lista;
+        cargada.value = true;
+      }
     } finally {
       if (!silencioso) {
         actualizando.value = false;
@@ -75,6 +86,7 @@ export const useEspaciosStore = defineStore('espacios', () => {
 
   /** Reemplaza el espacio por el que devolvió el servidor (o lo agrega) y deja la lista ordenada. */
   function guardarEnLista(espacio: Espacio): Espacio {
+    version += 1;
     espacios.value = [...espacios.value.filter((e) => e.id !== espacio.id), espacio].sort(
       porNombre,
     );

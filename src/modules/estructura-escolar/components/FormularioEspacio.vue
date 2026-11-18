@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { Save } from '@lucide/vue';
 
 import BaseAlerta from '@/shared/components/feedback/BaseAlerta.vue';
@@ -36,6 +36,21 @@ const tipo = ref<TipoEspacio | ''>(props.espacio?.tipo ?? '');
 const capacidad = ref(props.espacio ? String(props.espacio.capacidad) : '');
 const descripcion = ref(props.espacio?.descripcion ?? '');
 const intento = ref(false);
+// El error del servidor de un campo deja de mostrarse en cuanto se corrige ese campo; uno nuevo vuelve a
+// mostrarse aunque el campo ya se hubiera corregido antes.
+const verErrorServidor = ref({ nombre: true, capacidad: true });
+watch(
+  () => props.errores,
+  () => {
+    verErrorServidor.value = { nombre: true, capacidad: true };
+  },
+);
+watch(nombre, () => {
+  verErrorServidor.value.nombre = false;
+});
+watch(capacidad, () => {
+  verErrorServidor.value.capacidad = false;
+});
 
 const tipoElegido = computed<ValorSelect>({
   get: () => tipo.value || null,
@@ -75,8 +90,16 @@ const erroresLocales = computed(() => {
         : undefined,
   };
 });
-const errorNombre = computed(() => erroresLocales.value.nombre ?? props.errores.nombre);
-const errorCapacidad = computed(() => erroresLocales.value.capacidad ?? props.errores.capacidad);
+const errorNombre = computed(
+  () =>
+    erroresLocales.value.nombre ??
+    (verErrorServidor.value.nombre ? props.errores.nombre : undefined),
+);
+const errorCapacidad = computed(
+  () =>
+    erroresLocales.value.capacidad ??
+    (verErrorServidor.value.capacidad ? props.errores.capacidad : undefined),
+);
 
 function cerrar(): void {
   if (!props.guardando) {

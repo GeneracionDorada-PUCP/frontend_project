@@ -435,7 +435,7 @@ onMounted(async () => {
 
 .justificaciones__tabla {
   width: 100%;
-  font-size: var(--texto-normal);
+  font-size: var(--texto-secundario);
   color: var(--color-texto);
   border-collapse: collapse;
 }

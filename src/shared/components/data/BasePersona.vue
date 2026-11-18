@@ -38,9 +38,6 @@ const siglas = computed(() => iniciales(props.persona));
   display: flex;
   gap: var(--espacio-md);
   align-items: center;
-
-  /* Tamaño propio: se ve igual en cualquier tabla, sin heredar el de la tabla que lo contiene. */
-  font-size: var(--texto-secundario);
 }
 
 .base-persona__avatar {

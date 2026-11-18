@@ -169,7 +169,7 @@ function handleMarcar(matriculaId: string, estado: EstadoAsistencia, evento: Eve
 
 .tabla-asistencia__tabla {
   width: 100%;
-  font-size: var(--texto-normal);
+  font-size: var(--texto-secundario);
   color: var(--color-texto);
   border-collapse: collapse;
 }

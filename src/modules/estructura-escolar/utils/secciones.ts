@@ -93,6 +93,28 @@ export function textoAvisoTutorInactivo(secciones: SeccionGradoAnio[]): string {
   return `El tutor de ${secciones.length} secciones está inactivo y no puede registrar su asistencia: ${secciones.map(etiqueta).join(', ')}. ${accion}`;
 }
 
+/** Las secciones que todavía no tienen aula base. */
+export function seccionesSinAulaBase(secciones: SeccionGradoAnio[]): SeccionGradoAnio[] {
+  return secciones.filter((seccion) => !seccion.espacioId);
+}
+
+/**
+ * Recordatorio para quien configura las secciones: el horario muestra el aula de cada clase (la suya o, si no
+ * tiene, el aula base de la sección) y no se puede aprobar si falta.
+ */
+export function textoAvisoAulaBase(secciones: SeccionGradoAnio[]): string {
+  const maximo = 5;
+  const etiqueta = (s: SeccionGradoAnio): string => `${s.grado?.nombre ?? 'Grado'} ${s.nombre}`;
+  const lista = secciones.slice(0, maximo).map(etiqueta).join(', ');
+  const resto = secciones.length > maximo ? ` y ${secciones.length - maximo} más` : '';
+  const motivo =
+    'Asígnela desde «Editar sección»: el horario necesita el aula de cada sección y no se podrá aprobar sin ella.';
+  if (secciones.length === 1) {
+    return `Falta el aula base en 1 sección: ${lista}. ${motivo}`;
+  }
+  return `Faltan aulas base en ${secciones.length} secciones: ${lista}${resto}. ${motivo}`;
+}
+
 export function nombreTutor(seccion: SeccionGradoAnio): string {
   const persona = seccion.docente?.persona;
   return persona

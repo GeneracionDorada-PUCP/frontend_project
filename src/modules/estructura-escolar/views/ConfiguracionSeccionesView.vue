@@ -21,6 +21,8 @@ import type { EditarSeccionDto, SeccionGradoAnio } from '../types/EstructuraEsco
 import {
   nombreTutor,
   seccionesConTutorInactivo,
+  seccionesSinAulaBase,
+  textoAvisoAulaBase,
   textoAvisoTutorInactivo,
   type FormularioSeccion as DatosFormulario,
 } from '../utils/secciones';
@@ -49,6 +51,7 @@ let consultaDocentes = 0;
 const cargando = computed(() => store.cargandoCatalogos || store.cargandoSecciones);
 /** Tutores con el perfil de docente inactivo: conservan su tutoría hasta que se cambie a mano. */
 const conTutorInactivo = computed(() => seccionesConTutorInactivo(store.secciones));
+const sinAulaBase = computed(() => seccionesSinAulaBase(store.secciones));
 const opcionesAnio = computed<OpcionSelect[]>(() =>
   store.anios.map((a) => ({
     valor: a.id,
@@ -334,6 +337,9 @@ async function guardar(datos: DatosFormulario): Promise<void> {
       <template v-else-if="store.listadoDisponible">
         <BaseAlerta v-if="conTutorInactivo.length" tipo="advertencia">{{
           textoAvisoTutorInactivo(conTutorInactivo)
+        }}</BaseAlerta>
+        <BaseAlerta v-if="sinAulaBase.length" tipo="advertencia">{{
+          textoAvisoAulaBase(sinAulaBase)
         }}</BaseAlerta>
         <BaseAlerta v-if="!store.secciones.length" tipo="info"
           >Este año todavía no tiene secciones. Agregue la primera desde el grado

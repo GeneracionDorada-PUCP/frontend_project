@@ -77,6 +77,44 @@ async function completar(form: Pick<VueWrapper, 'get'>, nombre = 'B', aforo = '2
   await form.get('input[type="number"]').setValue(aforo);
 }
 
+describe('F2: recordatorio de aula base', () => {
+  it('avisa qué sección no tiene aula base y que sin ella no se aprueba el horario', async () => {
+    const wrapper = await abrir();
+
+    expect(wrapper.text()).toContain('Falta el aula base en 1 sección: 1.º de Secundaria A.');
+    expect(wrapper.text()).toContain('el horario necesita el aula de cada sección');
+    expect(wrapper.text()).toContain('no se podrá aprobar sin ella');
+  });
+
+  it('con varias secciones sin aula dice cuántas son y las lista', async () => {
+    api.registros.push({ ...api.registros[0]!, id: 'seccion-b', nombre: 'B' });
+    const wrapper = await abrir();
+
+    expect(wrapper.text()).toContain('Faltan aulas base en 2 secciones');
+    expect(wrapper.text()).toContain('1.º de Secundaria A');
+    expect(wrapper.text()).toContain('1.º de Secundaria B');
+  });
+
+  it('no avisa cuando todas las secciones tienen aula base', async () => {
+    api.registros[0]!.espacioId = AULA_GRANDE;
+    api.registros[0]!.espacio = { id: AULA_GRANDE, nombre: 'Aula 1.° A', capacidad: 35 };
+    const wrapper = await abrir();
+
+    expect(wrapper.text()).not.toContain('aula base en');
+  });
+
+  it('el aviso desaparece apenas se asigna el aula base', async () => {
+    const wrapper = await abrir();
+    const form = await editarA(wrapper);
+
+    await elegirAula(form, 'Aula 1.° A');
+    await form.get('form').trigger('submit');
+    await flushPromises();
+
+    expect(wrapper.text()).not.toContain('Falta el aula base');
+  });
+});
+
 describe('F2: aula base de la sección', () => {
   it('la tabla de secciones muestra el aula base de cada sección o «Sin aula base»', async () => {
     api.registros[0]!.espacioId = AULA_GRANDE;

@@ -156,7 +156,6 @@ function obtenerApreciacionPeriodo(periodoId: string): string | null {
             {{ etiquetaPeriodoRomano(periodo.orden, total) }}
           </th>
           <th class="centro">Final</th>
-          <th class="centro">Obs.</th>
         </tr>
       </thead>
       <tbody>
@@ -167,7 +166,6 @@ function obtenerApreciacionPeriodo(periodoId: string): string | null {
           <td v-for="periodo in libreta.periodos" :key="periodo.id" class="centro">
             {{ obtenerComportamientoPeriodo(periodo.id) ?? '—' }}
           </td>
-          <td class="centro">—</td>
           <td class="centro">—</td>
         </tr>
       </tbody>

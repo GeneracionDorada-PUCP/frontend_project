@@ -223,7 +223,7 @@ async function imprimir() {
   if (!seleccion.value) {return;}
   const ficha = document.getElementById('ficha-promocion');
   if (!ficha) {return;}
-  const { default: html2pdf } = await import('html2pdf.js/dist/html2pdf.bundle.min.js');
+  const { default: html2pdf } = await import('html2pdf.js');
   await html2pdf()
     .set({
       margin: 10,

@@ -71,13 +71,6 @@ const puedeAgregar = computed(
     !store.guardando &&
     store.grados.some((g) => g.vigente),
 );
-const badgeAnio = computed(() =>
-  store.anioSeleccionado?.activo === 'ACTIVO'
-    ? 'activo'
-    : store.anioSeleccionado?.activo === 'POR_ABRIR'
-      ? 'pendiente'
-      : 'inactivo',
-);
 
 function mostrarError(uso: ReturnType<typeof useErrorApi>, error: unknown): void {
   uso.manejarError(error);
@@ -283,13 +276,6 @@ async function guardar(datos: DatosFormulario): Promise<void> {
           :deshabilitado="store.guardando"
           @update:model-value="elegirAnio"
         />
-        <div v-if="store.anioSeleccionado" class="secciones-contexto">
-          <strong>Año {{ store.anioSeleccionado.anio }}</strong>
-          <BaseBadgeEstado :estado="badgeAnio" :etiqueta="store.anioSeleccionado.activo" />
-          <span v-if="store.anioSeleccionado.numPeriodos">{{
-            store.anioSeleccionado.numPeriodos
-          }}</span>
-        </div>
         <div class="secciones-acciones">
           <BaseBoton
             variante="secundario"
@@ -505,20 +491,12 @@ async function guardar(datos: DatosFormulario): Promise<void> {
 .secciones-controles > :first-child {
   min-width: 180px;
 }
-.secciones-contexto,
 .secciones-acciones {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--espacio-md);
-}
-.secciones-contexto {
-  min-height: var(--alto-control);
-  flex: 1;
-}
-.secciones-contexto > span:last-child {
-  font-size: var(--texto-secundario);
-  color: var(--color-texto-secundario);
+  margin-left: auto;
 }
 .secciones-indicadores {
   display: grid;
@@ -626,7 +604,6 @@ async function guardar(datos: DatosFormulario): Promise<void> {
     align-items: stretch;
   }
   .secciones-controles > :first-child,
-  .secciones-contexto,
   .secciones-acciones {
     flex-basis: 100%;
     min-width: 0;

@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { computed, defineComponent, h, ref, watch, type PropType } from 'vue';
-import { CalendarCog, CircleDollarSign, GraduationCap, Layers } from '@lucide/vue';
+import { CalendarCog, CircleDollarSign, DoorOpen, GraduationCap, Layers } from '@lucide/vue';
 import { useRoute } from 'vue-router';
 
 import { configuracionEvaluacionService } from '@/modules/academico/services/configuracionEvaluacionService';
+import { espaciosService } from '@/modules/estructura-escolar/services/espaciosService';
 import { estructuraEscolarService } from '@/modules/estructura-escolar/services/estructuraEscolarService';
 import { configuracionHorarioService } from '@/modules/horarios/services/configuracionHorarioService';
 import { configuracionFinancieraService } from '@/modules/financiero/services/configuracionFinancieraService';
@@ -22,6 +23,7 @@ interface BloqueResumen {
 interface BloquesResumen {
   secciones: BloqueResumen;
   horarios: BloqueResumen;
+  espacios: BloqueResumen;
   academica: BloqueResumen;
   financiera: BloqueResumen;
 }
@@ -50,6 +52,7 @@ const errorGeneral = ref('');
 const bloques = ref<BloquesResumen>({
   secciones: { estado: 'cargando', detalle: 'Consultando secciones…' },
   horarios: { estado: 'cargando', detalle: 'Consultando jornada…' },
+  espacios: { estado: 'cargando', detalle: 'Consultando espacios…' },
   academica: { estado: 'cargando', detalle: 'Consultando configuración académica…' },
   financiera: { estado: 'cargando', detalle: 'Consultando configuración financiera…' },
 });
@@ -104,6 +107,22 @@ async function cargarHorarios(id: string): Promise<void> {
     bloques.value.horarios = esNoConfigurado(error)
       ? { estado: 'sin-configurar', detalle: 'No hay una jornada configurada.' }
       : { estado: 'error', detalle: 'No se pudo consultar la jornada.' };
+  }
+}
+
+async function cargarEspacios(): Promise<void> {
+  try {
+    const espacios = await espaciosService.listar();
+    const activos = espacios.filter((espacio) => espacio.activo).length;
+    bloques.value.espacios = espacios.length
+      ? {
+          estado: 'disponible',
+          detalle: 'Información disponible',
+          datos: [`${activos} ${activos === 1 ? 'espacio activo' : 'espacios activos'}`],
+        }
+      : { estado: 'sin-configurar', detalle: 'Aún no hay espacios registrados.' };
+  } catch {
+    bloques.value.espacios = { estado: 'error', detalle: 'No se pudo consultar los espacios.' };
   }
 }
 
@@ -175,6 +194,7 @@ async function cargarResumen(): Promise<void> {
     void Promise.all([
       cargarSecciones(activo.id),
       cargarHorarios(activo.id),
+      cargarEspacios(),
       cargarAcademica(activo.id),
       cargarFinanciera(activo.id),
     ]);
@@ -220,6 +240,11 @@ watch(
         <CalendarCog class="configuracion-card__icono" aria-hidden="true" />
         <strong>Configuración de horarios</strong>
         <ResumenBloque :resumen="bloques.horarios" />
+      </RouterLink>
+      <RouterLink class="configuracion-card" :to="{ name: 'director-configuracion-espacios' }">
+        <DoorOpen class="configuracion-card__icono" aria-hidden="true" />
+        <strong>Configuración de espacios</strong>
+        <ResumenBloque :resumen="bloques.espacios" />
       </RouterLink>
       <RouterLink class="configuracion-card" :to="{ name: 'director-configuracion-academica' }">
         <GraduationCap class="configuracion-card__icono" aria-hidden="true" />

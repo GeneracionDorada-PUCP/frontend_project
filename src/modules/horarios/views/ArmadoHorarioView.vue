@@ -63,6 +63,19 @@ const badge = computed<{ estado: EstadoBadge; etiqueta: string } | null>(() => {
   return store.esBorrador ? { estado: 'pendiente', etiqueta: 'Borrador' } : null;
 });
 
+/**
+ * Aula base de la sección, a la vista desde el principio: es lo que decide el aula de las clases sin espacio
+ * propio y lo que exige la aprobación. El Administrador no la configura: sin ella se la pide al Director.
+ */
+const badgeAulaBase = computed<{ estado: EstadoBadge; etiqueta: string } | null>(() => {
+  if (!vista.value) {
+    return null;
+  }
+  return store.aulaBase
+    ? { estado: 'justificado', etiqueta: `Aula base: ${store.aulaBase.nombre}` }
+    : { estado: 'pendiente', etiqueta: 'Sin aula base · pídala al Director' };
+});
+
 // El año solo se conoce si se llegó desde la búsqueda; con un enlace directo no se muestra.
 const subtituloAnio = computed(() =>
   vista.value && store.anioSeleccionado ? `Año escolar ${store.anioSeleccionado.anio}` : undefined,
@@ -186,7 +199,10 @@ onBeforeUnmount(() => store.cerrarHorario());
         { etiqueta: titulo },
       ]"
     >
-      <template v-if="badge" #badge><BaseBadgeEstado v-bind="badge" /></template>
+      <template v-if="badge || badgeAulaBase" #badge>
+        <BaseBadgeEstado v-if="badge" v-bind="badge" />
+        <BaseBadgeEstado v-if="badgeAulaBase" v-bind="badgeAulaBase" data-testid="aula-base" />
+      </template>
       <template #acciones>
         <BaseBoton variante="secundario" @click="handleVolver">Volver a secciones</BaseBoton>
         <BaseBoton

@@ -61,7 +61,12 @@ describe('armadoHorarioStore: espacios', () => {
 
   it('consultarEspacios pide los espacios de la sección abierta', async () => {
     const store = await abrir();
-    const respuesta: VistaEspacios = { aulaBase: null, disponibles: [], noDisponibles: [] };
+    const respuesta: VistaEspacios = {
+      aulaBase: null,
+      aulaBaseOcupada: null,
+      disponibles: [],
+      noDisponibles: [],
+    };
     vi.mocked(armadoHorariosService.consultarEspacios).mockResolvedValue(respuesta);
 
     const resultado = await store.consultarEspacios({ dia: 'LUNES', franjaIds: ['f1'] });

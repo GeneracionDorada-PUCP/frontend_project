@@ -176,8 +176,12 @@ const sinDocentesHabilitados = computed(
     !docenteFijoNoDisponible.value,
 );
 
+/** El aula base está ocupada a esa hora por otra sección: hay que elegir otro espacio. */
+const aulaBaseOcupada = computed(() => espacios.value?.aulaBaseOcupada ?? null);
+
 const puedeGuardarClase = computed(
   () =>
+    !(aulaBaseOcupada.value !== null && espacioElegido.value === AULA_BASE_ELEGIDA) &&
     cursoId.value !== null &&
     typeof horas.value === 'number' &&
     docenteId.value !== null &&
@@ -373,6 +377,16 @@ async function cargarDocentesDelCurso(): Promise<void> {
   }
 }
 
+async function reasignarDocenteDelCurso(componenteId: string): Promise<void> {
+  const nuevoId = String(nuevoDocenteId.value);
+  await store.reasignarDocente(componenteId, nuevoId);
+  // Ya quedó guardado: si el cambio de espacio falla, reintentar no debe repetir la reasignación.
+  if (docentesCurso.value) {
+    docentesCurso.value = { ...docentesCurso.value, docenteActualId: nuevoId };
+  }
+  toast.exito(`Docente actualizado en todas las clases de ${store.nombreCurso(componenteId)}.`);
+}
+
 async function handleCambiarClase(): Promise<void> {
   const clase = claseActual.value;
   if (!clase || !(puedeCambiarDocente.value || puedeCambiarEspacio.value)) {
@@ -382,10 +396,7 @@ async function handleCambiarClase(): Promise<void> {
   limpiar();
   try {
     if (puedeCambiarDocente.value) {
-      await store.reasignarDocente(clase.componenteId, String(nuevoDocenteId.value));
-      toast.exito(
-        `Docente actualizado en todas las clases de ${store.nombreCurso(clase.componenteId)}.`,
-      );
+      await reasignarDocenteDelCurso(clase.componenteId);
     }
     if (cambiaEspacio) {
       await store.cambiarEspacioClase(
@@ -483,7 +494,9 @@ function handleCerrar(): void {
 
 // --- Espacio / aula ------------------------------------------------------------------------
 
-const opcionesEspacio = computed(() => opcionesDeEspacio(espacios.value));
+const opcionesEspacio = computed(() =>
+  opcionesDeEspacio(espacios.value, esNueva.value ? undefined : claseActual.value?.espacio),
+);
 
 const noDisponibles = computed(() => espacios.value?.noDisponibles ?? []);
 

@@ -11,6 +11,7 @@ import {
 
 const vista: VistaEspacios = {
   aulaBase: { id: 'base', nombre: 'Aula 101', capacidad: 35 },
+  aulaBaseOcupada: null,
   disponibles: [
     { id: 'lab', nombre: 'Laboratorio de Ciencias', tipo: 'LABORATORIO', capacidad: 40 },
     { id: 'aud', nombre: 'Auditorio', tipo: 'AUDITORIO', capacidad: 200 },
@@ -71,5 +72,46 @@ describe('valor del selector', () => {
     expect(espacioIdAEnviar(AULA_BASE_ELEGIDA)).toBeNull();
     expect(espacioIdAEnviar('lab')).toBe('lab');
     expect(espacioIdAEnviar(null)).toBeNull();
+  });
+});
+
+describe('aula base ocupada y valor actual', () => {
+  it('con el aula base ocupada la primera opción se deshabilita y dice por quién', () => {
+    const opciones = opcionesDeEspacio({
+      aulaBase: { id: 'base', nombre: 'Aula 101', capacidad: 35 },
+      aulaBaseOcupada: { seccionId: 's2', mensaje: 'Ocupada por 1.° B' },
+      disponibles: [],
+      noDisponibles: [],
+    });
+
+    expect(opciones[0]).toMatchObject({
+      valor: AULA_BASE_ELEGIDA,
+      deshabilitado: true,
+      insignia: { estado: 'falta', etiqueta: 'Ocupada por 1.° B' },
+    });
+  });
+
+  it('un espacio propio que ya no se ofrece se agrega como opción actual', () => {
+    const opciones = opcionesDeEspacio(
+      { aulaBase: null, aulaBaseOcupada: null, disponibles: [], noDisponibles: [] },
+      { id: 'lab', nombre: 'Laboratorio', origen: 'PROPIA' },
+    );
+
+    expect(opciones.map((o) => o.valor)).toEqual([AULA_BASE_ELEGIDA, 'lab']);
+    expect(opciones[1]?.etiqueta).toBe('Laboratorio · actual');
+  });
+
+  it('si el espacio propio ya está entre los disponibles no se repite', () => {
+    const opciones = opcionesDeEspacio(
+      {
+        aulaBase: null,
+        aulaBaseOcupada: null,
+        disponibles: [{ id: 'lab', nombre: 'Laboratorio', tipo: 'LABORATORIO', capacidad: 40 }],
+        noDisponibles: [],
+      },
+      { id: 'lab', nombre: 'Laboratorio', origen: 'PROPIA' },
+    );
+
+    expect(opciones.filter((o) => o.valor === 'lab')).toHaveLength(1);
   });
 });

@@ -99,6 +99,7 @@ function boton(texto: string) {
 
 const ESPACIOS: VistaEspacios = {
   aulaBase: { id: 'base', nombre: 'Aula 101', capacidad: 35 },
+  aulaBaseOcupada: null,
   disponibles: [
     { id: 'lab', nombre: 'Laboratorio de Ciencias', tipo: 'LABORATORIO', capacidad: 40 },
     { id: 'aula2', nombre: 'Aula 202', tipo: 'AULA', capacidad: 35 },
@@ -756,5 +757,51 @@ describe('PanelClase: espacio de la clase', () => {
     expect(cuerpo().text()).toContain('Aula 101');
     expect(cuerpo().text()).toContain('Aula base de la sección');
     expect(armadoHorariosService.consultarEspacios).not.toHaveBeenCalled();
+  });
+});
+
+describe('PanelClase: aula base ocupada y cambios en secuencia', () => {
+  const AULA = { id: 'base', nombre: 'Aula 101', capacidad: 35 };
+  const vistaConAula = () => {
+    const base = vistaDePrueba();
+    return vistaDePrueba({ seccion: { ...base.seccion, aulaBase: AULA } });
+  };
+
+  it('con el aula base ocupada no deja guardar una clase nueva hasta elegir otro espacio', async () => {
+    vi.mocked(armadoHorariosService.consultarEspacios).mockResolvedValue({
+      ...ESPACIOS,
+      aulaBaseOcupada: { seccionId: 's2', mensaje: 'Ocupada por 2.° A' },
+    });
+    await montar(MARTES_PRIMERA, false, vistaConAula());
+    await elegir(0, 'Comunicación');
+    await elegir(1, '2 horas');
+    await elegir(2, 'Luis Rojas');
+
+    expect(boton('Guardar asignación')?.attributes('disabled')).toBeDefined();
+
+    await elegir(3, 'Laboratorio');
+    expect(boton('Guardar asignación')?.attributes('disabled')).toBeUndefined();
+  });
+
+  it('si el espacio falla tras cambiar el docente, reintentar no vuelve a reasignar el docente', async () => {
+    vi.mocked(armadoHorariosService.consultarDocentesDeCurso).mockResolvedValue({
+      docenteActualId: 'd1',
+      docentes: docentes.map((docente) => ({ docente, cruces: [] })),
+    });
+    vi.mocked(armadoHorariosService.reasignarDocente).mockResolvedValue(vistaConAula());
+    vi.mocked(armadoHorariosService.cambiarEspacioClase)
+      .mockRejectedValueOnce(errorApi(409, 'CRUCE', 'Espacio ocupado'))
+      .mockResolvedValueOnce(vistaConAula());
+    await montar(LUNES_CLASE, false, vistaConAula());
+    await elegir(1, 'Luis Rojas');
+    await elegir(2, 'Laboratorio');
+
+    await boton('Guardar asignación')?.trigger('click');
+    await flushPromises();
+    await boton('Guardar asignación')?.trigger('click');
+    await flushPromises();
+
+    expect(armadoHorariosService.reasignarDocente).toHaveBeenCalledTimes(1);
+    expect(armadoHorariosService.cambiarEspacioClase).toHaveBeenCalledTimes(2);
   });
 });

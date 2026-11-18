@@ -222,6 +222,8 @@ export interface MotivoEspacioNoDisponible {
 export interface VistaEspacios {
   /** Aula base de la sección: la opción por defecto; no se repite en las listas. */
   aulaBase: AulaBaseSeccion | null;
+  /** Otra sección que ya usa el aula base en esas franjas; null si está libre. */
+  aulaBaseOcupada: { seccionId?: string; mensaje: string } | null;
   disponibles: EspacioOfrecido[];
   noDisponibles: { espacio: EspacioOfrecido; motivo: MotivoEspacioNoDisponible }[];
 }

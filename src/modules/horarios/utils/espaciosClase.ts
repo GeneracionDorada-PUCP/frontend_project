@@ -20,14 +20,10 @@ function etiquetaDelTipo(tipo: string): string {
  * Opciones del selector de espacio de una clase: primero el aula base de la sección y, debajo, solo
  * los espacios disponibles agrupados por tipo y por nombre. Los no disponibles no se ofrecen.
  */
-export function opcionesDeEspacio(vista: VistaEspacios | null): OpcionSelect[] {
-  const aulaBase = vista?.aulaBase ?? null;
-  const porDefecto: OpcionSelect = {
-    valor: AULA_BASE_ELEGIDA,
-    etiqueta: aulaBase
-      ? `Aula base de la sección (${aulaBase.nombre})`
-      : 'Sin aula base (elija un espacio)',
-  };
+export function opcionesDeEspacio(
+  vista: VistaEspacios | null,
+  actual?: EspacioDeClase,
+): OpcionSelect[] {
   const disponibles = [...(vista?.disponibles ?? [])]
     .sort(
       (a, b) =>
@@ -38,7 +34,28 @@ export function opcionesDeEspacio(vista: VistaEspacios | null): OpcionSelect[] {
       valor: espacio.id,
       etiqueta: `${espacio.nombre} · ${etiquetaDelTipo(espacio.tipo)} · ${espacio.capacidad} plazas`,
     }));
-  return [porDefecto, ...disponibles];
+  // El espacio propio de la clase puede haber dejado de ofrecerse; se conserva para no mostrar un valor sin opción.
+  const propio = actual?.origen === 'PROPIA' ? actual : null;
+  const actualFaltante =
+    propio && vista && !disponibles.some((opcion) => opcion.valor === propio.id)
+      ? [{ valor: propio.id, etiqueta: `${propio.nombre} · actual` }]
+      : [];
+  return [opcionAulaBase(vista), ...actualFaltante, ...disponibles];
+}
+
+/** Opción por defecto: el aula base de la sección, deshabilitada si otra sección la ocupa a esa hora. */
+function opcionAulaBase(vista: VistaEspacios | null): OpcionSelect {
+  const aulaBase = vista?.aulaBase ?? null;
+  const ocupada = vista?.aulaBaseOcupada ?? null;
+  return {
+    valor: AULA_BASE_ELEGIDA,
+    etiqueta: aulaBase
+      ? `Aula base de la sección (${aulaBase.nombre})`
+      : 'Sin aula base (elija un espacio)',
+    ...(ocupada
+      ? { deshabilitado: true, insignia: { estado: 'falta' as const, etiqueta: ocupada.mensaje } }
+      : {}),
+  };
 }
 
 /** Texto plegado que resume los espacios que no se pueden elegir en la franja. */

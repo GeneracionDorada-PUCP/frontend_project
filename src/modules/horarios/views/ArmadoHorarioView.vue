@@ -257,7 +257,7 @@ onBeforeUnmount(() => store.cerrarHorario());
             Esta sección no tiene aula base. Configúrela en Secciones o asigne un espacio a cada
             clase: sin aula no se puede aprobar el horario.
           </p>
-          <p v-else>Hay clases sin aula; asígnele un espacio para poder aprobar el horario.</p>
+          <p v-else>Hay clases sin aula; asígneles un espacio para poder aprobar el horario.</p>
           <ul class="armado__detalles">
             <li v-for="clase in clasesSinAula" :key="clase.clave">{{ clase.texto }}</li>
           </ul>

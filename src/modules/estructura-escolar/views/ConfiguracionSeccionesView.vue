@@ -15,6 +15,7 @@ import { usePermisos } from '@/shared/composables/usePermisos';
 import { usuariosService } from '@/modules/usuarios/services/usuariosService';
 import type { DocenteItem } from '@/modules/usuarios/types/usuarios';
 import FormularioSeccion from '../components/FormularioSeccion.vue';
+import { useEspaciosStore } from '../stores/espaciosStore';
 import { useSeccionesStore } from '../stores/seccionesStore';
 import type { EditarSeccionDto, SeccionGradoAnio } from '../types/EstructuraEscolar';
 import {
@@ -39,6 +40,9 @@ const formularioAbierto = ref(false);
 const seccionEdicion = ref<SeccionGradoAnio | null>(null);
 const gradoInicialId = ref('');
 const docentes = ref<DocenteItem[]>([]);
+const espaciosStore = useEspaciosStore();
+const errorEspacios = useErrorApi();
+const cargandoEspacios = ref(false);
 const cargandoDocentes = ref(false);
 let consultaDocentes = 0;
 
@@ -166,6 +170,23 @@ function alternarGrado(id: string): void {
   }
   expandidos.value = nuevos;
 }
+/** Trae los espacios para el selector de aula base; si no llegan, la sección se puede guardar sin aula. */
+async function cargarEspacios(): Promise<void> {
+  cargandoEspacios.value = true;
+  errorEspacios.limpiarError();
+  try {
+    await (espaciosStore.cargada
+      ? espaciosStore.actualizar({ silencioso: true })
+      : espaciosStore.inicializar());
+  } catch {
+    if (!espaciosStore.cargada) {
+      errorEspacios.manejarError(new Error('No se pudieron cargar los espacios.'));
+    }
+  } finally {
+    cargandoEspacios.value = false;
+  }
+}
+
 async function cargarDocentes(): Promise<void> {
   const vigente = ++consultaDocentes;
   cargandoDocentes.value = true;
@@ -198,6 +219,7 @@ function abrirFormulario(seccion: SeccionGradoAnio | null = null, gradoId = ''):
   exito.value = '';
   formularioAbierto.value = true;
   void cargarDocentes();
+  void cargarEspacios();
 }
 async function guardar(datos: DatosFormulario): Promise<void> {
   const anio = store.anioSeleccionado;
@@ -213,6 +235,9 @@ async function guardar(datos: DatosFormulario): Promise<void> {
       if (datos.tutorDocenteId !== (actual.tutorDocenteId ?? '')) {
         cambios.tutorDocenteId = datos.tutorDocenteId || null;
       }
+      if ((datos.espacioId ?? '') !== (actual.espacioId ?? '')) {
+        cambios.espacioId = datos.espacioId || null;
+      }
       guardada = await store.editar(actual.id, cambios);
     } else {
       guardada = await store.crear({
@@ -221,6 +246,7 @@ async function guardar(datos: DatosFormulario): Promise<void> {
         gradoId: datos.gradoId,
         anioEscolarId: anio.id,
         tutorDocenteId: datos.tutorDocenteId || null,
+        ...(datos.espacioId ? { espacioId: datos.espacioId } : {}),
       });
     }
     if (!guardada) {
@@ -380,6 +406,7 @@ async function guardar(datos: DatosFormulario): Promise<void> {
                         <th scope="col">Sección</th>
                         <th scope="col">Aforo</th>
                         <th scope="col">Tutor asignado</th>
+                        <th scope="col">Aula base</th>
                         <th scope="col">Acciones</th>
                       </tr>
                     </thead>
@@ -400,6 +427,7 @@ async function guardar(datos: DatosFormulario): Promise<void> {
                             class="seccion-tutor-inactivo"
                           />
                         </td>
+                        <td>{{ seccion.espacio?.nombre ?? 'Sin aula base' }}</td>
                         <td>
                           <BaseBoton
                             variante="secundario"
@@ -432,11 +460,14 @@ async function guardar(datos: DatosFormulario): Promise<void> {
         :grados="store.grados"
         :secciones="store.secciones"
         :docentes="docentes"
+        :espacios="espaciosStore.espacios"
         :seccion="seccionEdicion"
         :grado-inicial-id="gradoInicialId"
         :guardando="store.guardando"
         :cargando-docentes="cargandoDocentes"
         :error-docentes="errorDocentes.mensaje.value"
+        :cargando-espacios="cargandoEspacios"
+        :error-espacios="errorEspacios.mensaje.value"
         :mensaje-error="errorGuardado.mensaje.value"
         @cerrar="formularioAbierto = false"
         @guardar="guardar"

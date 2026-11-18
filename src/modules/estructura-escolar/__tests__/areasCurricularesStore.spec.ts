@@ -1,0 +1,83 @@
+import { createPinia, setActivePinia } from 'pinia';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { areaCurricularService } from '@/modules/estructura-escolar/services/areaCurricularService';
+import { useAreasCurricularesStore } from '@/modules/estructura-escolar/stores/areasCurricularesStore';
+import type { AreaCurricular } from '@/modules/estructura-escolar/types/AreaCurricular';
+
+vi.mock('@/modules/estructura-escolar/services/areaCurricularService');
+
+const mockAreas: AreaCurricular[] = [
+  { id: 'uuid-1', nombre: 'Matemática', descripcion: 'Lógica matemática', vigencia: true },
+  { id: 'uuid-2', nombre: 'Comunicación', descripcion: 'Expresión oral y escrita', vigencia: true },
+];
+
+describe('useAreasCurricularesStore', () => {
+  beforeEach(() => {
+    setActivePinia(createPinia());
+    vi.clearAllMocks();
+  });
+
+  it('cargar obtiene la lista de áreas curriculares y actualiza el estado', async () => {
+    vi.mocked(areaCurricularService.listar).mockResolvedValue(mockAreas);
+    const store = useAreasCurricularesStore();
+
+    await store.cargar();
+
+    expect(store.areas).toEqual(mockAreas);
+    expect(store.cargando).toBe(false);
+  });
+
+  it('crear registra una nueva área curricular y recarga la lista', async () => {
+    vi.mocked(areaCurricularService.crear).mockResolvedValue({
+      id: 'uuid-3',
+      nombre: 'Inglés',
+      vigencia: true,
+    });
+    vi.mocked(areaCurricularService.listar).mockResolvedValue([
+      ...mockAreas,
+      { id: 'uuid-3', nombre: 'Inglés', vigencia: true },
+    ]);
+    const store = useAreasCurricularesStore();
+
+    const nueva = await store.crear({ nombre: 'Inglés', vigencia: true });
+
+    expect(nueva.nombre).toBe('Inglés');
+    expect(store.areas).toHaveLength(3);
+    expect(store.guardando).toBe(false);
+  });
+
+  it('actualizar modifica los datos y recarga la lista', async () => {
+    const actualizada: AreaCurricular = {
+      id: 'uuid-1',
+      nombre: 'Matemática Avanzada',
+      vigencia: true,
+    };
+    vi.mocked(areaCurricularService.actualizar).mockResolvedValue(actualizada);
+    vi.mocked(areaCurricularService.listar).mockResolvedValue([actualizada, mockAreas[1]!]);
+    const store = useAreasCurricularesStore();
+
+    const resultado = await store.actualizar('uuid-1', { nombre: 'Matemática Avanzada' });
+
+    expect(resultado.nombre).toBe('Matemática Avanzada');
+    expect(store.areas[0]?.nombre).toBe('Matemática Avanzada');
+    expect(store.guardando).toBe(false);
+  });
+
+  it('eliminar ejecuta borrado lógico y recarga la lista', async () => {
+    vi.mocked(areaCurricularService.eliminar).mockResolvedValue({
+      id: 'uuid-1',
+      nombre: 'Matemática',
+      vigencia: true,
+      fechaEliminacion: '2026-11-17T00:00:00Z',
+    });
+    vi.mocked(areaCurricularService.listar).mockResolvedValue([mockAreas[1]!]);
+    const store = useAreasCurricularesStore();
+
+    await store.eliminar('uuid-1');
+
+    expect(store.areas).toHaveLength(1);
+    expect(store.areas[0]?.id).toBe('uuid-2');
+    expect(store.guardando).toBe(false);
+  });
+});

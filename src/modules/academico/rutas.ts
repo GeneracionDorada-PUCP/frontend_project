@@ -2,7 +2,10 @@ import { BarChart3, BookOpen, ChartColumn, ClipboardList, Settings } from '@luci
 import type { RouteRecordRaw } from 'vue-router';
 
 import type { MetaRuta } from '@/shared/router/tipos';
-import { rutaConfiguracionSecciones } from '@/modules/estructura-escolar/rutas';
+import {
+  rutaConfiguracionCurricular,
+  rutaConfiguracionSecciones,
+} from '@/modules/estructura-escolar/rutas';
 
 const ConfiguracionAcademicaView = () => import('./views/ConfiguracionAcademicaView.vue');
 const AdministracionView = () => import('./views/AdministracionView.vue');
@@ -42,6 +45,7 @@ export const rutasAcademicoPrivadas: RouteRecordRaw[] = [
           menuActivo: 'director-administracion',
         } satisfies MetaRuta,
       },
+      rutaConfiguracionCurricular,
       {
         path: 'configuracion-financiera',
         name: 'director-configuracion-financiera',

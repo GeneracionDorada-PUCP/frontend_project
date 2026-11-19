@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
-import { Plus, Trash2 } from '@lucide/vue';
+import { ArrowLeft, Plus, Trash2 } from '@lucide/vue';
 
 import { opcionesDeAnios } from '@/modules/estructura-escolar/utils/estadoAnio';
 import { useConfiguracionHorarioStore } from '@/modules/horarios/stores/configuracionHorarioStore';
@@ -209,7 +209,17 @@ onMounted(async () => {
         { etiqueta: 'Configuración', destino: { name: 'director-administracion' } },
         { etiqueta: 'Configuración de horario' },
       ]"
-    />
+    >
+      <template #acciones>
+        <BaseBoton
+          variante="secundario"
+          :icono="ArrowLeft"
+          :deshabilitado="store.guardando"
+          @click="handleCancelar"
+          >Volver a Configuración</BaseBoton
+        >
+      </template>
+    </PageHeader>
     <div class="configuracion-horario__cuerpo">
       <BaseAlerta tipo="info"
         ><strong>Regla acordada:</strong> La jornada solo se puede modificar antes de que inicien
@@ -354,12 +364,7 @@ onMounted(async () => {
         </section>
       </div>
       <div class="acciones">
-        <BaseBoton variante="secundario" :deshabilitado="store.guardando" @click="handleCancelar"
-          >Volver a Configuración</BaseBoton
-        ><BaseBoton
-          :deshabilitado="!puedeGuardar"
-          :cargando="store.guardando"
-          @click="handleGuardar"
+        <BaseBoton :deshabilitado="!puedeGuardar" :cargando="store.guardando" @click="handleGuardar"
           >Guardar</BaseBoton
         >
       </div>

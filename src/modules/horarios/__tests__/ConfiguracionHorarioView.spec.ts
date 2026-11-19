@@ -582,4 +582,15 @@ describe('ConfiguracionHorarioView: guardado', () => {
 
     expect(configuracionHorarioService.guardar).not.toHaveBeenCalled();
   });
+
+  it('«Volver a Configuración» está arriba, en la cabecera, y abajo queda solo «Guardar»', async () => {
+    const { wrapper } = await montar();
+
+    const cabecera = wrapper.get('.page-header');
+    const acciones = wrapper.get('.acciones');
+
+    expect(cabecera.text()).toContain('Volver a Configuración');
+    expect(acciones.text()).not.toContain('Volver a Configuración');
+    expect(acciones.text()).toContain('Guardar');
+  });
 });

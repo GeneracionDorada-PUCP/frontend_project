@@ -13,13 +13,13 @@ export function determinarNivelCNEB(nota: number | null | undefined): NivelLogro
   if (nota === null || nota === undefined || Number.isNaN(nota)) {
     return null;
   }
-  if (nota >= 17.5) {
+  if (nota >= 18) {
     return 'AD';
   }
-  if (nota >= 13.5) {
+  if (nota >= 14) {
     return 'A';
   }
-  if (nota >= 10.5) {
+  if (nota >= 11) {
     return 'B';
   }
   return 'C';

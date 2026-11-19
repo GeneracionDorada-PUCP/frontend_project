@@ -18,11 +18,14 @@ export function situacionCurso(
   if (curso.estadoFinalizacion === 'FINALIZADO') {
     return 'FINALIZADO';
   }
-  if (validacion?.puedeFinalizar) {
-    return 'LISTO';
-  }
+  // Un curso sin hojas evaluables no tiene nada que cerrar. La validación de A4 puede devolver
+  // "puedeFinalizar" en periodos intermedios por no aplicar aún la cobertura anual, pero eso no
+  // debe convertir un curso sin entregables en "Listo para cerrar".
   if (!curso.entregablesHoja) {
     return 'SIN_ENTREGABLES';
+  }
+  if (validacion?.puedeFinalizar) {
+    return 'LISTO';
   }
   return notasCompletas(curso) ? 'REQUISITOS' : 'PENDIENTE';
 }

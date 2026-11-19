@@ -638,7 +638,7 @@ function gradoYSeccion(fila: FilaProceso): string {
 }
 
 function porcentajeOcupacion(s: SeccionVacantes): number {
-  if (s.aforo <= 0) { return 0; }
+  if (s.aforo <= 0){ return 0; }
   return Math.min(Math.round((s.matriculados / s.aforo) * 100), 100);
 }
 

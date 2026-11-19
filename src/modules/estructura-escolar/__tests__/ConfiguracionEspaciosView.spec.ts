@@ -8,6 +8,7 @@ import { espaciosService } from '@/modules/estructura-escolar/services/espaciosS
 import type { Espacio } from '@/modules/estructura-escolar/types/Espacio';
 import ConfiguracionEspaciosView from '@/modules/estructura-escolar/views/ConfiguracionEspaciosView.vue';
 import { useConfirmacionStore } from '@/shared/stores/useConfirmacionStore';
+import { useNotificacionesStore } from '@/shared/stores/useNotificacionesStore';
 
 vi.mock('@/modules/estructura-escolar/services/espaciosService');
 
@@ -320,5 +321,94 @@ describe('ConfiguracionEspaciosView', () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  it('«Volver a Configuración» está en la cabecera, igual que en las demás configuraciones', async () => {
+    const { wrapper } = await montar();
+
+    expect(wrapper.get('.page-header').text()).toContain('Volver a Configuración');
+  });
+
+  describe('avisos de éxito y de error', () => {
+    const avisos = (pinia: Parameters<typeof useNotificacionesStore>[0]) =>
+      useNotificacionesStore(pinia).cola.map((a) => [a.tipo, a.mensaje]);
+
+    it('al agregar un espacio avisa que se agregó', async () => {
+      const { wrapper, pinia } = await montar();
+      vi.mocked(espaciosService.crear).mockResolvedValue(espacio('e4', 'Auditorio'));
+
+      await boton(wrapper, 'Agregar espacio').trigger('click');
+      await wrapper.get('#espacio-nombre').setValue('Auditorio');
+      await wrapper.get('#espacio-capacidad').setValue('150');
+      const combos = wrapper.findAll('[role="combobox"]');
+      await combos[combos.length - 1]!.trigger('click');
+      await wrapper.findAll('[role="option"]')[0]!.trigger('click');
+      await wrapper.get('form').trigger('submit');
+      await flushPromises();
+
+      expect(avisos(pinia)).toEqual([['exito', 'Espacio «Auditorio» agregado.']]);
+    });
+
+    it('al editar un espacio avisa que se actualizó', async () => {
+      const { wrapper, pinia } = await montar();
+      vi.mocked(espaciosService.modificar).mockResolvedValue(espacio('e2', 'Sala de música'));
+
+      await botonDeFila(wrapper, 1, 'Editar').trigger('click');
+      await wrapper.get('#espacio-capacidad').setValue('40');
+      await wrapper.get('form').trigger('submit');
+      await flushPromises();
+
+      expect(avisos(pinia)).toEqual([['exito', 'Espacio «Sala de música» actualizado.']]);
+    });
+
+    it('al desactivar avisa que quedó desactivado', async () => {
+      const { wrapper, pinia } = await montar();
+      vi.spyOn(useConfirmacionStore(pinia), 'pedir').mockResolvedValue(true);
+      vi.mocked(espaciosService.desactivar).mockResolvedValue(
+        espacio('e2', 'Sala de música', { activo: false }),
+      );
+
+      await botonDeFila(wrapper, 1, 'Desactivar').trigger('click');
+      await flushPromises();
+
+      expect(avisos(pinia)).toEqual([['exito', '«Sala de música» desactivado.']]);
+    });
+
+    it('al reactivar avisa que quedó reactivado', async () => {
+      const { wrapper, pinia } = await montar();
+      vi.mocked(espaciosService.reactivar).mockResolvedValue(espacio('e3', 'Taller de arte'));
+
+      await botonDeFila(wrapper, 2, 'Reactivar').trigger('click');
+      await flushPromises();
+
+      expect(avisos(pinia)).toEqual([['exito', '«Taller de arte» reactivado.']]);
+    });
+
+    it('si falla al desactivar o reactivar, lo avisa con un aviso de error y sin alerta fija', async () => {
+      const { wrapper, pinia } = await montar();
+      vi.spyOn(useConfirmacionStore(pinia), 'pedir').mockResolvedValue(true);
+      vi.mocked(espaciosService.desactivar).mockRejectedValue(
+        errorApi(500, 'X', 'No se pudo desactivar.'),
+      );
+
+      await botonDeFila(wrapper, 1, 'Desactivar').trigger('click');
+      await flushPromises();
+
+      expect(avisos(pinia).map(([tipo]) => tipo)).toEqual(['error']);
+      expect(wrapper.find('.espacios__alerta').exists()).toBe(false);
+    });
+
+    it('un espacio en uso sigue abriendo su ventana y no dispara un aviso de error', async () => {
+      const { wrapper, pinia } = await montar();
+      vi.spyOn(useConfirmacionStore(pinia), 'pedir').mockResolvedValue(true);
+      vi.mocked(espaciosService.desactivar).mockRejectedValue(
+        errorApi(409, 'ESPACIO_EN_USO', 'En uso.', { secciones: [], clases: 3 }),
+      );
+
+      await botonDeFila(wrapper, 1, 'Desactivar').trigger('click');
+      await flushPromises();
+
+      expect(avisos(pinia)).toEqual([]);
+    });
   });
 });

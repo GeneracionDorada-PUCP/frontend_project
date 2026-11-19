@@ -291,4 +291,81 @@ describe('JustificacionesView', () => {
     expect(w.text()).toContain('1 sin justificar');
     expect(asistenciaService.listarIncidencias).toHaveBeenCalledTimes(1);
   });
+
+  describe('JustificacionesView: avisos según el tipo de incidencia', () => {
+    async function guardarMotivo(w: VueWrapper) {
+      const motivo = w.findAllComponents(BaseSelect).find((c) => c.props('etiqueta') === 'Motivo');
+      motivo?.vm.$emit('update:modelValue', 'ENFERMEDAD');
+      await flushPromises();
+      await new DOMWrapper(document.body)
+        .findAll('button')
+        .find((b) => b.text().includes('Guardar justificación'))
+        ?.trigger('click');
+      await flushPromises();
+    }
+    const mensajes = () => useNotificacionesStore().cola.map((a) => [a.tipo, a.mensaje]);
+
+    it('justificar una inasistencia avisa «Inasistencia justificada»', async () => {
+      vi.mocked(asistenciaService.justificar).mockResolvedValue(
+        incidencia('1', '2026-11-18', 'AUSENTE', true),
+      );
+      const w = await montar();
+
+      await w
+        .findAll('button')
+        .find((b) => b.text().includes('Justificar'))
+        ?.trigger('click');
+      await flushPromises();
+      await guardarMotivo(w);
+
+      expect(mensajes()).toEqual([['exito', 'Inasistencia justificada correctamente']]);
+    });
+
+    it('justificar una tardanza avisa «Tardanza justificada», no «Inasistencia»', async () => {
+      vi.mocked(asistenciaService.justificar).mockResolvedValue(
+        incidencia('2', '2026-11-17', 'TARDANZA', true),
+      );
+      const w = await montar();
+
+      const botones = w.findAll('tbody tr')[1]!.findAll('button');
+      await botones[0]!.trigger('click');
+      await flushPromises();
+      expect(document.body.textContent).toContain('Justificar tardanza');
+      await guardarMotivo(w);
+
+      expect(mensajes()).toEqual([['exito', 'Tardanza justificada correctamente']]);
+    });
+
+    it('editar la justificación nombra el tipo de incidencia', async () => {
+      vi.mocked(asistenciaService.editarJustificacion).mockResolvedValue(
+        incidencia('4', '2026-10-30', 'TARDANZA', true),
+      );
+      const w = await montar();
+
+      const botones = w.findAll('tbody tr')[3]!.findAll('button');
+      await botones[0]!.trigger('click');
+      await flushPromises();
+      await guardarMotivo(w);
+
+      expect(mensajes()).toEqual([
+        ['exito', 'Justificación de la tardanza actualizada correctamente'],
+      ]);
+    });
+
+    it('si falla al guardar, lo avisa con un aviso de error visible sobre la ventana', async () => {
+      vi.mocked(asistenciaService.justificar).mockRejectedValue(
+        errorApi(409, 'No se pudo guardar'),
+      );
+      const w = await montar();
+
+      await w
+        .findAll('button')
+        .find((b) => b.text().includes('Justificar'))
+        ?.trigger('click');
+      await flushPromises();
+      await guardarMotivo(w);
+
+      expect(mensajes().map(([tipo]) => tipo)).toEqual(['error']);
+    });
+  });
 });

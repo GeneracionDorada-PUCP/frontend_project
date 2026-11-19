@@ -355,7 +355,7 @@ describe('PersonalAdministrativoView: estado del docente (cuenta incluida)', () 
     const wrapper = await montar('docente');
     await elegirEstado(wrapper, 'bloqueados');
 
-    await wrapper.findAll('.tab-btn')[2]!.trigger('click');
+    await wrapper.findAll('[role="tab"]')[2]!.trigger('click');
     await flushPromises();
 
     expect(filas(wrapper)).toHaveLength(4);

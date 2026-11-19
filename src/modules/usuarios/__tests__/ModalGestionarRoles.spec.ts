@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import BaseLoader from '@/shared/components/feedback/BaseLoader.vue';
 import BaseModal from '@/shared/components/overlays/BaseModal.vue';
+import { useNotificacionesStore } from '@/shared/stores/useNotificacionesStore';
 
 import ModalGestionarRoles from '../components/ModalGestionarRoles.vue';
 import { usuariosService } from '../services/usuariosService';
@@ -319,6 +320,37 @@ describe('ModalGestionarRoles', () => {
     );
     expect(wrapper.emitted('guardado')).toEqual([[['SIN_DIRECTOR']]]);
     expect(wrapper.emitted('update:abierto')).toEqual([[false]]);
+  });
+
+  it('guardar avisa con un aviso de éxito que los roles de la persona se actualizaron', async () => {
+    vi.mocked(usuariosService.fijarRolesPersona).mockResolvedValue({
+      roles: ['Docente', 'Administrador'],
+      advertencias: [],
+      perfilesActivados: [],
+      perfilesDadosDeBaja: [],
+    });
+    const wrapper = await abrir();
+    await casilla(wrapper, 'Administrador').setValue(true);
+
+    await botonGuardar(wrapper).trigger('click');
+    await flushPromises();
+
+    expect(useNotificacionesStore().cola.map((a) => [a.tipo, a.mensaje])).toEqual([
+      ['exito', 'Roles de Marta Quispe Salas actualizados.'],
+    ]);
+  });
+
+  it('si el servidor rechaza el cambio no hay aviso de éxito: el motivo queda en la ventana', async () => {
+    vi.mocked(usuariosService.fijarRolesPersona).mockRejectedValue(
+      errorHttp(422, cuerpoRechazo([{ rol: 'Administrador', motivo: 'ULTIMO_ADMINISTRADOR' }])),
+    );
+    const wrapper = await abrir();
+    await casilla(wrapper, 'Apoderado').setValue(true);
+
+    await botonGuardar(wrapper).trigger('click');
+    await flushPromises();
+
+    expect(useNotificacionesStore().cola).toEqual([]);
   });
 
   it('CA-15: un 422 muestra la frase del motivo y la ventana queda abierta', async () => {

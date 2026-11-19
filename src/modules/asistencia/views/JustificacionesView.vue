@@ -101,6 +101,11 @@ function fecha(fechaIso: string): string {
   return fechaIso.split('-').reverse().join('/');
 }
 
+/** «inasistencia» o «tardanza», para que los avisos y las ventanas digan de cuál se trata. */
+function nombreDeLaIncidencia(item: IncidenciaJustificable): string {
+  return item.estado === 'AUSENTE' ? 'inasistencia' : 'tardanza';
+}
+
 function etiquetaMotivo(value: MotivoJustificacion): string {
   return motivos.find((item) => item.valor === value)?.etiqueta ?? value;
 }
@@ -145,12 +150,17 @@ async function guardar(): Promise<void> {
     await store.guardar(incidencia, motivo.value);
     toast.exito(
       incidencia.justificacion
-        ? 'Justificación actualizada correctamente'
-        : 'Inasistencia justificada correctamente',
+        ? `Justificación de la ${nombreDeLaIncidencia(incidencia)} actualizada correctamente`
+        : incidencia.estado === 'AUSENTE'
+          ? 'Inasistencia justificada correctamente'
+          : 'Tardanza justificada correctamente',
     );
     modalAbierto.value = false;
   } catch (error) {
+    // La ventana tapa la alerta de la pantalla: el error se avisa con un aviso que se ve por encima.
     manejarError(error);
+    toast.error(mensaje.value);
+    limpiarError();
   }
 }
 
@@ -285,14 +295,18 @@ onMounted(async () => {
         v-model:pagina="pagina"
         :total="totalIncidencias"
         :tamano-pagina="tamanoPagina"
-        etiqueta="incidencias"
+        nombre="incidencias"
         class="justificaciones__paginacion"
       />
     </div>
 
     <BaseModal
       v-model="modalAbierto"
-      :titulo="seleccionada?.justificacion ? 'Editar justificación' : 'Justificar inasistencia'"
+      :titulo="
+        seleccionada?.justificacion
+          ? 'Editar justificación'
+          : `Justificar ${seleccionada ? nombreDeLaIncidencia(seleccionada) : 'incidencia'}`
+      "
     >
       <div v-if="seleccionada" class="justificaciones__formulario">
         <p>

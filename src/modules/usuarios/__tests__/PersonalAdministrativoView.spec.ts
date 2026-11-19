@@ -185,7 +185,7 @@ describe('PersonalAdministrativoView', () => {
 
     await vi.dynamicImportSettled();
 
-    const tabs = wrapper.findAll('.tab-btn');
+    const tabs = wrapper.findAll('[role="tab"]');
     const estudianteTab = tabs[1];
     expect(estudianteTab).toBeDefined();
     await estudianteTab!.trigger('click');
@@ -205,7 +205,7 @@ describe('PersonalAdministrativoView', () => {
 
     await vi.dynamicImportSettled();
 
-    const tabs = wrapper.findAll('.tab-btn');
+    const tabs = wrapper.findAll('[role="tab"]');
     const apoderadoTab = tabs[2];
     expect(apoderadoTab).toBeDefined();
     await apoderadoTab!.trigger('click');

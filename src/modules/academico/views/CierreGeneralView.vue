@@ -5,7 +5,9 @@ import { BookOpen, CircleCheck, CircleX, Lock, ShieldCheck } from '@lucide/vue';
 import BaseAlerta from '@/shared/components/feedback/BaseAlerta.vue';
 import BaseBoton from '@/shared/components/forms/BaseBoton.vue';
 import BaseSelect from '@/shared/components/forms/BaseSelect.vue';
+import BasePestanas from '@/shared/components/layout/BasePestanas.vue';
 import PageHeader from '@/shared/components/layout/PageHeader.vue';
+import type { Pestana } from '@/shared/components/layout/tipos';
 import BaseModalConfirmacion from '@/shared/components/overlays/BaseModalConfirmacion.vue';
 import { obtenerCodigoError, obtenerDetalleError } from '@/shared/api/errores';
 import { useErrorApi } from '@/shared/composables/useErrorApi';
@@ -22,7 +24,11 @@ import { etiquetaPeriodo, formatearFecha } from '../utils/periodosEtiquetas';
 
 const toast = useToast();
 const { mensaje, tipoAlerta, manejarError, limpiarError } = useErrorApi();
-const pestana = ref<'cierre' | 'libreta'>('cierre');
+const PESTANAS: Pestana[] = [
+  { valor: 'cierre', etiqueta: 'Cierre general', icono: ShieldCheck },
+  { valor: 'libreta', etiqueta: 'Libreta', icono: BookOpen },
+];
+const pestana = ref('cierre');
 const anios = ref<AnioLibreta[]>([]);
 const anioId = ref('');
 const periodos = ref<PeriodoAcademicoApiDto[]>([]);
@@ -184,32 +190,12 @@ onMounted(async () => {
       subtitulo="Supervisa la finalización de los cursos, cierra el bimestre y consulta las libretas."
     />
 
-    <nav class="cierre-general__pestanas" role="tablist" aria-label="Secciones">
-      <button
-        type="button"
-        role="tab"
-        :aria-selected="pestana === 'cierre'"
-        :class="[
-          'cierre-general__pestana',
-          { 'cierre-general__pestana--activa': pestana === 'cierre' },
-        ]"
-        @click="pestana = 'cierre'"
-      >
-        <ShieldCheck :size="18" aria-hidden="true" /> Cierre general
-      </button>
-      <button
-        type="button"
-        role="tab"
-        :aria-selected="pestana === 'libreta'"
-        :class="[
-          'cierre-general__pestana',
-          { 'cierre-general__pestana--activa': pestana === 'libreta' },
-        ]"
-        @click="pestana = 'libreta'"
-      >
-        <BookOpen :size="18" aria-hidden="true" /> Libreta
-      </button>
-    </nav>
+    <BasePestanas
+      v-model="pestana"
+      :pestanas="PESTANAS"
+      etiqueta="Secciones"
+      class="cierre-general__pestanas"
+    />
 
     <LibretaConsulta v-if="pestana === 'libreta'" />
 
@@ -387,27 +373,7 @@ onMounted(async () => {
 <style src="../styles/academico.css"></style>
 <style scoped>
 .cierre-general__pestanas {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--espacio-xl);
-  border-bottom: 1px solid var(--color-borde);
-}
-.cierre-general__pestana {
-  display: inline-flex;
-  gap: var(--espacio-sm);
-  align-items: center;
-  padding: var(--espacio-md) var(--espacio-xs);
-  border: 0;
-  border-bottom: 3px solid transparent;
-  background: none;
-  color: var(--color-texto-secundario);
-  font-weight: 500;
-  cursor: pointer;
-}
-.cierre-general__pestana--activa {
-  border-bottom-color: var(--color-primario);
-  color: var(--color-primario);
-  font-weight: 600;
+  margin-bottom: var(--espacio-xl);
 }
 .cierre-general__bloqueos {
   display: grid;

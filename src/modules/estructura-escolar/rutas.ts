@@ -1,7 +1,7 @@
 import type { RouteRecordRaw } from 'vue-router';
 import type { MetaRuta } from '@/shared/router/tipos';
 
-/** Configuración de los espacios (aulas y salas): solo el Director, bajo Administración. */
+/** Configuración de los espacios (aulas y salas): solo el Director, bajo Configuración. */
 export const rutaConfiguracionEspacios: RouteRecordRaw = {
   path: 'espacios',
   name: 'director-configuracion-espacios',
@@ -15,7 +15,7 @@ export const rutaConfiguracionEspacios: RouteRecordRaw = {
   } satisfies MetaRuta,
 };
 
-/** Se monta una sola vez, bajo Administración, con el layout existente. */
+/** Se monta una sola vez, bajo Configuración, con el layout existente. */
 export const rutaConfiguracionSecciones: RouteRecordRaw = {
   path: 'secciones',
   name: 'director-configuracion-secciones',

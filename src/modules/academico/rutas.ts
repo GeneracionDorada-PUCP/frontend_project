@@ -16,7 +16,7 @@ const ConfiguracionFinancieraView = () =>
   import('@/modules/financiero/views/ConfiguracionFinancieraView.vue');
 /**
  * Rutas privadas del módulo académico (van bajo el LayoutAutenticado). La opción
- * "Administración" del menú concentra las configuraciones institucionales del Director.
+ * "Configuración" del menú concentra las configuraciones institucionales del Director.
  */
 export const rutasAcademicoPrivadas: RouteRecordRaw[] = [
   {
@@ -24,7 +24,7 @@ export const rutasAcademicoPrivadas: RouteRecordRaw[] = [
     name: 'director-administracion',
     component: AdministracionView,
     meta: {
-      titulo: 'Administración',
+      titulo: 'Configuración',
       icono: Settings,
       roles: ['Director'],
       menu: true,

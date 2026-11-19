@@ -3,6 +3,7 @@ import { computed, onMounted, ref, watch } from 'vue';
 import { onBeforeRouteLeave, onBeforeRouteUpdate, useRoute, useRouter } from 'vue-router';
 import axios from 'axios';
 import { ChevronDown, ChevronRight, Layers, Pencil, Plus, RefreshCw } from '@lucide/vue';
+import BotonVolver from '@/shared/components/layout/BotonVolver.vue';
 import PageHeader from '@/shared/components/layout/PageHeader.vue';
 import BaseBoton from '@/shared/components/forms/BaseBoton.vue';
 import BaseSelect from '@/shared/components/forms/BaseSelect.vue';
@@ -70,13 +71,6 @@ const puedeAgregar = computed(
     !cargando.value &&
     !store.guardando &&
     store.grados.some((g) => g.vigente),
-);
-const badgeAnio = computed(() =>
-  store.anioSeleccionado?.activo === 'ACTIVO'
-    ? 'activo'
-    : store.anioSeleccionado?.activo === 'POR_ABRIR'
-      ? 'pendiente'
-      : 'inactivo',
 );
 
 function mostrarError(uso: ReturnType<typeof useErrorApi>, error: unknown): void {
@@ -269,7 +263,14 @@ async function guardar(datos: DatosFormulario): Promise<void> {
     <PageHeader
       titulo="Configuración de secciones"
       subtitulo="Administra las secciones, sus aforos y tutorías por grado y año escolar."
-    />
+    >
+      <template #acciones>
+        <BotonVolver
+          :destino="{ name: 'director-administracion' }"
+          texto="Volver a Configuración"
+        />
+      </template>
+    </PageHeader>
     <BaseAlerta v-if="!puedeGestionar" tipo="advertencia"
       >Esta configuración está disponible para el Director.</BaseAlerta
     >
@@ -283,13 +284,6 @@ async function guardar(datos: DatosFormulario): Promise<void> {
           :deshabilitado="store.guardando"
           @update:model-value="elegirAnio"
         />
-        <div v-if="store.anioSeleccionado" class="secciones-contexto">
-          <strong>Año {{ store.anioSeleccionado.anio }}</strong>
-          <BaseBadgeEstado :estado="badgeAnio" :etiqueta="store.anioSeleccionado.activo" />
-          <span v-if="store.anioSeleccionado.numPeriodos">{{
-            store.anioSeleccionado.numPeriodos
-          }}</span>
-        </div>
         <div class="secciones-acciones">
           <BaseBoton
             variante="secundario"
@@ -505,20 +499,12 @@ async function guardar(datos: DatosFormulario): Promise<void> {
 .secciones-controles > :first-child {
   min-width: 180px;
 }
-.secciones-contexto,
 .secciones-acciones {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--espacio-md);
-}
-.secciones-contexto {
-  min-height: var(--alto-control);
-  flex: 1;
-}
-.secciones-contexto > span:last-child {
-  font-size: var(--texto-secundario);
-  color: var(--color-texto-secundario);
+  margin-left: auto;
 }
 .secciones-indicadores {
   display: grid;
@@ -626,7 +612,6 @@ async function guardar(datos: DatosFormulario): Promise<void> {
     align-items: stretch;
   }
   .secciones-controles > :first-child,
-  .secciones-contexto,
   .secciones-acciones {
     flex-basis: 100%;
     min-width: 0;

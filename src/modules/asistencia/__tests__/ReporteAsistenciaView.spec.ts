@@ -222,7 +222,10 @@ describe('ReporteAsistenciaView: encabezado y filtros', () => {
 
     expect(asistenciaService.obtenerReporte).toHaveBeenLastCalledWith('p2');
     expect(wrapper.text()).toContain('Cargando reporte…');
-    expect(wrapper.find('[aria-busy="true"]').exists()).toBe(true);
+    expect(wrapper.find('.base-loader--normal').exists()).toBe(true);
+    expect(wrapper.find('.base-loader--compacto').exists()).toBe(false);
+    expect(wrapper.find('.reporte__contenido').exists()).toBe(false);
+    expect(wrapper.findComponent(BaseSelect).exists()).toBe(true);
     pendiente.resolver(reporte({ periodo: PERIODOS[1]! }));
     await flushPromises();
     expect(wrapper.text()).not.toContain('Cargando reporte…');

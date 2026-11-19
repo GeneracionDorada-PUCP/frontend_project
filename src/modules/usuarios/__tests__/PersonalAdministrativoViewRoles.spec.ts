@@ -230,7 +230,7 @@ describe('PersonalAdministrativoView: roles', () => {
     const pestanas = wrapper.findAll('[role="tab"]');
     expect(pestanas).toHaveLength(4);
     expect(pestanas[3]!.text()).toContain('Administrativos');
-    expect(pestanas[3]!.find('.tab-badge').text()).toBe('3');
+    expect(pestanas[3]!.find('.base-pestanas__insignia').text()).toBe('3');
   });
 
   it('CA-16: al abrir la pestaña se ve la lista de administrativos y desaparecen los filtros de las otras pestañas', async () => {

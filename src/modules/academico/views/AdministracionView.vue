@@ -221,8 +221,8 @@ watch(
 <template>
   <section v-if="esPanel" class="administracion">
     <header class="administracion__encabezado">
-      <p class="administracion__eyebrow">Administración</p>
-      <h1>Administración</h1>
+      <p class="administracion__eyebrow">Dirección</p>
+      <h1>Configuración</h1>
       <p>Resumen de configuraciones institucionales.</p>
       <p v-if="anioActivo" class="administracion__anio">{{ tituloAnio }}</p>
     </header>

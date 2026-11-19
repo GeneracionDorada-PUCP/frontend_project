@@ -462,8 +462,7 @@ async function guardar(): Promise<void> {
   display: flex;
   flex-direction: column;
   gap: var(--espacio-lg);
-  max-width: 1000px;
-  margin: 0 auto;
+  width: 100%;
 }
 
 .volver {

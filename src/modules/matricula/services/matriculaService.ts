@@ -74,7 +74,7 @@ async function obtenerRevision(matriculaId: string): Promise<RevisionSolicitud> 
 /** Aprueba la ficha y emite la orden de pago (AD-H01, AD-H02, AD-H04). */
 async function aprobar(
   matriculaId: string,
-  datos: { seccionGradoAnioId: string; porcentajeDescuento: number },
+  datos: { seccionGradoAnioId?: string; porcentajeDescuento: number },
 ): Promise<RevisionSolicitud> {
   const respuesta = await http.post<RevisionSolicitud>(`/matriculas/${matriculaId}/aprobar`, datos);
   return respuesta.data;

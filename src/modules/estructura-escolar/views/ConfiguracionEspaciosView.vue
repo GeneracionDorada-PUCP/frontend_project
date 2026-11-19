@@ -17,6 +17,7 @@ import BaseModal from '@/shared/components/overlays/BaseModal.vue';
 import { useErrorApi } from '@/shared/composables/useErrorApi';
 import { usePaginacion } from '@/shared/composables/usePaginacion';
 import { useRefrescoPeriodico } from '@/shared/composables/useRefrescoPeriodico';
+import { useToast } from '@/shared/composables/useToast';
 import { useConfirmacionStore } from '@/shared/stores/useConfirmacionStore';
 import FormularioEspacio from '../components/FormularioEspacio.vue';
 import { useEspaciosStore, type FiltroEstadoEspacio } from '../stores/espaciosStore';
@@ -25,6 +26,7 @@ import { ETIQUETAS_TIPO_ESPACIO, OPCIONES_TIPO_ESPACIO } from '../utils/tiposEsp
 
 const store = useEspaciosStore();
 const confirmacion = useConfirmacionStore();
+const toast = useToast();
 const errorLista = useErrorApi();
 const errorGuardado = useErrorApi();
 const errorAccion = useErrorApi();
@@ -120,6 +122,7 @@ async function guardar(datos: DatosEspacio): Promise<void> {
     await (actual ? store.modificar(actual.id, datos) : store.crear(datos));
     marcarActualizado();
     cerrarFormulario();
+    toast.exito(`Espacio «${datos.nombre}» ${actual ? 'actualizado' : 'agregado'}.`);
   } catch (error) {
     mostrarErrorDeGuardado(error);
   } finally {
@@ -128,6 +131,13 @@ async function guardar(datos: DatosEspacio): Promise<void> {
 }
 
 // ---------- desactivar y reactivar ----------
+
+/** El error de una acción sobre una fila se avisa con un aviso que aparece al instante, no con una alerta fija arriba. */
+function avisarErrorDeAccion(error: unknown): void {
+  errorAccion.manejarError(error);
+  toast.error(errorAccion.mensaje.value);
+  errorAccion.limpiarError();
+}
 const usoBloqueante = ref<{ espacio: Espacio; uso: UsoEspacio } | null>(null);
 
 async function desactivar(espacio: Espacio): Promise<void> {
@@ -144,12 +154,13 @@ async function desactivar(espacio: Espacio): Promise<void> {
   try {
     await store.desactivar(espacio.id);
     marcarActualizado();
+    toast.exito(`«${espacio.nombre}» desactivado.`);
   } catch (error) {
     if (obtenerCodigoError(error) === 'ESPACIO_EN_USO') {
       usoBloqueante.value = { espacio, uso: obtenerDetalleError(error) as UsoEspacio };
       return;
     }
-    errorAccion.manejarError(error);
+    avisarErrorDeAccion(error);
   }
 }
 
@@ -158,8 +169,9 @@ async function reactivar(espacio: Espacio): Promise<void> {
   try {
     await store.reactivar(espacio.id);
     marcarActualizado();
+    toast.exito(`«${espacio.nombre}» reactivado.`);
   } catch (error) {
-    errorAccion.manejarError(error);
+    avisarErrorDeAccion(error);
   }
 }
 
@@ -203,13 +215,6 @@ function textoClases(cantidad: number): string {
       class="espacios__alerta"
     >
       {{ errorLista.mensaje.value }}
-    </BaseAlerta>
-    <BaseAlerta
-      v-if="errorAccion.mensaje.value"
-      :tipo="errorAccion.tipoAlerta.value"
-      class="espacios__alerta"
-    >
-      {{ errorAccion.mensaje.value }}
     </BaseAlerta>
 
     <div class="espacios__filtros" role="search">

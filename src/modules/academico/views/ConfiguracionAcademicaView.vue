@@ -234,7 +234,8 @@ function handleFinalizado(): void {
 .configuracion__acciones {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
+  /* El botón se alinea con el control del selector, no con su etiqueta. */
+  align-items: flex-end;
   gap: var(--espacio-md);
 }
 

@@ -269,6 +269,27 @@ describe('ConfiguracionEspaciosView', () => {
     expect(filas(wrapper)[0]).not.toContain('Inactivo');
   });
 
+  it('mientras se desactiva o reactiva, solo el botón pulsado muestra el cargador y los demás se bloquean', async () => {
+    const { wrapper } = await montar();
+    let terminar: (valor: Espacio) => void = () => undefined;
+    vi.mocked(espaciosService.reactivar).mockReturnValue(
+      new Promise<Espacio>((resolver) => {
+        terminar = resolver;
+      }),
+    );
+
+    await botonDeFila(wrapper, 2, 'Reactivar').trigger('click');
+
+    expect(botonDeFila(wrapper, 2, 'Reactivar').attributes('aria-busy')).toBe('true');
+    expect(botonDeFila(wrapper, 1, 'Desactivar').attributes('aria-busy')).toBeUndefined();
+    expect(botonDeFila(wrapper, 1, 'Desactivar').attributes('disabled')).toBeDefined();
+
+    terminar(espacio('e3', 'Taller de arte', { tipo: 'TALLER' }));
+    await flushPromises();
+
+    expect(botonDeFila(wrapper, 1, 'Desactivar').attributes('disabled')).toBeUndefined();
+  });
+
   it('«Reactivar» vuelve a activar un espacio inactivo', async () => {
     const { wrapper } = await montar();
     vi.mocked(espaciosService.reactivar).mockResolvedValue(

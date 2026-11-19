@@ -139,6 +139,8 @@ function avisarErrorDeAccion(error: unknown): void {
   errorAccion.limpiarError();
 }
 const usoBloqueante = ref<{ espacio: Espacio; uso: UsoEspacio } | null>(null);
+/** Espacio cuya acción de desactivar o reactivar está en curso; su botón muestra el cargador. */
+const espacioEnAccion = ref<string | null>(null);
 
 async function desactivar(espacio: Espacio): Promise<void> {
   errorAccion.limpiarError();
@@ -151,6 +153,7 @@ async function desactivar(espacio: Espacio): Promise<void> {
   if (!confirmado) {
     return;
   }
+  espacioEnAccion.value = espacio.id;
   try {
     await store.desactivar(espacio.id);
     marcarActualizado();
@@ -161,17 +164,22 @@ async function desactivar(espacio: Espacio): Promise<void> {
       return;
     }
     avisarErrorDeAccion(error);
+  } finally {
+    espacioEnAccion.value = null;
   }
 }
 
 async function reactivar(espacio: Espacio): Promise<void> {
   errorAccion.limpiarError();
+  espacioEnAccion.value = espacio.id;
   try {
     await store.reactivar(espacio.id);
     marcarActualizado();
     toast.exito(`«${espacio.nombre}» reactivado.`);
   } catch (error) {
     avisarErrorDeAccion(error);
+  } finally {
+    espacioEnAccion.value = null;
   }
 }
 
@@ -296,6 +304,8 @@ function textoClases(cantidad: number): string {
                   variante="secundario"
                   :icono="Ban"
                   :aria-label="`Desactivar ${espacio.nombre}`"
+                  :cargando="espacioEnAccion === espacio.id"
+                  :deshabilitado="espacioEnAccion !== null"
                   @click="desactivar(espacio)"
                 >
                   Desactivar
@@ -305,6 +315,8 @@ function textoClases(cantidad: number): string {
                   variante="secundario"
                   :icono="Undo2"
                   :aria-label="`Reactivar ${espacio.nombre}`"
+                  :cargando="espacioEnAccion === espacio.id"
+                  :deshabilitado="espacioEnAccion !== null"
                   @click="reactivar(espacio)"
                 >
                   Reactivar

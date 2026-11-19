@@ -93,7 +93,6 @@ function alPulsarTecla(evento: KeyboardEvent, valor: string): void {
   display: flex;
   flex-wrap: wrap;
   gap: var(--espacio-lg);
-  margin-bottom: var(--espacio-xl);
   border-bottom: 1px solid var(--color-borde);
 }
 

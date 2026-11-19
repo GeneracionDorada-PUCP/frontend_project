@@ -27,5 +27,16 @@ const PESTANAS: Pestana[] = [
 </script>
 
 <template>
-  <BasePestanas :pestanas="PESTANAS" etiqueta="Secciones de asistencia" />
+  <BasePestanas
+    :pestanas="PESTANAS"
+    etiqueta="Secciones de asistencia"
+    class="pestanas-asistencia"
+  />
 </template>
+
+<style scoped>
+/* La barra no deja espacio propio: cada pantalla decide cuánto separa las pestañas de su contenido. */
+.pestanas-asistencia {
+  margin-bottom: var(--espacio-xl);
+}
+</style>

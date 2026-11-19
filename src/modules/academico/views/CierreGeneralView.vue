@@ -190,7 +190,12 @@ onMounted(async () => {
       subtitulo="Supervisa la finalización de los cursos, cierra el bimestre y consulta las libretas."
     />
 
-    <BasePestanas v-model="pestana" :pestanas="PESTANAS" etiqueta="Secciones" />
+    <BasePestanas
+      v-model="pestana"
+      :pestanas="PESTANAS"
+      etiqueta="Secciones"
+      class="cierre-general__pestanas"
+    />
 
     <LibretaConsulta v-if="pestana === 'libreta'" />
 
@@ -367,6 +372,9 @@ onMounted(async () => {
 
 <style src="../styles/academico.css"></style>
 <style scoped>
+.cierre-general__pestanas {
+  margin-bottom: var(--espacio-xl);
+}
 .cierre-general__bloqueos {
   display: grid;
   gap: var(--espacio-xs);

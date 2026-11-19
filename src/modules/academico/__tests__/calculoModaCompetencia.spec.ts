@@ -313,5 +313,31 @@ describe('Cálculo de Moda y Consolidación de Competencia (AC-H11)', () => {
     expect(resumen.empatesCriticos).toBe(1);
     expect(resumen.estado).toBe('PENDIENTE_VALIDAR');
   });
+
+  it('distingue el resultado calculado automáticamente de una validación manual', () => {
+    const est = consolidarEstudianteCompetencia({
+      matriculaId: 'm-auto',
+      nombres: 'Ana',
+      apellidoPaterno: 'QA',
+      apellidoMaterno: '',
+      documento: '70000001',
+      aportes: [
+        {
+          id: 'aporte-auto',
+          entregableId: 'e-auto',
+          entregableTitulo: 'Evidencia automática',
+          esPadre: false,
+          notaOriginal: 15,
+          nivelLogro: 'A',
+          estado: 'CALIFICADO',
+          peso: 1,
+        },
+      ],
+    });
+
+    expect(est.estadoValidacion).toBe('VALIDADO');
+    expect(est.esValidacionManual).toBe(false);
+    expect(est.nivelFinal).toBe('A');
+  });
 });
 

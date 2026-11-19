@@ -112,7 +112,7 @@ async function cargarDatos(): Promise<void> {
 
     if (preview?.resultados) {
       for (const r of preview.resultados) {
-        if (r.nivelLogro) {
+        if (r.esValidacionManual && r.nivelLogro) {
           validacionesPersistidasMap.set(`${r.competenciaId}:${r.matriculaId}`, {
             nivel: r.nivelLogro.nombre as NivelLogroCNEB,
             observacion: r.observacion ?? undefined,
@@ -455,9 +455,12 @@ async function cargarDatos(): Promise<void> {
           .get(comp.id)
           ?.find((e) => e.matriculaId === alu.matriculaId);
 
+        const esValidacionManual =
+          estudianteExistente?.esValidacionManual ?? Boolean(validacionPersistida);
+
         const nivelManual =
-          estudianteExistente?.estadoValidacion === 'VALIDADO'
-            ? estudianteExistente.nivelFinal
+          esValidacionManual
+            ? (estudianteExistente?.nivelFinal ?? validacionPersistida?.nivel)
             : validacionPersistida?.nivel;
 
         const observacionManual =
@@ -477,6 +480,7 @@ async function cargarDatos(): Promise<void> {
           documento: alu.documento,
           aportes: aportesEstudiante,
           nivelManual,
+          esValidacionManual,
           observacionManual,
           ultimoDocente,
           fechaModificacion,
@@ -547,6 +551,7 @@ function handleActualizarNivelEstudiante(payload: {
   est.nivelFinal = payload.nivel;
   est.observacion = payload.observacion ?? est.observacion;
   est.estadoValidacion = 'VALIDADO';
+  est.esValidacionManual = true;
   est.ultimoDocente = props.curso.docente;
   est.fechaModificacion = 'Hoy ' + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 

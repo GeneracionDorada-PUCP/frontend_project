@@ -105,6 +105,7 @@ export function consolidarEstudianteCompetencia(params: {
   documento: string;
   aportes: AporteCompetencia[];
   nivelManual?: NivelLogroCNEB | null;
+  esValidacionManual?: boolean;
   observacionManual?: string;
   ultimoDocente?: string | null;
   fechaModificacion?: string | null;
@@ -117,6 +118,7 @@ export function consolidarEstudianteCompetencia(params: {
     documento,
     aportes,
     nivelManual,
+    esValidacionManual = false,
     observacionManual = '',
     ultimoDocente = null,
     fechaModificacion = null,
@@ -161,6 +163,7 @@ export function consolidarEstudianteCompetencia(params: {
     modaSugerida: moda,
     nivelFinal,
     estadoValidacion,
+    esValidacionManual,
     observacion: observacionManual,
     ultimoDocente,
     fechaModificacion,
@@ -196,6 +199,9 @@ export function calcularResumenCompetencia(params: {
   const estudiantesValidados = estudiantes.filter(
     (e) => e.estadoValidacion === 'VALIDADO',
   ).length;
+  const estudiantesConfirmados = estudiantes.filter(
+    (e) => e.estadoValidacion === 'VALIDADO' && e.esValidacionManual,
+  ).length;
   const empatesCriticos = estudiantes.filter(
     (e) => e.estadoValidacion === 'EMPATE_CRITICO',
   ).length;
@@ -209,7 +215,7 @@ export function calcularResumenCompetencia(params: {
   if (!trabajadaEnBimestre) {
     estado = 'NO_TRABAJADA';
   } else if (estudiantesValidados === totalEstudiantes && totalEstudiantes > 0) {
-    estado = 'VALIDADA';
+    estado = estudiantesConfirmados === totalEstudiantes ? 'VALIDADA' : 'CALCULADA';
   } else {
     estado = 'PENDIENTE_VALIDAR';
   }

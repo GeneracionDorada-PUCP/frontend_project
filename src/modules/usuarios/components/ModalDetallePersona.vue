@@ -33,6 +33,7 @@ import type {
   TutoriaDocente,
   VistaRolesPersona,
 } from '../types/usuarios';
+import { opcionesDeAnios } from '@/modules/estructura-escolar/utils/estadoAnio';
 import { etiquetaEstadoCuenta } from '../utils/estadoCuenta';
 import { ubicacionDeAsignacion } from '../utils/asignaciones';
 import BotonBloqueoUsuario from './BotonBloqueoUsuario.vue';
@@ -84,9 +85,7 @@ const estudiante = computed(() =>
 const apoderado = computed(() =>
   props.tipo === 'apoderado' ? (props.persona as ApoderadoItem) : null,
 );
-const opcionesAnio = computed<OpcionSelect[]>(() =>
-  anios.value.map((a) => ({ valor: a.id, etiqueta: `Año escolar ${a.anio}` })),
-);
+const opcionesAnio = computed<OpcionSelect[]>(() => opcionesDeAnios(anios.value));
 
 // --- Roles y acceso: la vista vive en el store, que comparte con la ventana de gestión de roles ---
 const rolesStore = useRolesStore();

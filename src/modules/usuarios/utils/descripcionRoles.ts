@@ -6,7 +6,7 @@ import type { RolNombre } from '../types/usuarios';
  */
 export const DESCRIPCION_DE_ROL: Partial<Record<RolNombre, string>> = {
   Director:
-    'Dirige la institución: configura la estructura escolar, el año y los pagos, y supervisa lo académico y la asistencia. Solo puede haber uno activo.',
+    'Dirige la institución: configura la estructura escolar, el año y los pagos, y supervisa lo académico. Solo puede haber uno activo.',
   Administrador: 'Gestiona usuarios, matrículas, pagos y el armado de horarios.',
   Docente: 'Dicta sus cursos, registra entregables y califica. Consulta su horario.',
   Apoderado: 'Ve a sus hijos matriculados y consulta pensiones.',

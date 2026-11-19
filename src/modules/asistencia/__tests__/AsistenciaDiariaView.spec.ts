@@ -929,7 +929,7 @@ describe('AsistenciaDiariaView: fecha', () => {
       return wrapper.find('[aria-busy="true"]');
     }
 
-    it('con un día ya visible muestra el indicador y atenúa el contenido mientras llega el nuevo día', async () => {
+    it('con un día ya visible muestra el loader estándar en lugar del contenido mientras llega el nuevo día', async () => {
       const wrapper = await montar(dia('HOY', false));
       expect(wrapper.find('.base-loader').exists()).toBe(false);
       expect(region(wrapper).exists()).toBe(false);
@@ -939,8 +939,9 @@ describe('AsistenciaDiariaView: fecha', () => {
       await wrapper.find('input[type="date"]').setValue('2026-10-28');
 
       expect(wrapper.find('.base-loader').text()).toContain('Cargando asistencia');
-      expect(region(wrapper).exists()).toBe(true);
-      expect(region(wrapper).find('table').exists()).toBe(true);
+      expect(wrapper.find('.base-loader--normal').exists()).toBe(true);
+      expect(wrapper.find('.base-loader--compacto').exists()).toBe(false);
+      expect(wrapper.find('table').exists()).toBe(false);
       expect(wrapper.find('input[type="date"]').exists()).toBe(true);
 
       espera.resolver({ ...dia('PASADO', true), fecha: '2026-10-28' });

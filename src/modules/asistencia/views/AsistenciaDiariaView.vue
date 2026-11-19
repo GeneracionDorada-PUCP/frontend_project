@@ -320,20 +320,10 @@ onBeforeUnmount(() => clearTimeout(temporizadorFecha));
         </div>
       </section>
 
-      <!-- Con un día ya en pantalla, el cambio de fecha deja ese día atenuado y avisa que llega otro. -->
-      <BaseLoader
-        v-if="store.cargando"
-        tamano="compacto"
-        texto="Cargando asistencia…"
-        class="asistencia__aviso-carga"
-      />
+      <!-- Al cambiar de fecha, el loader estándar ocupa el lugar del día; la barra con la fecha sigue a la vista. -->
+      <BaseLoader v-if="store.cargando" texto="Cargando asistencia…" />
 
-      <div
-        v-if="mostrarDia"
-        class="asistencia__dia"
-        :class="{ 'asistencia__dia--cargando': store.cargando }"
-        :aria-busy="store.cargando ? 'true' : undefined"
-      >
+      <div v-else-if="mostrarDia" class="asistencia__dia">
         <!-- Los días que no admiten marcar ni consultar solo muestran su mensaje. -->
         <BaseEstadoVacio
           v-if="store.modo === 'fueraDelAnio'"
@@ -402,15 +392,6 @@ onBeforeUnmount(() => clearTimeout(temporizadorFecha));
   flex-wrap: wrap;
   gap: var(--espacio-md);
   margin-left: auto;
-}
-
-.asistencia__aviso-carga {
-  margin-bottom: var(--espacio-lg);
-}
-
-.asistencia__dia--cargando {
-  opacity: 0.5;
-  transition: opacity 0.15s;
 }
 
 @media (max-width: 599px) {

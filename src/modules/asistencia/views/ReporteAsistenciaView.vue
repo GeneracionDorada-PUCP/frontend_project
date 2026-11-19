@@ -184,19 +184,10 @@ onMounted(() => cargar());
         </BaseBoton>
       </section>
 
-      <!-- Con un reporte ya en pantalla, el cambio de periodo lo deja atenuado y avisa que llega otro. -->
-      <BaseLoader
-        v-if="store.cargando"
-        tamano="compacto"
-        texto="Cargando reporte…"
-        class="reporte__aviso-carga"
-      />
+      <!-- Al cambiar de periodo, el loader estándar ocupa el lugar del reporte; el selector sigue a la vista. -->
+      <BaseLoader v-if="store.cargando" texto="Cargando reporte…" />
 
-      <div
-        class="reporte__contenido"
-        :class="{ 'reporte__contenido--cargando': store.cargando }"
-        :aria-busy="store.cargando ? 'true' : undefined"
-      >
+      <div v-else class="reporte__contenido">
         <template v-if="!errorDeCarga">
           <BaseEstadoVacio
             v-if="!store.hayDatos"
@@ -253,15 +244,6 @@ onMounted(() => cargar());
 
 .reporte__exportar {
   margin-left: auto;
-}
-
-.reporte__aviso-carga {
-  margin-bottom: var(--espacio-lg);
-}
-
-.reporte__contenido--cargando {
-  opacity: 0.5;
-  transition: opacity 0.15s;
 }
 
 .reporte__pie {

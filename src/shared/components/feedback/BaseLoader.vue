@@ -3,7 +3,7 @@ import { LoaderCircle } from '@lucide/vue';
 
 interface Props {
   texto?: string;
-  tamano?: 'normal' | 'grande' | 'compacto';
+  tamano?: 'normal' | 'grande';
 }
 
 withDefaults(defineProps<Props>(), {
@@ -69,21 +69,6 @@ withDefaults(defineProps<Props>(), {
   font-weight: 500;
   color: var(--color-texto);
   text-align: center;
-}
-
-/* Compacto: una fila de poca altura, para avisar la carga mientras el contenido anterior sigue a la vista. */
-.base-loader--compacto {
-  gap: var(--espacio-sm);
-  padding: var(--espacio-md) var(--espacio-lg);
-}
-
-.base-loader--compacto .base-loader__icono {
-  width: var(--tamano-icono);
-  height: var(--tamano-icono);
-}
-
-.base-loader--compacto .base-loader__texto {
-  font-size: var(--texto-secundario);
 }
 
 @keyframes base-loader-giro {

@@ -24,7 +24,6 @@ import BaseCampo from '@/shared/components/forms/BaseCampo.vue';
 import BaseBoton from '@/shared/components/forms/BaseBoton.vue';
 import BaseInput from '@/shared/components/forms/BaseInput.vue';
 import { useErrorApi } from '@/shared/composables/useErrorApi';
-import CampoSeleccion from '@/modules/matricula/components/CampoSeleccion.vue';
 import EtiquetaEstado from '@/modules/matricula/components/EtiquetaEstado.vue';
 import TablaObligaciones from '@/modules/matricula/components/TablaObligaciones.vue';
 import TarjetaSeccion from '@/modules/matricula/components/TarjetaSeccion.vue';
@@ -59,7 +58,6 @@ const cargando = ref(true);
 const procesando = ref(false);
 const exito = ref('');
 const porcentaje = ref('0');
-const seccionId = ref('');
 const editandoDescuento = ref(false);
 const mostrarObservacion = ref(false);
 const observacion = ref('');
@@ -114,22 +112,14 @@ const pensionPrevia = computed(() =>
     : null,
 );
 
-const opcionesSeccion = computed(() =>
-  (revision.value?.seccionesDisponibles ?? []).map((s) => ({
-    valor: s.id,
-    texto: `Sección ${s.nombre} — ${s.vacantes} vacante${s.vacantes === 1 ? '' : 's'} de ${s.aforo}`,
-    deshabilitada: s.vacantes === 0,
-  })),
-);
-
-const seccionSeleccionada = computed(
-  () => revision.value?.seccionesDisponibles.find((s) => s.id === seccionId.value) ?? null,
+const hayVacantesDisponibles = computed(() =>
+  (revision.value?.seccionesDisponibles ?? []).some((s) => s.vacantes > 0),
 );
 
 const puedeAprobar = computed(
   () =>
     pendiente.value &&
-    Boolean(seccionId.value) &&
+    hayVacantesDisponibles.value &&
     !errorPorcentaje.value &&
     revision.value?.tarifas !== null &&
     (revision.value?.impedimentos.length ?? 0) === 0,
@@ -149,7 +139,6 @@ const errorObservacion = computed(() => {
 function aplicarRevision(datos: RevisionSolicitud): void {
   revision.value = datos;
   porcentaje.value = String(datos.porcentajeDescuento);
-  seccionId.value = datos.seccionAsignada?.id ?? datos.seccionSugeridaId ?? '';
 }
 
 async function cargarCobros(): Promise<void> {
@@ -171,7 +160,7 @@ async function cargar(): Promise<void> {
   }
 }
 
-watch([porcentaje, seccionId, observacion], () => {
+watch([porcentaje, observacion], () => {
   limpiarError();
   exito.value = '';
 });
@@ -190,12 +179,11 @@ async function confirmarAprobacion(): Promise<void> {
   try {
     aplicarRevision(
       await matriculaService.aprobar(matriculaId.value, {
-        seccionGradoAnioId: seccionId.value,
         porcentajeDescuento: Number(porcentaje.value),
       }),
     );
     await cargarCobros();
-    exito.value = 'Ficha aprobada. Se emitió la orden de pago y la familia ya la ve en su portal.';
+    exito.value = 'Ficha aprobada. Se asignó la sección con mayor disponibilidad y se emitió la orden de pago.';
     aprobacionCompletada.value = true;
   } catch (error: unknown) {
     manejarError(error);
@@ -362,22 +350,17 @@ onMounted(cargar);
             titulo="Asignación de sección"
             :descripcion="`Aula del ${revision.gradoDestino?.nombre ?? 'grado destino'} en ${revision.anio}`"
           >
+            <template #acciones><span class="revision__insignia">AUTOMÁTICA</span></template>
             <div v-if="pendiente" class="revision__seccion">
-              <CampoSeleccion
-                v-model="seccionId"
-                etiqueta="Sección asignada"
-                obligatorio
-                placeholder="Seleccione la sección"
-                :opciones="opcionesSeccion"
-                ayuda="La vacante se reserva al aprobar la ficha"
+              <BaseInput
+                model-value="Asignación automática (sección con mayor cantidad de vacantes libres)"
+                etiqueta="Criterio de asignación"
+                deshabilitado
               />
-              <p v-if="seccionSeleccionada" class="revision__nota">
-                Sección {{ seccionSeleccionada.nombre }}:
-                {{ seccionSeleccionada.matriculados }} matriculados de
-                {{ seccionSeleccionada.aforo }} · {{ seccionSeleccionada.vacantes }} vacante{{
-                  seccionSeleccionada.vacantes === 1 ? '' : 's'
-                }}
-                disponible{{ seccionSeleccionada.vacantes === 1 ? '' : 's' }}
+              <p class="revision__nota">
+                Al aprobar la ficha, el sistema asignará automáticamente la sección del
+                {{ revision.gradoDestino?.nombre ?? 'grado destino' }} con mayor disponibilidad de
+                cupos.
               </p>
             </div>
             <BaseInput
@@ -582,9 +565,9 @@ onMounted(cargar);
                 }}
                 cuotas)
               </p>
-              <p v-if="pendiente && !seccionId" class="orden__aviso">
+              <p v-if="pendiente && !hayVacantesDisponibles" class="orden__aviso">
                 <Info aria-hidden="true" />
-                Asigne la sección del estudiante en el paso 2 para poder aprobar.
+                No quedan vacantes disponibles en las secciones de este grado.
               </p>
               <div v-if="revision.tarifas" class="orden__fecha">
                 <span>
@@ -597,8 +580,8 @@ onMounted(cargar);
               </div>
               <p class="orden__info">
                 <Info aria-hidden="true" />
-                Al confirmar, se generará la orden de pago oficial y la familia la verá en su portal
-                para pagarla.
+                Al confirmar, se asignará automáticamente la sección con mayor disponibilidad y se
+                generará la orden de pago oficial.
               </p>
             </template>
 

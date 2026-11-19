@@ -54,7 +54,10 @@ async function listarProceso(filtro: FiltroListado): Promise<ListadoProceso> {
       anioEscolarId: filtro.anioEscolarId || undefined,
       buscar: filtro.buscar?.trim() || undefined,
       gradoId: filtro.gradoId || undefined,
+      seccionGradoAnioId: filtro.seccionGradoAnioId || undefined,
       estado: filtro.estado || undefined,
+      origen: filtro.origen || undefined,
+      etapaContinuidad: filtro.etapaContinuidad || undefined,
       pagina: filtro.pagina,
       tamanoPagina: filtro.tamanoPagina,
     },
@@ -111,7 +114,6 @@ async function descargarDocumento(id: string, documento: DocumentoMatricula): Pr
   return respuesta.data;
 }
 
-// 1. Agregar el tipo de datos que se enviará desde el formulario del Admin
 export interface DatosRegistroEstudianteAdmin {
   dniEstudiante: string;
   nombresEstudiante: string;
@@ -122,7 +124,6 @@ export interface DatosRegistroEstudianteAdmin {
   gradoId: string;
   anioEscolarId: string;
 
-  // Datos del Apoderado para generar su cuenta
   dniApoderado: string;
   nombresApoderado: string;
   apellidoPaternoApoderado: string;
@@ -133,11 +134,6 @@ export interface DatosRegistroEstudianteAdmin {
   parentesco: string;
 }
 
-/**
- * Permite al Administrador registrar a un estudiante nuevo.
- * En el Backend esto crea: Persona, Estudiante, Apoderado, Matrícula Pendiente
- * y genera automáticamente las credenciales de acceso para el Apoderado.
- */
 export interface RespuestaRegistroEstudiante {
   mensaje: string;
   estudianteId: string;
@@ -156,7 +152,7 @@ async function registrarEstudianteAdmin(
   );
   return respuesta.data;
 }
-// 1. Interfaz para la respuesta de apoderados
+
 export interface ApoderadoResultadoBusqueda {
   apoderadoId: string;
   personaId: string;
@@ -166,7 +162,6 @@ export interface ApoderadoResultadoBusqueda {
   telefono: string;
 }
 
-// 2. Función de búsqueda
 async function buscarApoderados(query: string): Promise<ApoderadoResultadoBusqueda[]> {
   const respuesta = await http.get<ApoderadoResultadoBusqueda[]>(
     '/matriculas/gestion/apoderados/buscar',
@@ -176,6 +171,7 @@ async function buscarApoderados(query: string): Promise<ApoderadoResultadoBusque
   );
   return respuesta.data;
 }
+
 /** AD-H01: el administrador inicia la matrícula por continuidad de un estudiante. */
 async function iniciarContinuidad(
   estudianteId: string,
@@ -203,7 +199,33 @@ async function revertirRetiro(matriculaId: string): Promise<ResultadoRetiro> {
   return respuesta.data;
 }
 
-// 2. Exportar la nueva función dentro del objeto matriculaService
+/** Modificación masiva de porcentajes de descuento (PATCH /matriculas/descuentos-masivos). */
+async function actualizarDescuentosMasivos(
+  items: { matricula_id: string; porcentaje_descuento: number }[],
+): Promise<{ actualizados: number }> {
+  const respuesta = await http.patch<{ actualizados: number }>(
+    '/matriculas/descuentos-masivos',
+    items,
+  );
+  return respuesta.data;
+}
+
+/** Confirma descuentos y genera órdenes de pago pasando a PENDIENTE_PAGO (POST /matriculas/aprobar-descuentos). */
+async function aprobarDescuentos(anioEscolarId?: string): Promise<{ procesados: number }> {
+  const respuesta = await http.post<{ procesados: number }>('/matriculas/aprobar-descuentos', {
+    anioEscolarId: anioEscolarId || undefined,
+  });
+  return respuesta.data;
+}
+
+/** Aprueba la ficha modificada en PENDIENTE_VALIDACION_FICHA (PATCH /matriculas/:id/aprobar-ficha). */
+async function aprobarFicha(matriculaId: string): Promise<{ exito: boolean; mensaje?: string }> {
+  const respuesta = await http.patch<{ exito: boolean; mensaje?: string }>(
+    `/matriculas/${matriculaId}/aprobar-ficha`,
+  );
+  return respuesta.data;
+}
+
 export const matriculaService = {
   listarAniosMatriculables,
   listarSeccionesConVacantes,
@@ -212,9 +234,12 @@ export const matriculaService = {
   listarProceso,
   obtenerRevision,
   aprobar,
+  aprobarFicha,
   observar,
   obtener,
   actualizarDescuento,
+  actualizarDescuentosMasivos,
+  aprobarDescuentos,
   descargarDocumento,
   registrarEstudianteAdmin,
   buscarApoderados,

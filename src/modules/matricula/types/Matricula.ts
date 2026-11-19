@@ -14,7 +14,7 @@ export type TipoPago = 'MATRICULA' | 'PENSION' | 'COBRO_ADICIONAL';
 export type Parentesco =
   'MADRE' | 'PADRE' | 'TUTOR_LEGAL' | 'ABUELO_A' | 'HERMANO_A' | 'TIO_A' | 'OTRO';
 
-/** Etapa del proceso de matrícula de un estudiante. */
+/** Etapa del proceso de matrícula de un estudiante (compatibilidad con estado clásico). */
 export type EstadoProceso =
   | 'SIN_INICIAR'
   | 'OBSERVADA'
@@ -22,7 +22,15 @@ export type EstadoProceso =
   | 'PENDIENTE_PAGO'
   | 'MATRICULADO'
   | 'ANULADA'
-  | 'RETIRADO';
+  | 'RETIRADO'
+  | 'CONFIRMADA';
+
+/** Etapa de continuidad calculada por el backend para el año por abrir. */
+export type EtapaContinuidad =
+  | 'PENDIENTE_CONFIRMACION_FICHA'
+  | 'PENDIENTE_VALIDACION_FICHA'
+  | 'PENDIENTE_VALIDACION_DESCUENTO'
+  | 'PENDIENTE_PAGO';
 
 /** Resultado de promoción del año de origen que registra el módulo Académico (AC-H27). */
 export type ResultadoPromocion =
@@ -58,6 +66,8 @@ export interface FilaProceso {
   dni: string;
   tipo: TipoSolicitud;
   estado: EstadoProceso;
+  etapaContinuidad?: EtapaContinuidad | null;
+  etapa_continuidad?: EtapaContinuidad | null;
   matriculaId: string | null;
   fechaEnvio: string | null;
   gradoDestino: Referencia | null;
@@ -185,6 +195,10 @@ export interface FormularioFicha {
   exoneracionEducacionFisicaVigente: boolean;
   documentosRequeridos: boolean;
   observacion: string | null;
+  matriculaId?: string;
+  id?: string;
+  etapaContinuidad?: EtapaContinuidad | null;
+  etapa_continuidad?: EtapaContinuidad | null;
   /** PDF adjuntados en un envío anterior (corrección de una ficha observada) */
   documentosPrevios?: string[];
   gradoActual?: Referencia | null;
@@ -239,6 +253,10 @@ export interface ResumenProceso {
   pendientePago: number;
   matriculados: number;
   retirados: number;
+  pendienteConfirmacionFicha?: number;
+  pendienteValidacionFicha?: number;
+  pendienteValidacionDescuento?: number;
+  pendientePagoOConfirmada?: number;
 }
 
 export interface ListadoProceso {
@@ -252,7 +270,10 @@ export interface FiltroListado {
   anioEscolarId?: string;
   buscar?: string;
   gradoId?: string;
+  seccionGradoAnioId?: string;
   estado?: EstadoProceso | '';
+  origen?: 'CONTINUIDAD' | 'ADMISION' | '';
+  etapaContinuidad?: EtapaContinuidad | '';
   pagina?: number;
   tamanoPagina?: number;
 }

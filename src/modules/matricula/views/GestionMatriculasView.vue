@@ -147,8 +147,8 @@ const esPorAbrir = computed(() => anioSeleccionadoObj.value?.estado === 'POR_ABR
 const esActivo = computed(() => anioSeleccionadoObj.value?.estado === 'ACTIVO');
 
 const etiquetaAnio = computed(() => {
-  if (esPorAbrir.value) return 'AÑO POR ABRIR';
-  if (esActivo.value) return 'AÑO EN CURSO';
+  if (esPorAbrir.value) { return 'AÑO POR ABRIR'; }
+  if (esActivo.value) { return 'AÑO EN CURSO'; }
   return '';
 });
 
@@ -247,7 +247,7 @@ const alumnosDescuentos = computed(() => {
 
   return alumnosDescuentosRaw.value.filter((a) => {
     const etapaDirecta = a.etapaContinuidad ?? a.etapa_continuidad;
-    if (etapaDirecta === 'PENDIENTE_VALIDACION_DESCUENTO') return true;
+    if (etapaDirecta === 'PENDIENTE_VALIDACION_DESCUENTO') { return true; }
     const etapaListado =
       (a.dni && mapaEtapaListado.get(a.dni)) ||
       (a.matriculaId && mapaEtapaListado.get(a.matriculaId));
@@ -294,7 +294,7 @@ function toggleSeleccionarTodos(): void {
 }
 
 function toggleSeleccionAlumno(matriculaId: string | null): void {
-  if (!matriculaId) return;
+  if (!matriculaId) { return; }
   const idx = seleccionadosDescuentos.value.indexOf(matriculaId);
   if (idx >= 0) {
     seleccionadosDescuentos.value.splice(idx, 1);
@@ -638,7 +638,7 @@ function gradoYSeccion(fila: FilaProceso): string {
 }
 
 function porcentajeOcupacion(s: SeccionVacantes): number {
-  if (s.aforo <= 0) return 0;
+  if (s.aforo <= 0) { return 0; }
   return Math.min(Math.round((s.matriculados / s.aforo) * 100), 100);
 }
 

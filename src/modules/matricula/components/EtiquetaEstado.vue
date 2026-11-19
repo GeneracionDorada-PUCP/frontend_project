@@ -19,7 +19,7 @@ const props = withDefaults(defineProps<Props>(), { tipo: 'proceso' });
 
 const texto = computed(() => {
   // CONFIRMADA siempre se muestra como "Matriculado" (verde, idéntico al badge de MATRICULADO)
-  if (props.estado === 'CONFIRMADA') return 'Matriculado';
+  if (props.estado === 'CONFIRMADA'){ return 'Matriculado'};
   if (props.tipo === 'etapa_continuidad' || props.estado in ETIQUETA_ETAPA_CONTINUIDAD) {
     if (ETIQUETA_ETAPA_CONTINUIDAD[props.estado as string]) {
       return ETIQUETA_ETAPA_CONTINUIDAD[props.estado as string];

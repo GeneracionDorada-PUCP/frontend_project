@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import { storeToRefs } from 'pinia';
-import { useRoute } from 'vue-router';
+import { useRoute, useRouter } from 'vue-router';
 import { useErrorApi } from '@/shared/composables/useErrorApi';
 import { useAuthStore } from '@/modules/auth/stores/authStore';
 import {
@@ -65,6 +65,7 @@ import type {
 } from '../types/Entregable';
 
 const route = useRoute();
+const router = useRouter();
 const authStore = useAuthStore();
 const entregablesStore = useEntregablesStore();
 
@@ -165,6 +166,23 @@ const cursoSeleccionado = computed(() => {
       : 'Sin periodo disponible',
   };
 });
+
+function abrirConsolidacionCompetencias(): void {
+  const curso = cursoSeleccionado.value;
+  const periodo = periodoSeleccionado.value;
+  if (!curso || !periodo) {
+    return;
+  }
+  void router.push({
+    name: 'docente-entregables',
+    query: {
+      anioId: curso.anioEscolarId,
+      periodoId: periodo.id,
+      asignacionCursoId: curso.id,
+      tab: 'competencias',
+    },
+  });
+}
 
 const estadoPeriodo = computed(
   () => entregablesStore.estadoPeriodoVigente ?? periodoSeleccionado.value?.estado ?? null,
@@ -1144,6 +1162,9 @@ async function handleConfirmarGuardar(): Promise<void> {
             evaluado contribuye a la consolidación de la competencia.
           </p>
         </div>
+        <BaseBoton :icono="ChartColumn" variante="secundario" @click="abrirConsolidacionCompetencias">
+          Abrir consolidación
+        </BaseBoton>
       </div>
 
       <div v-if="!competencias.length" class="academico-panel">

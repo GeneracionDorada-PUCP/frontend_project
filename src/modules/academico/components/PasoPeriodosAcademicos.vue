@@ -33,8 +33,6 @@ const nombres = computed(
   () => ({ BIMESTRE: 'Bimestre', TRIMESTRE: 'Trimestre', SEMESTRE: 'Semestre' })[props.modalidad],
 );
 const cantidad = computed(() => cantidadPeriodos(props.modalidad));
-const hoy = new Date();
-hoy.setHours(0, 0, 0, 0);
 const fechasValidas = computed(() => {
   const inicioAnio = dateOnly(props.fechaInicio);
   const finAnio = dateOnly(props.fechaFin);
@@ -64,7 +62,20 @@ const etiquetaValidacion = computed(() =>
 function dateOnly(value: string): Date {
   return new Date(`${value.slice(0, 10)}T00:00:00`);
 }
-function estadoFecha(periodo: PeriodoAcademicoConfiguracion): string {
+function estadoPeriodo(periodo: PeriodoAcademicoConfiguracion): string {
+  if (periodo.estado === 'ABIERTO') {
+    return 'En curso';
+  }
+  if (periodo.estado === 'CERRADO') {
+    return 'Finalizado';
+  }
+  if (periodo.estado === 'POR_ABRIR') {
+    return 'Programado';
+  }
+
+  // Solo aplica a periodos nuevos aún no persistidos en la BD.
+  const hoy = new Date();
+  hoy.setHours(0, 0, 0, 0);
   const inicio = dateOnly(periodo.fechaInicio);
   const fin = dateOnly(periodo.fechaFin);
   if (hoy < inicio) {
@@ -85,6 +96,7 @@ function cargarDesdeStore(): void {
           orden,
           fechaInicio: fechaInicio.slice(0, 10),
           fechaFin: fechaFin.slice(0, 10),
+          estado: existentes.find((periodo) => periodo.orden === orden)?.estado,
         }))
       : props.soloLectura
         ? []
@@ -147,8 +159,8 @@ onMounted(cargarDesdeStore);
               <td>
                 <span
                   class="estado"
-                  :class="`estado--${estadoFecha(periodo).toLowerCase().replace(' ', '-')}`"
-                  >{{ estadoFecha(periodo) }}</span
+                  :class="`estado--${estadoPeriodo(periodo).toLowerCase().replace(' ', '-')}`"
+                  >{{ estadoPeriodo(periodo) }}</span
                 >
               </td>
               <td v-if="!soloLectura">

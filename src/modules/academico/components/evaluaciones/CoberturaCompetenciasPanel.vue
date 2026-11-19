@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { computed } from 'vue';
-import { BadgeCheck, CircleAlert, CircleCheck } from '@lucide/vue';
+import { computed, ref } from 'vue';
+import { BadgeCheck, ChevronDown, CircleAlert, CircleCheck } from '@lucide/vue';
 
 import type { CoberturaCurso } from '../../types/EvaluacionesNotas';
 
@@ -9,6 +9,7 @@ interface Props {
 }
 
 const props = defineProps<Props>();
+const abierto = ref(false);
 
 const porcentaje = computed(() =>
   props.cobertura.totalExigibles
@@ -59,17 +60,33 @@ function formatearHojas(hojas: { titulo: string }[]): string {
 
 <template>
   <section class="cobertura academico-panel" aria-labelledby="titulo-cobertura">
-    <header class="cobertura__cabecera">
+    <button
+      class="cobertura__disparador"
+      type="button"
+      :aria-expanded="abierto"
+      aria-controls="contenido-cobertura"
+      @click="abierto = !abierto"
+    >
+      <span class="cobertura__cabecera">
       <span class="cobertura__icono"><BadgeCheck :size="22" aria-hidden="true" /></span>
-      <div class="cobertura__titulos">
-        <h3 id="titulo-cobertura">Panel de Cobertura Curricular de Competencias</h3>
-        <p>Validación de instrumentos frente al Currículo Nacional (CNEB)</p>
-      </div>
+      <span class="cobertura__titulos">
+        <span id="titulo-cobertura" class="cobertura__titulo">Panel de Cobertura Curricular de Competencias</span>
+        <span class="cobertura__subtitulo">Validación de instrumentos frente al Currículo Nacional (CNEB)</span>
+      </span>
       <span class="cobertura__estado" :class="`cobertura__estado--${estado.clase}`">
         <span class="cobertura__estado-punto" aria-hidden="true" />
         {{ estado.texto }}
       </span>
-    </header>
+        <ChevronDown
+          class="cobertura__flecha"
+          :class="{ 'cobertura__flecha--abierta': abierto }"
+          :size="20"
+          aria-hidden="true"
+        />
+      </span>
+    </button>
+
+    <div v-show="abierto" id="contenido-cobertura" class="cobertura__contenido">
 
     <ul v-if="cobertura.observaciones.length" class="cobertura__observaciones">
       <li v-for="observacion in cobertura.observaciones" :key="observacion">{{ observacion }}</li>
@@ -98,6 +115,7 @@ function formatearHojas(hojas: { titulo: string }[]): string {
         </p>
       </article>
     </div>
+    </div>
   </section>
 </template>
 
@@ -107,11 +125,42 @@ function formatearHojas(hojas: { titulo: string }[]): string {
   gap: var(--espacio-lg);
 }
 
+.cobertura__disparador {
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.cobertura__disparador:focus-visible {
+  outline: 3px solid var(--color-primario-suave);
+  outline-offset: 4px;
+  border-radius: var(--radio);
+}
+
+.cobertura__contenido {
+  display: grid;
+  gap: var(--espacio-lg);
+}
+
 .cobertura__cabecera {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--espacio-md);
+}
+
+.cobertura__flecha {
+  flex-shrink: 0;
+  color: var(--color-texto-secundario);
+  transition: transform 160ms ease;
+}
+
+.cobertura__flecha--abierta {
+  transform: rotate(180deg);
 }
 
 .cobertura__icono {
@@ -135,6 +184,23 @@ function formatearHojas(hojas: { titulo: string }[]): string {
   font-size: 17px;
   font-weight: 700;
   color: #1e293b;
+}
+
+.cobertura__titulo,
+.cobertura__subtitulo {
+  display: block;
+}
+
+.cobertura__titulo {
+  font-size: 17px;
+  font-weight: 700;
+  color: #1e293b;
+}
+
+.cobertura__subtitulo {
+  margin-top: 2px;
+  color: var(--color-texto-secundario);
+  font-size: var(--texto-pequeño);
 }
 
 .cobertura__titulos p {

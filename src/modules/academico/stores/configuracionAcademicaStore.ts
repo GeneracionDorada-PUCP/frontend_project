@@ -78,11 +78,14 @@ export const useConfiguracionAcademicaStore = defineStore('configuracionAcademic
   ): Promise<PeriodoAcademico[]> {
     const guardados = await periodosConfiguracionService.guardar(anioId, periodos);
     periodosPorAnio.value[anioId] = guardados;
-    borradoresPeriodosPorAnio.value[anioId] = guardados.map(({ orden, fechaInicio, fechaFin }) => ({
-      orden,
-      fechaInicio: fechaInicio.slice(0, 10),
-      fechaFin: fechaFin.slice(0, 10),
-    }));
+    borradoresPeriodosPorAnio.value[anioId] = guardados.map(
+      ({ orden, fechaInicio, fechaFin, estado }) => ({
+        orden,
+        fechaInicio: fechaInicio.slice(0, 10),
+        fechaFin: fechaFin.slice(0, 10),
+        estado,
+      }),
+    );
     return guardados;
   }
 

@@ -1,20 +1,25 @@
 <script setup lang="ts">
 import { computed } from 'vue';
-import { Award, CircleCheckBig, Eye, SquarePen } from '@lucide/vue';
+import { Award, Eye, SquarePen } from '@lucide/vue';
 
 import BaseBoton from '@/shared/components/forms/BaseBoton.vue';
 import type { ValidacionFinalizacion } from '../../types/FinalizacionCurso';
-import type { ResumenCursoNotas, SituacionCurso } from '../../types/EvaluacionesNotas';
+import type {
+  EstadoCompetenciasTarjeta,
+  ResumenCursoNotas,
+  SituacionCurso,
+} from '../../types/EvaluacionesNotas';
 import { conteo, formatearFecha } from '../../utils/periodosEtiquetas';
 import { situacionCurso } from '../../utils/situacionCurso';
 
 interface Props {
   curso: ResumenCursoNotas;
   validacion?: ValidacionFinalizacion;
+  estadoCompetencias?: EstadoCompetenciasTarjeta;
 }
 
 const props = defineProps<Props>();
-const emit = defineEmits<{ abrir: []; abrirCompetencias: []; cerrar: [] }>();
+const emit = defineEmits<{ abrir: []; abrirCompetencias: [] }>();
 
 const INSIGNIAS: Record<SituacionCurso, { texto: string; clase: string }> = {
   SIN_ENTREGABLES: { texto: 'Sin entregables', clase: 'neutro' },
@@ -28,14 +33,41 @@ const INSIGNIAS: Record<SituacionCurso, { texto: string; clase: string }> = {
 
 const situacion = computed(() => situacionCurso(props.curso, props.validacion));
 const insignia = computed(() => INSIGNIAS[situacion.value]);
-const soloConsulta = computed(() =>
-  ['FINALIZADO', 'CERRADO', 'POR_ABRIR'].includes(situacion.value),
+const soloConsulta = computed(
+  () =>
+    ['CERRADO', 'POR_ABRIR'].includes(situacion.value) ||
+    (situacion.value === 'FINALIZADO' &&
+      (props.estadoCompetencias?.consolidacionFinalizada === true ||
+        props.estadoCompetencias?.sinCompetenciasEvaluables === true)),
 );
 const textoAccion = computed(() => {
   if (situacion.value === 'POR_ABRIR') {
     return 'Ver entregables';
   }
-  return soloConsulta.value ? 'Ver resultados' : 'Registrar notas';
+  if (soloConsulta.value) {
+    return 'Ver resultados';
+  }
+  if (situacion.value === 'FINALIZADO') {
+    return 'Consolidar competencias · etapa 2/2';
+  }
+  if (situacion.value === 'LISTO') {
+    return 'Revisar cierre · etapa 1/2';
+  }
+  return 'Registrar notas · etapa 1/2';
+});
+const textoEtapa = computed(() => {
+  if (situacion.value === 'FINALIZADO') {
+    return soloConsulta.value
+      ? 'Etapa 2/2 completada · resultados disponibles'
+      : 'Etapa 2/2 · consolidación por competencias';
+  }
+  if (situacion.value === 'LISTO') {
+    return 'Etapa 1/2 completada · falta cerrar contenidos';
+  }
+  if (situacion.value === 'CERRADO') {
+    return 'Etapas completadas · periodo cerrado';
+  }
+  return 'Etapa 1/2 · registro de contenidos';
 });
 const primerMotivo = computed(() => {
   if (situacion.value !== 'REQUISITOS') {
@@ -67,13 +99,14 @@ const pendientesEstudiantes = computed(
   () => props.curso.estudiantes - props.curso.estudiantesCompletos,
 );
 
-const mostrarBotonCierre = computed(() => {
-  return props.curso.estadoFinalizacion !== 'FINALIZADO' && props.curso.periodoEstado !== 'CERRADO';
-});
+const pendientesDocentes = computed(() => props.estadoCompetencias?.pendientesContenido ?? []);
 
 const motivoNoFinalizable = computed<string | null>(() => {
-  if (situacion.value === 'LISTO') {
+  if (situacion.value === 'FINALIZADO' || situacion.value === 'CERRADO') {
     return null;
+  }
+  if (situacion.value === 'LISTO') {
+    return 'Todos los contenidos están registrados. Solo falta cerrar esta etapa.';
   }
   if (situacion.value === 'POR_ABRIR') {
     return 'El periodo académico aún no ha iniciado.';
@@ -84,6 +117,23 @@ const motivoNoFinalizable = computed<string | null>(() => {
   if (situacion.value === 'REQUISITOS') {
     const motivos = props.validacion?.motivos ?? [];
     if (motivos.length > 0) {
+      const tieneCompetenciaPendiente = motivos.some(
+        (m) =>
+          m.codigo === 'COMPETENCIA_SIN_HOJAS' ||
+          m.codigo === 'CONFIGURACION_INCOMPLETA',
+      );
+      const tieneBorradores = motivos.some((m) =>
+        `${m.mensaje} ${m.hojas?.join(' ') ?? ''}`.toLocaleLowerCase().includes('borrador'),
+      );
+      if (tieneCompetenciaPendiente && tieneBorradores) {
+        return 'No se pueden cerrar las notas: faltan evaluar competencias exigibles y publicar entregables en borrador.';
+      }
+      if (tieneCompetenciaPendiente) {
+        return 'No se pueden cerrar las notas: faltan evaluar competencias exigibles.';
+      }
+      if (tieneBorradores) {
+        return 'No se pueden cerrar las notas: faltan publicar entregables en borrador.';
+      }
       const tieneEmpates = motivos.some(
         (m) =>
           m.codigo === 'NOTA_PENDIENTE' &&
@@ -100,20 +150,27 @@ const motivoNoFinalizable = computed<string | null>(() => {
       if (tieneExoneraciones) {
         return 'No se pueden cerrar las notas: existen estudiantes con exoneraciones que requieren regularización.';
       }
-      return (
-        motivos[0]?.mensaje ??
-        'No se pueden cerrar las notas: faltan evaluar competencias exigibles del grado y/o publicar entregables en borrador.'
-      );
+      return motivos[0]?.mensaje ?? 'No se pueden cerrar las notas: existen requisitos pendientes.';
     }
-    return (
-      'No se pueden cerrar las notas: faltan evaluar competencias exigibles del grado y/o publicar entregables en borrador.'
-    );
+    return 'No se pueden cerrar las notas: existen requisitos pendientes.';
   }
   const pendientes =
     pendientesEstudiantes.value > 0
       ? ` (${pendientesEstudiantes.value} estudiantes con notas pendientes)`
       : '';
   return `No se pueden cerrar las notas: faltan registrar notas${pendientes} y/o evaluar todas las competencias del grado.`;
+});
+const mensajeConsolidacion = computed(() => {
+  if (situacion.value !== 'FINALIZADO' || soloConsulta.value) {
+    return null;
+  }
+  if (pendientesDocentes.value.length > 0) {
+    const pendientes = pendientesDocentes.value
+      .map((item) => (item.docente ? `${item.nombre} (${item.docente})` : item.nombre))
+      .join(', ');
+    return `Falta que otro docente valide sus contenidos: ${pendientes}.`;
+  }
+  return 'Los contenidos están cerrados. Falta validar las competencias o resolver algún empate.';
 });
 </script>
 
@@ -130,6 +187,8 @@ const motivoNoFinalizable = computed<string | null>(() => {
           {{ insignia.texto }}
         </span>
       </header>
+
+      <p class="tarjeta-curso__etapa">{{ textoEtapa }}</p>
 
       <ul class="tarjeta-curso__datos">
         <li v-if="curso.areaCurricular">
@@ -155,6 +214,10 @@ const motivoNoFinalizable = computed<string | null>(() => {
       </ul>
 
       <p v-if="primerMotivo" class="tarjeta-curso__motivo">{{ primerMotivo }}</p>
+      <p v-if="motivoNoFinalizable" class="tarjeta-curso__motivo">{{ motivoNoFinalizable }}</p>
+      <p v-if="mensajeConsolidacion" class="tarjeta-curso__motivo">
+        {{ mensajeConsolidacion }}
+      </p>
 
       <div class="tarjeta-curso__avance">
         <div class="tarjeta-curso__avance-etiqueta">
@@ -176,29 +239,18 @@ const motivoNoFinalizable = computed<string | null>(() => {
 
     <div class="tarjeta-curso__acciones">
       <BaseBoton
-        :variante="situacion === 'LISTO' || soloConsulta ? 'secundario' : 'primario'"
+        :variante="soloConsulta ? 'secundario' : 'primario'"
         :icono="soloConsulta ? Eye : SquarePen"
-        @click="emit('abrir')"
+        @click="
+          situacion === 'FINALIZADO' && !soloConsulta
+            ? emit('abrirCompetencias')
+            : emit('abrir')
+        "
       >
         {{ textoAccion }}
       </BaseBoton>
-      <div
-        v-if="mostrarBotonCierre"
-        class="tarjeta-curso__cierre-wrap"
-        :class="{ 'tarjeta-curso__cierre-wrap--deshabilitado': situacion !== 'LISTO' }"
-        :title="motivoNoFinalizable ?? undefined"
-      >
-        <BaseBoton
-          class="tarjeta-curso__boton-cerrar"
-          :class="{ 'tarjeta-curso__boton-cerrar--deshabilitado': situacion !== 'LISTO' }"
-          :icono="CircleCheckBig"
-          :deshabilitado="situacion !== 'LISTO'"
-          @click="situacion === 'LISTO' && emit('cerrar')"
-        >
-          Cerrar notas de contenido
-        </BaseBoton>
-      </div>
       <BaseBoton
+        v-if="false"
         variante="secundario"
         :icono="Award"
         :deshabilitado="curso.periodoEstado !== 'ABIERTO'"

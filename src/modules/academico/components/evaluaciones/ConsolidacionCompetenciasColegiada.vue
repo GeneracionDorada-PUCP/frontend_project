@@ -44,6 +44,7 @@ const guardando = ref(false);
 const guardandoCompetencia = ref(false);
 const finalizada = ref(false);
 const contenidoAreaCompleto = ref(false);
+const cursosPendientes = ref<string[]>([]);
 const mensajeExito = ref('');
 const { mensaje, tipoAlerta, manejarError, limpiarError } = useErrorApi();
 
@@ -95,13 +96,14 @@ async function cargarDatos(): Promise<void> {
       .catch(() => null);
 
     contenidoAreaCompleto.value = preview?.contenidoAreaCompleto ?? false;
+    cursosPendientes.value = (preview?.cursosArea ?? [])
+      .filter((curso) => curso.estadoContenido !== 'FINALIZADO')
+      .map((curso) => curso.nombre);
 
     // El cierre de contenido de una asignacion no equivale al sellado colegiado. La fase de
     // competencias solo queda en lectura cuando el backend devuelve resultados persistidos o el
     // periodo ya fue cerrado institucionalmente.
-    if (preview?.origen === 'PERSISTIDO' || props.curso.periodoEstado === 'CERRADO') {
-      finalizada.value = true;
-    }
+    finalizada.value = props.curso.periodoEstado === 'CERRADO';
 
     const validacionesPersistidasMap = new Map<
       string,
@@ -360,7 +362,7 @@ async function cargarDatos(): Promise<void> {
             entregableTitulo: ap.entregableTitulo,
             esPadre: false,
             cursoNombre: ap.cursoNombre,
-            docenteNombre: props.curso.docente,
+            docenteNombre: ap.docenteNombre ?? props.curso.docente,
             notaOriginal: ap.notaNumerica,
             nivelLogro: ap.nivelLogro as NivelLogroCNEB | null,
             estado: ap.nivelLogro ? 'CALIFICADO' : 'PENDIENTE',
@@ -707,6 +709,7 @@ watch(
         :competencias="competenciasLista"
         :finalizada="finalizada"
         :contenido-area-completo="contenidoAreaCompleto"
+        :cursos-pendientes="cursosPendientes"
         @seleccionar-competencia="competenciaSeleccionadaId = $event"
         @abrir-finalizacion-fase="modalFinalizarAbierto = true"
       />

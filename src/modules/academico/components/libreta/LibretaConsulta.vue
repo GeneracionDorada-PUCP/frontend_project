@@ -67,7 +67,7 @@ function handleCambiarSeccion(valor: string | number | null): void {
 async function handleSeleccionar(matriculaId: string): Promise<void> {
   limpiarError();
   try {
-    await store.abrirLibreta(matriculaId);
+    await store.abrirLibreta(matriculaId, props.asignacionCursoId);
   } catch (error) {
     manejarError(error);
   }

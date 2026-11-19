@@ -9,14 +9,14 @@ export function situacionCurso(
   curso: ResumenCursoNotas,
   validacion: ValidacionFinalizacion | undefined,
 ): SituacionCurso {
-  if (curso.estadoFinalizacion === 'FINALIZADO') {
-    return 'FINALIZADO';
-  }
   if (curso.periodoEstado === 'CERRADO') {
     return 'CERRADO';
   }
   if (curso.periodoEstado === 'POR_ABRIR') {
     return 'POR_ABRIR';
+  }
+  if (curso.estadoFinalizacion === 'FINALIZADO') {
+    return 'FINALIZADO';
   }
   if (validacion?.puedeFinalizar) {
     return 'LISTO';

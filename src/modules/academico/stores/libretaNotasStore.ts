@@ -51,11 +51,13 @@ export const useLibretaNotasStore = defineStore('libretaNotas', () => {
     secciones.value = await libretaNotasService.listarSecciones(anioEscolarId);
   }
 
-  async function abrirLibreta(matriculaId: string): Promise<void> {
+  async function abrirLibreta(matriculaId: string, asignacionCursoId?: string): Promise<void> {
     const actual = ++versionLibreta;
     cargandoLibreta.value = true;
     try {
-      const consulta = await libretaNotasService.consultar(matriculaId);
+      const consulta = asignacionCursoId
+        ? await libretaNotasService.consultar(matriculaId, asignacionCursoId)
+        : await libretaNotasService.consultar(matriculaId);
       if (actual === versionLibreta) {
         libreta.value = consulta;
       }

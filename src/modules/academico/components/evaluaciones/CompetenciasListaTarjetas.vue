@@ -20,11 +20,13 @@ interface Props {
   competencias: CompetenciaBimestreResumen[];
   finalizada?: boolean;
   contenidoAreaCompleto?: boolean;
+  cursosPendientes?: string[];
 }
 
 const props = withDefaults(defineProps<Props>(), {
   finalizada: false,
   contenidoAreaCompleto: false,
+  cursosPendientes: () => [],
 });
 
 const emit = defineEmits<{
@@ -153,7 +155,8 @@ const metricas = computed(() => {
           {{ finalizada ? 'Competencias en solo lectura' : 'Guardar consolidación' }}
         </BaseBoton>
         <p v-if="!finalizada && !contenidoAreaCompleto" class="competencias-area__bajada-seccion">
-          La consolidación se habilitará cuando Física, Química y Biología (u otros cursos aportantes)
+          La consolidación se habilitará cuando
+          {{ cursosPendientes.length ? cursosPendientes.join(', ') : 'los cursos aportantes' }}
           cierren sus contenidos del periodo.
         </p>
       </header>

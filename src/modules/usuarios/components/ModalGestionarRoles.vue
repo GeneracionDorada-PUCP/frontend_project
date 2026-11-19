@@ -7,6 +7,7 @@ import BaseAlerta from '@/shared/components/feedback/BaseAlerta.vue';
 import BaseLoader from '@/shared/components/feedback/BaseLoader.vue';
 import BaseBoton from '@/shared/components/forms/BaseBoton.vue';
 import BaseModal from '@/shared/components/overlays/BaseModal.vue';
+import { useAuthStore } from '@/modules/auth/stores/authStore';
 import { useToast } from '@/shared/composables/useToast';
 
 import { useRolesStore } from '../stores/rolesStore';
@@ -56,6 +57,7 @@ type CambioDePerfil = keyof typeof ETIQUETA_DE_PERFIL;
 
 const store = useRolesStore();
 const toast = useToast();
+const authStore = useAuthStore();
 const { vista, cargando, guardando, error, motivosRechazo, cursos } = storeToRefs(store);
 
 /** Estado de cada casilla; parte de lo que la persona tiene al abrir la ventana. */
@@ -214,6 +216,10 @@ async function guardar(): Promise<void> {
   confirmando.value = false;
   if (advertencias) {
     toast.exito(`Roles de ${vistaActual.value.nombre} actualizados.`);
+    // Si se cambió a sí mismo, el menú se actualiza al instante y no al próximo refresco.
+    if (vistaActual.value.correoAcceso === authStore.usuario?.correo) {
+      void authStore.refrescarUsuario();
+    }
     emit('guardado', advertencias);
     cerrar();
   }

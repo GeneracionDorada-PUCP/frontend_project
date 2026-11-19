@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { ArrowLeft } from '@lucide/vue';
 
 import PasoEvaluacion from '@/modules/academico/components/PasoEvaluacion.vue';
 import PasoResumen from '@/modules/academico/components/PasoResumen.vue';
@@ -15,8 +14,8 @@ import { opcionesDeAnios } from '@/modules/estructura-escolar/utils/estadoAnio';
 import BaseBadgeEstado from '@/shared/components/data/BaseBadgeEstado.vue';
 import BaseAlerta from '@/shared/components/feedback/BaseAlerta.vue';
 import BaseLoader from '@/shared/components/feedback/BaseLoader.vue';
-import BaseBoton from '@/shared/components/forms/BaseBoton.vue';
 import BaseSelect from '@/shared/components/forms/BaseSelect.vue';
+import BotonVolver from '@/shared/components/layout/BotonVolver.vue';
 import type { OpcionSelect, ValorSelect } from '@/shared/components/forms/tipos';
 import { useErrorApi } from '@/shared/composables/useErrorApi';
 import { useToast } from '@/shared/composables/useToast';
@@ -139,14 +138,10 @@ function handleFinalizado(): void {
           :deshabilitado="store.cargando || store.guardando"
           @update:model-value="handleCambiarAnio"
         />
-        <BaseBoton
-          variante="secundario"
-          :icono="ArrowLeft"
-          posicion-icono="izquierda"
-          @click="handleVolver"
-        >
-          Volver a Configuración
-        </BaseBoton>
+        <BotonVolver
+          :destino="{ name: 'director-administracion' }"
+          texto="Volver a Configuración"
+        />
       </div>
     </header>
 

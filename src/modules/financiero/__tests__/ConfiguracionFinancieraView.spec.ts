@@ -170,4 +170,10 @@ describe('ConfiguracionFinancieraView: cargas y avisos estándar', () => {
     expect(alerta.props('tipo')).toBe('error');
     expect(alerta.text()).toContain('No se pudieron cargar los años escolares');
   });
+
+  it('«Volver a Configuración» está en la cabecera, igual que en las demás configuraciones', async () => {
+    const wrapper = await montar();
+
+    expect(wrapper.get('.encabezado').text()).toContain('Volver a Configuración');
+  });
 });

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
-import { ArrowLeft, Plus, Trash2 } from '@lucide/vue';
+import { Plus, Trash2 } from '@lucide/vue';
 
 import { opcionesDeAnios } from '@/modules/estructura-escolar/utils/estadoAnio';
 import { useConfiguracionHorarioStore } from '@/modules/horarios/stores/configuracionHorarioStore';
@@ -26,6 +26,7 @@ import BaseLoader from '@/shared/components/feedback/BaseLoader.vue';
 import BaseBoton from '@/shared/components/forms/BaseBoton.vue';
 import BaseInput from '@/shared/components/forms/BaseInput.vue';
 import BaseSelect from '@/shared/components/forms/BaseSelect.vue';
+import BotonVolver from '@/shared/components/layout/BotonVolver.vue';
 import PageHeader from '@/shared/components/layout/PageHeader.vue';
 import { useErrorApi } from '@/shared/composables/useErrorApi';
 import { useToast } from '@/shared/composables/useToast';
@@ -171,10 +172,6 @@ function handleQuitarReceso(clave: number): void {
   recesos.value = recesos.value.filter((receso) => receso.clave !== clave);
 }
 
-function handleCancelar(): void {
-  void router.push({ name: 'director-administracion' });
-}
-
 watch(anioId, (id) => {
   if (id) {
     void cargarConfiguracion(id);
@@ -211,13 +208,10 @@ onMounted(async () => {
       ]"
     >
       <template #acciones>
-        <BaseBoton
-          variante="secundario"
-          :icono="ArrowLeft"
-          :deshabilitado="store.guardando"
-          @click="handleCancelar"
-          >Volver a Configuración</BaseBoton
-        >
+        <BotonVolver
+          :destino="{ name: 'director-administracion' }"
+          texto="Volver a Configuración"
+        />
       </template>
     </PageHeader>
     <div class="configuracion-horario__cuerpo">

@@ -259,4 +259,10 @@ describe('F2: aula base de la sección', () => {
     expect(wrapper.find('.secciones-contexto').exists()).toBe(false);
     expect(wrapper.text()).not.toMatch(/Año 20\d\d/);
   });
+
+  it('«Volver a Configuración» está en la cabecera, igual que en las demás configuraciones', async () => {
+    const wrapper = await abrir();
+
+    expect(wrapper.get('.page-header').text()).toContain('Volver a Configuración');
+  });
 });

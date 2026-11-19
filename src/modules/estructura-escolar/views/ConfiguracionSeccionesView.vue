@@ -3,6 +3,7 @@ import { computed, onMounted, ref, watch } from 'vue';
 import { onBeforeRouteLeave, onBeforeRouteUpdate, useRoute, useRouter } from 'vue-router';
 import axios from 'axios';
 import { ChevronDown, ChevronRight, Layers, Pencil, Plus, RefreshCw } from '@lucide/vue';
+import BotonVolver from '@/shared/components/layout/BotonVolver.vue';
 import PageHeader from '@/shared/components/layout/PageHeader.vue';
 import BaseBoton from '@/shared/components/forms/BaseBoton.vue';
 import BaseSelect from '@/shared/components/forms/BaseSelect.vue';
@@ -262,7 +263,14 @@ async function guardar(datos: DatosFormulario): Promise<void> {
     <PageHeader
       titulo="Configuración de secciones"
       subtitulo="Administra las secciones, sus aforos y tutorías por grado y año escolar."
-    />
+    >
+      <template #acciones>
+        <BotonVolver
+          :destino="{ name: 'director-administracion' }"
+          texto="Volver a Configuración"
+        />
+      </template>
+    </PageHeader>
     <BaseAlerta v-if="!puedeGestionar" tipo="advertencia"
       >Esta configuración está disponible para el Director.</BaseAlerta
     >

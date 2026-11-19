@@ -11,6 +11,7 @@ import BaseLoader from '@/shared/components/feedback/BaseLoader.vue';
 import BaseBoton from '@/shared/components/forms/BaseBoton.vue';
 import BaseSelect from '@/shared/components/forms/BaseSelect.vue';
 import type { OpcionSelect, ValorSelect } from '@/shared/components/forms/tipos';
+import BotonVolver from '@/shared/components/layout/BotonVolver.vue';
 import PageHeader from '@/shared/components/layout/PageHeader.vue';
 import BaseModal from '@/shared/components/overlays/BaseModal.vue';
 import { useErrorApi } from '@/shared/composables/useErrorApi';
@@ -188,6 +189,10 @@ function textoClases(cantidad: number): string {
       ]"
     >
       <template #acciones>
+        <BotonVolver
+          :destino="{ name: 'director-administracion' }"
+          texto="Volver a Configuración"
+        />
         <BaseBoton :icono="Plus" @click="abrirFormulario(null)">Agregar espacio</BaseBoton>
       </template>
     </PageHeader>

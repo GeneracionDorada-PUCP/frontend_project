@@ -6,6 +6,8 @@ import { opcionesDeAnios } from '@/modules/estructura-escolar/utils/estadoAnio';
 import BaseAlerta from '@/shared/components/feedback/BaseAlerta.vue';
 import BaseLoader from '@/shared/components/feedback/BaseLoader.vue';
 import BaseBoton from '@/shared/components/forms/BaseBoton.vue';
+import BotonVolver from '@/shared/components/layout/BotonVolver.vue';
+
 import BaseSelect from '@/shared/components/forms/BaseSelect.vue';
 import type { OpcionSelect, ValorSelect } from '@/shared/components/forms/tipos';
 import { configuracionFinancieraService } from '../services/configuracionFinancieraService';
@@ -648,11 +650,17 @@ async function handleGuardar(): Promise<void> {
   <section class="configuracion-financiera">
     <!-- Encabezado -->
     <header class="encabezado">
-      <div>
-        <h1>Configuración financiera</h1>
-        <p>
-          Define los montos de matrícula, pensiones, mora y fechas de vencimiento del año escolar.
-        </p>
+      <div class="encabezado__fila">
+        <div>
+          <h1>Configuración financiera</h1>
+          <p>
+            Define los montos de matrícula, pensiones, mora y fechas de vencimiento del año escolar.
+          </p>
+        </div>
+        <BotonVolver
+          :destino="{ name: 'director-administracion' }"
+          texto="Volver a Configuración"
+        />
       </div>
 
       <div class="barra-anio">
@@ -1017,6 +1025,15 @@ async function handleGuardar(): Promise<void> {
   align-items: flex-start;
   gap: 20px;
   margin-bottom: 24px;
+}
+
+.encabezado__fila {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  width: 100%;
 }
 
 .encabezado h1 {

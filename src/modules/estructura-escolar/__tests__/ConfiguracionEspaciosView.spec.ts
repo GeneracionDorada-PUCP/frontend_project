@@ -321,4 +321,10 @@ describe('ConfiguracionEspaciosView', () => {
       vi.useRealTimers();
     }
   });
+
+  it('«Volver a Configuración» está en la cabecera, igual que en las demás configuraciones', async () => {
+    const { wrapper } = await montar();
+
+    expect(wrapper.get('.page-header').text()).toContain('Volver a Configuración');
+  });
 });

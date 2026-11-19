@@ -7,6 +7,7 @@ import BaseAlerta from '@/shared/components/feedback/BaseAlerta.vue';
 import BaseLoader from '@/shared/components/feedback/BaseLoader.vue';
 import BaseBoton from '@/shared/components/forms/BaseBoton.vue';
 import BaseModal from '@/shared/components/overlays/BaseModal.vue';
+import { useToast } from '@/shared/composables/useToast';
 
 import { useRolesStore } from '../stores/rolesStore';
 import type {
@@ -61,6 +62,7 @@ const ETIQUETA_DE_PERFIL = {
 type CambioDePerfil = keyof typeof ETIQUETA_DE_PERFIL;
 
 const store = useRolesStore();
+const toast = useToast();
 const { vista, cargando, guardando, error, motivosRechazo, cursos } = storeToRefs(store);
 
 /** Estado de cada casilla; parte de lo que la persona tiene al abrir la ventana. */
@@ -218,6 +220,7 @@ async function guardar(): Promise<void> {
   const advertencias = await store.guardarRoles(props.personaId, marcados, cursosIds);
   confirmando.value = false;
   if (advertencias) {
+    toast.exito(`Roles de ${vistaActual.value.nombre} actualizados.`);
     emit('guardado', advertencias);
     cerrar();
   }

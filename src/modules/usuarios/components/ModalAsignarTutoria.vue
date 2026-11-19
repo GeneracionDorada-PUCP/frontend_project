@@ -19,9 +19,11 @@ import BaseModal from '@/shared/components/overlays/BaseModal.vue';
 import BaseSelect from '@/shared/components/forms/BaseSelect.vue';
 import type { OpcionSelect } from '@/shared/components/forms/tipos';
 import { useErrorApi } from '@/shared/composables/useErrorApi';
+import { useToast } from '@/shared/composables/useToast';
 import { usuariosService } from '../services/usuariosService';
 import { useCatalogosUsuariosStore } from '../stores/catalogosUsuariosStore';
 import type { DocenteItem, SeccionDisponibleTutoria, TutoriaDocente } from '../types/usuarios';
+import { formatearNombre } from '../utils/presentarPersona';
 
 const props = defineProps<{
   abierto: boolean;
@@ -39,6 +41,7 @@ const modelAbierto = computed({
 });
 
 const { mensaje, tipoAlerta, manejarError, limpiarError } = useErrorApi();
+const toast = useToast();
 
 // Los años vienen del store de catálogos, que los pide una sola vez y los comparte con las demás ventanas.
 const catalogos = useCatalogosUsuariosStore();
@@ -202,6 +205,7 @@ async function asignar(): Promise<void> {
     }
 
     await usuariosService.asignarTutorSeccion(seccionSeleccionadaId.value, props.docente.id);
+    toast.exito(`Tutoría asignada a ${formatearNombre(props.docente.persona)}.`);
     emit('guardado');
     await cargarTutoriaYSecciones();
   } catch (err) {
@@ -225,6 +229,9 @@ async function removerTutoria(): Promise<void> {
 
   try {
     await usuariosService.asignarTutorSeccion(seccionId, null);
+    toast.exito(
+      `Se quitó la tutoría de ${props.docente ? formatearNombre(props.docente.persona) : 'el docente'}.`,
+    );
     emit('guardado');
     await cargarTutoriaYSecciones();
   } catch (err) {

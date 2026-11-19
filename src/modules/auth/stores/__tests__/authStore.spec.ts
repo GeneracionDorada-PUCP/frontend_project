@@ -246,6 +246,42 @@ describe('useAuthStore', () => {
     });
   });
 
+  describe('refrescarUsuario', () => {
+    it('actualiza el usuario solo cuando cambiaron sus roles y no toca nada si siguen iguales', async () => {
+      localStorage.setItem('auth_token', 'token-vigente');
+      vi.mocked(authService.me).mockResolvedValueOnce(usuarioPrueba);
+      const store = useAuthStore();
+      await store.inicializar();
+      const antes = store.usuario;
+
+      vi.mocked(authService.me).mockResolvedValueOnce({ ...usuarioPrueba });
+      await store.refrescarUsuario();
+      expect(store.usuario).toBe(antes);
+
+      vi.mocked(authService.me).mockResolvedValueOnce({
+        ...usuarioPrueba,
+        roles: [...usuarioPrueba.roles, 'Director'],
+      });
+      await store.refrescarUsuario();
+      expect(store.roles).toContain('Director');
+    });
+
+    it('si falla la consulta conserva los datos y sin sesión ni siquiera consulta', async () => {
+      const sinSesion = useAuthStore();
+      await sinSesion.refrescarUsuario();
+      expect(authService.me).not.toHaveBeenCalled();
+
+      localStorage.setItem('auth_token', 'token-vigente');
+      vi.mocked(authService.me).mockResolvedValueOnce(usuarioPrueba);
+      await sinSesion.inicializar();
+      vi.mocked(authService.me).mockRejectedValueOnce(new Error('sin red'));
+
+      await sinSesion.refrescarUsuario();
+
+      expect(sinSesion.usuario).toEqual(usuarioPrueba);
+    });
+  });
+
   describe('nombreCompleto', () => {
     it('formatea nombre sin apellido materno si este es null', () => {
       const store = useAuthStore();

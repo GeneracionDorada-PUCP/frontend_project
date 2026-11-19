@@ -19,4 +19,8 @@ async function cerrar(periodoAcademicoId: string): Promise<VerificacionCierreGen
   return data;
 }
 
-export const cierreGeneralService = { verificar, cerrar };
+async function abrir(periodoAcademicoId: string): Promise<void> {
+  await http.post(`/cierre-general/periodos/${periodoAcademicoId}/abrir`);
+}
+
+export const cierreGeneralService = { verificar, cerrar, abrir };

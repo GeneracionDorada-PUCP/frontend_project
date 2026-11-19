@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue';
-import { BookOpen, CircleCheck, CircleX, Lock, ShieldCheck } from '@lucide/vue';
+import { BookOpen, Lock, ShieldCheck } from '@lucide/vue';
 
 import BaseAlerta from '@/shared/components/feedback/BaseAlerta.vue';
 import BaseBoton from '@/shared/components/forms/BaseBoton.vue';
@@ -12,6 +12,7 @@ import { useErrorApi } from '@/shared/composables/useErrorApi';
 import { useToast } from '@/shared/composables/useToast';
 import LibretaConsulta from '../components/libreta/LibretaConsulta.vue';
 import SelectorPeriodos from '../components/evaluaciones/SelectorPeriodos.vue';
+import SeguimientoCierrePanel from '../components/evaluaciones/SeguimientoCierrePanel.vue';
 import { cierreGeneralService } from '../services/cierreGeneralService';
 import { libretaNotasService } from '../services/libretaNotasService';
 import { periodoAcademicoService } from '../services/periodoAcademicoService';
@@ -19,6 +20,7 @@ import type { VerificacionCierreGeneral } from '../types/CierreGeneral';
 import type { PeriodoAcademicoApiDto } from '../types/EntregablesApi';
 import type { AnioLibreta } from '../types/LibretaNotas';
 import { etiquetaPeriodo, formatearFecha } from '../utils/periodosEtiquetas';
+import { textoLegible } from '../utils/seguimientoCierre';
 
 const toast = useToast();
 const { mensaje, tipoAlerta, manejarError, limpiarError } = useErrorApi();
@@ -27,34 +29,69 @@ const anios = ref<AnioLibreta[]>([]);
 const anioId = ref('');
 const periodos = ref<PeriodoAcademicoApiDto[]>([]);
 const periodoId = ref('');
-const seccionId = ref('');
-const secciones = ref<Array<{ id: string; nombre: string; grado: string }>>([]);
 const verificacion = ref<VerificacionCierreGeneral | null>(null);
 const cargando = ref(false);
 const cerrando = ref(false);
 const confirmacionAbierta = ref(false);
+const confirmacionApertura = ref(false);
+const abriendo = ref(false);
+const siguientePeriodo = computed(() => {
+  if (cargando.value || cerrando.value || !verificacion.value ||
+      anios.value.find(a => a.id === anioId.value)?.estado !== 'ACTIVO' ||
+      periodos.value.some(p => p.estado === 'ABIERTO')) return null;
+  const pendiente = [...periodos.value].sort((a, b) => a.orden - b.orden)
+    .find(p => p.estado === 'POR_ABRIR');
+  return pendiente && periodos.value.every(p => p.orden >= pendiente.orden || p.estado === 'CERRADO')
+    ? pendiente : null;
+});
+const nombreSiguiente = computed(() => siguientePeriodo.value
+  ? etiquetaPeriodo(siguientePeriodo.value.orden, periodos.value.length) : '');
+
+async function handleAbrir(): Promise<void> {
+  const periodo = siguientePeriodo.value;
+  if (!periodo || abriendo.value) return;
+  abriendo.value = true;
+  limpiarError();
+  try {
+    await cierreGeneralService.abrir(periodo.id);
+    periodos.value = await periodoAcademicoService.listarPeriodos(anioId.value);
+    periodoId.value = periodo.id;
+    confirmacionApertura.value = false;
+    toast.exito(`${etiquetaPeriodo(periodo.orden, periodos.value.length)} abierto correctamente.`);
+  } catch (error) {
+    manejarError(error);
+  } finally {
+    abriendo.value = false;
+  }
+}
 let version = 0;
 
 const opcionesAnios = computed(() =>
   anios.value.map((anio) => ({ valor: anio.id, etiqueta: String(anio.anio) })),
 );
-const opcionesSecciones = computed(() => [
-  { valor: '', etiqueta: 'Todas las secciones' },
-  ...secciones.value.map((seccion) => ({
-    valor: seccion.id,
-    etiqueta: `${seccion.grado} · ${seccion.nombre}`,
-  })),
-]);
 const nombrePeriodo = computed(() =>
   etiquetaPeriodo(verificacion.value?.orden ?? 1, periodos.value.length),
 );
-const filasOrdenadas = computed(() =>
-  [...(verificacion.value?.asignaciones ?? [])].sort(
-    (a, b) =>
-      Number(b.bloquea) - Number(a.bloquea) ||
-      `${a.grado} ${a.seccion} ${a.curso}`.localeCompare(`${b.grado} ${b.seccion} ${b.curso}`),
-  ),
-);
+const ultimoPeriodo = computed(() => verificacion.value?.orden === Math.max(...periodos.value.map(p => p.orden)));
+const porFinalizar = computed(() => (verificacion.value?.asignaciones ?? [])
+  .filter(f => f.estadoFinalizacion !== 'FINALIZADO' && f.configuracion !== 'NO_EVALUABLE').length);
+const progreso = computed(() => verificacion.value?.resumen.total
+  ? Math.round(100 * verificacion.value.resumen.finalizadas / verificacion.value.resumen.total) : 0);
+const mensajePreparacion = computed(() => {
+  const dato = verificacion.value;
+  if (!dato) return '';
+  if (dato.estado === 'CERRADO') return 'Periodo cerrado. Los resultados están disponibles para consulta.';
+  if (dato.estado === 'POR_ABRIR') return 'Este bimestre aún no está abierto, así que todavía no se puede cerrar.';
+  if (dato.puedeCerrar) return 'El backend confirma que el Director puede cerrar el bimestre.';
+  const configuracion = dato.asignaciones.filter(f => f.bloquea && f.configuracion === 'INCOMPLETA').length;
+  const consolidacion = dato.asignaciones.filter(f => f.bloquea && f.estadoFinalizacion === 'FINALIZADO').length;
+  return [
+    porFinalizar.value ? `${porFinalizar.value} asignación(es) requieren finalización docente.` : '',
+    configuracion ? `${configuracion} configuración(es) curriculares requieren atención.` : '',
+    consolidacion ? `${consolidacion} asignación(es) finalizadas tienen consolidación oficial por revisar.` : '',
+    dato.bloqueosAnuales.length ? `${dato.bloqueosAnuales.length} validación(es) anuales bloquean el cierre.` : '',
+  ].filter(Boolean).join(' ') || 'El backend aún no autoriza el cierre. Consulta los detalles de las asignaciones.';
+});
 const puedeCerrar = computed(
   () => verificacion.value?.estado === 'ABIERTO' && verificacion.value.puedeCerrar,
 );
@@ -64,16 +101,6 @@ const textoEstado = computed(
       verificacion.value?.estado ?? 'POR_ABRIR'
     ],
 );
-
-function etiquetaFila(fila: VerificacionCierreGeneral['asignaciones'][number]): string {
-  if (fila.configuracion === 'NO_EVALUABLE') {
-    return 'No evaluable';
-  }
-  if (fila.configuracion === 'INCOMPLETA') {
-    return 'Configuración incompleta';
-  }
-  return fila.estadoFinalizacion === 'FINALIZADO' ? 'Finalizado' : 'En proceso';
-}
 
 async function verificar(): Promise<void> {
   const actual = ++version;
@@ -86,7 +113,6 @@ async function verificar(): Promise<void> {
   try {
     const respuesta = await cierreGeneralService.verificar(
       periodoId.value,
-      seccionId.value || undefined,
     );
     if (actual === version) {
       verificacion.value = respuesta;
@@ -136,25 +162,14 @@ function handleCambiarAnio(valor: string | number | null): void {
   }
 }
 
-function handleCambiarSeccion(valor: string | number | null): void {
-  if (typeof valor === 'string') {
-    seccionId.value = valor;
-    void verificar();
-  }
-}
-
 watch(anioId, async (id) => {
   if (!id) {
     return;
   }
   try {
-    seccionId.value = '';
-    const [periodosAnio, seccionesAnio] = await Promise.all([
-      periodoAcademicoService.listarPeriodos(id),
-      libretaNotasService.listarSecciones(id),
-    ]);
+    verificacion.value = null;
+    const periodosAnio = await periodoAcademicoService.listarPeriodos(id);
     periodos.value = periodosAnio;
-    secciones.value = seccionesAnio;
     const inicial =
       periodos.value.find((periodo) => periodo.estado === 'ABIERTO') ??
       [...periodos.value].reverse().find((periodo) => periodo.estado === 'CERRADO') ??
@@ -226,14 +241,6 @@ onMounted(async () => {
             @update:model-value="handleCambiarAnio"
           />
         </div>
-        <div class="cierre-general__seccion">
-          <BaseSelect
-            :model-value="seccionId"
-            etiqueta="Sección"
-            :opciones="opcionesSecciones"
-            @update:model-value="handleCambiarSeccion"
-          />
-        </div>
         <SelectorPeriodos v-if="periodos.length" v-model="periodoId" :periodos="periodos" />
       </div>
 
@@ -254,16 +261,16 @@ onMounted(async () => {
           </div>
           <ul class="cierre-general__conteos">
             <li>
-              Cursos <strong>{{ verificacion.resumen.total }}</strong>
+              Asignaciones <strong>{{ verificacion.resumen.total }}</strong>
             </li>
             <li class="conteo--ok">
               Finalizados <strong>{{ verificacion.resumen.finalizadas }}</strong>
             </li>
             <li class="conteo--alerta">
-              En proceso <strong>{{ verificacion.resumen.enProceso }}</strong>
+              Por finalizar <strong>{{ porFinalizar }}</strong>
             </li>
             <li class="conteo--alerta">
-              Incompletos <strong>{{ verificacion.resumen.incompletas }}</strong>
+              Configuración curricular incompleta <strong>{{ verificacion.resumen.incompletas }}</strong>
             </li>
             <li>
               No evaluables <strong>{{ verificacion.resumen.noEvaluables }}</strong>
@@ -278,16 +285,23 @@ onMounted(async () => {
           >
             Cerrar bimestre
           </BaseBoton>
+          <BaseBoton
+            v-if="siguientePeriodo"
+            :cargando="abriendo"
+            :deshabilitado="abriendo"
+            @click="confirmacionApertura = true"
+          >
+            Abrir {{ nombreSiguiente }}
+          </BaseBoton>
         </section>
 
-        <BaseAlerta v-if="verificacion.estado === 'POR_ABRIR'" tipo="info">
-          Este bimestre aún no está abierto, así que todavía no se puede cerrar.
-        </BaseAlerta>
-        <BaseAlerta
-          v-else-if="verificacion.estado === 'ABIERTO' && !verificacion.puedeCerrar"
-          tipo="advertencia"
-        >
-          Aún no se puede cerrar el bimestre. Revisa los cursos y validaciones anuales pendientes.
+        <div class="cierre-general__progreso academico-panel">
+          <label for="progreso-cierre">Asignaciones finalizadas: {{ progreso }}%</label>
+          <progress id="progreso-cierre" :value="verificacion.resumen.finalizadas" :max="verificacion.resumen.total || 1" />
+          <p>El avance de finalización docente no sustituye la validación del cierre institucional.</p>
+        </div>
+        <BaseAlerta :tipo="verificacion.estado === 'ABIERTO' && !verificacion.puedeCerrar ? 'advertencia' : 'info'">
+          {{ mensajePreparacion }}
         </BaseAlerta>
 
         <section
@@ -309,70 +323,26 @@ onMounted(async () => {
                 }}<template v-if="bloqueo.competencia"> / {{ bloqueo.competencia }}</template></span
               >
               <ul>
-                <li v-for="motivo in bloqueo.bloqueos" :key="motivo">{{ motivo }}</li>
+                <li v-for="motivo in bloqueo.bloqueos" :key="motivo">{{ textoLegible(motivo) }}</li>
               </ul>
             </li>
           </ul>
         </section>
 
-        <section class="cierre-general__tabla academico-panel" aria-label="Cursos del bimestre">
-          <table>
-            <thead>
-              <tr>
-                <th>Curso</th>
-                <th>Grado y sección</th>
-                <th>Docente</th>
-                <th>Estado</th>
-                <th>Observación</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr
-                v-for="fila in filasOrdenadas"
-                :key="fila.asignacionCursoId"
-                :class="{ 'fila--bloquea': fila.bloquea }"
-              >
-                <td>{{ fila.curso }}</td>
-                <td>{{ fila.grado }} · {{ fila.seccion }}</td>
-                <td>{{ fila.docente }}</td>
-                <td>
-                  <span class="estado" :class="fila.bloquea ? 'estado--bloquea' : 'estado--ok'">
-                    <CircleX v-if="fila.bloquea" :size="14" aria-hidden="true" />
-                    <CircleCheck v-else :size="14" aria-hidden="true" />
-                    {{ etiquetaFila(fila) }}
-                  </span>
-                </td>
-                <td class="cierre-general__motivo">
-                  <span>{{ fila.motivo ?? '—' }}</span>
-                  <ul v-if="fila.detalleBloqueos.length" class="cierre-general__bloqueos">
-                    <li
-                      v-for="(bloqueo, indice) in fila.detalleBloqueos"
-                      :key="`${bloqueo.matriculaId}-${bloqueo.competenciaId}-${indice}`"
-                    >
-                      <strong>{{ bloqueo.estado }}</strong>
-                      <span v-if="bloqueo.matriculaId"> · Matrícula {{ bloqueo.matriculaId }}</span>
-                      <span>
-                        · Competencia {{ bloqueo.competencia }} ({{ bloqueo.competenciaId }})</span
-                      >
-                      <ul v-if="bloqueo.entregables.length">
-                        <li v-for="entregable in bloqueo.entregables" :key="entregable.id">
-                          {{ entregable.titulo }} ({{ entregable.id }})
-                        </li>
-                      </ul>
-                    </li>
-                  </ul>
-                </td>
-              </tr>
-              <tr v-if="!filasOrdenadas.length">
-                <td colspan="5" class="cierre-general__vacio">
-                  Este año no tiene cursos asignados.
-                </td>
-              </tr>
-            </tbody>
-          </table>
-        </section>
+        <SeguimientoCierrePanel
+          :filas="verificacion.asignaciones"
+          :ultimo-periodo="ultimoPeriodo"
+          :contexto="`${anioId}:${periodoId}`"
+        />
       </template>
 
+      <BaseModalConfirmacion
+        v-model="confirmacionApertura"
+        titulo="Abrir siguiente periodo"
+        :mensaje="`Vas a abrir ${nombreSiguiente}. Se habilitará el registro académico para todos sus cursos. Los periodos cerrados y las fechas configuradas no cambiarán. ¿Deseas continuar?`"
+        texto-confirmar="Sí, abrir periodo"
+        @confirmar="handleAbrir"
+      />
       <BaseModalConfirmacion
         v-model="confirmacionAbierta"
         titulo="Cerrar bimestre"
@@ -386,6 +356,8 @@ onMounted(async () => {
 
 <style src="../styles/academico.css"></style>
 <style scoped>
+.cierre-general__progreso { display: grid; gap: var(--espacio-sm); padding: var(--espacio-md); }
+.cierre-general__progreso progress { width: 100%; accent-color: var(--color-primario); }
 .cierre-general__pestanas {
   display: flex;
   flex-wrap: wrap;

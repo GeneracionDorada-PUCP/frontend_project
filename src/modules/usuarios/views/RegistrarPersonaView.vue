@@ -15,6 +15,7 @@ import VinculosPersona from '../components/VinculosPersona.vue';
 import { useConfirmarSalida } from '../composables/useConfirmarSalida';
 import { useRolesStore } from '../stores/rolesStore';
 import { useVinculosStore } from '../stores/vinculosStore';
+import { DESCRIPCION_DE_ROL as DESCRIPCION_BASE } from '../utils/descripcionRoles';
 import type {
   EstudianteRegistrado,
   PayloadRegistrarPersona,
@@ -42,11 +43,12 @@ const ROLES: readonly RolDeRegistro[] = [
   'Estudiante',
 ];
 
+/** La frase de cada rol es la de la ventana de roles; Docente y Apoderado añaden que se crea su perfil. */
 const DESCRIPCION_DE_ROL: Record<RolDeRegistro, string> = {
-  Director: 'Dirige la institución. Solo puede haber uno activo.',
-  Administrador: 'Gestiona usuarios, estructura escolar y configuración.',
-  Docente: 'Dicta cursos, califica y registra asistencia. Se crea su perfil de docente.',
-  Apoderado: 'Ve a sus hijos matriculados y consulta pensiones. Se crea su perfil de apoderado.',
+  Director: DESCRIPCION_BASE.Director ?? '',
+  Administrador: DESCRIPCION_BASE.Administrador ?? '',
+  Docente: `${DESCRIPCION_BASE.Docente ?? ''} Se crea su perfil de docente.`,
+  Apoderado: `${DESCRIPCION_BASE.Apoderado ?? ''} Se crea su perfil de apoderado.`,
   Estudiante:
     'Alumno del colegio. No tiene cuenta de acceso ni se combina con otros roles. Se crea sin matrícula.',
 };

@@ -10,6 +10,7 @@ import BaseModal from '@/shared/components/overlays/BaseModal.vue';
 import { useToast } from '@/shared/composables/useToast';
 
 import { useRolesStore } from '../stores/rolesStore';
+import { DESCRIPCION_DE_ROL } from '../utils/descripcionRoles';
 import type {
   AdvertenciaRoles,
   OpcionRol,
@@ -36,14 +37,6 @@ const ROLES_VISIBLES: readonly RolGestionable[] = [
   'Docente',
   'Apoderado',
 ];
-
-/** Frase de una línea que acompaña a cada rol en la ventana. */
-const DESCRIPCION_DE_ROL: Partial<Record<RolNombre, string>> = {
-  Director: 'Dirige la institución. Solo puede haber uno activo.',
-  Administrador: 'Gestiona usuarios, estructura escolar y configuración.',
-  Docente: 'Dicta cursos, califica y registra asistencia.',
-  Apoderado: 'Ve a sus hijos matriculados y consulta pensiones.',
-};
 
 /** Lo que ocurre con el perfil de un rol que se quita; la baja es lógica y el historial se conserva. */
 const EXPLICACION_DE_BAJA: Partial<Record<RolNombre, string>> = {

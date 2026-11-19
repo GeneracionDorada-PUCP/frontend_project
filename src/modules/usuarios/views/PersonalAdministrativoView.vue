@@ -11,7 +11,9 @@ import BaseLoader from '@/shared/components/feedback/BaseLoader.vue';
 import BaseInput from '@/shared/components/forms/BaseInput.vue';
 import BaseSelect from '@/shared/components/forms/BaseSelect.vue';
 import type { OpcionSelect } from '@/shared/components/forms/tipos';
+import BasePestanas from '@/shared/components/layout/BasePestanas.vue';
 import PageHeader from '@/shared/components/layout/PageHeader.vue';
+import type { Pestana } from '@/shared/components/layout/tipos';
 import { useErrorApi } from '@/shared/composables/useErrorApi';
 import { useRefrescoPeriodico } from '@/shared/composables/useRefrescoPeriodico';
 
@@ -449,6 +451,42 @@ async function alCambiarActivo(doc: DocenteItem): Promise<void> {
     await recargarLista('docente');
   }
 }
+
+/** Pestaña elegida como texto para la barra de pestañas; un valor desconocido deja la de Docentes. */
+const pestanaElegida = computed<string>({
+  get: () => tabActivo.value,
+  set: (valor) => {
+    tabActivo.value = pestanaInicial(valor);
+  },
+});
+
+/** Las pestañas con la cantidad de cada lista, una vez cargadas. */
+const pestanas = computed<Pestana[]>(() => [
+  {
+    valor: 'docente',
+    etiqueta: 'Docentes',
+    icono: GraduationCap,
+    insignia: listasCargadas.value ? docentes.value.length : undefined,
+  },
+  {
+    valor: 'estudiante',
+    etiqueta: 'Estudiantes',
+    icono: User,
+    insignia: listasCargadas.value ? estudiantes.value.length : undefined,
+  },
+  {
+    valor: 'apoderado',
+    etiqueta: 'Apoderados',
+    icono: Users,
+    insignia: listasCargadas.value ? apoderados.value.length : undefined,
+  },
+  {
+    valor: 'administrativo',
+    etiqueta: 'Administrativos',
+    icono: ShieldCheck,
+    insignia: rolesStore.resumen ? administrativos.value.length : undefined,
+  },
+]);
 </script>
 
 <template>
@@ -466,61 +504,7 @@ async function alCambiarActivo(doc: DocenteItem): Promise<void> {
     </PageHeader>
 
     <!-- Pestañas de Navegación por Tipo de Persona -->
-    <div class="tabs-container">
-      <div class="tabs-list" role="tablist">
-        <button
-          type="button"
-          class="tab-btn"
-          :class="{ activo: tabActivo === 'docente' }"
-          role="tab"
-          :aria-selected="tabActivo === 'docente'"
-          @click="tabActivo = 'docente'"
-        >
-          <GraduationCap :size="18" />
-          <span>Docentes</span>
-          <span v-if="listasCargadas" class="tab-badge">{{ docentes.length }}</span>
-        </button>
-
-        <button
-          type="button"
-          class="tab-btn"
-          :class="{ activo: tabActivo === 'estudiante' }"
-          role="tab"
-          :aria-selected="tabActivo === 'estudiante'"
-          @click="tabActivo = 'estudiante'"
-        >
-          <User :size="18" />
-          <span>Estudiantes</span>
-          <span v-if="listasCargadas" class="tab-badge">{{ estudiantes.length }}</span>
-        </button>
-
-        <button
-          type="button"
-          class="tab-btn"
-          :class="{ activo: tabActivo === 'apoderado' }"
-          role="tab"
-          :aria-selected="tabActivo === 'apoderado'"
-          @click="tabActivo = 'apoderado'"
-        >
-          <Users :size="18" />
-          <span>Apoderados</span>
-          <span v-if="listasCargadas" class="tab-badge">{{ apoderados.length }}</span>
-        </button>
-
-        <button
-          type="button"
-          class="tab-btn"
-          :class="{ activo: tabActivo === 'administrativo' }"
-          role="tab"
-          :aria-selected="tabActivo === 'administrativo'"
-          @click="tabActivo = 'administrativo'"
-        >
-          <ShieldCheck :size="18" />
-          <span>Administrativos</span>
-          <span v-if="rolesStore.resumen" class="tab-badge">{{ administrativos.length }}</span>
-        </button>
-      </div>
-    </div>
+    <BasePestanas v-model="pestanaElegida" :pestanas="pestanas" etiqueta="Tipos de personal" />
 
     <!-- La pestaña Administrativos trae su propio filtro, tabla y ventanas; la búsqueda es la de las demás pestañas -->
     <ListaAdministrativos
@@ -725,50 +709,6 @@ async function alCambiarActivo(doc: DocenteItem): Promise<void> {
 }
 .personal-admin-view :deep(.page-header) {
   margin-bottom: 0;
-}
-.tabs-container {
-  border-bottom: 1px solid var(--color-borde);
-}
-.tabs-list {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--espacio-sm);
-}
-.tab-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--espacio-sm);
-  padding: var(--espacio-md) var(--espacio-lg);
-  color: var(--color-texto-secundario);
-  background: transparent;
-  border: 0;
-  border-bottom: 2px solid transparent;
-  font: inherit;
-  font-size: var(--texto-secundario);
-  white-space: nowrap;
-  cursor: pointer;
-}
-.tab-btn:hover {
-  color: var(--color-primario);
-  background: var(--color-primario-suave);
-}
-.tab-btn:focus-visible {
-  outline: 2px solid var(--color-primario);
-  outline-offset: -2px;
-}
-.tab-btn.activo {
-  color: var(--color-primario);
-  border-bottom-color: var(--color-primario);
-  font-weight: 600;
-}
-.tab-badge {
-  padding: var(--espacio-xs) var(--espacio-sm);
-  border-radius: var(--radio-pildora);
-  background: var(--color-fondo);
-  font-size: var(--texto-pequeno);
-}
-.tab-btn.activo .tab-badge {
-  background: var(--color-primario-suave);
 }
 .filtros-panel {
   display: grid;

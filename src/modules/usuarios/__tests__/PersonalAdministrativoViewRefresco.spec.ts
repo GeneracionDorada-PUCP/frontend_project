@@ -78,8 +78,8 @@ describe('PersonalAdministrativoView: actualización automática de las listas (
   it('al entrar pide cada lista una sola vez y cambiar de pestaña no vuelve a pedirla', async () => {
     const wrapper = await montar();
 
-    await wrapper.findAll('.tab-btn')[1]!.trigger('click');
-    await wrapper.findAll('.tab-btn')[0]!.trigger('click');
+    await wrapper.findAll('[role="tab"]')[1]!.trigger('click');
+    await wrapper.findAll('[role="tab"]')[0]!.trigger('click');
     await flushPromises();
 
     expect(usuariosService.listarDocentes).toHaveBeenCalledTimes(1);
@@ -151,9 +151,9 @@ describe('PersonalAdministrativoView: actualización automática de las listas (
     });
     await flushPromises();
 
-    const pestanas = wrapper.findAll('.tab-btn').slice(0, 3);
+    const pestanas = wrapper.findAll('[role="tab"]').slice(0, 3);
     for (const pestana of pestanas) {
-      expect(pestana.find('.tab-badge').exists()).toBe(false);
+      expect(pestana.find('.base-pestanas__insignia').exists()).toBe(false);
     }
     wrapper.unmount();
   });
@@ -161,7 +161,7 @@ describe('PersonalAdministrativoView: actualización automática de las listas (
   it('CA-73: con las listas cargadas, cada contador muestra su total', async () => {
     const wrapper = await montar();
 
-    const cuentas = wrapper.findAll('.tab-btn').map((p) => p.find('.tab-badge').text());
+    const cuentas = wrapper.findAll('[role="tab"]').map((p) => p.find('.base-pestanas__insignia').text());
     expect(cuentas).toEqual(['1', '0', '0', '0']);
     wrapper.unmount();
   });
@@ -177,7 +177,7 @@ describe('PersonalAdministrativoView: actualización automática de las listas (
     });
     await flushPromises();
 
-    expect(segunda.findAll('.tab-btn')[0]!.find('.tab-badge').text()).toBe('1');
+    expect(segunda.findAll('[role="tab"]')[0]!.find('.base-pestanas__insignia').text()).toBe('1');
     expect(segunda.text()).toContain('Docente1');
     expect(segunda.findComponent(BaseLoader).exists()).toBe(false);
     expect(usuariosService.listarDocentes).toHaveBeenCalledTimes(2);

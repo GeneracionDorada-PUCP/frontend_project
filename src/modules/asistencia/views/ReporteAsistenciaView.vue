@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
-import { CalendarOff, FileSpreadsheet, LoaderCircle, Users } from '@lucide/vue';
+import { CalendarOff, FileSpreadsheet, Users } from '@lucide/vue';
 
 import CampoSeccion from '@/modules/asistencia/components/CampoSeccion.vue';
 import PestanasAsistencia from '@/modules/asistencia/components/PestanasAsistencia.vue';
@@ -12,6 +12,7 @@ import { useAuthStore } from '@/modules/auth/stores/authStore';
 import BaseBadgeEstado from '@/shared/components/data/BaseBadgeEstado.vue';
 import BaseAlerta from '@/shared/components/feedback/BaseAlerta.vue';
 import BaseEstadoVacio from '@/shared/components/feedback/BaseEstadoVacio.vue';
+import BaseLoader from '@/shared/components/feedback/BaseLoader.vue';
 import BaseBoton from '@/shared/components/forms/BaseBoton.vue';
 import BaseSelect from '@/shared/components/forms/BaseSelect.vue';
 import type { OpcionSelect, ValorSelect } from '@/shared/components/forms/tipos';
@@ -160,10 +161,7 @@ onMounted(() => cargar());
       Reintentar
     </BaseBoton>
 
-    <div v-if="store.cargando && !reporte" class="reporte__cargando" role="status">
-      <LoaderCircle class="reporte__giro" aria-hidden="true" />
-      <p>Cargando reporte…</p>
-    </div>
+    <BaseLoader v-if="store.cargando && !reporte" texto="Cargando reporte…" />
 
     <template v-if="reporte">
       <section class="reporte__barra" aria-label="Opciones del reporte">
@@ -187,14 +185,12 @@ onMounted(() => cargar());
       </section>
 
       <!-- Con un reporte ya en pantalla, el cambio de periodo lo deja atenuado y avisa que llega otro. -->
-      <div
+      <BaseLoader
         v-if="store.cargando"
-        class="reporte__cargando reporte__cargando--compacto"
-        role="status"
-      >
-        <LoaderCircle class="reporte__giro" aria-hidden="true" />
-        <p>Cargando reporte…</p>
-      </div>
+        tamano="compacto"
+        texto="Cargando reporte…"
+        class="reporte__aviso-carga"
+      />
 
       <div
         class="reporte__contenido"
@@ -259,34 +255,8 @@ onMounted(() => cargar());
   margin-left: auto;
 }
 
-.reporte__cargando {
-  display: flex;
-  flex-direction: column;
-  gap: var(--espacio-lg);
-  align-items: center;
-  padding: var(--espacio-xxl) var(--espacio-lg);
-  font-size: var(--texto-normal);
-  color: var(--color-texto-secundario);
-}
-
-.reporte__giro {
-  width: 40px;
-  height: 40px;
-  color: var(--color-primario);
-  animation: reporte-giro 1s linear infinite;
-}
-
-/* Variante en fila y de poca altura: avisa la carga mientras el reporte anterior sigue a la vista. */
-.reporte__cargando--compacto {
-  flex-direction: row;
-  justify-content: center;
-  padding: var(--espacio-md) var(--espacio-lg);
+.reporte__aviso-carga {
   margin-bottom: var(--espacio-lg);
-}
-
-.reporte__cargando--compacto .reporte__giro {
-  width: var(--tamano-icono);
-  height: var(--tamano-icono);
 }
 
 .reporte__contenido--cargando {
@@ -303,18 +273,6 @@ onMounted(() => cargar());
   margin: var(--espacio-lg) 0 0;
   font-size: var(--texto-pequeno);
   color: var(--color-texto-secundario);
-}
-
-@keyframes reporte-giro {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .reporte__giro {
-    animation-duration: 3s;
-  }
 }
 
 @media (max-width: 599px) {

@@ -931,14 +931,14 @@ describe('AsistenciaDiariaView: fecha', () => {
 
     it('con un día ya visible muestra el indicador y atenúa el contenido mientras llega el nuevo día', async () => {
       const wrapper = await montar(dia('HOY', false));
-      expect(wrapper.find('.asistencia__cargando').exists()).toBe(false);
+      expect(wrapper.find('.base-loader').exists()).toBe(false);
       expect(region(wrapper).exists()).toBe(false);
       const espera = diferida<DiaDeAsistencia>();
       vi.mocked(asistenciaService.consultar).mockReturnValue(espera.promesa);
 
       await wrapper.find('input[type="date"]').setValue('2026-10-28');
 
-      expect(wrapper.find('.asistencia__cargando').text()).toContain('Cargando asistencia');
+      expect(wrapper.find('.base-loader').text()).toContain('Cargando asistencia');
       expect(region(wrapper).exists()).toBe(true);
       expect(region(wrapper).find('table').exists()).toBe(true);
       expect(wrapper.find('input[type="date"]').exists()).toBe(true);
@@ -946,7 +946,7 @@ describe('AsistenciaDiariaView: fecha', () => {
       espera.resolver({ ...dia('PASADO', true), fecha: '2026-10-28' });
       await flushPromises();
 
-      expect(wrapper.find('.asistencia__cargando').exists()).toBe(false);
+      expect(wrapper.find('.base-loader').exists()).toBe(false);
       expect(region(wrapper).exists()).toBe(false);
       expect(wrapper.find('table').exists()).toBe(true);
     });
@@ -957,12 +957,12 @@ describe('AsistenciaDiariaView: fecha', () => {
       vi.mocked(asistenciaService.consultar).mockReturnValue(espera.promesa);
 
       await wrapper.find('input[type="date"]').setValue('2026-10-28');
-      expect(wrapper.find('.asistencia__cargando').exists()).toBe(true);
+      expect(wrapper.find('.base-loader').exists()).toBe(true);
 
       espera.rechazar(errorApi(400, 'La fecha debe existir en el calendario.'));
       await flushPromises();
 
-      expect(wrapper.find('.asistencia__cargando').exists()).toBe(false);
+      expect(wrapper.find('.base-loader').exists()).toBe(false);
       expect(region(wrapper).exists()).toBe(false);
     });
   });
@@ -1356,7 +1356,7 @@ describe('AsistenciaDiariaView: día de una sesión anterior', () => {
     const wrapper = await montarConDiaAnterior(espera.promesa);
     await flushPromises();
 
-    expect(wrapper.find('.asistencia__cargando').text()).toContain('Cargando asistencia');
+    expect(wrapper.find('.base-loader').text()).toContain('Cargando asistencia');
     expect(wrapper.find('table').exists()).toBe(false);
     expect(wrapper.find('input[type="date"]').exists()).toBe(false);
     expect(wrapper.text()).not.toContain('Paterno9');
@@ -1366,7 +1366,7 @@ describe('AsistenciaDiariaView: día de una sesión anterior', () => {
     espera.resolver(dia('HOY', false, [alumno('1'), alumno('2')]));
     await flushPromises();
 
-    expect(wrapper.find('.asistencia__cargando').exists()).toBe(false);
+    expect(wrapper.find('.base-loader').exists()).toBe(false);
     expect(wrapper.findAll('tbody tr')).toHaveLength(2);
     expect(wrapper.text()).toContain('Paterno1');
     expect(wrapper.text()).not.toContain('Paterno9');

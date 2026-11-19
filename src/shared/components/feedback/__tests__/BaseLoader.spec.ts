@@ -35,4 +35,12 @@ describe('BaseLoader', () => {
     expect(vista.classes()).toContain('base-loader--grande');
     expect(vista.classes()).not.toContain('base-loader--normal');
   });
+
+  it('el tamaño compacto es una fila de poca altura, para avisar la carga con el contenido a la vista', () => {
+    const vista = mount(BaseLoader, { props: { tamano: 'compacto', texto: 'Cargando…' } });
+
+    expect(vista.classes()).toContain('base-loader--compacto');
+    expect(vista.classes()).not.toContain('base-loader--normal');
+    expect(vista.text()).toBe('Cargando…');
+  });
 });

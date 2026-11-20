@@ -13,7 +13,6 @@ import {
 } from '@lucide/vue';
 
 import TarjetaDashboard from '@/modules/auth/components/TarjetaDashboard.vue';
-import ResumenRepresentados from '@/modules/matricula/components/ResumenRepresentados.vue';
 import { useAuthStore } from '@/modules/auth/stores/authStore';
 import BaseAlerta from '@/shared/components/feedback/BaseAlerta.vue';
 
@@ -219,7 +218,6 @@ const rolNormalizado = computed<string>(() => {
   return authStore.rolPrincipal?.trim().toLowerCase() ?? '';
 });
 
-const esApoderado = computed(() => rolNormalizado.value === 'apoderado');
 
 const tarjetas = computed<TarjetaAcceso[]>(() => {
   switch (rolNormalizado.value) {

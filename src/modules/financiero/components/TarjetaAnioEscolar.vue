@@ -1,0 +1,1483 @@
+<script setup lang="ts">
+import { computed, nextTick, ref, watch } from 'vue';
+import { AlertCircle, Calendar, CheckCircle2, ChevronDown, ChevronRight, Info, Lock } from '@lucide/vue';
+import { isAxiosError } from 'axios';
+
+import CampoFecha from '@/modules/matricula/components/CampoFecha.vue';
+import type {
+  ActualizarAnioEscolarPayload,
+  AnioEscolarDetallado,
+  ModalidadPeriodoApi,
+} from '../types/ConfiguracionFinanciera';
+
+interface CuotaEditable {
+  numeroCuota: number;
+  concepto: string;
+  fechaVencimiento: string;
+}
+
+interface FormularioAnio {
+  fechaInicio: string;
+  fechaFin: string;
+  numPeriodos: ModalidadPeriodoApi;
+  montoMatricula: string;
+  montoPension: string;
+  numeroPensiones: string;
+  aplicaMora: boolean;
+  porcentajeMora: string;
+  diasGracia: string;
+  cronograma: CuotaEditable[];
+}
+
+const props = withDefaults(
+  defineProps<{
+    anioEscolar: AnioEscolarDetallado;
+    hayActivo?: boolean;
+    soloLectura?: boolean;
+    inicialmenteAbierta?: boolean;
+  }>(),
+  {
+    hayActivo: false,
+    soloLectura: false,
+    inicialmenteAbierta: undefined,
+  },
+);
+
+const emit = defineEmits<{
+  (e: 'guardado', anioActualizado: AnioEscolarDetallado): void;
+  (e: 'solicitarPonerEnCurso', anio: AnioEscolarDetallado): void;
+  (e: 'solicitarCerrar', anio: AnioEscolarDetallado): void;
+}>();
+
+const meses = [
+  'Enero',
+  'Febrero',
+  'Marzo',
+  'Abril',
+  'Mayo',
+  'Junio',
+  'Julio',
+  'Agosto',
+  'Septiembre',
+  'Octubre',
+  'Noviembre',
+  'Diciembre',
+];
+
+const bloqueadoPorMatriculas = computed(() => {
+  return props.anioEscolar.activo === 'POR_ABRIR' && props.anioEscolar.tieneMatriculas === true;
+});
+
+const esEditable = computed(() => {
+  return (
+    props.anioEscolar.activo === 'POR_ABRIR' &&
+    !props.soloLectura &&
+    !bloqueadoPorMatriculas.value
+  );
+});
+
+const abierta = ref(
+  props.inicialmenteAbierta !== undefined
+    ? props.inicialmenteAbierta
+    : props.anioEscolar.activo === 'POR_ABRIR',
+);
+
+watch(
+  () => props.inicialmenteAbierta,
+  (val) => {
+    if (val !== undefined) {
+      abierta.value = val;
+    }
+  },
+);
+
+function toggleAbierta(): void {
+  abierta.value = !abierta.value;
+}
+
+const guardando = ref(false);
+const mensajeExito = ref('');
+const mensajeError = ref('');
+const alertaErrorGuardado = ref<HTMLElement | null>(null);
+
+const mesInicio = ref<number | ''>('');
+const fechaBaseCronograma = ref('');
+const errorFechaBase = ref('');
+
+const camposEditados = ref<Record<string, boolean>>({});
+
+function marcarEditado(campo: string): void {
+  camposEditados.value[campo] = true;
+}
+
+function convertirFechaParaPantalla(fecha: string): string {
+  if (!fecha) return '';
+  const partes = /^(\d{4})-(\d{2})-(\d{2})$/.exec(fecha);
+  if (!partes) return fecha;
+  return `${partes[3]}/${partes[2]}/${partes[1]}`;
+}
+
+function convertirFechaParaApi(fecha: string): string {
+  if (!fecha) return '';
+  const partes = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(fecha);
+  if (!partes) return fecha;
+  return `${partes[3]}-${partes[2]}-${partes[1]}`;
+}
+
+function inicializarFormulario(): FormularioAnio {
+  const anio = props.anioEscolar;
+  const config = anio.configuracion_pensiones;
+
+  const cuotas: CuotaEditable[] = (config?.cronograma_pension ?? []).map((c) => ({
+    numeroCuota: c.numero_cuota,
+    concepto: c.concepto,
+    fechaVencimiento: convertirFechaParaPantalla(c.fecha_vencimiento),
+  }));
+
+  return {
+    fechaInicio: anio.fecha_inicio ? anio.fecha_inicio.slice(0, 10) : '',
+    fechaFin: anio.fecha_fin ? anio.fecha_fin.slice(0, 10) : '',
+    numPeriodos: anio.num_periodos ?? 'BIMESTRE',
+    montoMatricula: config?.monto_matricula != null ? config.monto_matricula.toString() : '',
+    montoPension: config?.monto_pension != null ? config.monto_pension.toString() : '',
+    numeroPensiones: config?.numero_pensiones != null ? config.numero_pensiones.toString() : '',
+    aplicaMora: config?.aplica_mora ?? false,
+    porcentajeMora: config?.porcentaje_mora != null ? config.porcentaje_mora.toString() : '',
+    diasGracia: config?.dias_gracia != null ? config.dias_gracia.toString() : '',
+    cronograma: cuotas,
+  };
+}
+
+const formulario = ref<FormularioAnio>(inicializarFormulario());
+
+// Inicializar mesInicio y fechaBaseCronograma desde cuotas existentes
+function cargarFechasBase(): void {
+  const primera = formulario.value.cronograma[0];
+  if (primera?.fechaVencimiento) {
+    const partes = primera.fechaVencimiento.split('/');
+    if (partes.length === 3) {
+      mesInicio.value = Number(partes[1]);
+      fechaBaseCronograma.value = `${partes[2]}-${partes[1]}-${partes[0]}`;
+    }
+  } else {
+    mesInicio.value = '';
+    fechaBaseCronograma.value = '';
+  }
+}
+
+watch(
+  () => props.anioEscolar,
+  () => {
+    formulario.value = inicializarFormulario();
+    camposEditados.value = {};
+    mensajeExito.value = '';
+    mensajeError.value = '';
+    errorFechaBase.value = '';
+    cargarFechasBase();
+  },
+  { immediate: true },
+);
+
+function handleInputFecha(event: Event, indice: number): void {
+  const input = event.target as HTMLInputElement;
+  const digitos = input.value.replace(/\D/g, '').slice(0, 8);
+  const eliminando = (event as InputEvent).inputType?.startsWith('delete') ?? false;
+
+  let fecha = digitos.slice(0, 2);
+  if (digitos.length > 2 || (digitos.length === 2 && !eliminando)) {
+    fecha += '/' + digitos.slice(2, 4);
+  }
+  if (digitos.length > 4 || (digitos.length === 4 && !eliminando)) {
+    fecha += '/' + digitos.slice(4, 8);
+  }
+
+  const cuota = formulario.value.cronograma[indice];
+  if (cuota) {
+    cuota.fechaVencimiento = fecha;
+  }
+  input.value = fecha;
+  marcarEditado(`fecha-${indice}`);
+}
+
+function handleCambiarMesInicio(): void {
+  const anio = props.anioEscolar.anio;
+  if (mesInicio.value === '' || !anio) return;
+
+  formulario.value.cronograma.forEach((cuota, indice) => {
+    const nombreMes = meses[(mesInicio.value as number) + indice - 1];
+    if (nombreMes) {
+      cuota.concepto = `Pensión ${nombreMes} ${anio}`;
+    }
+  });
+}
+
+function handleAutocompletarFechas(): void {
+  errorFechaBase.value = '';
+  if (!esEditable.value || !fechaBaseCronograma.value) return;
+
+  const [anioTexto, mesTexto, diaTexto] = fechaBaseCronograma.value.split('-');
+  const anio = Number(anioTexto);
+  const mes = Number(mesTexto);
+  const dia = Number(diaTexto);
+  const cantidad = Number(formulario.value.numeroPensiones);
+
+  if (
+    !Number.isInteger(cantidad) ||
+    cantidad < 1 ||
+    cantidad > 12 ||
+    formulario.value.cronograma.length !== cantidad
+  ) {
+    errorFechaBase.value = 'Primero indica un número válido de pensiones.';
+    return;
+  }
+
+  if (anio !== props.anioEscolar.anio) {
+    errorFechaBase.value = `La fecha debe pertenecer al año escolar ${props.anioEscolar.anio}.`;
+    return;
+  }
+
+  if (mes + cantidad - 1 > 12) {
+    errorFechaBase.value = 'Las fechas generadas no pueden superar diciembre del año escolar.';
+    return;
+  }
+
+  if (mesInicio.value === '') {
+    mesInicio.value = mes;
+    handleCambiarMesInicio();
+  } else if (mesInicio.value !== mes) {
+    errorFechaBase.value = 'La fecha inicial debe corresponder al mes de inicio de pensiones.';
+    return;
+  }
+
+  formulario.value.cronograma.forEach((cuota, indice) => {
+    const mesCuota = mes + indice;
+    const ultimoDia = new Date(Date.UTC(anio, mesCuota, 0)).getUTCDate();
+    const diaCuota = Math.min(dia, ultimoDia);
+
+    const diaFormateado = String(diaCuota).padStart(2, '0');
+    const mesFormateado = String(mesCuota).padStart(2, '0');
+
+    cuota.fechaVencimiento = `${diaFormateado}/${mesFormateado}/${anio}`;
+    marcarEditado(`fecha-${indice}`);
+  });
+}
+
+watch(
+  () => formulario.value.numeroPensiones,
+  (valor) => {
+    if (!/^\d+$/.test(valor)) return;
+    const cantidad = Number(valor);
+    if (!Number.isInteger(cantidad) || cantidad < 1 || cantidad > 12) return;
+
+    if (mesInicio.value !== '' && mesInicio.value + cantidad - 1 > 12) {
+      mesInicio.value = '';
+    }
+
+    const cuotasActuales = formulario.value.cronograma;
+    if (cuotasActuales.length === cantidad) return;
+
+    formulario.value.cronograma = Array.from({ length: cantidad }, (_, indice) => {
+      const mes = mesInicio.value !== '' ? meses[mesInicio.value + indice - 1] : undefined;
+      const conceptoGenerado = mes ? `Pensión ${mes} ${props.anioEscolar.anio}` : '';
+      return {
+        numeroCuota: indice + 1,
+        concepto: cuotasActuales[indice]?.concepto ?? conceptoGenerado,
+        fechaVencimiento: cuotasActuales[indice]?.fechaVencimiento ?? '',
+      };
+    });
+  },
+);
+
+function esDecimalValido(valor: string, maximo?: number): boolean {
+  if (!/^\d+(?:[.,]\d{1,2})?$/.test(valor)) return false;
+  const numero = Number(valor.replace(',', '.'));
+  return Number.isFinite(numero) && numero >= 0 && (maximo === undefined || numero <= maximo);
+}
+
+function esEnteroNoNegativo(valor: string): boolean {
+  return /^\d+$/.test(valor) && Number.isSafeInteger(Number(valor));
+}
+
+function obtenerFechaValida(valor: string, anioEscolar: number): number | null {
+  const partes = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(valor);
+  if (!partes) return null;
+  const dia = Number(partes[1]);
+  const mes = Number(partes[2]);
+  const anio = Number(partes[3]);
+
+  if (anio !== anioEscolar) return null;
+  const fecha = new Date(Date.UTC(anio, mes - 1, dia));
+  if (
+    fecha.getUTCFullYear() !== anio ||
+    fecha.getUTCMonth() !== mes - 1 ||
+    fecha.getUTCDate() !== dia
+  ) {
+    return null;
+  }
+  return fecha.getTime();
+}
+
+const errores = computed(() => {
+  const f = formulario.value;
+  const anio = props.anioEscolar.anio;
+
+  let errorFechaInicio = '';
+  let errorFechaFin = '';
+
+  if (!f.fechaInicio) {
+    errorFechaInicio = 'La fecha de inicio es obligatoria.';
+  }
+  if (!f.fechaFin) {
+    errorFechaFin = 'La fecha de fin es obligatoria.';
+  } else if (f.fechaInicio && f.fechaFin && f.fechaInicio >= f.fechaFin) {
+    errorFechaFin = 'La fecha de fin debe ser posterior a la fecha de inicio.';
+  }
+
+  const numeroPensionesValido =
+    esEnteroNoNegativo(f.numeroPensiones) &&
+    Number(f.numeroPensiones) >= 1 &&
+    Number(f.numeroPensiones) <= 12;
+
+  const cronogramaErrores = f.cronograma.map((cuota, indice) => {
+    const fechaActual = obtenerFechaValida(cuota.fechaVencimiento, anio);
+    const fechaAnterior =
+      indice > 0 ? obtenerFechaValida(f.cronograma[indice - 1]!.fechaVencimiento, anio) : null;
+
+    let errorFecha = '';
+    if (fechaActual === null) {
+      errorFecha = `Ingresa una fecha válida del año ${anio} en formato DD/MM/AAAA.`;
+    } else if (fechaAnterior !== null && fechaActual <= fechaAnterior) {
+      errorFecha = 'La fecha debe ser posterior a la cuota anterior.';
+    }
+
+    return {
+      concepto: cuota.concepto.trim() ? '' : 'Ingresa el concepto de la pensión.',
+      fechaVencimiento: errorFecha,
+    };
+  });
+
+  return {
+    fechaInicio: errorFechaInicio,
+    fechaFin: errorFechaFin,
+    montoMatricula: esDecimalValido(f.montoMatricula)
+      ? ''
+      : 'Ingresa un monto válido con máximo dos decimales.',
+    montoPension: esDecimalValido(f.montoPension)
+      ? ''
+      : 'Ingresa un monto válido con máximo dos decimales.',
+    numeroPensiones: numeroPensionesValido ? '' : 'El número de pensiones debe estar entre 1 y 12.',
+    porcentajeMora:
+      !f.aplicaMora || esDecimalValido(f.porcentajeMora, 100)
+        ? ''
+        : 'La tasa debe estar entre 0 % y 100 %, con máximo dos decimales.',
+    diasGracia:
+      !f.aplicaMora || esEnteroNoNegativo(f.diasGracia)
+        ? ''
+        : 'Ingresa un número entero no negativo.',
+    cronograma: cronogramaErrores,
+    cronogramaGeneral:
+      numeroPensionesValido && f.cronograma.length !== Number(f.numeroPensiones)
+        ? 'La cantidad de cuotas no coincide con el número de pensiones.'
+        : '',
+  };
+});
+
+const hayCamposEditados = computed(() => Object.keys(camposEditados.value).length > 0);
+
+const formularioValido = computed(() => {
+  const err = errores.value;
+  return (
+    !err.fechaInicio &&
+    !err.fechaFin &&
+    !err.montoMatricula &&
+    !err.montoPension &&
+    !err.numeroPensiones &&
+    !err.porcentajeMora &&
+    !err.diasGracia &&
+    !err.cronogramaGeneral &&
+    formulario.value.cronograma.length > 0 &&
+    err.cronograma.every((c) => !c.concepto && !c.fechaVencimiento)
+  );
+});
+
+async function handleGuardar(): Promise<void> {
+  if (!esEditable.value || !formularioValido.value || guardando.value) return;
+
+  const f = formulario.value;
+  const payload: ActualizarAnioEscolarPayload = {
+    fecha_inicio: f.fechaInicio,
+    fecha_fin: f.fechaFin,
+    num_periodos: f.numPeriodos,
+    monto_matricula: Number(f.montoMatricula.replace(',', '.')),
+    monto_pension: Number(f.montoPension.replace(',', '.')),
+    numero_pensiones: Number(f.numeroPensiones),
+    aplica_mora: f.aplicaMora,
+    porcentaje_mora: f.aplicaMora ? Number(f.porcentajeMora.replace(',', '.')) : 0,
+    dias_gracia: f.aplicaMora ? Number(f.diasGracia) : 0,
+    cronograma: f.cronograma.map((c) => ({
+      numero_cuota: c.numeroCuota,
+      concepto: c.concepto.trim(),
+      fecha_vencimiento: convertirFechaParaApi(c.fechaVencimiento),
+    })),
+  };
+
+  guardando.value = true;
+  mensajeExito.value = '';
+  mensajeError.value = '';
+
+  try {
+    const { configuracionFinancieraService } = await import(
+      '../services/configuracionFinancieraService'
+    );
+    const resultado = await configuracionFinancieraService.actualizarAnioEscolar(
+      props.anioEscolar.id,
+      payload,
+    );
+    mensajeExito.value = `Los cambios para el año escolar ${props.anioEscolar.anio} se guardaron correctamente.`;
+    camposEditados.value = {};
+    emit('guardado', resultado);
+  } catch (error: unknown) {
+    let mensaje = 'No se pudo guardar la configuración del año escolar.';
+    if (isAxiosError(error)) {
+      const resp = error.response?.data as { message?: string | string[] } | undefined;
+      if (Array.isArray(resp?.message)) {
+        mensaje = resp.message.join(' ');
+      } else if (typeof resp?.message === 'string') {
+        mensaje = resp.message;
+      }
+    }
+    mensajeError.value = mensaje;
+    await nextTick();
+    alertaErrorGuardado.value?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  } finally {
+    guardando.value = false;
+  }
+}
+</script>
+
+<template>
+  <article
+    class="tarjeta-anio"
+    :class="`tarjeta-anio--${anioEscolar.activo.toLowerCase()}`"
+    :aria-label="`Año escolar ${anioEscolar.anio}`"
+  >
+    <!-- Cabecera de la tarjeta colapsable -->
+    <header
+      class="tarjeta-anio__cabecera"
+      :class="{ 'tarjeta-anio__cabecera--cerrada': !abierta }"
+      role="button"
+      :aria-expanded="abierta"
+      tabindex="0"
+      @click="toggleAbierta"
+      @keydown.enter.self="toggleAbierta"
+      @keydown.space.prevent.self="toggleAbierta"
+    >
+      <div class="tarjeta-anio__identificador">
+        <button
+          type="button"
+          class="boton-chevron"
+          :aria-expanded="abierta"
+          :aria-label="abierta ? 'Colapsar configuración' : 'Desplegar configuración'"
+          @click.stop="toggleAbierta"
+        >
+          <ChevronDown v-if="abierta" class="icono-chevron" aria-hidden="true" />
+          <ChevronRight v-else class="icono-chevron" aria-hidden="true" />
+        </button>
+
+        <h2 class="tarjeta-anio__numero">{{ anioEscolar.anio }}</h2>
+
+        <span
+          class="tarjeta-anio__badge"
+          :class="`tarjeta-anio__badge--${anioEscolar.activo.toLowerCase()}`"
+        >
+          {{
+            anioEscolar.activo === 'POR_ABRIR'
+              ? 'AÑO POR ABRIR'
+              : anioEscolar.activo === 'ACTIVO'
+                ? 'AÑO EN CURSO'
+                : 'AÑO CERRADO'
+          }}
+        </span>
+      </div>
+
+      <!-- Botones de transición de estado -->
+      <div class="tarjeta-anio__acciones-estado" @click.stop>
+        <template v-if="anioEscolar.activo === 'POR_ABRIR'">
+          <div class="contenedor-boton-transicion">
+            <button
+              type="button"
+              class="boton-estado boton-estado--en-curso"
+              :disabled="hayActivo"
+              @click.stop="emit('solicitarPonerEnCurso', anioEscolar)"
+            >
+              Poner año en curso
+            </button>
+            <p v-if="hayActivo" class="aviso-transicion-bloqueada" role="note">
+              Debes cerrar el año escolar en curso antes de poner este año en curso.
+            </p>
+          </div>
+        </template>
+
+        <template v-else-if="anioEscolar.activo === 'ACTIVO'">
+          <button
+            type="button"
+            class="boton-estado boton-estado--cerrar"
+            @click.stop="emit('solicitarCerrar', anioEscolar)"
+          >
+            Cerrar año escolar
+          </button>
+        </template>
+      </div>
+    </header>
+
+    <!-- Cuerpo de la tarjeta desplegable -->
+    <div v-show="abierta" class="tarjeta-anio__cuerpo">
+      <!-- Banner informativo si la edición está bloqueada por matrículas registradas -->
+      <div
+        v-if="bloqueadoPorMatriculas"
+        class="banner-bloqueo banner-bloqueo--matriculas"
+        role="status"
+      >
+        <Lock class="icono-bloqueo" aria-hidden="true" />
+        <div>
+          <strong>Edición bloqueada</strong>
+          <p>
+            Edición bloqueada: este año escolar ya cuenta con al menos una matrícula registrada, por
+            lo que su configuración no puede modificarse.
+          </p>
+        </div>
+      </div>
+
+      <!-- Banner informativo de estado bloqueado si no es editable y no es por matrículas -->
+      <div
+        v-else-if="!esEditable"
+        class="banner-bloqueo"
+        :class="{
+          'banner-bloqueo--activo': anioEscolar.activo === 'ACTIVO',
+          'banner-bloqueo--cerrado': anioEscolar.activo === 'CERRADO',
+        }"
+        role="status"
+      >
+        <Lock class="icono-bloqueo" aria-hidden="true" />
+        <div>
+          <strong v-if="anioEscolar.activo === 'ACTIVO'">Año escolar en curso</strong>
+          <strong v-else>Año escolar cerrado</strong>
+          <p v-if="anioEscolar.activo === 'ACTIVO'">
+            Este año lectivo se encuentra actualmente en curso. La configuración académica y
+            financiera está bloqueada para preservar la consistencia operativa.
+          </p>
+          <p v-else>
+            Este año escolar se encuentra cerrado. Toda la información histórica se presenta en modo
+            de solo lectura.
+          </p>
+        </div>
+      </div>
+
+    <!-- Mensajes de respuesta al guardar -->
+    <div v-if="mensajeExito" class="mensaje-alerta mensaje-alerta--exito" role="status">
+      <CheckCircle2 class="icono-alerta" aria-hidden="true" />
+      <span>{{ mensajeExito }}</span>
+    </div>
+
+    <div
+      v-if="mensajeError"
+      ref="alertaErrorGuardado"
+      class="mensaje-alerta mensaje-alerta--error"
+      role="alert"
+      tabindex="-1"
+    >
+      <AlertCircle class="icono-alerta" aria-hidden="true" />
+      <span>{{ mensajeError }}</span>
+    </div>
+
+    <!-- Bloque 1: Datos del año escolar -->
+    <section class="seccion-bloque">
+      <h3 class="seccion-bloque__titulo">Datos del año escolar</h3>
+      <p class="seccion-bloque__descripcion">
+        Periodo de vigencia lectiva y distribución de periodos académicos.
+      </p>
+
+      <div class="grilla-datos-anio">
+        <div class="campo">
+          <label :for="`anio-num-${anioEscolar.id}`">Año escolar</label>
+          <input
+            :id="`anio-num-${anioEscolar.id}`"
+            type="text"
+            :value="anioEscolar.anio"
+            readonly
+            class="input-solo-lectura"
+          />
+        </div>
+
+        <div class="campo">
+          <label :for="`fecha-inicio-${anioEscolar.id}`">
+            Fecha de inicio <span v-if="esEditable" class="obligatorio">*</span>
+          </label>
+          <CampoFecha
+            v-if="esEditable"
+            :id="`fecha-inicio-${anioEscolar.id}`"
+            v-model="formulario.fechaInicio"
+            :deshabilitado="!esEditable"
+            :error="camposEditados.fechaInicio ? errores.fechaInicio : undefined"
+            @update:model-value="marcarEditado('fechaInicio')"
+          />
+          <input
+            v-else
+            :id="`fecha-inicio-${anioEscolar.id}`"
+            type="text"
+            :value="convertirFechaParaPantalla(formulario.fechaInicio)"
+            readonly
+            class="input-solo-lectura"
+          />
+        </div>
+
+        <div class="campo">
+          <label :for="`fecha-fin-${anioEscolar.id}`">
+            Fecha de fin <span v-if="esEditable" class="obligatorio">*</span>
+          </label>
+          <CampoFecha
+            v-if="esEditable"
+            :id="`fecha-fin-${anioEscolar.id}`"
+            v-model="formulario.fechaFin"
+            :deshabilitado="!esEditable"
+            :error="camposEditados.fechaFin ? errores.fechaFin : undefined"
+            @update:model-value="marcarEditado('fechaFin')"
+          />
+          <input
+            v-else
+            :id="`fecha-fin-${anioEscolar.id}`"
+            type="text"
+            :value="convertirFechaParaPantalla(formulario.fechaFin)"
+            readonly
+            class="input-solo-lectura"
+          />
+        </div>
+
+        <div class="campo">
+          <label :for="`periodos-${anioEscolar.id}`">
+            Modalidad de periodos <span v-if="esEditable" class="obligatorio">*</span>
+          </label>
+          <select
+            :id="`periodos-${anioEscolar.id}`"
+            v-model="formulario.numPeriodos"
+            :disabled="!esEditable"
+            @change="marcarEditado('numPeriodos')"
+          >
+            <option value="BIMESTRE">Bimestres (4 periodos)</option>
+            <option value="TRIMESTRE">Trimestres (3 periodos)</option>
+            <option value="SEMESTRE">Semestres (2 periodos)</option>
+          </select>
+        </div>
+      </div>
+    </section>
+
+    <!-- Bloque 2: Configuración financiera integrada -->
+    <section class="seccion-bloque">
+      <h3 class="seccion-bloque__titulo">Configuración financiera</h3>
+      <p class="seccion-bloque__descripcion">
+        Define los montos de matrícula, pensiones mensuales, tasa de mora y fechas de vencimiento.
+      </p>
+
+      <div class="bloques-financieros">
+        <!-- Montos de pago -->
+        <div class="sub-tarjeta">
+          <h4>Montos de pago</h4>
+          <p class="sub-tarjeta__desc">Importes institucionales correspondientes al año escolar.</p>
+
+          <div class="grilla-montos">
+            <div class="campo">
+              <label :for="`matricula-${anioEscolar.id}`">
+                Monto de matrícula (S/) <span v-if="esEditable" class="obligatorio">*</span>
+              </label>
+              <input
+                :id="`matricula-${anioEscolar.id}`"
+                v-model="formulario.montoMatricula"
+                type="text"
+                inputmode="decimal"
+                placeholder="Ej: 600.00"
+                :readonly="!esEditable"
+                @input="marcarEditado('montoMatricula')"
+              />
+              <small
+                v-if="camposEditados.montoMatricula && errores.montoMatricula"
+                class="texto-error"
+              >
+                {{ errores.montoMatricula }}
+              </small>
+            </div>
+
+            <div class="campo">
+              <label :for="`pension-${anioEscolar.id}`">
+                Pensión mensual (S/) <span v-if="esEditable" class="obligatorio">*</span>
+              </label>
+              <input
+                :id="`pension-${anioEscolar.id}`"
+                v-model="formulario.montoPension"
+                type="text"
+                inputmode="decimal"
+                placeholder="Ej: 650.00"
+                :readonly="!esEditable"
+                @input="marcarEditado('montoPension')"
+              />
+              <small v-if="camposEditados.montoPension && errores.montoPension" class="texto-error">
+                {{ errores.montoPension }}
+              </small>
+            </div>
+
+            <div class="campo">
+              <label :for="`num-pensiones-${anioEscolar.id}`">
+                Número de pensiones <span v-if="esEditable" class="obligatorio">*</span>
+              </label>
+              <input
+                :id="`num-pensiones-${anioEscolar.id}`"
+                v-model="formulario.numeroPensiones"
+                type="text"
+                inputmode="numeric"
+                maxlength="2"
+                placeholder="Ej: 10"
+                :readonly="!esEditable"
+                @input="marcarEditado('numeroPensiones')"
+              />
+              <small
+                v-if="camposEditados.numeroPensiones && errores.numeroPensiones"
+                class="texto-error"
+              >
+                {{ errores.numeroPensiones }}
+              </small>
+            </div>
+          </div>
+        </div>
+
+        <!-- Configuración de mora -->
+        <div class="sub-tarjeta">
+          <h4>Configuración de mora</h4>
+          <p class="sub-tarjeta__desc">Condiciones aplicables en caso de pagos extemporáneos.</p>
+
+          <div class="campo-mora">
+            <label class="opcion-mora">
+              <input v-model="formulario.aplicaMora" type="checkbox" :disabled="!esEditable" />
+              <span>Aplicar mora a las pensiones vencidas</span>
+            </label>
+          </div>
+
+          <div v-if="formulario.aplicaMora" class="grilla-mora">
+            <div class="campo">
+              <label :for="`tasa-mora-${anioEscolar.id}`">
+                Tasa de mora mensual (%) <span v-if="esEditable" class="obligatorio">*</span>
+              </label>
+              <input
+                :id="`tasa-mora-${anioEscolar.id}`"
+                v-model="formulario.porcentajeMora"
+                type="text"
+                inputmode="decimal"
+                placeholder="Ej: 5"
+                :readonly="!esEditable"
+                @input="marcarEditado('porcentajeMora')"
+              />
+              <small
+                v-if="camposEditados.porcentajeMora && errores.porcentajeMora"
+                class="texto-error"
+              >
+                {{ errores.porcentajeMora }}
+              </small>
+            </div>
+
+            <div class="campo">
+              <label :for="`dias-gracia-${anioEscolar.id}`">
+                Días de gracia <span v-if="esEditable" class="obligatorio">*</span>
+              </label>
+              <input
+                :id="`dias-gracia-${anioEscolar.id}`"
+                v-model="formulario.diasGracia"
+                type="text"
+                inputmode="numeric"
+                placeholder="Ej: 5"
+                :readonly="!esEditable"
+                @input="marcarEditado('diasGracia')"
+              />
+              <small v-if="camposEditados.diasGracia && errores.diasGracia" class="texto-error">
+                {{ errores.diasGracia }}
+              </small>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Cronograma de pensiones -->
+      <div class="sub-tarjeta sub-tarjeta--cronograma">
+        <h4>Cronograma de pensiones</h4>
+        <p class="sub-tarjeta__desc">
+          Fechas de vencimiento y conceptos de cada cuota de pensión.
+        </p>
+
+        <!-- Controles de autocompletado si es editable -->
+        <div v-if="esEditable" class="cronograma__controles">
+          <div class="campo selector-mes">
+            <label :for="`mes-inicio-${anioEscolar.id}`">
+              Mes de inicio de pensiones <span class="obligatorio">*</span>
+            </label>
+            <select
+              :id="`mes-inicio-${anioEscolar.id}`"
+              v-model="mesInicio"
+              @change="handleCambiarMesInicio"
+            >
+              <option value="">Selecciona un mes</option>
+              <option
+                v-for="(mes, indice) in meses"
+                :key="mes"
+                :value="indice + 1"
+                :disabled="
+                  Number(formulario.numeroPensiones) >= 1 &&
+                  indice + Number(formulario.numeroPensiones) > 12
+                "
+              >
+                {{ mes }}
+              </option>
+            </select>
+            <small>Los conceptos se completarán automáticamente con el nombre del mes.</small>
+          </div>
+
+          <div class="campo fecha-base">
+            <label :for="`fecha-base-${anioEscolar.id}`">
+              Autocompletar fechas de vencimiento desde
+            </label>
+            <input
+              :id="`fecha-base-${anioEscolar.id}`"
+              v-model="fechaBaseCronograma"
+              type="date"
+              @change="handleAutocompletarFechas"
+            />
+            <small>Las demás fechas aumentarán un mes por cada cuota.</small>
+            <small v-if="errorFechaBase" class="texto-error">{{ errorFechaBase }}</small>
+          </div>
+        </div>
+
+        <!-- Tabla de cuotas -->
+        <div class="tabla-contenedor">
+          <table>
+            <thead>
+              <tr>
+                <th style="width: 70px">N.º</th>
+                <th>
+                  Concepto
+                  <span v-if="esEditable" class="obligatorio">*</span>
+                </th>
+                <th style="width: 240px">
+                  Fecha de vencimiento
+                  <span v-if="esEditable" class="obligatorio">*</span>
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="(cuota, indice) in formulario.cronograma" :key="cuota.numeroCuota">
+                <td class="columna-cuota">{{ cuota.numeroCuota }}</td>
+                <td>
+                  <input
+                    v-model="cuota.concepto"
+                    type="text"
+                    class="campo-tabla"
+                    placeholder="Ej: Pensión Marzo"
+                    :disabled="!esEditable"
+                    @input="marcarEditado(`concepto-${indice}`)"
+                  />
+                  <small
+                    v-if="camposEditados[`concepto-${indice}`] && errores.cronograma[indice]?.concepto"
+                    class="texto-error"
+                  >
+                    {{ errores.cronograma[indice]?.concepto }}
+                  </small>
+                </td>
+                <td>
+                  <input
+                    v-model="cuota.fechaVencimiento"
+                    type="text"
+                    inputmode="numeric"
+                    maxlength="10"
+                    class="campo-tabla"
+                    placeholder="DD/MM/AAAA"
+                    :disabled="!esEditable"
+                    @input="handleInputFecha($event, indice)"
+                  />
+                  <small
+                    v-if="
+                      camposEditados[`fecha-${indice}`] &&
+                      errores.cronograma[indice]?.fechaVencimiento
+                    "
+                    class="texto-error"
+                  >
+                    {{ errores.cronograma[indice]?.fechaVencimiento }}
+                  </small>
+                </td>
+              </tr>
+
+              <tr v-if="formulario.cronograma.length === 0">
+                <td colspan="3" class="sin-datos">
+                  Indica el número de pensiones para visualizar y configurar el cronograma.
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Botón de guardar cambios cuando el año es editable -->
+    <footer v-if="esEditable" class="tarjeta-anio__pie">
+      <p v-if="hayCamposEditados && formularioValido" class="nota-guardado">
+        <Info class="icono-nota" aria-hidden="true" />
+        Tienes cambios pendientes de guardar. Haz clic en "Guardar cambios" para confirmarlos.
+      </p>
+      <button
+        type="button"
+        class="boton-guardar"
+        :disabled="guardando || !formularioValido"
+        @click="handleGuardar"
+      >
+        {{ guardando ? 'Guardando cambios...' : 'Guardar cambios' }}
+      </button>
+    </footer>
+    </div>
+  </article>
+</template>
+
+<style scoped>
+.tarjeta-anio {
+  background: white;
+  border-radius: 10px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+  margin-bottom: 24px;
+  overflow: hidden;
+  transition: box-shadow 0.2s ease;
+}
+
+.tarjeta-anio:hover {
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+}
+
+/* Bordes coloreados según estado */
+.tarjeta-anio--por_abrir {
+  border: 1.5px solid #f59e0b;
+}
+
+.tarjeta-anio--activo {
+  border: 1.5px solid #22c55e;
+}
+
+.tarjeta-anio--cerrado {
+  border: 1.5px solid #94a3b8;
+}
+
+/* Cabecera */
+.tarjeta-anio__cabecera {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px;
+  padding: 16px 24px;
+  background: #f8fafc;
+  border-bottom: 1px solid #e2e8f0;
+  cursor: pointer;
+  user-select: none;
+  transition: background-color 0.15s ease;
+}
+
+.tarjeta-anio__cabecera:hover {
+  background-color: #f1f5f9;
+}
+
+.tarjeta-anio__cabecera--cerrada {
+  border-bottom: none;
+}
+
+.boton-chevron {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 6px;
+  border: 1px solid #cbd5e1;
+  background: white;
+  color: #475569;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  padding: 0;
+}
+
+.boton-chevron:hover {
+  background: #f8fafc;
+  border-color: #94a3b8;
+  color: #0f172a;
+}
+
+.icono-chevron {
+  width: 18px;
+  height: 18px;
+}
+
+.tarjeta-anio__identificador {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.tarjeta-anio__numero {
+  margin: 0;
+  font-size: 1.85rem;
+  font-weight: 800;
+  color: #0f172a;
+  letter-spacing: -0.02em;
+}
+
+/* Badge pill */
+.tarjeta-anio__badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 12px;
+  border-radius: 9999px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+.tarjeta-anio__badge--por_abrir {
+  background-color: #fef3c7;
+  border: 1px solid #f59e0b;
+  color: #92400e;
+}
+
+.tarjeta-anio__badge--activo {
+  background-color: #dcfce7;
+  border: 1px solid #22c55e;
+  color: #166534;
+}
+
+.tarjeta-anio__badge--cerrado {
+  background-color: #f1f5f9;
+  border: 1px solid #94a3b8;
+  color: #475569;
+}
+
+/* Botones de transición */
+.tarjeta-anio__acciones-estado {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.contenedor-boton-transicion {
+  position: relative;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
+
+.boton-estado {
+  padding: 8px 18px;
+  font-size: 14px;
+  font-weight: 600;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  border: none;
+}
+
+.boton-estado--en-curso {
+  background-color: #22c55e;
+  color: white;
+}
+
+.boton-estado--en-curso:hover:not(:disabled) {
+  background-color: #16a34a;
+}
+
+.boton-estado--en-curso:disabled {
+  background-color: #cbd5e1;
+  color: #64748b;
+  cursor: not-allowed;
+}
+
+.boton-estado--cerrar {
+  background-color: #ef4444;
+  color: white;
+}
+
+.boton-estado--cerrar:hover {
+  background-color: #dc2626;
+}
+
+.aviso-transicion-bloqueada {
+  margin: 4px 0 0;
+  font-size: 11px;
+  color: #dc2626;
+  max-width: 280px;
+  text-align: right;
+  line-height: 1.3;
+}
+
+/* Banner de modo solo lectura / bloqueo */
+.banner-bloqueo {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  padding: 14px 24px;
+  font-size: 13.5px;
+  line-height: 1.45;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.banner-bloqueo--activo {
+  background-color: #f0fdf4;
+  color: #166534;
+  border-color: #bbf7d0;
+}
+
+.banner-bloqueo--cerrado {
+  background-color: #f8fafc;
+  color: #475569;
+  border-color: #e2e8f0;
+}
+
+.banner-bloqueo--matriculas {
+  background-color: #fff7ed;
+  color: #9a3412;
+  border-color: #fed7aa;
+}
+
+.icono-bloqueo {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.banner-bloqueo strong {
+  display: block;
+  font-size: 14px;
+  margin-bottom: 2px;
+}
+
+.banner-bloqueo p {
+  margin: 0;
+}
+
+/* Mensajes de alerta */
+.mensaje-alerta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 16px 24px 0;
+  padding: 12px 16px;
+  border-radius: 6px;
+  font-size: 14px;
+}
+
+.mensaje-alerta--exito {
+  background-color: #ecfdf5;
+  border: 1px solid #a7f3d0;
+  color: #065f46;
+}
+
+.mensaje-alerta--error {
+  background-color: #fef2f2;
+  border: 1px solid #fecaca;
+  color: #991b1b;
+}
+
+.icono-alerta {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+}
+
+/* Secciones de contenido */
+.seccion-bloque {
+  padding: 24px;
+  border-bottom: 1px solid #f1f5f9;
+}
+
+.seccion-bloque__titulo {
+  margin: 0 0 4px;
+  font-size: 17px;
+  font-weight: 700;
+  color: #1e293b;
+}
+
+.seccion-bloque__descripcion {
+  margin: 0 0 20px;
+  font-size: 13px;
+  color: #64748b;
+}
+
+.grilla-datos-anio {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+
+@media (max-width: 900px) {
+  .grilla-datos-anio {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 550px) {
+  .grilla-datos-anio {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Campos de formulario */
+.campo {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.campo label {
+  font-size: 13px;
+  font-weight: 600;
+  color: #334155;
+}
+
+.campo input,
+.campo select {
+  min-height: 40px;
+  padding: 8px 12px;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  background: white;
+  color: #1e293b;
+  font-size: 14px;
+  box-sizing: border-box;
+}
+
+.campo input:focus,
+.campo select:focus {
+  outline: 2px solid #93c5fd;
+  outline-offset: 1px;
+}
+
+.campo input[readonly],
+.campo input:disabled,
+.campo select:disabled,
+.input-solo-lectura {
+  background-color: #f8fafc;
+  color: #475569;
+  cursor: default;
+}
+
+.obligatorio {
+  color: #dc2626;
+  font-weight: 700;
+  margin-left: 2px;
+}
+
+.texto-error {
+  font-size: 11.5px;
+  color: #b91c1c;
+}
+
+/* Bloques financieros */
+.bloques-financieros {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+  margin-bottom: 20px;
+}
+
+@media (max-width: 800px) {
+  .bloques-financieros {
+    grid-template-columns: 1fr;
+  }
+}
+
+.sub-tarjeta {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  padding: 18px;
+}
+
+.sub-tarjeta h4 {
+  margin: 0 0 4px;
+  font-size: 15px;
+  font-weight: 700;
+  color: #1e293b;
+}
+
+.sub-tarjeta__desc {
+  margin: 0 0 16px;
+  font-size: 12.5px;
+  color: #64748b;
+}
+
+.sub-tarjeta--cronograma {
+  background: white;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  padding: 20px;
+}
+
+.grilla-montos {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+@media (max-width: 600px) {
+  .grilla-montos {
+    grid-template-columns: 1fr;
+  }
+}
+
+.campo-mora {
+  margin-bottom: 16px;
+}
+
+.opcion-mora {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13.5px;
+  font-weight: 500;
+  color: #334155;
+  cursor: pointer;
+}
+
+.opcion-mora input {
+  width: 16px;
+  height: 16px;
+  accent-color: #2563eb;
+}
+
+.grilla-mora {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+/* Cronograma */
+.cronograma__controles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin-bottom: 20px;
+  background: #f8fafc;
+  padding: 16px;
+  border-radius: 6px;
+  border: 1px solid #e2e8f0;
+}
+
+@media (max-width: 650px) {
+  .cronograma__controles {
+    grid-template-columns: 1fr;
+  }
+}
+
+.cronograma__controles small:not(.texto-error) {
+  font-size: 11.5px;
+  color: #64748b;
+}
+
+.tabla-contenedor {
+  overflow-x: auto;
+  border: 1px solid #e2e8f0;
+  border-radius: 6px;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+th,
+td {
+  padding: 10px 14px;
+  border-bottom: 1px solid #e2e8f0;
+  text-align: left;
+  font-size: 13.5px;
+}
+
+th {
+  background: #f8fafc;
+  color: #475569;
+  font-weight: 600;
+}
+
+.columna-cuota {
+  font-weight: 600;
+  color: #64748b;
+  text-align: center;
+}
+
+.campo-tabla {
+  width: 100%;
+  min-height: 36px;
+  padding: 6px 10px;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  font-size: 13.5px;
+  color: #1e293b;
+  box-sizing: border-box;
+}
+
+.campo-tabla:disabled {
+  background-color: #f8fafc;
+  color: #475569;
+}
+
+.sin-datos {
+  text-align: center;
+  color: #64748b;
+  padding: 24px;
+}
+
+/* Pie de la tarjeta */
+.tarjeta-anio__pie {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 16px;
+  padding: 16px 24px;
+  background: #f8fafc;
+  border-top: 1px solid #e2e8f0;
+}
+
+.nota-guardado {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-size: 13px;
+  color: #0369a1;
+}
+
+.icono-nota {
+  width: 16px;
+  height: 16px;
+}
+
+.boton-guardar {
+  padding: 10px 22px;
+  border: none;
+  border-radius: 6px;
+  background: #2563eb;
+  color: white;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.boton-guardar:hover:not(:disabled) {
+  background: #1d4ed8;
+}
+
+.boton-guardar:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+</style>

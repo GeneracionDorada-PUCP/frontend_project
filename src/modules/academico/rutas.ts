@@ -47,7 +47,7 @@ export const rutasAcademicoPrivadas: RouteRecordRaw[] = [
         name: 'director-configuracion-financiera',
         component: ConfiguracionFinancieraView,
         meta: {
-          titulo: 'Configuración financiera',
+          titulo: 'Configuración de años escolares',
           roles: ['Director'],
           menu: true,
           menuPadre: 'director-administracion',

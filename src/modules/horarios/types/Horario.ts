@@ -33,7 +33,18 @@ export type CodigoErrorHorario =
   | 'CRUCE'
   | 'HORAS_EXCEDIDAS'
   | 'HORARIO_INCOMPLETO'
-  | 'HORARIO_MODIFICADO';
+  | 'HORARIO_MODIFICADO'
+  | 'HORARIO_SIN_AULA'
+  | 'ESPACIO_NO_ENCONTRADO'
+  | 'ESPACIO_INACTIVO'
+  | 'ESPACIO_CAPACIDAD_INSUFICIENTE';
+
+/** Aula base de una sección: donde recibe sus clases cuando no tienen espacio propio. */
+export interface AulaBaseSeccion {
+  id: string;
+  nombre: string;
+  capacidad: number;
+}
 
 /** Sección tal como la resumen las respuestas del armado de horarios. */
 export interface SeccionResumen {
@@ -44,6 +55,8 @@ export interface SeccionResumen {
   anioEscolarId: string;
   estadoAnio: EstadoAnioEscolar;
   aforo: number;
+  /** Aula base de la sección; null o ausente si todavía no tiene. */
+  aulaBase?: AulaBaseSeccion | null;
 }
 
 /** Fila de `GET /horarios/secciones`: la sección y el estado de su horario (null si no tiene). */
@@ -67,8 +80,24 @@ export interface Franja {
  */
 export type CeldaMatriz =
   | { tipo: 'VACIA' }
-  | { tipo: 'INICIO'; componenteId: string; docenteId: string; alto: number }
-  | { tipo: 'CONTINUACION'; componenteId: string; docenteId: string };
+  | {
+      tipo: 'INICIO';
+      componenteId: string;
+      docenteId: string;
+      alto: number;
+      espacio?: EspacioDeClase;
+    }
+  | { tipo: 'CONTINUACION'; componenteId: string; docenteId: string; espacio?: EspacioDeClase };
+
+/**
+ * Aula de una clase: su espacio propio (`PROPIA`) o, si no tiene, el aula base de la sección
+ * (`AULA_BASE`). Una clase sin ninguno de los dos no trae `espacio`.
+ */
+export interface EspacioDeClase {
+  id: string;
+  nombre: string;
+  origen: 'PROPIA' | 'AULA_BASE';
+}
 
 export type CeldasPorDia = Record<DiaSemana, CeldaMatriz>;
 
@@ -127,10 +156,11 @@ export interface VistaHorario {
 
 /** Choque de una franja con otra clase, de la sección o de un docente. */
 export interface Cruce {
-  tipo: 'SECCION' | 'DOCENTE';
+  tipo: 'SECCION' | 'DOCENTE' | 'ESPACIO';
   dia: DiaSemana;
   franjaId: string;
   seccionId?: string;
+  espacioId?: string;
 }
 
 export interface DisponibilidadDocente {
@@ -161,6 +191,53 @@ export interface ColocarClaseDto {
   docenteId: string;
   dia: DiaSemana;
   /** Franjas consecutivas que ocupa la clase, en el orden de la jornada. */
+  franjaIds: string[];
+  /** Espacio propio de la clase; sin él usa el aula base de la sección. */
+  espacioId?: string | null;
+}
+
+/** Cuerpo de `PATCH /horarios/secciones/:id/clases/espacio`; con `espacioId` null vuelve al aula base. */
+export interface CambiarEspacioClaseDto {
+  dia: DiaSemana;
+  franjaIds: string[];
+  espacioId: string | null;
+}
+
+/** Espacio que se puede elegir (o que se descartó) para una clase. */
+export interface EspacioOfrecido {
+  id: string;
+  nombre: string;
+  tipo: string;
+  capacidad: number;
+}
+
+/** Por qué un espacio no se puede elegir para una clase. */
+export interface MotivoEspacioNoDisponible {
+  codigo: 'OCUPADO' | 'CAPACIDAD_INSUFICIENTE';
+  mensaje: string;
+  seccionId?: string;
+}
+
+/** Respuesta de `GET /horarios/secciones/:id/espacios`. */
+export interface VistaEspacios {
+  /** Aula base de la sección: la opción por defecto; no se repite en las listas. */
+  aulaBase: AulaBaseSeccion | null;
+  /** Otra sección que ya usa el aula base en esas franjas; null si está libre. */
+  aulaBaseOcupada: { seccionId?: string; mensaje: string } | null;
+  disponibles: EspacioOfrecido[];
+  noDisponibles: { espacio: EspacioOfrecido; motivo: MotivoEspacioNoDisponible }[];
+}
+
+/** Parámetros de `GET /horarios/secciones/:id/espacios`. */
+export interface ConsultaEspacios {
+  dia: DiaSemana;
+  franjaIds: string[];
+}
+
+/** Clase del horario que todavía no tiene aula: sin espacio propio y sin aula base en la sección. */
+export interface ClaseSinAula {
+  componenteId: string;
+  dia: DiaSemana;
   franjaIds: string[];
 }
 

@@ -126,12 +126,12 @@ describe('ConfiguracionHorarioView: carga', () => {
     expect(wrapper.find('h1').text()).toBe('Configuración de horario');
     expect(wrapper.findAll('.page-header__miga').map((m) => m.text())).toEqual([
       'Inicio',
-      'Administración',
+      'Configuración',
       'Configuración de horario',
     ]);
   });
 
-  it('las migas llevan a Administración y ya no pasan por el armado de horarios', async () => {
+  it('las migas llevan a Configuración y ya no pasan por el armado de horarios', async () => {
     const { wrapper } = await montar();
 
     const enlaces = wrapper.findAll('.page-header__enlace').map((a) => a.attributes('href'));
@@ -502,10 +502,10 @@ describe('ConfiguracionHorarioView: edición', () => {
     expect(boton(wrapper, 'Agregar receso')?.attributes('disabled')).toBeDefined();
   });
 
-  it('Volver a Administración regresa a la administración del Director sin guardar', async () => {
+  it('Volver a Configuración regresa al panel del Director sin guardar', async () => {
     const { wrapper, router } = await montar();
 
-    await boton(wrapper, 'Volver a Administración')?.trigger('click');
+    await boton(wrapper, 'Volver a Configuración')?.trigger('click');
     await flushPromises();
 
     expect(router.currentRoute.value.name).toBe('director-administracion');
@@ -514,7 +514,7 @@ describe('ConfiguracionHorarioView: edición', () => {
 });
 
 describe('ConfiguracionHorarioView: guardado', () => {
-  it('envía los parámetros, avisa el éxito y vuelve a Administración', async () => {
+  it('envía los parámetros, avisa el éxito y vuelve a Configuración', async () => {
     vi.mocked(configuracionHorarioService.guardar).mockResolvedValue(
       jornadaDePrueba({ duracionHoraMin: 50 }),
     );
@@ -581,5 +581,16 @@ describe('ConfiguracionHorarioView: guardado', () => {
     await boton(wrapper, 'Guardar')?.trigger('click');
 
     expect(configuracionHorarioService.guardar).not.toHaveBeenCalled();
+  });
+
+  it('«Volver a Configuración» está arriba, en la cabecera, y abajo queda solo «Guardar»', async () => {
+    const { wrapper } = await montar();
+
+    const cabecera = wrapper.get('.page-header');
+    const acciones = wrapper.get('.acciones');
+
+    expect(cabecera.text()).toContain('Volver a Configuración');
+    expect(acciones.text()).not.toContain('Volver a Configuración');
+    expect(acciones.text()).toContain('Guardar');
   });
 });

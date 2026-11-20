@@ -1,6 +1,15 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, ref, watch } from 'vue';
+import { Pencil } from '@lucide/vue';
 
+import { opcionesDeAnios } from '@/modules/estructura-escolar/utils/estadoAnio';
+import BaseAlerta from '@/shared/components/feedback/BaseAlerta.vue';
+import BaseLoader from '@/shared/components/feedback/BaseLoader.vue';
+import BaseBoton from '@/shared/components/forms/BaseBoton.vue';
+import BotonVolver from '@/shared/components/layout/BotonVolver.vue';
+
+import BaseSelect from '@/shared/components/forms/BaseSelect.vue';
+import type { OpcionSelect, ValorSelect } from '@/shared/components/forms/tipos';
 import { configuracionFinancieraService } from '../services/configuracionFinancieraService';
 import { isAxiosError } from 'axios';
 
@@ -13,6 +22,17 @@ import type {
 // Años escolares disponibles
 const aniosEscolares = ref<AnioEscolarFinanciero[]>([]);
 const anioSeleccionadoId = ref('');
+
+// Opciones del selector de año escolar y su valor elegido.
+const opcionesAnio = computed<OpcionSelect[]>(() => opcionesDeAnios(aniosEscolares.value));
+const anioElegido = computed<ValorSelect>({
+  get: () => anioSeleccionadoId.value || null,
+  set: (valor) => {
+    if (typeof valor === 'string') {
+      anioSeleccionadoId.value = valor;
+    }
+  },
+});
 
 // Configuración del año seleccionado
 const configuracion = ref<ConfiguracionFinanciera | null>(null);
@@ -630,58 +650,71 @@ async function handleGuardar(): Promise<void> {
   <section class="configuracion-financiera">
     <!-- Encabezado -->
     <header class="encabezado">
-      <div>
-        <h1>Configuración financiera</h1>
-        <p>
-          Define los montos de matrícula, pensiones, mora y fechas de vencimiento del año escolar.
-        </p>
+      <div class="encabezado__fila">
+        <div>
+          <h1>Configuración financiera</h1>
+          <p>
+            Define los montos de matrícula, pensiones, mora y fechas de vencimiento del año escolar.
+          </p>
+        </div>
+        <BotonVolver
+          :destino="{ name: 'director-administracion' }"
+          texto="Volver a Configuración"
+        />
       </div>
 
-      <div class="selector-anio">
-        <label for="anio-escolar">Año escolar</label>
+      <div class="barra-anio">
+        <div class="selector-anio">
+          <BaseSelect
+            v-model="anioElegido"
+            :opciones="opcionesAnio"
+            etiqueta="Año escolar"
+            :cargando="cargandoAnios"
+            :deshabilitado="aniosEscolares.length === 0 || guardando"
+          />
+        </div>
 
-        <select
-          id="anio-escolar"
-          v-model="anioSeleccionadoId"
-          :disabled="cargandoAnios || aniosEscolares.length === 0 || guardando"
+        <BaseBoton
+          v-if="configuracion?.configurado && configuracion.puedeEditar && !modoEdicion"
+          :icono="Pencil"
+          @click="handleEditar"
         >
-          <option v-for="anio in aniosEscolares" :key="anio.id" :value="anio.id">
-            {{ anio.anio }}
-          </option>
-        </select>
+          Editar configuración
+        </BaseBoton>
       </div>
     </header>
 
     <!-- Mensajes -->
-    <div v-if="cargandoAnios || cargandoConfiguracion" class="mensaje">
-      Cargando configuración financiera...
-    </div>
+    <BaseLoader
+      v-if="cargandoAnios || cargandoConfiguracion"
+      texto="Cargando configuración financiera…"
+    />
 
-    <div v-else-if="errorAnios || errorConfiguracion" class="mensaje error">
+    <BaseAlerta v-else-if="errorAnios || errorConfiguracion" tipo="error" class="alerta">
       {{ errorAnios || errorConfiguracion }}
-    </div>
+    </BaseAlerta>
 
-    <div v-else-if="aniosEscolares.length === 0" class="mensaje">
+    <BaseAlerta v-else-if="aniosEscolares.length === 0" tipo="info" class="alerta">
       No existen años escolares registrados.
-    </div>
+    </BaseAlerta>
 
     <template v-else-if="configuracion">
-      <div v-if="!configuracion.configurado" class="mensaje advertencia">
+      <BaseAlerta v-if="!configuracion.configurado" tipo="advertencia" class="alerta">
         El año {{ configuracion.anio }} todavía no tiene una configuración financiera registrada.
-      </div>
+      </BaseAlerta>
 
-      <div
+      <BaseAlerta
         v-if="!configuracion.puedeEditar && configuracion.motivoBloqueo"
-        class="mensaje advertencia"
-        role="status"
+        tipo="advertencia"
+        titulo="Configuración no editable"
+        class="alerta"
       >
-        <strong>Configuración no editable</strong>
-        <p>{{ configuracion.motivoBloqueo }}</p>
-      </div>
+        {{ configuracion.motivoBloqueo }}
+      </BaseAlerta>
 
-      <div v-if="mensajeGuardado" class="mensaje informacion">
+      <BaseAlerta v-if="mensajeGuardado" tipo="exito" class="alerta">
         {{ mensajeGuardado }}
-      </div>
+      </BaseAlerta>
 
       <div class="bloques-superiores">
         <!-- Montos -->
@@ -946,29 +979,15 @@ async function handleGuardar(): Promise<void> {
       </section>
 
       <!-- Acciones de guardado -->
-      <div v-if="hayCamposEditados && formularioValido" class="mensaje informacion">
+      <BaseAlerta v-if="hayCamposEditados && formularioValido" tipo="info" class="alerta">
         Los datos ingresados son válidos. Todavía no se han guardado los cambios.
-      </div>
+      </BaseAlerta>
 
-      <div
-        v-if="errorGuardado"
-        ref="alertaErrorGuardado"
-        class="mensaje error"
-        role="alert"
-        tabindex="-1"
-      >
-        {{ errorGuardado }}
+      <div v-if="errorGuardado" ref="alertaErrorGuardado" tabindex="-1">
+        <BaseAlerta tipo="error" class="alerta">{{ errorGuardado }}</BaseAlerta>
       </div>
 
       <div class="acciones">
-        <button
-          v-if="configuracion.configurado && configuracion.puedeEditar && !modoEdicion"
-          type="button"
-          @click="handleEditar"
-        >
-          Editar configuración
-        </button>
-
         <template v-if="modoEdicion">
           <button
             v-if="configuracion.configurado"
@@ -1008,6 +1027,15 @@ async function handleGuardar(): Promise<void> {
   margin-bottom: 24px;
 }
 
+.encabezado__fila {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  width: 100%;
+}
+
 .encabezado h1 {
   margin: 0 0 8px;
   font-size: 30px;
@@ -1024,20 +1052,24 @@ async function handleGuardar(): Promise<void> {
   margin: 0;
 }
 
-.selector-anio {
+.barra-anio {
   display: flex;
-  flex-direction: column;
-  gap: 8px;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  width: 100%;
+}
+
+.selector-anio {
   min-width: 170px;
 }
 
-.selector-anio label,
 .campo label {
   font-weight: 600;
   font-size: 14px;
 }
 
-.selector-anio select,
 .campo input {
   width: 100%;
   min-height: 44px;
@@ -1095,35 +1127,8 @@ async function handleGuardar(): Promise<void> {
   color: #2145a5;
 }
 
-.mensaje {
-  padding: 14px 18px;
+.alerta {
   margin-bottom: 20px;
-  border: 1px solid #c5d9ed;
-  border-radius: 6px;
-  background: #e3f0fa;
-  color: #19476b;
-  font-size: 14px;
-}
-
-.informacion {
-  border-left: 4px solid #0875b7;
-}
-
-.advertencia {
-  background: #fff4e5;
-  border-color: #e7bc79;
-  color: #8a5700;
-}
-
-.error {
-  background: #feecec;
-  border-color: #efb7b7;
-  color: #a32525;
-}
-
-.tarjeta .mensaje {
-  margin-top: 20px;
-  margin-bottom: 0;
 }
 
 .tabla-contenedor {

@@ -467,7 +467,7 @@ describe('AsistenciaDiariaView: pendiente de registro', () => {
     const wrapper = await montar(dia('HOY', false));
 
     expect(casilla(wrapper, 0, 'Presente').attributes('aria-label')).toBe(
-      'Presente: Paterno1 Materno1, Nombre1',
+      'Presente: Nombre1 Paterno1 Materno1',
     );
   });
 
@@ -483,7 +483,7 @@ describe('AsistenciaDiariaView: pendiente de registro', () => {
     expect(entrada.attributes('maxlength')).toBe('500');
     expect(entrada.attributes('rows')).toBe('1');
     expect(entrada.attributes('placeholder')).toBe('Observación opcional...');
-    expect(entrada.attributes('aria-label')).toBe('Observación de Paterno1 Materno1, Nombre1');
+    expect(entrada.attributes('aria-label')).toBe('Observación de Nombre1 Paterno1 Materno1');
   });
 
   it('la observación crece en vertical al escribir y al cambiar el borrador desde la tienda', async () => {
@@ -929,24 +929,25 @@ describe('AsistenciaDiariaView: fecha', () => {
       return wrapper.find('[aria-busy="true"]');
     }
 
-    it('con un día ya visible muestra el indicador y atenúa el contenido mientras llega el nuevo día', async () => {
+    it('con un día ya visible muestra el loader estándar en lugar del contenido mientras llega el nuevo día', async () => {
       const wrapper = await montar(dia('HOY', false));
-      expect(wrapper.find('.asistencia__cargando').exists()).toBe(false);
+      expect(wrapper.find('.base-loader').exists()).toBe(false);
       expect(region(wrapper).exists()).toBe(false);
       const espera = diferida<DiaDeAsistencia>();
       vi.mocked(asistenciaService.consultar).mockReturnValue(espera.promesa);
 
       await wrapper.find('input[type="date"]').setValue('2026-10-28');
 
-      expect(wrapper.find('.asistencia__cargando').text()).toContain('Cargando asistencia');
-      expect(region(wrapper).exists()).toBe(true);
-      expect(region(wrapper).find('table').exists()).toBe(true);
+      expect(wrapper.find('.base-loader').text()).toContain('Cargando asistencia');
+      expect(wrapper.find('.base-loader--normal').exists()).toBe(true);
+      expect(wrapper.find('.base-loader--compacto').exists()).toBe(false);
+      expect(wrapper.find('table').exists()).toBe(false);
       expect(wrapper.find('input[type="date"]').exists()).toBe(true);
 
       espera.resolver({ ...dia('PASADO', true), fecha: '2026-10-28' });
       await flushPromises();
 
-      expect(wrapper.find('.asistencia__cargando').exists()).toBe(false);
+      expect(wrapper.find('.base-loader').exists()).toBe(false);
       expect(region(wrapper).exists()).toBe(false);
       expect(wrapper.find('table').exists()).toBe(true);
     });
@@ -957,12 +958,12 @@ describe('AsistenciaDiariaView: fecha', () => {
       vi.mocked(asistenciaService.consultar).mockReturnValue(espera.promesa);
 
       await wrapper.find('input[type="date"]').setValue('2026-10-28');
-      expect(wrapper.find('.asistencia__cargando').exists()).toBe(true);
+      expect(wrapper.find('.base-loader').exists()).toBe(true);
 
       espera.rechazar(errorApi(400, 'La fecha debe existir en el calendario.'));
       await flushPromises();
 
-      expect(wrapper.find('.asistencia__cargando').exists()).toBe(false);
+      expect(wrapper.find('.base-loader').exists()).toBe(false);
       expect(region(wrapper).exists()).toBe(false);
     });
   });
@@ -1309,9 +1310,9 @@ describe('AsistenciaDiariaView: resumen y tabla', () => {
     ]);
     const filas = wrapper.findAll('tbody tr');
     expect(filas[0]!.findAll('td')[0]!.text()).toBe('01');
-    expect(filas[0]!.findAll('td')[1]!.text()).toContain('Paterno1 Materno1, Nombre1');
-    expect(filas[0]!.findAll('td')[1]!.text()).toContain('DNI: 12345671');
-    expect(filas[1]!.findAll('td')[1]!.text()).toContain('Paterno2, Ana María');
+    expect(filas[0]!.findAll('td')[1]!.text()).toContain('Nombre1 Paterno1 Materno1');
+    expect(filas[0]!.findAll('td')[1]!.text()).toContain('DNI 12345671');
+    expect(filas[1]!.findAll('td')[1]!.text()).toContain('Ana María Paterno2');
     expect(filas[0]!.text()).toContain('Inasistencia');
   });
 });
@@ -1356,7 +1357,7 @@ describe('AsistenciaDiariaView: día de una sesión anterior', () => {
     const wrapper = await montarConDiaAnterior(espera.promesa);
     await flushPromises();
 
-    expect(wrapper.find('.asistencia__cargando').text()).toContain('Cargando asistencia');
+    expect(wrapper.find('.base-loader').text()).toContain('Cargando asistencia');
     expect(wrapper.find('table').exists()).toBe(false);
     expect(wrapper.find('input[type="date"]').exists()).toBe(false);
     expect(wrapper.text()).not.toContain('Paterno9');
@@ -1366,7 +1367,7 @@ describe('AsistenciaDiariaView: día de una sesión anterior', () => {
     espera.resolver(dia('HOY', false, [alumno('1'), alumno('2')]));
     await flushPromises();
 
-    expect(wrapper.find('.asistencia__cargando').exists()).toBe(false);
+    expect(wrapper.find('.base-loader').exists()).toBe(false);
     expect(wrapper.findAll('tbody tr')).toHaveLength(2);
     expect(wrapper.text()).toContain('Paterno1');
     expect(wrapper.text()).not.toContain('Paterno9');

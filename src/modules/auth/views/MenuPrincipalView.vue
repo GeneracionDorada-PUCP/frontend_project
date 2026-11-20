@@ -57,7 +57,7 @@ const TARJETAS_DIRECTOR: TarjetaAcceso[] = [
   },
   {
     id: 'administracion',
-    titulo: 'Administración',
+    titulo: 'Configuración',
     descripcion: 'Configuración de aforos, periodos lectivos y estructura anual.',
     icono: Shield,
     ruta: { name: 'director-administracion' },

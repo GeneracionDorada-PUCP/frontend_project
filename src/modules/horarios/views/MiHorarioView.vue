@@ -137,6 +137,7 @@ onMounted(() => store.cargar());
       v-model="panelAbierto"
       :curso="detalle.curso"
       :seccion="detalle.seccion"
+      :aula="detalle.aula"
       :dia="detalle.dia"
       :franjas="detalle.franjas"
       @cerrar="handleCerrarDetalle"

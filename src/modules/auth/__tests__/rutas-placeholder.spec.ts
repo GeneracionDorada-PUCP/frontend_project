@@ -55,7 +55,7 @@ describe('Sidebar y rutas placeholder por rol', () => {
       'Académico',
       'Asistencia',
       'Pagos',
-      'Administración',
+      'Configuración',
       'Mi Perfil',
     ]);
     expect(subenlaces).toEqual(

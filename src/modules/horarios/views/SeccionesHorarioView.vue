@@ -287,7 +287,7 @@ onMounted(async () => {
         v-model:pagina="pagina"
         :total="totalSecciones"
         :tamano-pagina="tamanoPagina"
-        etiqueta="secciones"
+        nombre="secciones"
         class="secciones__paginacion"
       />
     </div>

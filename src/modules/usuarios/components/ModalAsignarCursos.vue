@@ -9,9 +9,11 @@ import BaseInput from '@/shared/components/forms/BaseInput.vue';
 import BaseModal from '@/shared/components/overlays/BaseModal.vue';
 import BaseSelect from '@/shared/components/forms/BaseSelect.vue';
 import { useErrorApi } from '@/shared/composables/useErrorApi';
+import { useToast } from '@/shared/composables/useToast';
 import { usuariosService } from '../services/usuariosService';
 import { useCatalogosUsuariosStore } from '../stores/catalogosUsuariosStore';
 import type { ComponenteCurricularItem, DocenteItem } from '../types/usuarios';
+import { formatearNombre } from '../utils/presentarPersona';
 import type { OpcionSelect } from '@/shared/components/forms/tipos';
 
 const props = defineProps<{
@@ -30,6 +32,7 @@ const modelAbierto = computed({
 });
 
 const { mensaje, tipoAlerta, manejarError, limpiarError } = useErrorApi();
+const toast = useToast();
 
 // Años y cursos vienen del store de catálogos, que los pide una sola vez y los comparte con las demás ventanas.
 const catalogos = useCatalogosUsuariosStore();
@@ -178,6 +181,7 @@ async function guardar(): Promise<void> {
     const docenteActualizado = await usuariosService.actualizarDocente(props.docente.id, {
       componentesCurricularesIds: seleccionadosIds.value,
     });
+    toast.exito(`Cursos de ${formatearNombre(props.docente.persona)} actualizados.`);
     emit('guardado', docenteActualizado);
     modelAbierto.value = false;
   } catch (err) {

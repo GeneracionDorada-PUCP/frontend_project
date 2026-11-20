@@ -272,3 +272,83 @@ describe('ArmadoHorarioView', () => {
     expect(vista.find('[role="alert"]').exists()).toBe(true);
   });
 });
+
+describe('ArmadoHorarioView: aula de las clases', () => {
+  const AULA = { id: 'base', nombre: 'Aula 101', capacidad: 35 };
+
+  function conAulaBase(aulaBase: typeof AULA | null) {
+    const base = vistaDePrueba();
+    return vistaDePrueba({ seccion: { ...base.seccion, aulaBase } });
+  }
+
+  it('avisa que la sección no tiene aula base y lista las clases sin aula', async () => {
+    const vista = await montar(conAulaBase(null));
+
+    const aviso = vista.find('[data-testid="clases-sin-aula"]');
+
+    expect(aviso.exists()).toBe(true);
+    expect(aviso.text()).toContain('no tiene aula base');
+    expect(aviso.text()).toContain('Matemática · Lunes 08:00 – 09:30');
+  });
+
+  it('con aula base y sus clases ya con aula no muestra el aviso', async () => {
+    const base = conAulaBase(AULA);
+    const filas = (base.matriz?.filas ?? []).map((fila) =>
+      fila.tipo === 'FRANJA' && fila.celdas.LUNES.tipo === 'INICIO'
+        ? {
+            ...fila,
+            celdas: {
+              ...fila.celdas,
+              LUNES: {
+                ...fila.celdas.LUNES,
+                espacio: { id: 'base', nombre: 'Aula 101', origen: 'AULA_BASE' as const },
+              },
+            },
+          }
+        : fila,
+    );
+    const vista = await montar({ ...base, matriz: { filas } });
+
+    expect(vista.find('[data-testid="clases-sin-aula"]').exists()).toBe(false);
+  });
+
+  it('en un horario aprobado no muestra el aviso', async () => {
+    const vista = await montar({ ...conAulaBase(null), estado: 'PUBLICADO' });
+
+    expect(vista.find('[data-testid="clases-sin-aula"]').exists()).toBe(false);
+  });
+});
+
+describe('ArmadoHorarioView: aula base en la cabecera', () => {
+  const AULA = { id: 'base', nombre: 'Aula 101', capacidad: 35 };
+  const conAulaBase = (aulaBase: typeof AULA | null) => {
+    const base = vistaDePrueba();
+    return vistaDePrueba({ seccion: { ...base.seccion, aulaBase } });
+  };
+
+  it('muestra el aula base de la sección junto al título', async () => {
+    const vista = await montar(conAulaBase(AULA));
+
+    expect(vista.find('[data-testid="aula-base"]').text()).toBe('Aula base: Aula 101');
+  });
+
+  it('sin aula base lo señala y dice a quién pedirla', async () => {
+    const vista = await montar(conAulaBase(null));
+
+    expect(vista.find('[data-testid="aula-base"]').text()).toBe(
+      'Sin aula base · pídala al Director',
+    );
+  });
+
+  it('también se ve cuando la sección todavía no tiene horario', async () => {
+    const vista = await montar({ ...conAulaBase(AULA), existe: false, estado: null, matriz: null });
+
+    expect(vista.find('[data-testid="aula-base"]').text()).toBe('Aula base: Aula 101');
+  });
+
+  it('se ve también con el horario aprobado', async () => {
+    const vista = await montar({ ...conAulaBase(AULA), estado: 'PUBLICADO' });
+
+    expect(vista.find('[data-testid="aula-base"]').exists()).toBe(true);
+  });
+});

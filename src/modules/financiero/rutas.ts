@@ -8,18 +8,17 @@ import type { MetaRuta } from '@/shared/router/tipos';
  * cobro, pago por la pasarela (AD-H06) y comprobante digital. Reemplaza el placeholder
  * "Estado de pagos" con el nombre y el orden del prototipo.
  */
-const ROLES_ADMINISTRACION = ['Director', 'Administrador'];
 
 export const rutasFinanciero: RouteRecordRaw[] = [
-  // --- Pagos del administrador: reporte (AD-H12) y cobros adicionales (AD-H11) ---
+  // --- Pagos del administrador: cobros adicionales (AD-H11) ---
   {
-    path: '/admin/pagos',
+    path: '/admin/cobros-adicionales',
     name: 'admin-pagos',
     component: () => import('./views/PagosAdminView.vue'),
     meta: {
-      titulo: 'Pagos',
-      icono: Wallet,
-      roles: ROLES_ADMINISTRACION,
+      titulo: 'Cobros adicionales',
+      icono: CreditCard,
+      roles: ['Administrador'],
       menuRoles: ['Administrador'],
       menu: true,
       orden: 4,
@@ -30,19 +29,35 @@ export const rutasFinanciero: RouteRecordRaw[] = [
     path: '/admin/pagos/cobros/nuevo',
     name: 'admin-pagos-cobro-nuevo',
     component: () => import('./views/NuevoCobroAdicionalView.vue'),
-    meta: { titulo: 'Nuevo cobro adicional', roles: ROLES_ADMINISTRACION } satisfies MetaRuta,
+    meta: { titulo: 'Nuevo cobro adicional', roles: ['Administrador'] } satisfies MetaRuta,
   },
   {
     path: '/admin/pagos/cobros/:id',
     name: 'admin-pagos-cobro-detalle',
     component: () => import('./views/DetalleCobroAdicionalView.vue'),
-    meta: { titulo: 'Detalle del cobro adicional', roles: ROLES_ADMINISTRACION } satisfies MetaRuta,
+    meta: { titulo: 'Detalle del cobro adicional', roles: ['Administrador'] } satisfies MetaRuta,
   },
+
+  // --- Director: supervisión de pagos ---
   {
-    path: '/admin/pagos/estudiantes/:matriculaId',
-    name: 'admin-pagos-estudiante',
+    path: '/director/pagos',
+    name: 'director-pagos',
+    component: () => import('./views/PagosAdminView.vue'),
+    meta: {
+      titulo: 'Pagos',
+      icono: Wallet,
+      roles: ['Director'],
+      menuRoles: ['Director'],
+      menu: true,
+      orden: 5,
+    } satisfies MetaRuta,
+  },
+
+  {
+    path: '/director/pagos/estudiantes/:matriculaId',
+    name: 'director-pagos-estudiante',
     component: () => import('./views/DetalleFinancieroEstudianteView.vue'),
-    meta: { titulo: 'Detalle financiero', roles: ROLES_ADMINISTRACION } satisfies MetaRuta,
+    meta: { titulo: 'Detalle financiero', roles: ['Director'] } satisfies MetaRuta,
   },
 
   // --- Apoderado ---

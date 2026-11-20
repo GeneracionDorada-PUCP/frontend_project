@@ -44,7 +44,7 @@ onMounted(async () => {
 
 <template>
   <section class="pagina">
-    <RouterLink :to="{ name: 'admin-pagos' }" class="volver">
+    <RouterLink :to="{ name: 'director-pagos' }" class="volver">
       <ArrowLeft aria-hidden="true" /> Volver al reporte de pagos
     </RouterLink>
 

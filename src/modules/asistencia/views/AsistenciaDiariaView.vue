@@ -6,7 +6,6 @@ import {
   CalendarOff,
   CircleCheck,
   FileX,
-  LoaderCircle,
   Save,
   SquarePen,
   Users,
@@ -20,6 +19,7 @@ import { useAsistenciaStore } from '@/modules/asistencia/stores/asistenciaStore'
 import BaseBadgeEstado from '@/shared/components/data/BaseBadgeEstado.vue';
 import type { EstadoBadge } from '@/shared/components/data/estados';
 import BaseAlerta from '@/shared/components/feedback/BaseAlerta.vue';
+import BaseLoader from '@/shared/components/feedback/BaseLoader.vue';
 import BaseEstadoVacio from '@/shared/components/feedback/BaseEstadoVacio.vue';
 import BaseBoton from '@/shared/components/forms/BaseBoton.vue';
 import BaseInput from '@/shared/components/forms/BaseInput.vue';
@@ -258,10 +258,7 @@ onBeforeUnmount(() => clearTimeout(temporizadorFecha));
       el día se cierra y solo podrá consultarse.
     </BaseAlerta>
 
-    <div v-if="store.cargando && !diaVisible" class="asistencia__cargando" role="status">
-      <LoaderCircle class="asistencia__giro" aria-hidden="true" />
-      <p>Cargando asistencia…</p>
-    </div>
+    <BaseLoader v-if="store.cargando && !diaVisible" texto="Cargando asistencia…" />
 
     <template v-if="store.dia && diaVisible">
       <section class="asistencia__barra" aria-label="Opciones del registro">
@@ -323,22 +320,10 @@ onBeforeUnmount(() => clearTimeout(temporizadorFecha));
         </div>
       </section>
 
-      <!-- Con un día ya en pantalla, el cambio de fecha deja ese día atenuado y avisa que llega otro. -->
-      <div
-        v-if="store.cargando"
-        class="asistencia__cargando asistencia__cargando--compacto"
-        role="status"
-      >
-        <LoaderCircle class="asistencia__giro" aria-hidden="true" />
-        <p>Cargando asistencia…</p>
-      </div>
+      <!-- Al cambiar de fecha, el loader estándar ocupa el lugar del día; la barra con la fecha sigue a la vista. -->
+      <BaseLoader v-if="store.cargando" texto="Cargando asistencia…" />
 
-      <div
-        v-if="mostrarDia"
-        class="asistencia__dia"
-        :class="{ 'asistencia__dia--cargando': store.cargando }"
-        :aria-busy="store.cargando ? 'true' : undefined"
-      >
+      <div v-else-if="mostrarDia" class="asistencia__dia">
         <!-- Los días que no admiten marcar ni consultar solo muestran su mensaje. -->
         <BaseEstadoVacio
           v-if="store.modo === 'fueraDelAnio'"
@@ -407,53 +392,6 @@ onBeforeUnmount(() => clearTimeout(temporizadorFecha));
   flex-wrap: wrap;
   gap: var(--espacio-md);
   margin-left: auto;
-}
-
-.asistencia__cargando {
-  display: flex;
-  flex-direction: column;
-  gap: var(--espacio-lg);
-  align-items: center;
-  padding: var(--espacio-xxl) var(--espacio-lg);
-  font-size: var(--texto-normal);
-  color: var(--color-texto-secundario);
-}
-
-.asistencia__giro {
-  width: 40px;
-  height: 40px;
-  color: var(--color-primario);
-  animation: asistencia-giro 1s linear infinite;
-}
-
-/* Variante en fila y de poca altura: avisa la carga mientras el día anterior sigue a la vista. */
-.asistencia__cargando--compacto {
-  flex-direction: row;
-  justify-content: center;
-  padding: var(--espacio-md) var(--espacio-lg);
-  margin-bottom: var(--espacio-lg);
-}
-
-.asistencia__cargando--compacto .asistencia__giro {
-  width: var(--tamano-icono);
-  height: var(--tamano-icono);
-}
-
-.asistencia__dia--cargando {
-  opacity: 0.5;
-  transition: opacity 0.15s;
-}
-
-@keyframes asistencia-giro {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .asistencia__giro {
-    animation-duration: 3s;
-  }
 }
 
 @media (max-width: 599px) {

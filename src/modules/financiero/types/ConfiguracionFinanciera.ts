@@ -1,9 +1,13 @@
+import type { EstadoAnioEscolar } from '@/modules/estructura-escolar/types/EstructuraEscolar';
+
 /**
  * Año escolar disponible para configurar.
  */
 export interface AnioEscolarFinanciero {
   id: string;
   anio: number;
+  /** Estado del año; el selector lo muestra como pastilla. */
+  activo: EstadoAnioEscolar;
 }
 
 /**

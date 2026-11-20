@@ -22,7 +22,7 @@ const periodos: PeriodoAcademicoApiDto[] = [
     id: 'p1',
     anioEscolarId: 'anio',
     orden: 1,
-    estado: 'ABIERTO',
+    estado: 'CERRADO',
     fechaInicio: '2026-03-01',
     fechaFin: '2026-05-01',
   },
@@ -30,7 +30,7 @@ const periodos: PeriodoAcademicoApiDto[] = [
     id: 'p2',
     anioEscolarId: 'anio',
     orden: 2,
-    estado: 'POR_ABRIR',
+    estado: 'CERRADO',
     fechaInicio: '2026-05-02',
     fechaFin: '2026-07-01',
   },
@@ -38,7 +38,7 @@ const periodos: PeriodoAcademicoApiDto[] = [
     id: 'p3',
     anioEscolarId: 'anio',
     orden: 3,
-    estado: 'POR_ABRIR',
+    estado: 'CERRADO',
     fechaInicio: '2026-07-02',
     fechaFin: '2026-09-01',
   },
@@ -46,7 +46,7 @@ const periodos: PeriodoAcademicoApiDto[] = [
     id: 'p4',
     anioEscolarId: 'anio',
     orden: 4,
-    estado: 'POR_ABRIR',
+    estado: 'ABIERTO',
     fechaInicio: '2026-09-02',
     fechaFin: '2026-12-01',
   },
@@ -62,8 +62,8 @@ function curso(extra: Partial<ResumenCursoNotas> = {}): ResumenCursoNotas {
     seccion: 'A',
     anioEscolarId: 'anio',
     anio: 2026,
-    periodoAcademicoId: 'p1',
-    periodoOrden: 1,
+    periodoAcademicoId: 'p4',
+    periodoOrden: 4,
     periodoEstado: 'ABIERTO',
     estudiantes: 30,
     entregablesHoja: 12,
@@ -182,7 +182,7 @@ describe('Evaluaciones y notas', () => {
 
     const wrapper = await montar();
 
-    expect(resumir).toHaveBeenCalledWith('anio', 'p1');
+    expect(resumir).toHaveBeenCalledWith('anio', 'p4');
     expect(wrapper.text()).toContain('Biología — 3.º Secundaria A');
     expect(wrapper.text()).toContain('Notas pendientes');
     expect(wrapper.text()).toContain('12 entregables creados');
@@ -239,7 +239,7 @@ describe('Evaluaciones y notas', () => {
     await wrapper.get('.confirmar-cierre').trigger('click');
     await flushPromises();
 
-    expect(finalizar).toHaveBeenCalledWith('a1', 'p1');
+    expect(finalizar).toHaveBeenCalledWith('a1', 'p4');
     expect(resumir).toHaveBeenCalledTimes(2);
   });
 
@@ -389,7 +389,7 @@ describe('Evaluaciones y notas', () => {
 
       const pestanas = wrapper.findAll('.curso__pestana').map((item) => item.text());
       expect(pestanas).toEqual(['Registrar notas (1)', 'Competencias', 'Libreta']);
-      expect(wrapper.get('.curso__contexto').text()).toMatch(/Estás viendo el\s*Bimestre 1 · 2026/);
+      expect(wrapper.get('.curso__contexto').text()).toMatch(/Estás viendo el\s*Bimestre 4 · 2026/);
     });
 
     it('permite cambiar a la pestaña de Competencias para ver la consolidación', async () => {
@@ -404,11 +404,12 @@ describe('Evaluaciones y notas', () => {
       expect(wrapper.find('.curso__tab-competencias').exists()).toBe(true);
     });
 
-    it('agrupa por unidad y muestra la competencia asociada del entregable', async () => {
+    it('muestra la competencia en el padre y no la duplica en sus hojas', async () => {
       const wrapper = await abrirCurso();
 
       expect(wrapper.find('.grupo h4').text()).toBe('Unidad 1 — Genética');
-      expect(wrapper.get('.hoja').text()).toContain('Indaga mediante métodos científicos');
+      expect(wrapper.get('.grupo').text()).toContain('Indaga mediante métodos científicos');
+      expect(wrapper.get('.hoja').text()).toContain('Sin competencia directa');
       expect(wrapper.get('.hoja').text()).toContain('27 de 30 calificados');
     });
 
@@ -417,7 +418,7 @@ describe('Evaluaciones y notas', () => {
 
       expect(wrapper.find('.selector-periodos').exists()).toBe(false);
       expect(wrapper.get('.curso__periodo-indicador').text()).toContain('Estás viendo el');
-      expect(wrapper.get('.curso__periodo-indicador').text()).toContain('Bimestre 1 · 2026');
+      expect(wrapper.get('.curso__periodo-indicador').text()).toContain('Bimestre 4 · 2026');
       expect(wrapper.get('.curso__periodo-indicador').text()).toContain('En curso (actual)');
     });
 
@@ -449,7 +450,7 @@ describe('Evaluaciones y notas', () => {
       await botonLibreta.trigger('click');
       await flushPromises();
 
-      expect(libretaNotasService.listarEstudiantes).toHaveBeenCalledWith('anio', 'a1');
+      expect(libretaNotasService.listarEstudiantes).toHaveBeenCalledWith('anio', 'a1', undefined);
     });
   });
 });

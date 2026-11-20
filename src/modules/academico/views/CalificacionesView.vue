@@ -25,6 +25,7 @@ const toast = useToast();
 const { mensaje, tipoAlerta, manejarError, limpiarError } = useErrorApi();
 const filtro = ref('');
 const cursoAbierto = ref<ResumenCursoNotas | null>(null);
+const pestanaInicial = ref<'registro' | 'competencias'>('registro');
 const cursoACerrar = ref<ResumenCursoNotas | null>(null);
 const confirmacionAbierta = ref(false);
 const finalizando = ref(false);
@@ -81,12 +82,18 @@ function handleCambiarPeriodo(valor: string | number | null): void {
 
 function handleVolverDelCurso(): void {
   cursoAbierto.value = null;
-  void ejecutar(() => store.cargarCursos());
+  pestanaInicial.value = 'registro';
+  void ejecutar(() => store.cargarCursos(true));
 }
 
 function handlePedirCierre(curso: ResumenCursoNotas): void {
   cursoACerrar.value = curso;
   confirmacionAbierta.value = true;
+}
+
+function handleAbrirCompetencias(curso: ResumenCursoNotas): void {
+  pestanaInicial.value = 'competencias';
+  cursoAbierto.value = curso;
 }
 
 async function handleConfirmarCierre(): Promise<void> {
@@ -100,12 +107,12 @@ async function handleConfirmarCierre(): Promise<void> {
     await finalizacionCursoService.finalizar(curso.asignacionCursoId, curso.periodoAcademicoId);
     toast.exito(`${curso.curso} quedó cerrado para el ${nombrePeriodoCierre.value}.`);
     confirmacionAbierta.value = false;
-    await store.cargarCursos();
+    await store.cargarCursos(true);
   } catch (error) {
     // Algo cambió desde la validación: se informa y se actualizan las tarjetas.
     confirmacionAbierta.value = false;
     manejarError(error);
-    await store.cargarCursos().catch(() => undefined);
+    await store.cargarCursos(true).catch(() => undefined);
   } finally {
     finalizando.value = false;
   }
@@ -137,6 +144,7 @@ onMounted(() => void ejecutar(() => store.inicializar()));
     <CursoNotasDetalle
       v-if="cursoAbierto"
       :curso-inicial="cursoAbierto"
+      :pestana-inicial="pestanaInicial"
       :periodos="store.periodos"
       :anio-activo="anioActivo"
       @volver="handleVolverDelCurso"
@@ -182,6 +190,7 @@ onMounted(() => void ejecutar(() => store.inicializar()));
           :curso="curso"
           :validacion="store.validaciones[curso.asignacionCursoId]"
           @abrir="cursoAbierto = curso"
+          @abrir-competencias="handleAbrirCompetencias(curso)"
           @cerrar="handlePedirCierre(curso)"
         />
         <BaseEstadoVacio

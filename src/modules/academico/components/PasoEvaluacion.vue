@@ -5,10 +5,6 @@ import { ArrowLeft, ArrowRight, CircleCheck } from '@lucide/vue';
 import { useConfiguracionAcademicaStore } from '@/modules/academico/stores/configuracionAcademicaStore';
 import type { TipoRegistro } from '@/modules/academico/types/ConfiguracionEvaluacion';
 import {
-  crearPeriodosSugeridos,
-  formatearFechaPeriodo,
-} from '@/modules/academico/utils/periodosAcademicos';
-import {
   ETIQUETA_CONDICION,
   ETIQUETA_NIVEL,
   filasARangos,
@@ -68,37 +64,6 @@ const minimaAprobatoria = computed(() => notaMinimaAprobatoria(filas.value));
 const puedeGuardar = computed(
   () => regimen.value !== null && erroresTabla.value.length === 0 && store.niveles.length > 0,
 );
-const modalidadPeriodo = computed(() => store.anioSeleccionado?.numPeriodos ?? 'BIMESTRE');
-const nombrePeriodo = computed(
-  () =>
-    ({ BIMESTRE: 'Bimestre', TRIMESTRE: 'Trimestre', SEMESTRE: 'Semestre' })[
-      modalidadPeriodo.value
-    ],
-);
-const periodosVista = computed(() => {
-  const anioId = store.anioSeleccionadoId;
-  const borrador = anioId ? store.borradoresPeriodosPorAnio[anioId] : undefined;
-  if (borrador) {
-    return borrador;
-  }
-  const existentes = anioId ? (store.periodosPorAnio[anioId] ?? []) : [];
-  if (existentes.length > 0) {
-    return existentes.map(({ orden, fechaInicio, fechaFin }) => ({
-      orden,
-      fechaInicio: fechaInicio.slice(0, 10),
-      fechaFin: fechaFin.slice(0, 10),
-    }));
-  }
-  const anio = store.anioSeleccionado;
-  if (!anio) {
-    return [];
-  }
-  return crearPeriodosSugeridos(
-    anio.fechaInicio ?? `${anio.anio}-03-01`,
-    anio.fechaFin ?? `${anio.anio}-12-20`,
-    modalidadPeriodo.value,
-  );
-});
 
 function restablecerSugeridos(): void {
   filas.value = filasSugeridas(store.niveles);
@@ -318,29 +283,6 @@ function handleCancelar(): void {
           </button>
         </footer>
       </section>
-      <aside v-if="!esCuantitativo" class="tarjeta-periodos">
-        <header>
-          <h3>Periodos académicos</h3>
-          <span>{{ store.anioSeleccionado?.numPeriodos ?? 'BIMESTRE' }}</span>
-        </header>
-        <table>
-          <thead>
-            <tr>
-              <th>Periodo académico</th>
-              <th>Fecha inicio</th>
-              <th>Fecha fin</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr v-for="periodo in periodosVista" :key="periodo.orden">
-              <td>{{ nombrePeriodo }} {{ periodo.orden }}</td>
-              <td>{{ formatearFechaPeriodo(periodo.fechaInicio) }}</td>
-              <td>{{ formatearFechaPeriodo(periodo.fechaFin) }}</td>
-            </tr>
-          </tbody>
-        </table>
-        <p>Configura las fechas desde el Paso 2.</p>
-      </aside>
     </div>
 
     <p v-if="store.niveles.length === 0" class="paso__error" role="alert">
@@ -564,51 +506,6 @@ td {
 .tarjeta--cualitativa .niveles th,
 .tarjeta--cualitativa .niveles td {
   padding: var(--espacio-sm);
-}
-
-.tarjeta-periodos {
-  overflow-x: auto;
-  padding: var(--espacio-md);
-  border: 1px solid var(--color-borde);
-  border-radius: var(--radio);
-  background: var(--color-superficie);
-}
-
-.tarjeta-periodos header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--espacio-sm);
-  margin-bottom: var(--espacio-sm);
-}
-
-.tarjeta-periodos h3 {
-  margin: 0;
-  font-size: var(--texto-subtitulo);
-}
-.tarjeta-periodos header span {
-  color: var(--color-texto-secundario);
-  font-size: var(--texto-pequeno);
-}
-.tarjeta-periodos table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: var(--texto-pequeno);
-}
-.tarjeta-periodos th,
-.tarjeta-periodos td {
-  padding: var(--espacio-sm) 4px;
-  border-bottom: 1px solid var(--color-borde);
-  text-align: left;
-  white-space: nowrap;
-}
-.tarjeta-periodos th {
-  color: var(--color-texto-secundario);
-}
-.tarjeta-periodos p {
-  margin: var(--espacio-sm) 0 0;
-  color: var(--color-texto-secundario);
-  font-size: var(--texto-pequeno);
 }
 
 .tarjeta__cabecera {

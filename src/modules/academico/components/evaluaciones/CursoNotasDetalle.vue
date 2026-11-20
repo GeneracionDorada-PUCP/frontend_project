@@ -42,6 +42,7 @@ interface Props {
   cursoInicial: ResumenCursoNotas;
   periodos: PeriodoAcademicoApiDto[];
   anioActivo: boolean;
+  pestanaInicial?: 'registro' | 'competencias' | 'libreta';
 }
 
 const props = defineProps<Props>();
@@ -52,7 +53,7 @@ const periodoId = ref(props.cursoInicial.periodoAcademicoId);
 const curso = ref<ResumenCursoNotas>(props.cursoInicial);
 const hojas = ref<HojaCursoNotas[]>([]);
 const cobertura = ref<CoberturaCurso | null>(null);
-const pestana = ref<'registro' | 'competencias' | 'libreta'>('registro');
+const pestana = ref<'registro' | 'competencias' | 'libreta'>(props.pestanaInicial ?? 'registro');
 const hojaAbierta = ref('');
 const cargando = ref(false);
 let version = 0;

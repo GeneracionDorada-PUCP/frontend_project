@@ -13,7 +13,6 @@ import {
 } from '@lucide/vue';
 
 import TarjetaDashboard from '@/modules/auth/components/TarjetaDashboard.vue';
-import ResumenRepresentados from '@/modules/matricula/components/ResumenRepresentados.vue';
 import { useAuthStore } from '@/modules/auth/stores/authStore';
 import BaseAlerta from '@/shared/components/feedback/BaseAlerta.vue';
 
@@ -39,25 +38,35 @@ const TARJETAS_DIRECTOR: TarjetaAcceso[] = [
     titulo: 'Mis cursos',
     descripcion: 'Consulta y gestión de asignaturas y contenidos curriculares.',
     icono: BookOpen,
+    ruta: { name: 'director-mis-cursos' },
   },
   {
     id: 'evaluaciones',
     titulo: 'Evaluaciones/Notas',
     descripcion: 'Consolidación de notas, actas oficiales y rendimiento académico.',
     icono: BarChart3,
+    ruta: { name: 'director-evaluaciones-notas' },
   },
   {
     id: 'asistencia',
     titulo: 'Asistencia',
     descripcion: 'Supervisión y control de asistencia de personal y estudiantes.',
     icono: ClipboardCheck,
+    ruta: { name: 'director-asistencia' },
   },
   {
     id: 'administracion',
-    titulo: 'Administración',
+    titulo: 'Configuración',
     descripcion: 'Configuración de aforos, periodos lectivos y estructura anual.',
     icono: Shield,
     ruta: { name: 'director-administracion' },
+  },
+  {
+    id: 'pagos',
+    titulo: 'Pagos',
+    descripcion: 'Supervisión de pensiones, matrículas y recaudación escolar.',
+    icono: CreditCard,
+    ruta: { name: 'director-pagos' },
   },
 ];
 
@@ -77,9 +86,9 @@ const TARJETAS_ADMINISTRADOR: TarjetaAcceso[] = [
     ruta: { name: 'admin-horarios' },
   },
   {
-    id: 'pagos',
-    titulo: 'Pagos',
-    descripcion: 'Control de recaudación de pensiones, moras y actividades.',
+    id: 'cobros-adicionales',
+    titulo: 'Cobros adicionales',
+    descripcion: 'Creación y publicación de cobros por actividades escolares.',
     icono: CreditCard,
     ruta: { name: 'admin-pagos' },
   },
@@ -121,12 +130,21 @@ const TARJETAS_TUTOR: TarjetaAcceso[] = [
     titulo: 'Mis cursos',
     descripcion: 'Seguimiento curricular de las asignaturas a cargo.',
     icono: BookOpen,
+    ruta: { name: 'docente-rendimiento' },
   },
   {
     id: 'evaluaciones',
     titulo: 'Evaluaciones/Notas',
     descripcion: 'Consulta de libretas de calificaciones de los estudiantes de la sección.',
     icono: BarChart3,
+    ruta: { name: 'docente-entregables' },
+  },
+  {
+    id: 'libreta-seccion',
+    titulo: 'Libreta de mi sección',
+    descripcion: 'Consulta la libreta de los estudiantes de tu sección tutorada.',
+    icono: ClipboardList,
+    ruta: { name: 'docente-libreta' },
   },
   {
     id: 'asistencia',
@@ -164,18 +182,21 @@ const TARJETAS_APODERADO: TarjetaAcceso[] = [
     titulo: 'Evaluaciones/Notas',
     descripcion: 'Seguimiento académico y calificaciones de sus representados.',
     icono: BarChart3,
+    ruta: { name: 'apoderado-libreta' },
   },
   {
     id: 'asistencia',
     titulo: 'Asistencia',
     descripcion: 'Asistencia, tardanzas y justificaciones de sus representados.',
     icono: ClipboardCheck,
+    ruta: { name: 'apoderado-asistencia' },
   },
   {
     id: 'horario',
     titulo: 'Horario',
     descripcion: 'Horario de clases de la sección de cada representado.',
     icono: Calendar,
+    ruta: { name: 'apoderado-horario' },
   },
   {
     id: 'matricula',
@@ -247,8 +268,6 @@ function handleSeleccionarTarjeta(tarjeta: TarjetaAcceso): void {
       sprints.
     </BaseAlerta>
 
-    <!-- AD-H07: tras la matrícula, el apoderado ve el resumen de sus hijos del periodo activo -->
-    <ResumenRepresentados v-if="esApoderado" />
 
     <h2 v-if="esApoderado && tarjetas.length > 0" class="menu-principal__seccion">
       Accesos directos

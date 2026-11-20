@@ -7,7 +7,8 @@ export type CodigoBloqueoFinalizacion =
   | 'CONFIGURACION_INCOMPLETA'
   | 'COMPETENCIA_SIN_HOJAS'
   | 'NOTA_PENDIENTE'
-  | 'EXONERACION_NO_VERIFICABLE';
+  | 'EXONERACION_NO_VERIFICABLE'
+  | 'COBERTURA_ANUAL_INSUFICIENTE';
 
 /** Una razón concreta por la que el curso todavía no puede finalizarse. */
 export interface MotivoBloqueoFinalizacion {
@@ -16,6 +17,7 @@ export interface MotivoBloqueoFinalizacion {
   competencia?: string;
   estudiante?: string;
   hojas?: string[];
+  periodos?: number[];
 }
 
 export interface ResumenValidacionFinalizacion {
@@ -49,4 +51,5 @@ export interface EstadoFinalizacionCurso {
 /** Respuesta de la verificación previa; `validacion` es null cuando el curso ya está finalizado. */
 export interface VerificacionFinalizacionCurso extends EstadoFinalizacionCurso {
   validacion: ValidacionFinalizacion | null;
+  competencias: Array<{ id: string; nombre: string; noTrabajada: boolean }>;
 }

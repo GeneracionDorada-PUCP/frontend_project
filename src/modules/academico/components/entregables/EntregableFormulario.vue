@@ -258,7 +258,7 @@ function handleContinuar(): void {
                 type="number"
                 min="0"
                 max="100"
-                step="0.01"
+                step="1"
                 required
                 :disabled="guardando"
               />

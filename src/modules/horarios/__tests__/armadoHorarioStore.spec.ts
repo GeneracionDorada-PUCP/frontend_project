@@ -62,6 +62,7 @@ function vistaDe(parcial: Partial<VistaHorario> = {}): VistaHorario {
       },
     ],
     docentes: [{ id: 'd1', nombre: 'Rosa Quispe' }],
+    advertencias: [],
     completo: false,
     ...parcial,
   };
@@ -73,15 +74,20 @@ describe('useArmadoHorarioStore', () => {
     vi.resetAllMocks();
   });
 
-  describe('búsqueda de secciones', () => {
-    function fila(id: string, nombre: string, estadoHorario: 'BORRADOR' | 'PUBLICADO' | null) {
+  describe('secciones en memoria', () => {
+    function fila(
+      id: string,
+      nombre: string,
+      estadoHorario: 'BORRADOR' | 'PUBLICADO' | null,
+      extra: { anioId?: string; gradoId?: string } = {},
+    ) {
       return {
         seccion: {
           id,
           nombre,
-          gradoId: 'g1',
+          gradoId: extra.gradoId ?? 'g1',
           gradoNombre: '1.° de Secundaria',
-          anioEscolarId: 'a1',
+          anioEscolarId: extra.anioId ?? 'a1',
           estadoAnio: 'POR_ABRIR' as const,
           aforo: 30,
         },
@@ -89,22 +95,30 @@ describe('useArmadoHorarioStore', () => {
       };
     }
 
+    const ids = (lista: { seccion: { id: string } }[]) => lista.map((f) => f.seccion.id);
+
+    /** El servidor entrega las secciones por año: este doble responde según el año pedido. */
     function prepararCatalogos() {
       vi.mocked(estructuraEscolarService.listarAniosEscolares).mockResolvedValue([
-        anio('a1', 2026, 'POR_ABRIR'),
+        anio('a1', 2026, 'ACTIVO'),
         anio('a0', 2025, 'CERRADO'),
       ]);
       vi.mocked(estructuraEscolarService.listarGradosVigentes).mockResolvedValue([
         { id: 'g1', nombre: '1.°', vigente: true },
         { id: 'g2', nombre: '2.°', vigente: true },
       ]);
-      vi.mocked(armadoHorariosService.listarSecciones).mockResolvedValue([
-        fila('s1', 'A', null),
-        fila('s2', 'B', 'BORRADOR'),
-      ]);
+      vi.mocked(armadoHorariosService.listarSecciones).mockImplementation(async (anioId) =>
+        anioId === 'a1'
+          ? [
+              fila('s1', 'A', null),
+              fila('s2', 'B', 'BORRADOR'),
+              fila('s3', 'A', 'PUBLICADO', { gradoId: 'g2' }),
+            ]
+          : [fila('s0', 'A', 'PUBLICADO', { anioId: 'a0' })],
+      );
     }
 
-    it('carga años y grados y arranca sin nada elegido ni buscado', async () => {
+    it('al inicializar pide los años, los grados y solo las secciones del año elegido', async () => {
       prepararCatalogos();
       const store = useArmadoHorarioStore();
 
@@ -112,13 +126,58 @@ describe('useArmadoHorarioStore', () => {
 
       expect(store.anios.map((a) => a.id)).toEqual(['a1', 'a0']);
       expect(store.grados).toHaveLength(2);
-      expect(store.anioSeleccionadoId).toBeNull();
-      expect(store.buscado).toBe(false);
-      expect(armadoHorariosService.listarSecciones).not.toHaveBeenCalled();
-      expect(store.cargando).toBe(false);
+      expect(armadoHorariosService.listarSecciones).toHaveBeenCalledTimes(1);
+      expect(armadoHorariosService.listarSecciones).toHaveBeenCalledWith('a1');
+      expect(store.cargandoSecciones).toBe(false);
     });
 
-    it('si los años y grados ya están cargados no los vuelve a pedir', async () => {
+    it('arranca en el año activo y lista sus secciones', async () => {
+      prepararCatalogos();
+      const store = useArmadoHorarioStore();
+
+      await store.inicializar();
+
+      expect(store.anioSeleccionadoId).toBe('a1');
+      expect(ids(store.resultados)).toEqual(['s1', 's2', 's3']);
+    });
+
+    it('sin año activo arranca sin nada elegido', async () => {
+      prepararCatalogos();
+      vi.mocked(estructuraEscolarService.listarAniosEscolares).mockResolvedValue([
+        anio('a1', 2026, 'POR_ABRIR'),
+      ]);
+      const store = useArmadoHorarioStore();
+
+      await store.inicializar();
+
+      expect(store.anioSeleccionadoId).toBeNull();
+      expect(store.resultados).toEqual([]);
+    });
+
+    it('con un año indicado (al volver desde un horario) lo deja elegido', async () => {
+      prepararCatalogos();
+      const store = useArmadoHorarioStore();
+
+      await store.inicializar('a0');
+
+      expect(store.anioSeleccionadoId).toBe('a0');
+      expect(ids(store.resultados)).toEqual(['s0']);
+      expect(armadoHorariosService.listarSecciones).toHaveBeenCalledTimes(1);
+      expect(armadoHorariosService.listarSecciones).toHaveBeenCalledWith('a0');
+    });
+
+    it('un año indicado que no existe se ignora y no vuelve a elegir si ya había uno', async () => {
+      prepararCatalogos();
+      const store = useArmadoHorarioStore();
+      await store.inicializar('no-existe');
+      expect(store.anioSeleccionadoId).toBe('a1');
+
+      await store.inicializar('a0');
+
+      expect(store.anioSeleccionadoId).toBe('a1');
+    });
+
+    it('si ya está todo en memoria no vuelve a pedir nada', async () => {
       prepararCatalogos();
       const store = useArmadoHorarioStore();
       await store.inicializar();
@@ -127,359 +186,162 @@ describe('useArmadoHorarioStore', () => {
 
       expect(estructuraEscolarService.listarAniosEscolares).toHaveBeenCalledTimes(1);
       expect(estructuraEscolarService.listarGradosVigentes).toHaveBeenCalledTimes(1);
+      expect(armadoHorariosService.listarSecciones).toHaveBeenCalledTimes(1);
     });
 
-    it('con un año indicado (al volver desde un horario) lo deja elegido y busca', async () => {
-      prepararCatalogos();
-      const store = useArmadoHorarioStore();
-
-      await store.inicializar('a0');
-
-      expect(store.anioSeleccionadoId).toBe('a0');
-      expect(store.buscado).toBe(true);
-      expect(armadoHorariosService.listarSecciones).toHaveBeenCalledWith('a0', undefined);
-    });
-
-    it('un año indicado que no existe se ignora', async () => {
-      prepararCatalogos();
-      const store = useArmadoHorarioStore();
-
-      await store.inicializar('inexistente');
-
-      expect(store.anioSeleccionadoId).toBeNull();
-      expect(store.buscado).toBe(false);
-    });
-
-    it('no vuelve a elegir el año indicado si ya había uno elegido', async () => {
+    it('elegir un año nuevo pide solo ese año; volver a uno ya visto es instantáneo', async () => {
       prepararCatalogos();
       const store = useArmadoHorarioStore();
       await store.inicializar();
-      await store.seleccionarAnio('a1');
-
-      await store.inicializar('a0');
-
-      expect(store.anioSeleccionadoId).toBe('a1');
-    });
-
-    it('al elegir el año trae sus secciones para el selector, sin mostrar resultados', async () => {
-      prepararCatalogos();
-      const store = useArmadoHorarioStore();
-      await store.inicializar();
-
-      await store.seleccionarAnio('a1');
-
-      expect(armadoHorariosService.listarSecciones).toHaveBeenLastCalledWith('a1', undefined);
-      expect(store.secciones).toHaveLength(2);
-      expect(store.buscado).toBe(false);
-    });
-
-    it('al elegir un grado pide las secciones de ese grado', async () => {
-      prepararCatalogos();
-      const store = useArmadoHorarioStore();
-      await store.inicializar();
-      await store.seleccionarAnio('a1');
-
-      await store.seleccionarGrado('g2');
-
-      expect(armadoHorariosService.listarSecciones).toHaveBeenLastCalledWith('a1', 'g2');
-    });
-
-    it('cambiar el año o el grado limpia la sección elegida pero conserva los resultados', async () => {
-      prepararCatalogos();
-      const store = useArmadoHorarioStore();
-      await store.inicializar();
-      await store.seleccionarAnio('a1');
-      store.seleccionarSeccion('s2');
-      await store.buscar();
-      expect(store.resultados).toHaveLength(1);
-
-      await store.seleccionarGrado('g1');
-
-      expect(store.seccionFiltroId).toBeNull();
-      expect(store.buscado).toBe(true);
-      expect(store.resultados.map((r) => r.seccion.id)).toEqual(['s2']);
-    });
-
-    it('buscar solo con el año muestra todas las secciones', async () => {
-      prepararCatalogos();
-      const store = useArmadoHorarioStore();
-      await store.inicializar();
-      await store.seleccionarAnio('a1');
-
-      const buscado = await store.buscar();
-
-      expect(buscado).toBe(true);
-      expect(store.buscado).toBe(true);
-      expect(store.resultados.map((r) => r.seccion.id)).toEqual(['s1', 's2']);
-    });
-
-    it('buscar con una sección elegida muestra solo esa', async () => {
-      prepararCatalogos();
-      const store = useArmadoHorarioStore();
-      await store.inicializar();
-      await store.seleccionarAnio('a1');
-      store.seleccionarSeccion('s2');
-
-      await store.buscar();
-
-      expect(store.resultados.map((r) => r.seccion.id)).toEqual(['s2']);
-    });
-
-    it('elegir otra sección después de buscar no cambia los resultados hasta buscar de nuevo', async () => {
-      prepararCatalogos();
-      const store = useArmadoHorarioStore();
-      await store.inicializar();
-      await store.seleccionarAnio('a1');
-      await store.buscar();
-      expect(store.resultados).toHaveLength(2);
-
-      store.seleccionarSeccion('s1');
-
-      expect(store.buscado).toBe(true);
-      expect(store.resultados).toHaveLength(2);
-
-      await store.buscar();
-
-      expect(store.resultados.map((r) => r.seccion.id)).toEqual(['s1']);
-    });
-
-    it('marca que está cargando las secciones del selector mientras espera la respuesta', async () => {
-      prepararCatalogos();
-      const store = useArmadoHorarioStore();
-      await store.inicializar();
-      let responder: (filas: ReturnType<typeof fila>[]) => void = () => undefined;
-      vi.mocked(armadoHorariosService.listarSecciones).mockReturnValue(
-        new Promise((resolver) => {
-          responder = resolver;
-        }),
-      );
-
-      const cambio = store.seleccionarAnio('a1');
-      expect(store.cargandoSecciones).toBe(true);
-      responder([fila('s1', 'A', null)]);
-      await cambio;
-
-      expect(store.cargandoSecciones).toBe(false);
-      expect(store.secciones).toHaveLength(1);
-    });
-
-    it('si se cambia de filtro antes de que responda el anterior, gana la última consulta', async () => {
-      prepararCatalogos();
-      const store = useArmadoHorarioStore();
-      await store.inicializar();
-      const respuestas: Array<(filas: ReturnType<typeof fila>[]) => void> = [];
-      vi.mocked(armadoHorariosService.listarSecciones).mockImplementation(
-        () => new Promise((resolver) => respuestas.push(resolver)),
-      );
-
-      const primero = store.seleccionarAnio('a1');
-      const segundo = store.seleccionarGrado('g2');
-      respuestas[1]?.([fila('s9', 'Z', null)]);
-      await segundo;
-      expect(store.cargandoSecciones).toBe(false);
-
-      respuestas[0]?.([fila('s1', 'A', null)]);
-      await primero;
-
-      expect(store.secciones.map((f) => f.seccion.id)).toEqual(['s9']);
-      expect(store.cargandoSecciones).toBe(false);
-    });
-
-    it('marca que está buscando mientras espera la respuesta', async () => {
-      prepararCatalogos();
-      const store = useArmadoHorarioStore();
-      await store.inicializar();
-      await store.seleccionarAnio('a1');
-      let responder: (filas: ReturnType<typeof fila>[]) => void = () => undefined;
-      vi.mocked(armadoHorariosService.listarSecciones).mockReturnValue(
-        new Promise((resolver) => {
-          responder = resolver;
-        }),
-      );
-
-      const busqueda = store.buscar();
-      expect(store.buscando).toBe(true);
-      responder([fila('s1', 'A', null)]);
-      await busqueda;
-
-      expect(store.buscando).toBe(false);
-      expect(store.resultados).toHaveLength(1);
-    });
-
-    it('actualizar no consulta nada mientras los resultados no puedan haber cambiado', async () => {
-      prepararCatalogos();
-      const store = useArmadoHorarioStore();
-      await store.inicializar();
-      await store.seleccionarAnio('a1');
-      await store.buscar();
       vi.mocked(armadoHorariosService.listarSecciones).mockClear();
 
-      await store.actualizarResultados();
+      await store.seleccionarAnio('a0');
+      expect(armadoHorariosService.listarSecciones).toHaveBeenCalledTimes(1);
+      expect(armadoHorariosService.listarSecciones).toHaveBeenCalledWith('a0');
+      expect(ids(store.resultados)).toEqual(['s0']);
 
-      expect(store.resultadosDesactualizados).toBe(false);
+      await store.seleccionarAnio('a1');
+      expect(armadoHorariosService.listarSecciones).toHaveBeenCalledTimes(1);
+      expect(ids(store.resultados)).toEqual(['s1', 's2', 's3']);
+    });
+
+    it('los filtros de grado, sección y estado se aplican en memoria, sin pedir nada al servidor', async () => {
+      prepararCatalogos();
+      const store = useArmadoHorarioStore();
+      await store.inicializar();
+      vi.mocked(armadoHorariosService.listarSecciones).mockClear();
+
+      store.seleccionarGrado('g2');
+      expect(ids(store.resultados)).toEqual(['s3']);
+      store.seleccionarGrado(null);
+      store.seleccionarEstado('BORRADOR');
+      expect(ids(store.resultados)).toEqual(['s2']);
+      store.seleccionarEstado('SIN_HORARIO');
+      expect(ids(store.resultados)).toEqual(['s1']);
+
       expect(armadoHorariosService.listarSecciones).not.toHaveBeenCalled();
     });
 
-    it('abrir un horario marca los resultados como desactualizados y buscar lo desmarca', async () => {
+    it('el selector ofrece cada nombre de sección una sola vez y filtra en todos los grados', async () => {
+      prepararCatalogos();
+      const store = useArmadoHorarioStore();
+      await store.inicializar();
+
+      expect(store.nombresSecciones).toEqual(['A', 'B']);
+
+      store.seleccionarSeccion('A');
+      expect(ids(store.resultados)).toEqual(['s1', 's3']);
+
+      store.seleccionarGrado('g2');
+      expect(store.nombresSecciones).toEqual(['A']);
+    });
+
+    it('cambiar el año o el grado deja sin efecto la sección elegida', async () => {
+      prepararCatalogos();
+      const store = useArmadoHorarioStore();
+      await store.inicializar();
+      store.seleccionarSeccion('B');
+
+      store.seleccionarGrado('g1');
+      expect(store.seccionFiltroNombre).toBeNull();
+
+      store.seleccionarSeccion('B');
+      await store.seleccionarAnio('a0');
+      expect(store.seccionFiltroNombre).toBeNull();
+    });
+
+    it('marca que está cargando solo la primera vez, mientras espera la respuesta', async () => {
+      prepararCatalogos();
+      let responder: (filas: ReturnType<typeof fila>[]) => void = () => undefined;
+      vi.mocked(armadoHorariosService.listarSecciones).mockReturnValue(
+        new Promise((resolver) => {
+          responder = resolver;
+        }),
+      );
+      const store = useArmadoHorarioStore();
+
+      const carga = store.inicializar();
+      await vi.waitFor(() => expect(store.cargandoSecciones).toBe(true));
+      responder([]);
+      await carga;
+      expect(store.cargandoSecciones).toBe(false);
+
+      const otra = store.actualizar({ silencioso: true });
+      expect(store.cargandoSecciones).toBe(false);
+      await otra;
+    });
+
+    it('una carga atrasada no pisa a la más reciente', async () => {
+      prepararCatalogos();
+      const store = useArmadoHorarioStore();
+      await store.inicializar();
+      let terminarLenta: (filas: ReturnType<typeof fila>[]) => void = () => undefined;
+      vi.mocked(armadoHorariosService.listarSecciones).mockReturnValueOnce(
+        new Promise((resolver) => {
+          terminarLenta = resolver;
+        }),
+      );
+      const lenta = store.actualizar({ silencioso: true });
+      await vi.waitFor(() => expect(armadoHorariosService.listarSecciones).toHaveBeenCalled());
+      vi.mocked(armadoHorariosService.listarSecciones).mockImplementation(async (anioId) =>
+        anioId === 'a1' ? [fila('nueva', 'Z', null)] : [],
+      );
+
+      await store.actualizar({ silencioso: true });
+      terminarLenta([fila('vieja', 'Y', null)]);
+      await lenta;
+
+      expect(store.resultados.map((f) => f.seccion.id)).toEqual(['nueva']);
+    });
+
+    it('si falla la carga se conservan las secciones que había y se propaga el error', async () => {
+      prepararCatalogos();
+      const store = useArmadoHorarioStore();
+      await store.inicializar();
+      vi.mocked(armadoHorariosService.listarSecciones).mockRejectedValue(new Error('sin red'));
+
+      await expect(store.actualizar()).rejects.toThrow('sin red');
+
+      expect(ids(store.resultados)).toEqual(['s1', 's2', 's3']);
+    });
+
+    it('abrir un horario marca los estados como desactualizados y cargar las secciones lo desmarca', async () => {
       prepararCatalogos();
       vi.mocked(armadoHorariosService.obtener).mockResolvedValue(vistaDe());
       const store = useArmadoHorarioStore();
       await store.inicializar();
-      await store.seleccionarAnio('a1');
-      await store.buscar();
+      expect(store.resultadosDesactualizados).toBe(false);
 
-      await store.abrirHorario('sec1');
+      await store.abrirHorario('s1');
       expect(store.resultadosDesactualizados).toBe(true);
 
-      await store.buscar();
-      expect(store.resultadosDesactualizados).toBe(false);
-    });
-
-    it('al actualizar usa los filtros de la última búsqueda, no los que se cambiaron después', async () => {
-      prepararCatalogos();
-      vi.mocked(armadoHorariosService.obtener).mockResolvedValue(vistaDe());
-      const store = useArmadoHorarioStore();
-      await store.inicializar();
-      await store.seleccionarAnio('a1');
-      await store.seleccionarGrado('g1');
-      await store.buscar();
-      await store.abrirHorario('sec1');
-      await store.seleccionarGrado('g2');
-      vi.mocked(armadoHorariosService.listarSecciones).mockClear();
-
       await store.actualizarResultados();
-
-      expect(armadoHorariosService.listarSecciones).toHaveBeenCalledWith('a1', 'g1');
       expect(store.resultadosDesactualizados).toBe(false);
     });
 
-    it('actualizar en segundo plano no enciende el indicador de búsqueda', async () => {
+    it('actualizarResultados no pide nada mientras los estados no puedan haber cambiado', async () => {
       prepararCatalogos();
-      vi.mocked(armadoHorariosService.obtener).mockResolvedValue(vistaDe());
       const store = useArmadoHorarioStore();
       await store.inicializar();
-      await store.seleccionarAnio('a1');
-      await store.buscar();
-      await store.abrirHorario('sec1');
-      let responder: (filas: ReturnType<typeof fila>[]) => void = () => undefined;
-      vi.mocked(armadoHorariosService.listarSecciones).mockReturnValue(
-        new Promise((resolver) => {
-          responder = resolver;
-        }),
-      );
-
-      const actualizacion = store.actualizarResultados();
-      expect(store.buscando).toBe(false);
-      responder([fila('s1', 'A', 'PUBLICADO')]);
-      await actualizacion;
-
-      expect(store.buscando).toBe(false);
-      expect(store.resultados.map((f) => f.estadoHorario)).toEqual(['PUBLICADO']);
-    });
-
-    it('actualizar sin una búsqueda previa no consulta nada', async () => {
-      prepararCatalogos();
-      vi.mocked(armadoHorariosService.obtener).mockResolvedValue(vistaDe());
-      const store = useArmadoHorarioStore();
-      await store.inicializar();
-      await store.abrirHorario('sec1');
+      vi.mocked(armadoHorariosService.listarSecciones).mockClear();
 
       await store.actualizarResultados();
 
       expect(armadoHorariosService.listarSecciones).not.toHaveBeenCalled();
     });
 
-    it('si la actualización falla conserva los resultados, no lanza error y se reintenta después', async () => {
+    it('si falla actualizarResultados no lanza error, conserva lo que se ve y reintenta después', async () => {
       prepararCatalogos();
       vi.mocked(armadoHorariosService.obtener).mockResolvedValue(vistaDe());
       const store = useArmadoHorarioStore();
       await store.inicializar();
-      await store.seleccionarAnio('a1');
-      await store.buscar();
-      await store.abrirHorario('sec1');
+      await store.abrirHorario('s1');
       vi.mocked(armadoHorariosService.listarSecciones).mockRejectedValue(new Error('sin red'));
 
       await expect(store.actualizarResultados()).resolves.toBeUndefined();
 
-      expect(store.resultados).toHaveLength(2);
+      expect(ids(store.resultados)).toEqual(['s1', 's2', 's3']);
       expect(store.resultadosDesactualizados).toBe(true);
-    });
-
-    it('descarta una actualización que termina después de una búsqueda nueva', async () => {
-      prepararCatalogos();
-      vi.mocked(armadoHorariosService.obtener).mockResolvedValue(vistaDe());
-      const store = useArmadoHorarioStore();
-      await store.inicializar();
-      await store.seleccionarAnio('a1');
-      await store.buscar();
-      await store.abrirHorario('sec1');
-      let responderVieja: (filas: ReturnType<typeof fila>[]) => void = () => undefined;
-      vi.mocked(armadoHorariosService.listarSecciones).mockReturnValueOnce(
-        new Promise((resolver) => {
-          responderVieja = resolver;
-        }),
-      );
-      const actualizacion = store.actualizarResultados();
-      vi.mocked(armadoHorariosService.listarSecciones).mockResolvedValueOnce([
-        fila('s9', 'Z', 'BORRADOR'),
-      ]);
-
-      await store.buscar();
-      responderVieja([fila('s1', 'A', 'PUBLICADO')]);
-      await actualizacion;
-
-      expect(store.resultados.map((f) => f.seccion.id)).toEqual(['s9']);
-    });
-
-    it('si falla una búsqueda posterior se conservan los resultados anteriores', async () => {
-      prepararCatalogos();
-      const store = useArmadoHorarioStore();
-      await store.inicializar();
-      await store.seleccionarAnio('a1');
-      await store.buscar();
-      vi.mocked(armadoHorariosService.listarSecciones).mockRejectedValue(new Error('sin red'));
-
-      await expect(store.buscar()).rejects.toThrow('sin red');
-
-      expect(store.resultados).toHaveLength(2);
-      expect(store.buscando).toBe(false);
-    });
-
-    it('buscar vuelve a pedir las secciones para mostrar los estados al día', async () => {
-      prepararCatalogos();
-      const store = useArmadoHorarioStore();
-      await store.inicializar();
-      await store.seleccionarAnio('a1');
-      vi.mocked(armadoHorariosService.listarSecciones).mockClear();
-
-      await store.buscar();
-
-      expect(armadoHorariosService.listarSecciones).toHaveBeenCalledTimes(1);
-    });
-
-    it('sin año no se puede buscar', async () => {
-      prepararCatalogos();
-      const store = useArmadoHorarioStore();
-      await store.inicializar();
-
-      const buscado = await store.buscar();
-
-      expect(buscado).toBe(false);
-      expect(store.buscado).toBe(false);
-      expect(armadoHorariosService.listarSecciones).not.toHaveBeenCalled();
-    });
-
-    it('si falla la búsqueda no queda marcada como hecha y se propaga el error', async () => {
-      prepararCatalogos();
-      const store = useArmadoHorarioStore();
-      await store.inicializar();
-      await store.seleccionarAnio('a1');
-      vi.mocked(armadoHorariosService.listarSecciones).mockRejectedValue(new Error('sin red'));
-
-      await expect(store.buscar()).rejects.toThrow('sin red');
-
-      expect(store.buscado).toBe(false);
-      expect(store.cargando).toBe(false);
     });
   });
 

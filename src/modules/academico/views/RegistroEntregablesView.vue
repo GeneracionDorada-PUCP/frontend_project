@@ -27,6 +27,7 @@ import PageHeader from '@/shared/components/layout/PageHeader.vue';
 import BaseInput from '@/shared/components/forms/BaseInput.vue';
 import BaseAlerta from '@/shared/components/feedback/BaseAlerta.vue';
 import BaseEstadoVacio from '@/shared/components/feedback/BaseEstadoVacio.vue';
+import { etiquetaEstadoPeriodo } from '../utils/periodosEtiquetas';
 import EntregableResumenPonderaciones from '../components/entregables/EntregableResumenPonderaciones.vue';
 import EntregableConfirmacion from '../components/entregables/EntregableConfirmacion.vue';
 import EntregableDetalle from '../components/entregables/EntregableDetalle.vue';
@@ -657,11 +658,17 @@ watch(
       const queryPeriodoId =
         typeof route.query.periodoId === 'string' ? route.query.periodoId : null;
       const periodoValido = periodosAnio.value.some((p) => p.id === queryPeriodoId);
-      const periodoUno = periodosAnio.value.find((p) => p.orden === 1);
+      // Al entrar desde Mis cursos se muestra el periodo actualmente activo. Si no
+      // existe un periodo abierto, conservamos un fallback determinista por orden.
+      const periodoActivo = periodosAnio.value.find((p) => p.estado === 'ABIERTO');
+      const ultimoCerrado = [...periodosAnio.value]
+        .filter((p) => p.estado === 'CERRADO')
+        .sort((a, b) => b.orden - a.orden)[0];
+      const primerPeriodo = [...periodosAnio.value].sort((a, b) => a.orden - b.orden)[0];
       const periodoIdInicial =
         periodoValido && queryPeriodoId
           ? queryPeriodoId
-          : (periodoUno?.id ?? periodosAnio.value[0]?.id ?? '');
+          : (periodoActivo?.id ?? ultimoCerrado?.id ?? primerPeriodo?.id ?? '');
 
       periodoSeleccionadoId.value = periodoIdInicial;
 
@@ -909,6 +916,12 @@ async function handleConfirmarGuardar(): Promise<void> {
           >
             <span class="selector-bimestres__titulo">Bimestre</span>
             <span class="selector-bimestres__orden">{{ periodo.orden }}</span>
+            <span
+              class="selector-bimestres__estado"
+              :class="`selector-bimestres__estado--${periodo.estado.toLowerCase()}`"
+            >
+              {{ etiquetaEstadoPeriodo(periodo.estado) }}
+            </span>
           </button>
         </div>
       </nav>
@@ -1433,7 +1446,7 @@ async function handleConfirmarGuardar(): Promise<void> {
   align-items: center;
   justify-content: center;
   min-width: 82px;
-  height: 44px;
+  min-height: 56px;
   padding: 2px 12px;
   border-radius: 6px;
   border: none;
@@ -1464,10 +1477,21 @@ async function handleConfirmarGuardar(): Promise<void> {
   line-height: 1.2;
   color: #475569;
 }
+.selector-bimestres__estado {
+  margin-top: 2px;
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1.1;
+  color: #64748b;
+}
+.selector-bimestres__estado--abierto { color: #15803d; }
+.selector-bimestres__estado--cerrado { color: #64748b; }
+.selector-bimestres__estado--por_abrir { color: #b45309; }
 .selector-bimestres__tab--activo .selector-bimestres__titulo,
 .selector-bimestres__tab--activo .selector-bimestres__orden {
   color: #ffffff;
 }
+.selector-bimestres__tab--activo .selector-bimestres__estado { color: #dbeafe; }
 .curso-contexto {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(240px, 320px);

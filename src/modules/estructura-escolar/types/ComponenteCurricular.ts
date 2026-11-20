@@ -27,6 +27,7 @@ export interface ComponenteCurricular {
 export interface CreateComponenteCurricularDto {
   nombre: string;
   codigo: string;
+  gradoIds: string[];
   /** Es opcional: un componente como Tutoría no reporta a un área del MINEDU. */
   areaCurricularId?: string | null;
   descripcion?: string | null;

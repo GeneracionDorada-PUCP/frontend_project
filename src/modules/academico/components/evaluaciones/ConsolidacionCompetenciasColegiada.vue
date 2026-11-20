@@ -52,6 +52,12 @@ const competenciaSeleccionadaId = ref<string | null>(null);
 const estudianteDetalle = ref<EstudianteConsolidacionCompetencia | null>(null);
 const drawerDetalleAbierto = ref(false);
 const modalFinalizarAbierto = ref(false);
+/** Validaciones modificadas en esta sesión: solo estas deben generar auditoría. */
+const cambiosPendientes = ref<Set<string>>(new Set());
+
+function claveValidacion(competenciaId: string, matriculaId: string): string {
+  return `${competenciaId}:${matriculaId}`;
+}
 
 /** Mapa de estudiantes indexado por competenciaId */
 const estudiantesMap = ref<Map<string, EstudianteConsolidacionCompetencia[]>>(new Map());
@@ -467,7 +473,7 @@ async function cargarDatos(): Promise<void> {
           estudianteExistente?.observacion ?? validacionPersistida?.observacion;
 
         const ultimoDocente =
-          estudianteExistente?.ultimoDocente ?? validacionPersistida?.docente ?? props.curso.docente;
+          estudianteExistente?.ultimoDocente ?? validacionPersistida?.docente ?? null;
 
         const fechaModificacion =
           estudianteExistente?.fechaModificacion ?? validacionPersistida?.fecha;
@@ -554,6 +560,7 @@ function handleActualizarNivelEstudiante(payload: {
   est.esValidacionManual = true;
   est.ultimoDocente = props.curso.docente;
   est.fechaModificacion = 'Hoy ' + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  cambiosPendientes.value.add(claveValidacion(competenciaSeleccionadaId.value, payload.matriculaId));
 
   // Recalcular el resumen de la competencia
   actualizarResumenCompetencia(competenciaSeleccionadaId.value);
@@ -607,7 +614,8 @@ async function handleGuardarCompetencia(): Promise<boolean> {
   try {
     const estudiantes = estudiantesCompetenciaActiva.value;
     const validaciones = estudiantes.flatMap((e) =>
-      e.nivelFinal
+      e.nivelFinal &&
+      cambiosPendientes.value.has(claveValidacion(competenciaSeleccionadaId.value!, e.matriculaId))
         ? [
             {
               matriculaId: e.matriculaId,
@@ -626,6 +634,12 @@ async function handleGuardarCompetencia(): Promise<boolean> {
       },
       validaciones,
     );
+
+    for (const validacion of validaciones) {
+      cambiosPendientes.value.delete(
+        claveValidacion(competenciaSeleccionadaId.value, validacion.matriculaId),
+      );
+    }
 
     actualizarResumenCompetencia(competenciaSeleccionadaId.value);
     mensajeExito.value = `Los cambios de la competencia ${competenciaActiva.value.codigo} se guardaron exitosamente en el servidor.`;
@@ -652,7 +666,10 @@ async function handleConfirmarFinalizacionFase(): Promise<void> {
 
     for (const [competenciaId, estudiantes] of estudiantesMap.value.entries()) {
       for (const e of estudiantes) {
-        if (e.nivelFinal) {
+        if (
+          e.nivelFinal &&
+          cambiosPendientes.value.has(claveValidacion(competenciaId, e.matriculaId))
+        ) {
           todasValidaciones.push({
             matriculaId: e.matriculaId,
             competenciaId,
@@ -686,6 +703,7 @@ watch(
   () => [props.curso.asignacionCursoId, props.periodoId],
   () => {
     competenciaSeleccionadaId.value = null;
+    cambiosPendientes.value.clear();
     void cargarDatos();
   },
   { immediate: true },
@@ -696,6 +714,15 @@ watch(
   <div class="colegiada">
     <BaseAlerta v-if="mensaje" :tipo="tipoAlerta">{{ mensaje }}</BaseAlerta>
     <BaseAlerta v-if="mensajeExito" tipo="exito">{{ mensajeExito }}</BaseAlerta>
+    <BaseAlerta
+      v-else-if="!finalizada && !contenidoAreaCompleto"
+      tipo="advertencia"
+      titulo="Consolidación aún bloqueada"
+    >
+      No se guardarán las validaciones de competencias mientras no cierren sus contenidos todos
+      los cursos aportantes del área. Pendientes:
+      {{ cursosPendientes.length ? cursosPendientes.join(', ') : 'uno o más cursos del área' }}.
+    </BaseAlerta>
     <BaseAlerta v-else-if="finalizada" tipo="info">
       Fase de competencias colegiada finalizada en modo solo lectura. Las notas y observaciones están protegidas contra modificaciones.
     </BaseAlerta>

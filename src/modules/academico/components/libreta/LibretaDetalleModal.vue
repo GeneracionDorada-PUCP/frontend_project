@@ -54,6 +54,7 @@ interface NodoArbolLibreta {
   estadoResultado?: EstadoCeldaLibreta;
   hijos?: HojaLibreta[];
   subunidades?: UnidadLibreta[];
+  nivel?: number;
 }
 
 /**
@@ -115,11 +116,25 @@ watch(
   elementosArbol,
   (nodos) => {
     const nuevos = new Set<string>();
-    for (const n of nodos) {
-      if (n.esPadre) {
+    const registrarPadres = (nodosNivel: NodoArbolLibreta[]) => {
+      for (const n of nodosNivel) {
+        if (!n.esPadre) continue;
         nuevos.add(n.id);
+        registrarPadres(
+          (n.subunidades ?? []).map((sub) => ({
+            esPadre: true,
+            id: sub.id ?? sub.titulo,
+            titulo: sub.titulo,
+            peso: sub.pesoComponente,
+            pesoPorcentaje: 0,
+            resultado: sub.resultado,
+            hijos: sub.hojas,
+            subunidades: sub.subunidades,
+          })),
+        );
       }
-    }
+    };
+    registrarPadres(nodos);
     expandidos.value = nuevos;
   },
   { immediate: true },
@@ -134,6 +149,76 @@ function togglePadre(id: string): void {
   }
   expandidos.value = s;
 }
+
+function contarHojasUnidad(unidad: UnidadLibreta): number {
+  return unidad.hojas.length + (unidad.subunidades ?? []).reduce((total, sub) => total + contarHojasUnidad(sub), 0);
+}
+
+function contarHojas(nodo: NodoArbolLibreta): number {
+  return (
+    (nodo.hijos?.length ?? 0) +
+    (nodo.subunidades ?? []).reduce((total, sub) => total + contarHojasUnidad(sub), 0)
+  );
+}
+
+/** Aplana solo la parte expandida del árbol, conservando el nivel visual de cada nodo. */
+const filasArbol = computed<NodoArbolLibreta[]>(() => {
+  const filas: NodoArbolLibreta[] = [];
+
+  const agregar = (nodo: NodoArbolLibreta, nivel: number, pesosHermanos?: number[]) => {
+    filas.push({
+      ...nodo,
+      nivel,
+      pesoPorcentaje:
+        pesosHermanos && nodo.peso !== null
+          ? porcentajePeso(nodo.peso, pesosHermanos)
+          : nodo.pesoPorcentaje,
+    });
+    if (!nodo.esPadre || !expandidos.value.has(nodo.id)) return;
+
+    const pesosDirectos = [
+      ...(nodo.hijos ?? []).map((hoja) => hoja.pesoComponente),
+      ...(nodo.subunidades ?? []).map((sub) => sub.pesoComponente ?? 1),
+    ];
+
+    for (const hoja of nodo.hijos ?? []) {
+      filas.push({
+        esPadre: false,
+        id: hoja.id,
+        titulo: hoja.titulo,
+        descripcion: hoja.descripcion,
+        peso: hoja.pesoComponente,
+        pesoPorcentaje: porcentajePeso(hoja.pesoComponente, pesosDirectos),
+        competencia: hoja.competencia,
+        fechaLimite: hoja.fechaLimite,
+        resultado: hoja.resultado,
+        estadoResultado: hoja.estadoResultado,
+        nivel: nivel + 1,
+      });
+    }
+
+    for (const sub of nodo.subunidades ?? []) {
+      agregar(
+        {
+          esPadre: true,
+          id: sub.id ?? sub.titulo,
+          titulo: sub.titulo,
+          descripcion: sub.descripcion,
+          peso: sub.pesoComponente,
+          pesoPorcentaje: 0,
+          resultado: sub.resultado,
+          hijos: sub.hojas,
+          subunidades: sub.subunidades,
+        },
+        nivel + 1,
+        pesosDirectos,
+      );
+    }
+  };
+
+  for (const nodo of elementosArbol.value) agregar(nodo, 0);
+  return filas;
+});
 </script>
 
 <template>
@@ -159,11 +244,14 @@ function togglePadre(id: string): void {
         </div>
 
         <div class="arbol-libreta__filas">
-          <template v-for="item in elementosArbol" :key="item.id">
-            <!-- 1.1 PADRE: Carpeta expandible de Nivel 1 -->
+          <template v-for="item in filasArbol" :key="item.id">
+            <!-- PADRE: carpeta expandible en cualquier nivel -->
             <template v-if="item.esPadre">
               <div class="arbol-fila arbol-fila--padre">
-                <div class="arbol-fila__col-estructura">
+                <div
+                  class="arbol-fila__col-estructura"
+                  :style="{ paddingLeft: `${(item.nivel ?? 0) * 22}px` }"
+                >
                   <button
                     type="button"
                     class="arbol-fila__btn-toggle"
@@ -180,8 +268,8 @@ function togglePadre(id: string): void {
                   <div class="arbol-fila__textos">
                     <strong class="arbol-fila__titulo-padre">{{ item.titulo }}</strong>
                     <small class="arbol-fila__subtexto">
-                      {{ item.hijos?.length ?? 0 }}
-                      {{ (item.hijos?.length ?? 0) === 1 ? 'hoja evaluable' : 'hojas evaluables' }}
+                      {{ contarHojas(item) }}
+                      {{ contarHojas(item) === 1 ? 'hoja evaluable' : 'hojas evaluables' }}
                     </small>
                   </div>
                 </div>
@@ -211,94 +299,52 @@ function togglePadre(id: string): void {
                 </div>
               </div>
 
-              <!-- Hojas descendientes del padre -->
-              <template v-if="expandidos.has(item.id)">
-                <div
-                  v-for="hijo in item.hijos"
-                  :key="hijo.id"
-                  class="arbol-fila arbol-fila--hijo"
-                >
-                  <div class="arbol-fila__col-estructura arbol-fila__col-estructura--hijo">
-                    <span class="arbol-fila__guia-arbol" aria-hidden="true">└─</span>
-                    <span class="arbol-fila__icono arbol-fila__icono--hoja">
-                      <FileText :size="16" aria-hidden="true" />
-                    </span>
-                    <div class="arbol-fila__textos">
-                      <span class="arbol-fila__titulo-hoja">{{ hijo.titulo }}</span>
-                      <small v-if="hijo.descripcion" class="arbol-fila__subtexto">
-                        {{ hijo.descripcion }}
-                      </small>
-                    </div>
-                  </div>
-
-                  <div class="arbol-fila__col-peso">
-                    <strong>{{ hijo.pesoComponente }} pts</strong>
-                    <small>
-                      ({{ porcentajePeso(hijo.pesoComponente, (item.hijos ?? []).map((h) => h.pesoComponente)) }}% del padre)
-                    </small>
-                  </div>
-
-                  <div class="arbol-fila__col-comp">
-                    <span
-                      v-if="hijo.competencia"
-                      class="arbol-fila__tag-comp"
-                      :title="hijo.competencia.nombre"
-                    >
-                      <Award :size="12" aria-hidden="true" />
-                      {{ hijo.competencia.nombre }}
-                    </span>
-                    <span v-else class="texto-apagado">Sin competencia directa</span>
-                  </div>
-
-                  <div class="arbol-fila__col-nota">
-                    <LibretaCelda :estado="hijo.estadoResultado" :resultado="hijo.resultado" />
-                    <template v-if="hijo.estadoResultado === 'VACIO'">—</template>
-                  </div>
-                </div>
-              </template>
             </template>
 
-            <!-- 1.2 HOJA RAÍZ: Entregable directo en la raíz del curso -->
-            <template v-else>
-              <div class="arbol-fila arbol-fila--raiz">
-                <div class="arbol-fila__col-estructura">
-                  <span class="arbol-fila__espacio-toggle" aria-hidden="true" />
-                  <span class="arbol-fila__icono arbol-fila__icono--hoja">
-                    <FileText :size="18" aria-hidden="true" />
-                  </span>
-                  <div class="arbol-fila__textos">
-                    <strong class="arbol-fila__titulo-hoja arbol-fila__titulo-hoja--raiz">
-                      {{ item.titulo }}
-                    </strong>
-                    <small v-if="item.descripcion" class="arbol-fila__subtexto">
-                      {{ item.descripcion }}
-                    </small>
-                  </div>
-                </div>
-
-                <div class="arbol-fila__col-peso">
-                  <strong>{{ item.peso !== null ? `${item.peso} pts` : '—' }}</strong>
-                  <small>({{ item.pesoPorcentaje }}% del curso)</small>
-                </div>
-
-                <div class="arbol-fila__col-comp">
-                  <span
-                    v-if="item.competencia"
-                    class="arbol-fila__tag-comp"
-                    :title="item.competencia.nombre"
-                  >
-                    <Award :size="12" aria-hidden="true" />
-                    {{ item.competencia.nombre }}
-                  </span>
-                  <span v-else class="texto-apagado">Sin competencia directa</span>
-                </div>
-
-                <div class="arbol-fila__col-nota">
-                  <LibretaCelda :estado="item.estadoResultado!" :resultado="item.resultado" />
-                  <template v-if="item.estadoResultado === 'VACIO'">—</template>
+            <!-- HOJA: puede estar en la raíz o en cualquier nivel descendiente -->
+            <div v-else class="arbol-fila" :class="item.nivel ? 'arbol-fila--hijo' : 'arbol-fila--raiz'">
+              <div
+                class="arbol-fila__col-estructura"
+                :class="{ 'arbol-fila__col-estructura--hijo': item.nivel }"
+                :style="{ paddingLeft: `${(item.nivel ?? 0) * 22}px` }"
+              >
+                <span v-if="item.nivel" class="arbol-fila__guia-arbol" aria-hidden="true">└─</span>
+                <span v-else class="arbol-fila__espacio-toggle" aria-hidden="true" />
+                <span class="arbol-fila__icono arbol-fila__icono--hoja">
+                  <FileText :size="18" aria-hidden="true" />
+                </span>
+                <div class="arbol-fila__textos">
+                  <strong class="arbol-fila__titulo-hoja" :class="{ 'arbol-fila__titulo-hoja--raiz': !item.nivel }">
+                    {{ item.titulo }}
+                  </strong>
+                  <small v-if="item.descripcion" class="arbol-fila__subtexto">
+                    {{ item.descripcion }}
+                  </small>
                 </div>
               </div>
-            </template>
+
+              <div class="arbol-fila__col-peso">
+                <strong>{{ item.peso !== null ? `${item.peso} pts` : '—' }}</strong>
+                <small>({{ item.pesoPorcentaje }}% del curso)</small>
+              </div>
+
+              <div class="arbol-fila__col-comp">
+                <span
+                  v-if="item.competencia"
+                  class="arbol-fila__tag-comp"
+                  :title="item.competencia.nombre"
+                >
+                  <Award :size="12" aria-hidden="true" />
+                  {{ item.competencia.nombre }}
+                </span>
+                <span v-else class="texto-apagado">Sin competencia directa</span>
+              </div>
+
+              <div class="arbol-fila__col-nota">
+                <LibretaCelda :estado="item.estadoResultado!" :resultado="item.resultado" />
+                <template v-if="item.estadoResultado === 'VACIO'">—</template>
+              </div>
+            </div>
           </template>
         </div>
       </div>

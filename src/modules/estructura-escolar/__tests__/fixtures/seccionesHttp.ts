@@ -1,6 +1,7 @@
 import { vi } from 'vitest';
 import { AxiosError, AxiosHeaders } from 'axios';
 import { http } from '@/shared/api/http';
+import type { Espacio } from '../../types/Espacio';
 import type {
   AnioEscolar,
   CrearSeccionDto,
@@ -16,6 +17,9 @@ export const ANIO_FUTURO = '22222222-2222-4222-8222-222222222222';
 export const GRADO_UNO = '33333333-3333-4333-8333-333333333333';
 export const GRADO_DOS = '44444444-4444-4444-8444-444444444444';
 export const DOCENTE = '55555555-5555-4555-8555-555555555555';
+export const AULA_GRANDE = '88888888-8888-4888-8888-888888888881';
+export const AULA_CHICA = '88888888-8888-4888-8888-888888888882';
+export const AULA_INACTIVA = '88888888-8888-4888-8888-888888888883';
 
 export function errorHttp(status: number, message: string) {
   return new AxiosError('Error simulado', 'ERR_BAD_REQUEST', undefined, undefined, {
@@ -47,6 +51,32 @@ export function instalarApiSecciones() {
       persona: { id: DOCENTE, nombres: 'Docente', apellidoPaterno: 'Prueba', dni: '70000001' },
     },
   ];
+  const espacios: Espacio[] = [
+    {
+      id: AULA_GRANDE,
+      nombre: 'Aula 1.° A',
+      tipo: 'AULA',
+      descripcion: null,
+      capacidad: 35,
+      activo: true,
+    },
+    {
+      id: AULA_CHICA,
+      nombre: 'Aula chica',
+      tipo: 'AULA',
+      descripcion: null,
+      capacidad: 20,
+      activo: true,
+    },
+    {
+      id: AULA_INACTIVA,
+      nombre: 'Aula cerrada',
+      tipo: 'AULA',
+      descripcion: null,
+      capacidad: 40,
+      activo: false,
+    },
+  ];
   const registros: SeccionGradoAnio[] = [
     {
       id: '66666666-6666-4666-8666-666666666666',
@@ -59,10 +89,13 @@ export function instalarApiSecciones() {
     },
   ];
   function completar(datos: SeccionGradoAnio): SeccionGradoAnio {
+    const aula = espacios.find((e) => e.id === datos.espacioId);
     return {
       ...datos,
       grado: grados.find((g) => g.id === datos.gradoId),
       docente: docentes.find((d) => d.id === datos.tutorDocenteId) ?? null,
+      espacioId: datos.espacioId ?? null,
+      espacio: aula ? { id: aula.id, nombre: aula.nombre, capacidad: aula.capacidad } : null,
     };
   }
   function configuracion(anioId: string): ConfiguracionEvaluacion {
@@ -90,6 +123,9 @@ export function instalarApiSecciones() {
     }
     if (url === '/docentes') {
       return { data: structuredClone(docentes) };
+    }
+    if (url === '/espacios') {
+      return { data: structuredClone(espacios) };
     }
     if (url === '/seccion-grado-anio') {
       const anioId = (config?.params as { anioEscolarId?: string })?.anioEscolarId;
@@ -166,5 +202,5 @@ export function instalarApiSecciones() {
   const eliminar = vi.spyOn(http, 'delete').mockImplementation(async () => {
     throw new Error('CF-H07 no elimina secciones');
   });
-  return { anios, grados, docentes, registros, get, post, patch, put, eliminar };
+  return { anios, grados, docentes, espacios, registros, get, post, patch, put, eliminar };
 }

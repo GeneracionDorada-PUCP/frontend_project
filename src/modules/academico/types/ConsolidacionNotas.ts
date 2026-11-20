@@ -1,5 +1,5 @@
 export type EstadoConsolidacion =
-  'CALIFICADO' | 'PENDIENTE' | 'EXONERADO_SIN_NOTA' | 'NO_VERIFICABLE';
+  'CALIFICADO' | 'PENDIENTE' | 'EXONERADO_SIN_NOTA' | 'NO_VERIFICABLE' | 'NO_TRABAJADA';
 
 export interface AporteEvidenciaConsolidacion {
   cursoId: string;
@@ -55,7 +55,13 @@ export interface ConsolidacionNotasRespuesta {
   completo: boolean;
   observaciones: string[];
   origen: 'CALCULADO' | 'PERSISTIDO';
-  cursosArea?: Array<{ id: string; nombre: string; codigo?: string }>;
+  cursosArea?: Array<{
+    id: string;
+    nombre: string;
+    codigo?: string;
+    estadoContenido: 'EN_PROCESO' | 'FINALIZADO';
+  }>;
+  contenidoAreaCompleto?: boolean;
 }
 
 export type ConsolidacionNotasRespuestaDto = ConsolidacionNotasRespuesta;

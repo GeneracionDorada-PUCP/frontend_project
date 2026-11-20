@@ -140,6 +140,7 @@ describe('PasoEvaluacion (AC-H23)', () => {
     const wrapper = montar(configuracionVacia());
 
     await wrapper.find('input[value="CUALITATIVO"]').setValue();
+    expect(wrapper.find('.tarjeta-periodos').exists()).toBe(false);
     expect(wrapper.find('input[aria-label="Nota mínima del nivel A"]').exists()).toBe(false);
 
     const continuar = wrapper.findAll('button').find((b) => b.text().includes('Continuar'));

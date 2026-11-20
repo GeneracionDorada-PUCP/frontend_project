@@ -45,6 +45,7 @@ function etiquetaEstado(estado: ResultadoConsolidacion['estado']): string {
     PENDIENTE: 'Pendiente',
     EXONERADO_SIN_NOTA: 'Exonerado sin nota',
     NO_VERIFICABLE: 'No verificable',
+    NO_TRABAJADA: 'No trabajada',
   }[estado];
 }
 

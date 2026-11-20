@@ -305,15 +305,7 @@ function handleVerCalculoPadre(item: ItemArbolEntregable): void {
                   </td>
 
                   <td class="arbol-entregables__col-competencia">
-                    <span
-                      v-if="hijo.competencia"
-                      class="arbol-entregables__tag-competencia"
-                      :title="hijo.competencia.nombre"
-                    >
-                      <Award :size="13" aria-hidden="true" />
-                      {{ hijo.competencia.nombre }}
-                    </span>
-                    <span v-else class="texto-apagado">Sin competencia directa</span>
+                    <span class="texto-apagado">Sin competencia directa</span>
                   </td>
 
                   <td class="arbol-entregables__col-estado">

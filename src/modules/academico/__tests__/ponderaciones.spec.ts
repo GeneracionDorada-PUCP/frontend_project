@@ -67,7 +67,7 @@ describe('Ponderaciones: store conectado a HTTP', () => {
     expect(recargado.entregables.map((e) => e.peso)).toEqual([2, 3]);
   });
 
-  for (const peso of [-1, 101, NaN, Infinity]) {
+  for (const peso of [-1, 101, 1.5, NaN, Infinity]) {
     it(`rechaza el lote completo si un peso es inválido (${peso})`, async () => {
       const { store, primero, segundo, payload } = await preparar();
       payload.ponderaciones[1]!.peso = peso;
@@ -77,10 +77,10 @@ describe('Ponderaciones: store conectado a HTTP', () => {
     });
   }
 
-  it('acepta cero, decimales y el límite 100 sin exigir una suma de 100', async () => {
+  it('acepta cero y el límite 100 sin exigir una suma de 100', async () => {
     const { store, payload } = await preparar();
     for (const pesos of [
-      [0, 1.5],
+      [0, 1],
       [100, 100],
       [0, 0],
     ]) {

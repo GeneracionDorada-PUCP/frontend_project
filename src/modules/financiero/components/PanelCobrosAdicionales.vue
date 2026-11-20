@@ -78,10 +78,6 @@ onMounted(cargar);
           Nuevo cobro adicional
         </BaseBoton>
       </div>
-      <p class="panel__nota">
-        Registra pagos por actividades (paseos, talleres, eventos) y asígnalos a grados y secciones.
-        Si vence la fecha límite sin pago, el alumno queda como no participante y no se genera mora.
-      </p>
     </section>
 
     <BaseAlerta v-if="mensaje" :tipo="tipoAlerta">{{ mensaje }}</BaseAlerta>

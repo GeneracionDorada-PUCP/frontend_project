@@ -248,4 +248,24 @@ onMounted(async () => {
   border: none;
   outline: none;
 }
+
+/* Alinear los datos del cobro */
+.datos > div {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  text-align: left;
+}
+
+.datos dt,
+.datos dd {
+  width: 100%;
+  margin-left: 0;
+  text-align: left;
+}
+
+.datos dd {
+  margin-top: 6px;
+}
+
 </style>

@@ -39,12 +39,14 @@ const TITULOS_MOTIVO: Record<MotivoBloqueoFinalizacion['codigo'], string> = {
   COMPETENCIA_SIN_HOJAS: 'Competencias sin entregables',
   NOTA_PENDIENTE: 'Notas pendientes',
   EXONERACION_NO_VERIFICABLE: 'Exoneraciones no verificables',
+  COBERTURA_ANUAL_INSUFICIENTE: 'Cobertura anual insuficiente',
 };
 
 const verificacion = ref<VerificacionFinalizacionCurso | null>(null);
 const validacion = ref<ValidacionFinalizacion | null>(null);
 const cargando = ref(false);
 const finalizando = ref(false);
+const competenciaMarcando = ref<string | null>(null);
 const confirmacionAbierta = ref(false);
 const exito = ref('');
 const { mensaje, tipoAlerta, manejarError, limpiarError } = useErrorApi();
@@ -123,7 +125,7 @@ async function handleFinalizar(): Promise<void> {
     if (actual !== version) {
       return;
     }
-    verificacion.value = { ...estado, validacion: null };
+    verificacion.value = { ...estado, validacion: null, competencias: [] };
     validacion.value = null;
     exito.value = `El curso quedó finalizado para el ${props.periodoNombre}.`;
     emit('estado', estado.estado);
@@ -142,6 +144,23 @@ async function handleFinalizar(): Promise<void> {
     if (actual === version) {
       finalizando.value = false;
     }
+  }
+}
+
+async function handleMarcarNoTrabajada(competenciaId: string): Promise<void> {
+  competenciaMarcando.value = competenciaId;
+  limpiarError();
+  try {
+    await finalizacionCursoService.marcarNoTrabajada(
+      props.asignacionCursoId,
+      props.periodoAcademicoId,
+      competenciaId,
+    );
+    await handleVerificar();
+  } catch (error) {
+    manejarError(error);
+  } finally {
+    competenciaMarcando.value = null;
   }
 }
 
@@ -220,6 +239,30 @@ watch(
             <dd>{{ validacion.resumen.pendientes + validacion.resumen.noVerificables }}</dd>
           </div>
         </dl>
+
+        <section
+          v-if="validacion.esEvaluable && verificacion.competencias.length"
+          class="finalizacion__competencias"
+        >
+          <h4>Competencias del periodo</h4>
+          <ul>
+            <li v-for="competencia in verificacion.competencias" :key="competencia.id">
+              <span>{{ competencia.nombre }}</span>
+              <span v-if="competencia.noTrabajada" class="finalizacion__no-trabajada"
+                >No trabajada</span
+              >
+              <BaseBoton
+                v-else
+                variante="secundario"
+                :cargando="competenciaMarcando === competencia.id"
+                :deshabilitado="Boolean(competenciaMarcando) || finalizando || !periodoAbierto"
+                @click="handleMarcarNoTrabajada(competencia.id)"
+              >
+                Marcar como no trabajada
+              </BaseBoton>
+            </li>
+          </ul>
+        </section>
 
         <div v-if="validacion.puedeFinalizar" class="finalizacion__listo" role="status">
           <CircleCheck :size="18" aria-hidden="true" />
@@ -359,5 +402,25 @@ watch(
   flex-wrap: wrap;
   justify-content: flex-end;
   gap: var(--espacio-md);
+}
+.finalizacion__competencias ul {
+  display: grid;
+  gap: var(--espacio-sm);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.finalizacion__competencias li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--espacio-sm);
+  padding: var(--espacio-sm) 0;
+  border-bottom: 1px solid var(--color-borde);
+}
+.finalizacion__no-trabajada {
+  color: var(--color-texto-secundario);
+  font-weight: 600;
 }
 </style>

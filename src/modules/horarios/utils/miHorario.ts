@@ -11,7 +11,11 @@ function aCeldaGrilla(celda: CeldaMiHorario): CeldaMatriz {
     return celda;
   }
   // La grilla muestra bajo el curso el texto que devuelve `nombreDocente`; aquí es la sección.
-  const base = { componenteId: celda.componenteId, docenteId: celda.seccionId };
+  const base = {
+    componenteId: celda.componenteId,
+    docenteId: celda.seccionId,
+    ...(celda.espacio ? { espacio: celda.espacio } : {}),
+  };
   return celda.tipo === 'INICIO'
     ? { tipo: 'INICIO', ...base, alto: celda.alto }
     : { tipo: 'CONTINUACION', ...base };
@@ -57,6 +61,8 @@ export interface SeleccionClase {
 export interface DetalleClase {
   curso: string;
   seccion: string;
+  /** Aula de la clase y de dónde viene; null si no tiene espacio propio ni la sección aula base. */
+  aula: { nombre: string; origen: 'PROPIA' | 'AULA_BASE' } | null;
   dia: DiaSemana;
   /** Franjas de la clase completa, en orden; si cruza el receso incluye las de ambos lados. */
   franjas: Franja[];
@@ -79,6 +85,7 @@ export function detalleDeClase(
     curso: nombreDeCurso(vista, celda.componenteId),
     // `aFilasGrilla` puso la sección en el lugar del docente.
     seccion: nombreDeSeccion(vista, celda.docenteId),
+    aula: celda.espacio ? { nombre: celda.espacio.nombre, origen: celda.espacio.origen } : null,
     dia: seleccion.dia,
     franjas: franjasDeClase(columna, seleccion.indiceFranja, celda.alto),
   };

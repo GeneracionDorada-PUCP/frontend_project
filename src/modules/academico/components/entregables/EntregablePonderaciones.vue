@@ -109,7 +109,7 @@ function guardar(): void {
 
       <div class="modal-contenido">
         <p>
-          Pesos relativos de 0 a 100 para entregables raíz. Admiten decimales y no necesitan sumar
+          Pesos relativos, números enteros de 0 a 100, para entregables raíz. No necesitan sumar
           100.
         </p>
         <BaseAlerta v-if="!periodoActivo" tipo="advertencia">
@@ -149,13 +149,13 @@ function guardar(): void {
                     :aria-label="`Nuevo peso de ${fila.nombre}`"
                     min="0"
                     max="100"
-                    step="any"
+                    step="1"
                     obligatorio
                     :deshabilitado="!periodoActivo || guardando || confirmando"
                     :error="
                       String(fila.nuevo).trim() !== '' && esPesoValido(Number(fila.nuevo))
                         ? undefined
-                        : 'Ingresa un número de 0 a 100.'
+                        : 'Ingresa un número entero de 0 a 100.'
                     "
                   />
                 </td>

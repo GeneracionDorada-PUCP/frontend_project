@@ -67,6 +67,14 @@ describe('ArbolEntregablesNotas (AC-H16 UX)', () => {
     );
     expect(wrapper.find('.arbol-entregables__badge--padre').text()).toBe('Padre (Nivel 1)');
     expect(wrapper.findAll('.arbol-entregables__fila--hoja')).toHaveLength(2);
+    expect(wrapper.find('.arbol-entregables__fila--padre .arbol-entregables__tag-competencia').text()).toContain(
+      'Indaga mediante métodos científicos',
+    );
+    expect(
+      wrapper
+        .findAll('.arbol-entregables__fila--hoja .arbol-entregables__col-competencia')
+        .every((celda) => celda.text() === 'Sin competencia directa'),
+    ).toBe(true);
   });
 
   it('emite verCalculoPadre con los datos del padre y sus hojas hijas al presionar el botón', async () => {

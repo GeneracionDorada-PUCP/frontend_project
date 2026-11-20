@@ -21,6 +21,7 @@ const cargando = ref(false);
 // Se llega con este motivo cuando el servidor rechazó el token en mitad del uso: venció o se cerró.
 const sesionExpirada = computed(() => route.query.motivo === 'sesion-expirada');
 const sesionCerrada = computed(() => route.query.motivo === 'sesion-cerrada');
+const cuentaBloqueada = computed(() => route.query.motivo === 'cuenta-bloqueada');
 
 async function handleSubmit(): Promise<void> {
   limpiarError();
@@ -67,6 +68,9 @@ async function handleSubmit(): Promise<void> {
       </BaseAlerta>
       <BaseAlerta v-if="sesionCerrada" tipo="info">
         Su sesión se cerró. Inicie sesión de nuevo.
+      </BaseAlerta>
+      <BaseAlerta v-if="cuentaBloqueada" tipo="error">
+        Su cuenta está bloqueada. Comuníquese con la administración.
       </BaseAlerta>
       <BaseAlerta v-if="mensaje" :tipo="tipoAlerta">
         {{ mensaje }}

@@ -267,11 +267,11 @@ async function handleEliminar(): Promise<void> {
     </div>
     <h3>Con pocas filas, con la etiqueta corta que usa Horarios: «secciones»</h3>
     <div class="demo-caja demo-caja--ancha">
-      <BasePaginacion v-model:pagina="paginaCorta" :total="8" etiqueta="secciones" />
+      <BasePaginacion v-model:pagina="paginaCorta" :total="8" nombre="secciones" />
     </div>
     <h3>Sin resultados</h3>
     <div class="demo-caja demo-caja--ancha">
-      <BasePaginacion :pagina="1" :total="0" etiqueta="secciones" />
+      <BasePaginacion :pagina="1" :total="0" nombre="secciones" />
     </div>
   </AppLayout>
 </template>

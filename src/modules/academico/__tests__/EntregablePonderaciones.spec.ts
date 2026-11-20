@@ -82,7 +82,7 @@ describe('EntregablePonderaciones', () => {
     ]);
   });
 
-  for (const valor of ['', '-1', '101']) {
+  for (const valor of ['', '-1', '101', '1.5']) {
     it(`no permite guardar el peso inválido «${valor}»`, async () => {
       const { wrapper } = montar();
       await wrapper.findAll('input')[0]!.setValue(valor);
@@ -90,24 +90,24 @@ describe('EntregablePonderaciones', () => {
       await wrapper.get('form').trigger('submit');
       expect(wrapper.get('button[type="submit"]').attributes('disabled')).toBeDefined();
       expect(wrapper.emitted('confirmar')).toBeUndefined();
-      expect(wrapper.text()).toContain('Ingresa un número de 0 a 100.');
+      expect(wrapper.text()).toContain('Ingresa un número entero de 0 a 100.');
     });
   }
 
-  it('admite cero y decimales y evita dividir por cero en la vista previa', async () => {
+  it('admite cero y evita dividir por cero en la vista previa', async () => {
     const { wrapper } = montar();
     await wrapper.findAll('input')[0]!.setValue('0');
     await wrapper.findAll('input')[1]!.setValue('0');
     expect(wrapper.get('.formula').text()).toContain('La suma de pesos de los entregables es 0');
     expect(wrapper.text()).not.toContain('NaN');
-    await wrapper.findAll('input')[1]!.setValue('1.5');
+    await wrapper.findAll('input')[1]!.setValue('2');
     await wrapper.get('form').trigger('submit');
     await wrapper.get('form').trigger('submit');
     expect(wrapper.emitted('confirmar')).toEqual([
       [
         [
           { entregableId: '0', peso: 0 },
-          { entregableId: '1', peso: 1.5 },
+          { entregableId: '1', peso: 2 },
         ],
       ],
     ]);

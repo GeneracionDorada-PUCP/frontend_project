@@ -1,8 +1,11 @@
-import { BarChart3, BookOpen, ChartColumn, Settings } from '@lucide/vue';
+import { BarChart3, BookOpen, ChartColumn, ClipboardList, Settings } from '@lucide/vue';
 import type { RouteRecordRaw } from 'vue-router';
 
 import type { MetaRuta } from '@/shared/router/tipos';
-import { rutaConfiguracionSecciones } from '@/modules/estructura-escolar/rutas';
+import {
+  rutaConfiguracionEspacios,
+  rutaConfiguracionSecciones,
+} from '@/modules/estructura-escolar/rutas';
 
 const ConfiguracionAcademicaView = () => import('./views/ConfiguracionAcademicaView.vue');
 const AdministracionView = () => import('./views/AdministracionView.vue');
@@ -13,7 +16,7 @@ const ConfiguracionFinancieraView = () =>
   import('@/modules/financiero/views/ConfiguracionFinancieraView.vue');
 /**
  * Rutas privadas del módulo académico (van bajo el LayoutAutenticado). La opción
- * "Administración" del menú concentra las configuraciones institucionales del Director.
+ * "Configuración" del menú concentra las configuraciones institucionales del Director.
  */
 export const rutasAcademicoPrivadas: RouteRecordRaw[] = [
   {
@@ -21,7 +24,7 @@ export const rutasAcademicoPrivadas: RouteRecordRaw[] = [
     name: 'director-administracion',
     component: AdministracionView,
     meta: {
-      titulo: 'Administración',
+      titulo: 'Configuración',
       icono: Settings,
       roles: ['Director'],
       menu: true,
@@ -30,6 +33,7 @@ export const rutasAcademicoPrivadas: RouteRecordRaw[] = [
     } satisfies MetaRuta,
     children: [
       rutaConfiguracionSecciones,
+      rutaConfiguracionEspacios,
       {
         path: 'configuracion-academica',
         name: 'director-configuracion-academica',
@@ -63,7 +67,7 @@ export const rutasAcademicoPrivadas: RouteRecordRaw[] = [
     meta: {
       titulo: 'Mis cursos',
       icono: BookOpen,
-      roles: ['Docente'],
+      roles: ['Docente', 'Tutor'],
       menu: true,
       orden: 2,
     } satisfies MetaRuta,
@@ -73,7 +77,7 @@ export const rutasAcademicoPrivadas: RouteRecordRaw[] = [
         alias: '/docente/rendimiento',
         name: 'docente-cursos-entregables',
         component: () => import('./views/CursosAsignadosView.vue'),
-        meta: { titulo: 'Mis cursos', roles: ['Docente'] } satisfies MetaRuta,
+        meta: { titulo: 'Mis cursos', roles: ['Docente', 'Tutor'] } satisfies MetaRuta,
       },
       {
         path: ':asignacionCursoId',
@@ -82,7 +86,7 @@ export const rutasAcademicoPrivadas: RouteRecordRaw[] = [
         component: () => import('./views/RegistroEntregablesView.vue'),
         meta: {
           titulo: 'Registro de entregables',
-          roles: ['Docente'],
+          roles: ['Docente', 'Tutor'],
         } satisfies MetaRuta,
       },
     ],
@@ -94,7 +98,7 @@ export const rutasAcademicoPrivadas: RouteRecordRaw[] = [
     meta: {
       titulo: 'Evaluaciones/Notas',
       icono: ChartColumn,
-      roles: ['Docente'],
+      roles: ['Docente', 'Tutor'],
       menu: true,
       orden: 3,
     } satisfies MetaRuta,
@@ -143,9 +147,9 @@ export const rutasAcademicoPrivadas: RouteRecordRaw[] = [
     name: 'docente-libreta',
     component: LibretaNotasView,
     meta: {
-      titulo: 'Libreta de notas',
-      icono: BarChart3,
-      roles: ['Docente', 'Tutor'],
+      titulo: 'Libreta de mi sección',
+      icono: ClipboardList,
+      roles: ['Tutor'],
       menu: true,
       menuRoles: ['Tutor'],
       orden: 4,

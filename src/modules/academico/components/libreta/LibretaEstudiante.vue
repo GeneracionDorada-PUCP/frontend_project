@@ -465,11 +465,6 @@ function obtenerComportamientoPeriodo(periodoId: string): string | null {
   return comp?.nota ?? null;
 }
 
-const observacionComportamiento = computed(() => {
-  const comp = props.libreta.comportamiento?.find((c) => c.observacion && c.observacion.trim());
-  return comp?.observacion ?? '';
-});
-
 const comportamientoFinal = computed(() => {
   if (!props.libreta.comportamiento?.length) {
     return null;
@@ -1005,7 +1000,6 @@ function obtenerApreciacionPeriodo(periodoId: string): string | null {
                   {{ etiquetaPeriodoRomano(periodo.orden, totalPeriodos) }}
                 </th>
                 <th class="centro columna-final">FINAL</th>
-                <th class="centro">OBSERVACIÓN</th>
               </tr>
             </thead>
             <tbody>
@@ -1036,9 +1030,6 @@ function obtenerApreciacionPeriodo(periodoId: string): string | null {
                     {{ comportamientoFinal }}
                   </span>
                   <span v-else class="texto-apagado">—</span>
-                </td>
-                <td class="centro">
-                  {{ observacionComportamiento || '—' }}
                 </td>
               </tr>
             </tbody>

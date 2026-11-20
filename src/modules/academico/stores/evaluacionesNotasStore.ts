@@ -165,7 +165,11 @@ export const useEvaluacionesNotasStore = defineStore('evaluacionesNotas', () => 
             asignacionCursoId: curso.asignacionCursoId,
             periodoAcademicoId: curso.periodoAcademicoId,
           });
-          const sinCompetenciasEvaluables = vistaPrevia.resultados.length === 0;
+          // Un resultado NO_TRABAJADA solo deja constancia de que la competencia no se
+          // trabajó en este bimestre; no requiere una fase colegiada ni un botón adicional.
+          const sinCompetenciasEvaluables =
+            vistaPrevia.resultados.length === 0 ||
+            vistaPrevia.resultados.every((resultado) => resultado.estado === 'NO_TRABAJADA');
           const pendientesContenido = (vistaPrevia.cursosArea ?? [])
             .filter((item) => item.estadoContenido !== 'FINALIZADO')
             .map((item) => ({ nombre: item.nombre, docente: item.docente ?? null }));

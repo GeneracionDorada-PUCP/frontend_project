@@ -240,6 +240,27 @@ describe('Evaluaciones y notas', () => {
     expect(boton(wrapper, 'Cerrar notas')).toBeUndefined();
   });
 
+  it('permite cerrar un curso sin entregables cuando A4 confirma que no requiere competencias', async () => {
+    preparar(
+      [
+        curso({
+          ...completo,
+          entregablesHoja: 0,
+          entregablesCompletos: 0,
+          registrosCalificados: 0,
+          registrosExigidos: 0,
+        }),
+      ],
+      validacion({ resumen: { ...validacion().resumen, competencias: 0, resultados: 0 } }),
+    );
+
+    const wrapper = await montar();
+
+    expect(wrapper.text()).toContain('Listo para cerrar');
+    expect(boton(wrapper, 'Revisar cierre')).toBeDefined();
+    expect(wrapper.text()).not.toContain('Sin entregables');
+  });
+
   it('con notas completas pero bloqueo de A4 no ofrece cerrar y explica el motivo', async () => {
     preparar(
       [curso(completo)],
@@ -300,6 +321,27 @@ describe('Evaluaciones y notas', () => {
     expect(wrapper.text()).toContain('Cerrado el 01/05/2026');
     expect(boton(wrapper, 'Consolidar competencias')).toBeDefined();
     expect(boton(wrapper, 'Registrar notas')).toBeUndefined();
+  });
+
+  it('marca como completada la etapa de competencias cuando todas quedaron no trabajadas', async () => {
+    preparar([
+      curso({
+        ...completo,
+        estadoFinalizacion: 'FINALIZADO',
+        fechaFinalizacion: '2026-05-01T12:00:00Z',
+      }),
+    ]);
+    vi.mocked(consolidacionNotasService.previsualizar).mockResolvedValue({
+      resultados: [{ estado: 'NO_TRABAJADA' }],
+      cursosArea: [],
+      contenidoAreaCompleto: true,
+    } as never);
+
+    const wrapper = await montar();
+
+    expect(wrapper.text()).toContain('Etapa 2/2 completada');
+    expect(boton(wrapper, 'Consolidar competencias')).toBeUndefined();
+    expect(boton(wrapper, 'Ver resultados')).toBeDefined();
   });
 
   it('prioriza el periodo cerrado aunque los contenidos estén finalizados', async () => {

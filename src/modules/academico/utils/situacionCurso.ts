@@ -20,12 +20,14 @@ export function situacionCurso(
   }
   // Un curso sin hojas evaluables no tiene nada que cerrar. La validación de A4 puede devolver
   // "puedeFinalizar" en periodos intermedios por no aplicar aún la cobertura anual, pero eso no
-  // debe convertir un curso sin entregables en "Listo para cerrar".
-  if (!curso.entregablesHoja) {
-    return 'SIN_ENTREGABLES';
-  }
+  // A4 tiene prioridad: un curso sin hojas puede cerrarse cuando confirma que no hay requisitos.
   if (validacion?.puedeFinalizar) {
     return 'LISTO';
+  }
+  // Sin entregables solo se puede cerrar si A4 confirma que no hay requisitos pendientes.
+  // Esto permite que los cursos sin trabajo de competencias pasen directamente a la etapa 2.
+  if (!curso.entregablesHoja) {
+    return 'SIN_ENTREGABLES';
   }
   return notasCompletas(curso) ? 'REQUISITOS' : 'PENDIENTE';
 }

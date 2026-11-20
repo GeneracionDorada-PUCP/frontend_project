@@ -55,6 +55,7 @@ export interface ConsolidacionNotasRespuesta {
   resultados: ResultadoConsolidacion[];
   notasPersistidas: number;
   completo: boolean;
+  sinCompetenciasEvaluables?: boolean;
   observaciones: string[];
   origen: 'CALCULADO' | 'PERSISTIDO';
   cursosArea?: Array<{

@@ -126,6 +126,39 @@ describe('Cierre general del Director', () => {
     expect(wrapper.find('[aria-label="Cursos del bimestre"] tbody tr').text()).toContain('Física');
   });
 
+  it('agrupa las validaciones anuales por causa, area y competencia', async () => {
+    const wrapper = await montar(verificacion({
+      bloqueosAnuales: [
+        {
+          matriculaId: 'mat-1',
+          estudiante: 'Ana Perez',
+          grado: '5to',
+          seccion: 'A',
+          area: 'Matematica',
+          competencia: 'Resuelve problemas de cantidad',
+          bloqueos: ['RESULTADO_CALIFICADO_SIN_NIVEL: periodo 4', 'COBERTURA_ANUAL_INSUFICIENTE'],
+        },
+        {
+          matriculaId: 'mat-2',
+          estudiante: 'Luis Diaz',
+          grado: '5to',
+          seccion: 'A',
+          area: 'Matematica',
+          competencia: 'Resuelve problemas de cantidad',
+          bloqueos: ['RESULTADO_CALIFICADO_SIN_NIVEL: periodo 4'],
+        },
+      ],
+    }));
+
+    expect(wrapper.text()).toContain('Resultado sin nivel de logro');
+    expect(wrapper.text()).toContain('Cobertura anual insuficiente');
+    const kpis = wrapper.findAll('.cierre-general__bloqueo-kpi').map((kpi) => kpi.text());
+    expect(kpis).toContain('2resultados sin nivel');
+    expect(kpis).toContain('1coberturas insuficientes');
+    expect(wrapper.text()).toContain('Ana Perez');
+    expect(wrapper.text()).toContain('Luis Diaz');
+  });
+
   it('muestra nombres en el detalle sin publicar identificadores en la tabla', async () => {
     const wrapper = await montar(
       verificacion({

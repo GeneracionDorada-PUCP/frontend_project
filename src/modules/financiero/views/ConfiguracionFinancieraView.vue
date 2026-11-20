@@ -128,7 +128,7 @@ const anioSugerido = computed(() => {
 });
 
 function abrirModalCrear(): void {
-  if (botonCrearDeshabilitado.value) return;
+  if (botonCrearDeshabilitado.value) {return;}
   modalCrearAbierto.value = true;
 }
 
@@ -151,7 +151,7 @@ function solicitarPonerEnCurso(anio: AnioEscolarDetallado): void {
 }
 
 async function confirmarPonerEnCurso(): Promise<void> {
-  if (!anioTransicion.value) return;
+  if (!anioTransicion.value) {return;}
   procesandoTransicion.value = true;
   mensajeGlobalExito.value = '';
   mensajeGlobalError.value = '';
@@ -187,7 +187,7 @@ function solicitarCerrar(anio: AnioEscolarDetallado): void {
 }
 
 async function confirmarCerrar(): Promise<void> {
-  if (!anioTransicion.value) return;
+  if (!anioTransicion.value) {return;}
   procesandoTransicion.value = true;
   mensajeGlobalExito.value = '';
   mensajeGlobalError.value = '';

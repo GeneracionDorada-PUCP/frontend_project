@@ -1,48 +1,48 @@
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import ModalCrearAnioEscolar from '@/modules/financiero/components/ModalCrearAnioEscolar.vue';
+import TarjetaAnioEscolar from '@/modules/financiero/components/TarjetaAnioEscolar.vue';
 import { configuracionFinancieraService } from '@/modules/financiero/services/configuracionFinancieraService';
-import type { ConfiguracionFinanciera } from '@/modules/financiero/types/ConfiguracionFinanciera';
+import type { AnioEscolarDetallado } from '@/modules/financiero/types/ConfiguracionFinanciera';
 import ConfiguracionFinancieraView from '@/modules/financiero/views/ConfiguracionFinancieraView.vue';
-import BaseAlerta from '@/shared/components/feedback/BaseAlerta.vue';
-import BaseLoader from '@/shared/components/feedback/BaseLoader.vue';
-import BaseSelect from '@/shared/components/forms/BaseSelect.vue';
+import BaseModalConfirmacion from '@/shared/components/overlays/BaseModalConfirmacion.vue';
 
 vi.mock('@/modules/financiero/services/configuracionFinancieraService');
 
-const CONFIGURADA: ConfiguracionFinanciera = {
-  anioEscolarId: 'a2027',
-  anio: 2027,
-  configurado: true,
-  puedeEditar: true,
-  motivoBloqueo: null,
-  montoMatricula: 300,
-  montoPension: 250,
-  numeroPensiones: 10,
-  aplicaMora: false,
-  porcentajeMora: null,
-  diasGracia: null,
-  cronograma: [{ numeroCuota: 1, concepto: 'Pensión 1', fechaVencimiento: '2027-03-31' }],
-};
+function crearAnioMock(
+  overrides: Partial<AnioEscolarDetallado> & { id: string; anio: number; activo: AnioEscolarDetallado['activo'] },
+): AnioEscolarDetallado {
+  return {
+    fecha_inicio: `${overrides.anio}-03-01`,
+    fecha_fin: `${overrides.anio}-12-20`,
+    num_periodos: 'BIMESTRE',
+    configuracion_financiera: null,
+    ...overrides,
+  } as AnioEscolarDetallado;
+}
+
+const ANIO_2027_POR_ABRIR = crearAnioMock({ id: 'a2027', anio: 2027, activo: 'POR_ABRIR' });
+const ANIO_2026_ACTIVO = crearAnioMock({ id: 'a2026', anio: 2026, activo: 'ACTIVO' });
+const ANIO_2025_CERRADO = crearAnioMock({ id: 'a2025', anio: 2025, activo: 'CERRADO' });
 
 const montados: VueWrapper[] = [];
 
-async function montar(configuracion: ConfiguracionFinanciera = CONFIGURADA) {
-  vi.mocked(configuracionFinancieraService.listarAniosEscolares).mockResolvedValue([
-    { id: 'a2026', anio: 2026, activo: 'ACTIVO' },
-    { id: 'a2027', anio: 2027, activo: 'POR_ABRIR' },
-  ]);
-  vi.mocked(configuracionFinancieraService.obtenerConfiguracionFinanciera).mockResolvedValue(
-    configuracion,
-  );
-  const wrapper = mount(ConfiguracionFinancieraView, { attachTo: document.body });
+async function montar(lista: AnioEscolarDetallado[] = [ANIO_2026_ACTIVO, ANIO_2027_POR_ABRIR]) {
+  vi.mocked(configuracionFinancieraService.listarAniosEscolaresCompletos).mockResolvedValue(lista);
+  const wrapper = mount(ConfiguracionFinancieraView, {
+    attachTo: document.body,
+    global: {
+      stubs: {
+        TarjetaAnioEscolar: true,
+        ModalCrearAnioEscolar: true,
+        BaseModalConfirmacion: true,
+      },
+    },
+  });
   montados.push(wrapper);
   await flushPromises();
   return wrapper;
-}
-
-function botonEditar(wrapper: VueWrapper) {
-  return wrapper.findAll('button').find((b) => b.text().includes('Editar configuración'));
 }
 
 beforeEach(() => {
@@ -54,126 +54,149 @@ afterEach(() => {
   document.body.innerHTML = '';
 });
 
-describe('ConfiguracionFinancieraView: cabecera', () => {
-  it('el año escolar se elige con el selector base, con los años de más reciente a más antiguo', async () => {
-    const wrapper = await montar();
+describe('ConfiguracionFinancieraView: cabecera y creación de año', () => {
+  it('renderiza el título principal y el botón para crear nuevo año escolar', async () => {
+    const wrapper = await montar([ANIO_2026_ACTIVO]);
 
-    const selector = wrapper.getComponent(BaseSelect);
-
-    expect(selector.props('etiqueta')).toBe('Año escolar');
-    expect(selector.props('opciones')).toEqual([
-      expect.objectContaining({ valor: 'a2027', etiqueta: '2027' }),
-      expect.objectContaining({ valor: 'a2026', etiqueta: '2026' }),
-    ]);
-    expect(wrapper.find('#anio-escolar').exists()).toBe(false);
-  });
-
-  it('cambiar el año con el selector pide la configuración de ese año', async () => {
-    const wrapper = await montar();
-
-    wrapper.getComponent(BaseSelect).vm.$emit('update:modelValue', 'a2026');
-    await flushPromises();
-
-    expect(configuracionFinancieraService.obtenerConfiguracionFinanciera).toHaveBeenLastCalledWith(
-      'a2026',
+    expect(wrapper.get('.vista-anios-escolares__titulo').text()).toBe(
+      'Configuración de años escolares',
     );
+    const botonCrear = wrapper.get('.vista-anios-escolares__encabezado .boton-crear-anio');
+    expect(botonCrear.text()).toContain('Crear nuevo año escolar');
+    expect((botonCrear.element as HTMLButtonElement).disabled).toBe(false);
   });
 
-  it('«Editar configuración» está arriba, junto al selector, y no al final de la pantalla', async () => {
-    const wrapper = await montar();
+  it('deshabilita el botón de crear y muestra tooltip al hacer hover si ya existe un año POR_ABRIR', async () => {
+    const wrapper = await montar([ANIO_2026_ACTIVO, ANIO_2027_POR_ABRIR]);
 
-    const cabecera = wrapper.get('.encabezado');
+    const botonCrear = wrapper.get('.vista-anios-escolares__encabezado .boton-crear-anio');
+    expect((botonCrear.element as HTMLButtonElement).disabled).toBe(true);
 
-    expect(cabecera.text()).toContain('Editar configuración');
-    expect(wrapper.get('.acciones').text()).not.toContain('Editar configuración');
+    await wrapper.get('.vista-anios-escolares__encabezado .contenedor-boton-crear').trigger('mouseenter');
+    const tooltip = wrapper.get('#tooltip-crear-cabecera');
+    expect(tooltip.text()).toContain('Ya tienes un año en curso y otro pendiente por abrir');
   });
 
-  it('sin permiso para editar no se ofrece el botón', async () => {
-    const wrapper = await montar({ ...CONFIGURADA, puedeEditar: false, motivoBloqueo: 'Cerrado' });
+  it('abre el modal de creación al pulsar «Crear nuevo año escolar» cuando está habilitado', async () => {
+    const wrapper = await montar([ANIO_2026_ACTIVO]);
 
-    expect(botonEditar(wrapper)).toBeUndefined();
-  });
+    await wrapper.get('.vista-anios-escolares__encabezado .boton-crear-anio').trigger('click');
 
-  it('al pulsar «Editar configuración» se pasa a edición y el botón desaparece', async () => {
-    const wrapper = await montar();
-
-    await botonEditar(wrapper)!.trigger('click');
-
-    expect(botonEditar(wrapper)).toBeUndefined();
-    expect(wrapper.text()).toContain('Guardar');
-  });
-
-  it('cada año del selector trae su estado como pastilla, igual que en Secciones', async () => {
-    const wrapper = await montar();
-
-    const opciones = wrapper.getComponent(BaseSelect).props('opciones');
-
-    expect(opciones.map((o) => o.insignia?.etiqueta)).toEqual(['Por abrir', 'Activo']);
+    const modal = wrapper.getComponent(ModalCrearAnioEscolar);
+    expect(modal.props('abierto')).toBe(true);
+    expect(modal.props('anioSugerido')).toBe(2027);
   });
 });
 
-describe('ConfiguracionFinancieraView: cargas y avisos estándar', () => {
-  it('mientras carga muestra el loader estándar', async () => {
-    let resolver!: (valor: ConfiguracionFinanciera) => void;
-    vi.mocked(configuracionFinancieraService.listarAniosEscolares).mockResolvedValue([
-      { id: 'a2027', anio: 2027, activo: 'POR_ABRIR' },
-    ]);
-    vi.mocked(configuracionFinancieraService.obtenerConfiguracionFinanciera).mockReturnValue(
+describe('ConfiguracionFinancieraView: estados de carga y error', () => {
+  it('mientras carga muestra el indicador de carga y lo oculta al finalizar', async () => {
+    let resolver!: (valor: AnioEscolarDetallado[]) => void;
+    vi.mocked(configuracionFinancieraService.listarAniosEscolaresCompletos).mockReturnValue(
       new Promise((res) => {
         resolver = res;
       }),
     );
-    const wrapper = mount(ConfiguracionFinancieraView, { attachTo: document.body });
-    montados.push(wrapper);
-    await flushPromises();
 
-    expect(wrapper.getComponent(BaseLoader).text()).toContain('Cargando configuración financiera');
-
-    resolver(CONFIGURADA);
-    await flushPromises();
-    expect(wrapper.findComponent(BaseLoader).exists()).toBe(false);
-  });
-
-  it('un año sin configuración lo avisa con la alerta estándar de advertencia', async () => {
-    const wrapper = await montar({ ...CONFIGURADA, configurado: false });
-
-    const alerta = wrapper.getComponent(BaseAlerta);
-
-    expect(alerta.props('tipo')).toBe('advertencia');
-    expect(alerta.text()).toContain('todavía no tiene una configuración financiera');
-    expect(wrapper.find('.mensaje').exists()).toBe(false);
-  });
-
-  it('una configuración no editable explica el motivo con título', async () => {
-    const wrapper = await montar({
-      ...CONFIGURADA,
-      puedeEditar: false,
-      motivoBloqueo: 'El año ya tiene matrículas pagadas',
+    const wrapper = mount(ConfiguracionFinancieraView, {
+      attachTo: document.body,
+      global: {
+        stubs: {
+          TarjetaAnioEscolar: true,
+          ModalCrearAnioEscolar: true,
+          BaseModalConfirmacion: true,
+        },
+      },
     });
-
-    const alerta = wrapper.getComponent(BaseAlerta);
-
-    expect(alerta.props('titulo')).toBe('Configuración no editable');
-    expect(alerta.text()).toContain('El año ya tiene matrículas pagadas');
-  });
-
-  it('si no se pudo cargar, muestra una alerta de error', async () => {
-    vi.mocked(configuracionFinancieraService.listarAniosEscolares).mockRejectedValue(
-      new Error('x'),
-    );
-    const wrapper = mount(ConfiguracionFinancieraView, { attachTo: document.body });
     montados.push(wrapper);
     await flushPromises();
 
-    const alerta = wrapper.getComponent(BaseAlerta);
+    expect(wrapper.get('.estado-pantalla').text()).toContain(
+      'Cargando información de años escolares...',
+    );
 
-    expect(alerta.props('tipo')).toBe('error');
-    expect(alerta.text()).toContain('No se pudieron cargar los años escolares');
+    resolver([]);
+    await flushPromises();
+
+    expect(wrapper.find('.estado-pantalla').exists()).toBe(false);
   });
 
-  it('«Volver a Configuración» está en la cabecera, igual que en las demás configuraciones', async () => {
-    const wrapper = await montar();
+  it('si falla la carga muestra el error y permite reintentar', async () => {
+    vi.mocked(configuracionFinancieraService.listarAniosEscolaresCompletos)
+      .mockRejectedValueOnce(new Error('fallo de red'))
+      .mockResolvedValueOnce([]);
 
-    expect(wrapper.get('.encabezado').text()).toContain('Volver a Configuración');
+    const wrapper = mount(ConfiguracionFinancieraView, {
+      attachTo: document.body,
+      global: {
+        stubs: {
+          TarjetaAnioEscolar: true,
+          ModalCrearAnioEscolar: true,
+          BaseModalConfirmacion: true,
+        },
+      },
+    });
+    montados.push(wrapper);
+    await flushPromises();
+
+    expect(wrapper.get('.estado-pantalla--error').text()).toContain(
+      'No se pudieron cargar los años escolares.',
+    );
+
+    await wrapper.get('.boton-reintentar').trigger('click');
+    await flushPromises();
+
+    expect(configuracionFinancieraService.listarAniosEscolaresCompletos).toHaveBeenCalledTimes(2);
+    expect(wrapper.find('.estado-pantalla--error').exists()).toBe(false);
+  });
+});
+
+describe('ConfiguracionFinancieraView: escenarios de visualización y transiciones', () => {
+  it('muestra estado vacío cuando no existen años escolares registrados', async () => {
+    const wrapper = await montar([]);
+
+    expect(wrapper.get('.caja-vacio__titulo').text()).toBe('No hay años escolares registrados');
+  });
+
+  it('renderiza POR_ABRIR siempre primero arriba de ACTIVO y permite desplegar cerrados', async () => {
+    const wrapper = await montar([ANIO_2025_CERRADO, ANIO_2026_ACTIVO, ANIO_2027_POR_ABRIR]);
+
+    const tarjetasPrincipales = wrapper.findAllComponents(TarjetaAnioEscolar);
+    expect(tarjetasPrincipales).toHaveLength(2);
+    expect(tarjetasPrincipales[0]!.props('anioEscolar')).toEqual(ANIO_2027_POR_ABRIR);
+    expect(tarjetasPrincipales[0]!.props('inicialmenteAbierta')).toBe(true);
+    expect(tarjetasPrincipales[1]!.props('anioEscolar')).toEqual(ANIO_2026_ACTIVO);
+    expect(tarjetasPrincipales[1]!.props('inicialmenteAbierta')).toBe(false);
+
+    // Desplegar años cerrados
+    const botonCerrados = wrapper.get('.boton-alternar-cerrados');
+    expect(botonCerrados.text()).toContain('Ver años escolares cerrados (1)');
+    await botonCerrados.trigger('click');
+
+    const tarjetasConCerrado = wrapper.findAllComponents(TarjetaAnioEscolar);
+    expect(tarjetasConCerrado).toHaveLength(3);
+    expect(tarjetasConCerrado[2]!.props('soloLectura')).toBe(true);
+  });
+
+  it('permite confirmar el paso de un año POR_ABRIR a ACTIVO', async () => {
+    vi.mocked(configuracionFinancieraService.cambiarEstadoAnioEscolar).mockResolvedValue(undefined as never);
+    const wrapper = await montar([ANIO_2027_POR_ABRIR]);
+
+    const tarjeta = wrapper.getComponent(TarjetaAnioEscolar);
+    tarjeta.vm.$emit('solicitar-poner-en-curso', ANIO_2027_POR_ABRIR);
+    await flushPromises();
+
+    const modales = wrapper.findAllComponents(BaseModalConfirmacion);
+    const modalPonerEnCurso = modales[0]!;
+    expect(modalPonerEnCurso.props('modelValue')).toBe(true);
+
+    modalPonerEnCurso.vm.$emit('confirmar');
+    await flushPromises();
+
+    expect(configuracionFinancieraService.cambiarEstadoAnioEscolar).toHaveBeenCalledWith('a2027', {
+      estado: 'ACTIVO',
+    });
+    expect(wrapper.get('.alerta-global--exito').text()).toContain(
+      'El año escolar 2027 ahora se encuentra EN CURSO.',
+    );
   });
 });

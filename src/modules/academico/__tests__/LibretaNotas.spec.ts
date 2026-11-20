@@ -560,6 +560,7 @@ describe('Consulta de libretas', () => {
   beforeEach(() => {
     setActivePinia(createPinia());
     vi.spyOn(libretaNotasService, 'consultar').mockResolvedValue(libreta);
+    vi.spyOn(libretaNotasService, 'listarSecciones').mockResolvedValue([]);
     vi.spyOn(libretaNotasService, 'listarAnios').mockResolvedValue([
       { id: 'anio', anio: 2026, estado: 'ACTIVO' },
     ]);
@@ -581,7 +582,7 @@ describe('Consulta de libretas', () => {
     const wrapper = montar();
     await flushPromises();
 
-    expect(listar).toHaveBeenCalledWith('anio', undefined);
+    expect(listar).toHaveBeenCalledWith('anio', undefined, undefined);
     expect(wrapper.text()).toContain('Ramírez Torres, Diego');
   });
 
@@ -621,7 +622,7 @@ describe('Consulta de libretas', () => {
     await flushPromises();
 
     expect(libretaNotasService.listarAnios).not.toHaveBeenCalled();
-    expect(listar).toHaveBeenCalledWith('anio', 'a1');
+    expect(listar).toHaveBeenCalledWith('anio', 'a1', undefined);
   });
 
   it('muestra el rechazo del servidor sin inventar datos', async () => {

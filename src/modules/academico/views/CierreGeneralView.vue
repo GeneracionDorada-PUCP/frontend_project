@@ -5,7 +5,9 @@ import { BookOpen, CircleCheck, CircleX, Lock, ShieldCheck } from '@lucide/vue';
 import BaseAlerta from '@/shared/components/feedback/BaseAlerta.vue';
 import BaseBoton from '@/shared/components/forms/BaseBoton.vue';
 import BaseSelect from '@/shared/components/forms/BaseSelect.vue';
+import BasePestanas from '@/shared/components/layout/BasePestanas.vue';
 import PageHeader from '@/shared/components/layout/PageHeader.vue';
+import type { Pestana } from '@/shared/components/layout/tipos';
 import BaseModalConfirmacion from '@/shared/components/overlays/BaseModalConfirmacion.vue';
 import { obtenerCodigoError, obtenerDetalleError } from '@/shared/api/errores';
 import { useErrorApi } from '@/shared/composables/useErrorApi';
@@ -22,11 +24,17 @@ import { etiquetaPeriodo, formatearFecha } from '../utils/periodosEtiquetas';
 
 const toast = useToast();
 const { mensaje, tipoAlerta, manejarError, limpiarError } = useErrorApi();
-const pestana = ref<'cierre' | 'libreta'>('cierre');
+const PESTANAS: Pestana[] = [
+  { valor: 'cierre', etiqueta: 'Cierre general', icono: ShieldCheck },
+  { valor: 'libreta', etiqueta: 'Libreta', icono: BookOpen },
+];
+const pestana = ref('cierre');
 const anios = ref<AnioLibreta[]>([]);
 const anioId = ref('');
 const periodos = ref<PeriodoAcademicoApiDto[]>([]);
 const periodoId = ref('');
+const seccionId = ref('');
+const secciones = ref<Array<{ id: string; nombre: string; grado: string }>>([]);
 const verificacion = ref<VerificacionCierreGeneral | null>(null);
 const cargando = ref(false);
 const cerrando = ref(false);
@@ -36,6 +44,13 @@ let version = 0;
 const opcionesAnios = computed(() =>
   anios.value.map((anio) => ({ valor: anio.id, etiqueta: String(anio.anio) })),
 );
+const opcionesSecciones = computed(() => [
+  { valor: '', etiqueta: 'Todas las secciones' },
+  ...secciones.value.map((seccion) => ({
+    valor: seccion.id,
+    etiqueta: `${seccion.grado} · ${seccion.nombre}`,
+  })),
+]);
 const nombrePeriodo = computed(() =>
   etiquetaPeriodo(verificacion.value?.orden ?? 1, periodos.value.length),
 );
@@ -75,7 +90,10 @@ async function verificar(): Promise<void> {
   cargando.value = true;
   limpiarError();
   try {
-    const respuesta = await cierreGeneralService.verificar(periodoId.value);
+    const respuesta = await cierreGeneralService.verificar(
+      periodoId.value,
+      seccionId.value || undefined,
+    );
     if (actual === version) {
       verificacion.value = respuesta;
     }
@@ -98,9 +116,15 @@ async function handleCerrar(): Promise<void> {
   cerrando.value = true;
   limpiarError();
   try {
+    const ordenCierre = verificacion.value?.orden;
     verificacion.value = await cierreGeneralService.cerrar(periodoId.value);
     periodos.value = await periodoAcademicoService.listarPeriodos(anioId.value);
-    toast.exito(`${nombrePeriodo.value} cerrado correctamente.`);
+    const consolidoAnual = ordenCierre === periodos.value.length;
+    toast.exito(
+      consolidoAnual
+        ? `${nombrePeriodo.value} cerrado y notas anuales consolidadas correctamente.`
+        : `${nombrePeriodo.value} cerrado correctamente.`,
+    );
   } catch (error) {
     manejarError(error);
     // Si algo cambió desde la verificación, se muestran los faltantes actualizados.
@@ -118,12 +142,25 @@ function handleCambiarAnio(valor: string | number | null): void {
   }
 }
 
+function handleCambiarSeccion(valor: string | number | null): void {
+  if (typeof valor === 'string') {
+    seccionId.value = valor;
+    void verificar();
+  }
+}
+
 watch(anioId, async (id) => {
   if (!id) {
     return;
   }
   try {
-    periodos.value = await periodoAcademicoService.listarPeriodos(id);
+    seccionId.value = '';
+    const [periodosAnio, seccionesAnio] = await Promise.all([
+      periodoAcademicoService.listarPeriodos(id),
+      libretaNotasService.listarSecciones(id),
+    ]);
+    periodos.value = periodosAnio;
+    secciones.value = seccionesAnio;
     const inicial =
       periodos.value.find((periodo) => periodo.estado === 'ABIERTO') ??
       [...periodos.value].reverse().find((periodo) => periodo.estado === 'CERRADO') ??
@@ -153,32 +190,12 @@ onMounted(async () => {
       subtitulo="Supervisa la finalización de los cursos, cierra el bimestre y consulta las libretas."
     />
 
-    <nav class="cierre-general__pestanas" role="tablist" aria-label="Secciones">
-      <button
-        type="button"
-        role="tab"
-        :aria-selected="pestana === 'cierre'"
-        :class="[
-          'cierre-general__pestana',
-          { 'cierre-general__pestana--activa': pestana === 'cierre' },
-        ]"
-        @click="pestana = 'cierre'"
-      >
-        <ShieldCheck :size="18" aria-hidden="true" /> Cierre general
-      </button>
-      <button
-        type="button"
-        role="tab"
-        :aria-selected="pestana === 'libreta'"
-        :class="[
-          'cierre-general__pestana',
-          { 'cierre-general__pestana--activa': pestana === 'libreta' },
-        ]"
-        @click="pestana = 'libreta'"
-      >
-        <BookOpen :size="18" aria-hidden="true" /> Libreta
-      </button>
-    </nav>
+    <BasePestanas
+      v-model="pestana"
+      :pestanas="PESTANAS"
+      etiqueta="Secciones"
+      class="cierre-general__pestanas"
+    />
 
     <LibretaConsulta v-if="pestana === 'libreta'" />
 
@@ -193,6 +210,14 @@ onMounted(async () => {
             :opciones="opcionesAnios"
             placeholder="Selecciona un año"
             @update:model-value="handleCambiarAnio"
+          />
+        </div>
+        <div class="cierre-general__seccion">
+          <BaseSelect
+            :model-value="seccionId"
+            etiqueta="Sección"
+            :opciones="opcionesSecciones"
+            @update:model-value="handleCambiarSeccion"
           />
         </div>
         <SelectorPeriodos v-if="periodos.length" v-model="periodoId" :periodos="periodos" />
@@ -248,8 +273,33 @@ onMounted(async () => {
           v-else-if="verificacion.estado === 'ABIERTO' && !verificacion.puedeCerrar"
           tipo="advertencia"
         >
-          Aún no se puede cerrar el bimestre. Los cursos marcados deben resolverse primero.
+          Aún no se puede cerrar el bimestre. Revisa los cursos y validaciones anuales pendientes.
         </BaseAlerta>
+
+        <section
+          v-if="verificacion.bloqueosAnuales.length"
+          class="cierre-general__bloqueos-anuales academico-panel"
+          aria-label="Validaciones de consolidación anual"
+        >
+          <h3>Validaciones para la consolidación anual</h3>
+          <p>
+            El último periodo no se cerrará hasta que cada competencia tenga un resultado anual
+            válido y cumpla la cobertura requerida.
+          </p>
+          <ul>
+            <li v-for="(bloqueo, indice) in verificacion.bloqueosAnuales" :key="indice">
+              <strong v-if="bloqueo.estudiante">{{ bloqueo.estudiante }}</strong>
+              <span v-if="bloqueo.grado"> · {{ bloqueo.grado }} {{ bloqueo.seccion }}</span>
+              <span v-if="bloqueo.area || bloqueo.competencia">
+                · {{ bloqueo.area
+                }}<template v-if="bloqueo.competencia"> / {{ bloqueo.competencia }}</template></span
+              >
+              <ul>
+                <li v-for="motivo in bloqueo.bloqueos" :key="motivo">{{ motivo }}</li>
+              </ul>
+            </li>
+          </ul>
+        </section>
 
         <section class="cierre-general__tabla academico-panel" aria-label="Cursos del bimestre">
           <table>
@@ -278,7 +328,26 @@ onMounted(async () => {
                     {{ etiquetaFila(fila) }}
                   </span>
                 </td>
-                <td class="cierre-general__motivo">{{ fila.motivo ?? '—' }}</td>
+                <td class="cierre-general__motivo">
+                  <span>{{ fila.motivo ?? '—' }}</span>
+                  <ul v-if="fila.detalleBloqueos.length" class="cierre-general__bloqueos">
+                    <li
+                      v-for="(bloqueo, indice) in fila.detalleBloqueos"
+                      :key="`${bloqueo.matriculaId}-${bloqueo.competenciaId}-${indice}`"
+                    >
+                      <strong>{{ bloqueo.estado }}</strong>
+                      <span v-if="bloqueo.matriculaId"> · Matrícula {{ bloqueo.matriculaId }}</span>
+                      <span>
+                        · Competencia {{ bloqueo.competencia }} ({{ bloqueo.competenciaId }})</span
+                      >
+                      <ul v-if="bloqueo.entregables.length">
+                        <li v-for="entregable in bloqueo.entregables" :key="entregable.id">
+                          {{ entregable.titulo }} ({{ entregable.id }})
+                        </li>
+                      </ul>
+                    </li>
+                  </ul>
+                </td>
               </tr>
               <tr v-if="!filasOrdenadas.length">
                 <td colspan="5" class="cierre-general__vacio">
@@ -304,27 +373,27 @@ onMounted(async () => {
 <style src="../styles/academico.css"></style>
 <style scoped>
 .cierre-general__pestanas {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--espacio-xl);
-  border-bottom: 1px solid var(--color-borde);
+  margin-bottom: var(--espacio-xl);
 }
-.cierre-general__pestana {
-  display: inline-flex;
-  gap: var(--espacio-sm);
-  align-items: center;
-  padding: var(--espacio-md) var(--espacio-xs);
-  border: 0;
-  border-bottom: 3px solid transparent;
-  background: none;
-  color: var(--color-texto-secundario);
-  font-weight: 500;
-  cursor: pointer;
+.cierre-general__bloqueos {
+  display: grid;
+  gap: var(--espacio-xs);
+  margin: var(--espacio-sm) 0 0;
+  padding-left: var(--espacio-lg);
 }
-.cierre-general__pestana--activa {
-  border-bottom-color: var(--color-primario);
-  color: var(--color-primario);
-  font-weight: 600;
+.cierre-general__bloqueos-anuales {
+  padding: var(--espacio-md);
+  border-left: 4px solid var(--color-advertencia);
+}
+.cierre-general__bloqueos-anuales h3 {
+  margin: 0 0 var(--espacio-xs);
+}
+.cierre-general__bloqueos-anuales p {
+  margin: 0 0 var(--espacio-sm);
+}
+.cierre-general__bloqueos-anuales ul {
+  margin: 0;
+  padding-left: var(--espacio-lg);
 }
 .cierre-general__filtros {
   display: flex;

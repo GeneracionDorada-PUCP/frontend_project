@@ -33,6 +33,25 @@ async function finalizar(
   return respuesta.data;
 }
 
+async function marcarNoTrabajada(
+  asignacionCursoId: string,
+  periodoAcademicoId: string,
+  competenciaId: string,
+): Promise<{
+  asignacionCursoId: string;
+  periodoAcademicoId: string;
+  competenciaId: string;
+  matriculas: number;
+}> {
+  const respuesta = await http.post<{
+    asignacionCursoId: string;
+    periodoAcademicoId: string;
+    competenciaId: string;
+    matriculas: number;
+  }>(ruta(asignacionCursoId, periodoAcademicoId, `competencias/${competenciaId}/no-trabajada`));
+  return respuesta.data;
+}
+
 async function consultarEstado(
   asignacionCursoId: string,
   periodoAcademicoId: string,
@@ -59,6 +78,7 @@ function validacionDeBloqueo(error: unknown): ValidacionFinalizacion | null {
 export const finalizacionCursoService = {
   verificar,
   finalizar,
+  marcarNoTrabajada,
   consultarEstado,
   validacionDeBloqueo,
 };

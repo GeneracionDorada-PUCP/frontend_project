@@ -15,6 +15,15 @@ export function etiquetaPeriodo(orden: number, totalPeriodos: number): string {
   return `${nombreModalidad(totalPeriodos)} ${orden}`;
 }
 
+/** Texto corto y consistente para identificar el estado de un periodo en los selectores. */
+export function etiquetaEstadoPeriodo(estado: 'ABIERTO' | 'CERRADO' | 'POR_ABRIR'): string {
+  return {
+    ABIERTO: 'Abierto',
+    CERRADO: 'Cerrado',
+    POR_ABRIR: 'Por abrir',
+  }[estado];
+}
+
 /** Ejemplo: "II Bimestre". */
 export function etiquetaPeriodoRomano(orden: number, totalPeriodos: number): string {
   return `${ROMANOS[orden - 1] ?? orden} ${nombreModalidad(totalPeriodos)}`;

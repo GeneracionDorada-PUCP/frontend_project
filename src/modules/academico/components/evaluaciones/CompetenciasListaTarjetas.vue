@@ -19,10 +19,12 @@ interface Props {
   periodoNombre: string;
   competencias: CompetenciaBimestreResumen[];
   finalizada?: boolean;
+  contenidoAreaCompleto?: boolean;
 }
 
 const props = withDefaults(defineProps<Props>(), {
   finalizada: false,
+  contenidoAreaCompleto: false,
 });
 
 const emit = defineEmits<{
@@ -52,6 +54,7 @@ const metricas = computed(() => {
 
   const puedeFinalizar =
     !props.finalizada &&
+    props.contenidoAreaCompleto &&
     trabajadas > 0 &&
     totalEmpates === 0 &&
     validadosEval === totalEstudiantesEval;
@@ -147,8 +150,12 @@ const metricas = computed(() => {
           :icono="CheckCircle2"
           @click="!finalizada && emit('abrirFinalizacionFase')"
         >
-          {{ finalizada ? 'Fase de competencias finalizada' : 'Finalizar fase de competencias' }}
+          {{ finalizada ? 'Competencias en solo lectura' : 'Guardar consolidación' }}
         </BaseBoton>
+        <p v-if="!finalizada && !contenidoAreaCompleto" class="competencias-area__bajada-seccion">
+          La consolidación se habilitará cuando Física, Química y Biología (u otros cursos aportantes)
+          cierren sus contenidos del periodo.
+        </p>
       </header>
 
       <div class="competencias-area__tarjetas">

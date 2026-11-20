@@ -46,6 +46,14 @@ describe('LoginView', () => {
     );
   });
 
+  it('CA-71: avisa que la cuenta está bloqueada cuando la sesión cayó por ese motivo', async () => {
+    const vista = await montar('?motivo=cuenta-bloqueada');
+
+    expect(vista.find('[role="alert"], .base-alerta').text()).toContain(
+      'Su cuenta está bloqueada. Comuníquese con la administración.',
+    );
+  });
+
   it('ofrece «¿Olvidó su contraseña?» bajo el botón «Ingresar», hacia la recuperación', async () => {
     const vista = await montar('');
     const enlace = vista.find('a[href="/recuperar-contrasena"]');

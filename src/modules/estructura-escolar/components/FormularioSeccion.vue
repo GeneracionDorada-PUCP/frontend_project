@@ -8,6 +8,7 @@ import BaseBoton from '@/shared/components/forms/BaseBoton.vue';
 import BaseAlerta from '@/shared/components/feedback/BaseAlerta.vue';
 import type { OpcionSelect, ValorSelect } from '@/shared/components/forms/tipos';
 import type { DocenteItem } from '@/modules/usuarios/types/usuarios';
+import type { Espacio } from '../types/Espacio';
 import type { AnioEscolar, Grado, SeccionGradoAnio } from '../types/EstructuraEscolar';
 import { nombreTutor, validarSeccion, type FormularioSeccion } from '../utils/secciones';
 
@@ -16,11 +17,15 @@ const props = defineProps<{
   grados: Grado[];
   secciones: SeccionGradoAnio[];
   docentes: DocenteItem[];
+  /** Espacios que se pueden elegir como aula base. */
+  espacios: Espacio[];
   seccion: SeccionGradoAnio | null;
   gradoInicialId: string;
   guardando: boolean;
   cargandoDocentes: boolean;
   errorDocentes: string;
+  cargandoEspacios: boolean;
+  errorEspacios: string;
   mensajeError: string;
 }>();
 const emit = defineEmits<{
@@ -33,11 +38,12 @@ const datos = ref<FormularioSeccion>({
   aforo: props.seccion ? String(props.seccion.aforo) : '',
   gradoId: props.seccion?.gradoId ?? props.gradoInicialId,
   tutorDocenteId: props.seccion?.tutorDocenteId ?? '',
+  espacioId: props.seccion?.espacioId ?? '',
 });
 const intento = ref(false);
 const errores = computed(() =>
   intento.value
-    ? validarSeccion(datos.value, props.grados, props.secciones, props.seccion?.id)
+    ? validarSeccion(datos.value, props.grados, props.secciones, props.seccion?.id, props.espacios)
     : {},
 );
 const opcionesGrado = computed<OpcionSelect[]>(() =>
@@ -78,6 +84,45 @@ const opcionesTutor = computed<OpcionSelect[]>(() => {
     });
   }
   return opciones;
+});
+/** Aulas base ya tomadas por otras secciones del año: no se pueden elegir. */
+const aulasOcupadas = computed(
+  () =>
+    new Set(
+      props.secciones
+        .filter((s) => s.id !== props.seccion?.id && s.espacioId)
+        .map((s) => s.espacioId),
+    ),
+);
+const opcionesAulaBase = computed<OpcionSelect[]>(() => {
+  const opciones: OpcionSelect[] = [
+    { valor: '', etiqueta: 'Sin aula base' },
+    ...props.espacios
+      .filter((e) => e.activo)
+      .map((e) => ({
+        valor: e.id,
+        etiqueta: `${e.nombre} · capacidad ${e.capacidad}`,
+        deshabilitado: aulasOcupadas.value.has(e.id),
+        insignia: aulasOcupadas.value.has(e.id)
+          ? { estado: 'inactivo' as const, etiqueta: 'Con otra sección' }
+          : undefined,
+      })),
+  ];
+  const actual = props.seccion?.espacio;
+  if (actual && !opciones.some((o) => o.valor === actual.id)) {
+    opciones.push({
+      valor: actual.id,
+      etiqueta: `${actual.nombre} · capacidad ${actual.capacidad} (actual)`,
+      deshabilitado: true,
+    });
+  }
+  return opciones;
+});
+const aulaBase = computed<ValorSelect>({
+  get: () => datos.value.espacioId ?? '',
+  set: (valor) => {
+    datos.value.espacioId = typeof valor === 'string' ? valor : '';
+  },
 });
 const grado = computed<ValorSelect>({
   get: () => datos.value.gradoId || null,
@@ -166,6 +211,18 @@ function guardar(): void {
         :error="errores.tutorDocenteId"
         ayuda="Un docente puede tener una tutoría por año escolar."
       />
+      <BaseSelect
+        v-model="aulaBase"
+        etiqueta="Aula base (opcional)"
+        :opciones="opcionesAulaBase"
+        :cargando="cargandoEspacios"
+        :deshabilitado="guardando"
+        :error="errores.espacioId"
+        ayuda="El aula donde la sección recibe sus clases. Un aula es base de una sola sección por año."
+      />
+      <BaseAlerta v-if="errorEspacios" tipo="advertencia">
+        {{ errorEspacios }} Puede guardar sin elegir el aula base.
+      </BaseAlerta>
       <BaseAlerta v-if="errorDocentes" tipo="advertencia">
         {{ errorDocentes }} Puede guardar sin cambiar la tutoría.
         <BaseBoton

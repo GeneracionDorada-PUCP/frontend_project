@@ -5,6 +5,7 @@ import type { MetaRuta } from '@/shared/router/tipos';
 
 const AsistenciaDiariaView = () => import('./views/AsistenciaDiariaView.vue');
 const ReporteAsistenciaView = () => import('./views/ReporteAsistenciaView.vue');
+const JustificacionesView = () => import('./views/JustificacionesView.vue');
 
 /** Rutas privadas de la asistencia: registro diario y reporte (van bajo el LayoutAutenticado). */
 export const rutasAsistenciaPrivadas: RouteRecordRaw[] = [
@@ -28,6 +29,16 @@ export const rutasAsistenciaPrivadas: RouteRecordRaw[] = [
       titulo: 'Reporte de asistencia',
       roles: ['Tutor'],
       // Es una pestaña de la asistencia: en el menú sigue resaltada la opción de la asistencia de la tutoría.
+      menuActivo: 'tutor-asistencia',
+    } satisfies MetaRuta,
+  },
+  {
+    path: 'tutor/asistencia/justificaciones',
+    name: 'tutor-asistencia-justificaciones',
+    component: JustificacionesView,
+    meta: {
+      titulo: 'Justificaciones de asistencia',
+      roles: ['Tutor'],
       menuActivo: 'tutor-asistencia',
     } satisfies MetaRuta,
   },

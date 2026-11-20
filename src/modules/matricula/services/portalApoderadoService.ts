@@ -7,6 +7,7 @@ import type {
   MatriculaFamilia,
   OpcionesAdmision,
   Parentesco,
+  ResumenApoderado,
   SolicitudEnviada,
 } from '@/modules/matricula/types/Matricula';
 import type { DetalleCobro, EstadoCuenta } from '@/modules/financiero/types/Pago';
@@ -37,8 +38,10 @@ const OPCIONES_MULTIPART = {
 };
 
 /** Proceso de matrícula del año para cada hijo del apoderado. */
-async function obtenerMatricula(): Promise<MatriculaFamilia> {
-  const respuesta = await http.get<MatriculaFamilia>('/portal-apoderado/matricula');
+async function obtenerMatricula(anioEscolarId?: string): Promise<MatriculaFamilia> {
+  const respuesta = await http.get<MatriculaFamilia>('/portal-apoderado/matricula', {
+    params: anioEscolarId ? { anioEscolarId } : undefined,
+  });
   return respuesta.data;
 }
 
@@ -49,9 +52,15 @@ async function obtenerOpcionesAdmision(): Promise<OpcionesAdmision> {
 }
 
 /** Formulario de verificación y actualización de datos de un hijo. */
-async function obtenerFormulario(estudianteId: string): Promise<FormularioFicha> {
+async function obtenerFormulario(
+  estudianteId: string,
+  anioEscolarId?: string,
+): Promise<FormularioFicha> {
   const respuesta = await http.get<FormularioFicha>(
     `/portal-apoderado/estudiantes/${estudianteId}/ficha`,
+    {
+      params: anioEscolarId ? { anioEscolarId } : undefined,
+    },
   );
   return respuesta.data;
 }
@@ -59,13 +68,23 @@ async function obtenerFormulario(estudianteId: string): Promise<FormularioFicha>
 /** Confirma los datos de un hijo y los envía a revisión del colegio. */
 async function enviarSolicitud(
   estudianteId: string,
-  datos: { ficha: DatosFicha; gradoId?: string },
+  datos: { ficha: DatosFicha; gradoId?: string; anioEscolarId?: string },
   archivos: ArchivosFicha,
 ): Promise<SolicitudEnviada> {
   const respuesta = await http.post<SolicitudEnviada>(
     `/portal-apoderado/estudiantes/${estudianteId}/solicitud`,
     armarFormulario(datos, archivos),
     OPCIONES_MULTIPART,
+  );
+  return respuesta.data;
+}
+
+/** Confirma datos sin cambios para pasar directo a PENDIENTE_VALIDACION_DESCUENTO (PATCH /matriculas/:id/confirmar-ficha). */
+async function confirmarFichaSinCambios(
+  matriculaId: string,
+): Promise<{ exito: boolean; mensaje?: string }> {
+  const respuesta = await http.patch<{ exito: boolean; mensaje?: string }>(
+    `/matriculas/${matriculaId}/confirmar-ficha`,
   );
   return respuesta.data;
 }
@@ -105,15 +124,24 @@ async function obtenerCobro(obligacionId: string): Promise<DetalleCobro> {
   return respuesta.data;
 }
 
+/** AD-H07: resumen de los hijos para el panel principal, ligado al periodo activo. */
+async function obtenerResumen(): Promise<ResumenApoderado> {
+  const respuesta = await http.get<ResumenApoderado>('/portal-apoderado/resumen');
+  return respuesta.data;
+}
+
 /**
- * Servicio del portal del apoderado: matrícula de sus hijos (AD-H05) y estado de cuenta.
+ * Servicio del portal del apoderado: matrícula de sus hijos (AD-H05), estado de cuenta y
+ * resumen del panel principal (AD-H07).
  */
 export const portalApoderadoService = {
   obtenerMatricula,
   obtenerOpcionesAdmision,
   obtenerFormulario,
   enviarSolicitud,
+  confirmarFichaSinCambios,
   inscribirEstudiante,
   obtenerEstadoCuenta,
   obtenerCobro,
+  obtenerResumen,
 };

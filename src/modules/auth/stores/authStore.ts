@@ -148,6 +148,27 @@ export const useAuthStore = defineStore('auth', () => {
   }
 
   /**
+   * Vuelve a pedir los datos del usuario para enterarse de un cambio de roles sin recargar la página. Es silencioso:
+   * no toca nada si los roles no cambiaron y un fallo de red se ignora (la sesión vencida la descarta el interceptor).
+   */
+  async function refrescarUsuario(): Promise<void> {
+    if (token.value === null) {
+      return;
+    }
+    try {
+      const actual = await authService.me();
+      const iguales =
+        actual.roles.length === roles.value.length &&
+        actual.roles.every((rol) => roles.value.includes(rol));
+      if (!iguales) {
+        usuario.value = actual;
+      }
+    } catch {
+      // Sin red o con el servidor caído se conservan los datos que ya se tienen.
+    }
+  }
+
+  /**
    * Cambia la contraseña inicial del usuario autenticado y marca la cuenta como activa. El token con el
    * que inició sesión es anterior al cambio y el servidor ya no lo acepta: se reemplaza por el nuevo.
    */
@@ -210,6 +231,7 @@ export const useAuthStore = defineStore('auth', () => {
     estaAutenticado,
     debeCambiarPassword,
     roles,
+    refrescarUsuario,
     rolPrincipal,
     nombreCompleto,
     login,

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from 'vue';
-import { AlertCircle, Calendar, CheckCircle2, ChevronDown, ChevronRight, Info, Lock } from '@lucide/vue';
+import { AlertCircle, CheckCircle2, ChevronDown, ChevronRight, Info, Lock } from '@lucide/vue';
 import { isAxiosError } from 'axios';
 
 import CampoFecha from '@/modules/matricula/components/CampoFecha.vue';
@@ -138,12 +138,12 @@ function inicializarFormulario(): FormularioAnio {
     fechaInicio: anio.fecha_inicio ? anio.fecha_inicio.slice(0, 10) : '',
     fechaFin: anio.fecha_fin ? anio.fecha_fin.slice(0, 10) : '',
     numPeriodos: anio.num_periodos ?? 'BIMESTRE',
-    montoMatricula: config?.monto_matricula != null ? config.monto_matricula.toString() : '',
-    montoPension: config?.monto_pension != null ? config.monto_pension.toString() : '',
-    numeroPensiones: config?.numero_pensiones != null ? config.numero_pensiones.toString() : '',
+    montoMatricula: config?.monto_matricula?.toString() ?? '',
+    montoPension: config?.monto_pension?.toString() ?? '',
+    numeroPensiones: config?.numero_pensiones?.toString() ?? '',
     aplicaMora: config?.aplica_mora ?? false,
-    porcentajeMora: config?.porcentaje_mora != null ? config.porcentaje_mora.toString() : '',
-    diasGracia: config?.dias_gracia != null ? config.dias_gracia.toString() : '',
+    porcentajeMora: config?.porcentaje_mora?.toString() ?? '',
+    diasGracia: config?.dias_gracia?.toString() ?? '',
     cronograma: cuotas,
   };
 }

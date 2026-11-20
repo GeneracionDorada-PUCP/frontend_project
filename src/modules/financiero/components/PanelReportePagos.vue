@@ -132,7 +132,7 @@ async function handleExportar(): Promise<void> {
 }
 
 function handleVerDetalle(matriculaId: string): void {
-  void router.push({ name: 'admin-pagos-estudiante', params: { matriculaId } });
+  void router.push({ name: 'director-pagos-estudiante', params: { matriculaId } });
 }
 
 function handleLimpiarFiltros(): void {

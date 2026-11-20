@@ -7,6 +7,7 @@ import BaseAlerta from '@/shared/components/feedback/BaseAlerta.vue';
 import BaseBoton from '@/shared/components/forms/BaseBoton.vue';
 import BaseInput from '@/shared/components/forms/BaseInput.vue';
 import { useErrorApi } from '@/shared/composables/useErrorApi';
+import CampoFecha from '@/modules/matricula/components/CampoFecha.vue';
 import CampoSeleccion, {
   type OpcionSeleccion,
 } from '@/modules/matricula/components/CampoSeleccion.vue';
@@ -226,9 +227,8 @@ function cerrarYVolver(): void {
             maxlength="100"
             :error="errores.apellidoMaternoEstudiante"
           />
-          <BaseInput
+          <CampoFecha
             v-model="formulario.fechaNacimientoEstudiante"
-            tipo="date"
             etiqueta="Fecha Nacimiento"
             obligatorio
             :error="errores.fechaNacimientoEstudiante"
@@ -312,9 +312,8 @@ function cerrarYVolver(): void {
             maxlength="100"
             :error="errores.apellidoMaternoApoderado"
           />
-          <BaseInput
+          <CampoFecha
             v-model="formulario.fechaNacimientoApoderado"
-            tipo="date"
             etiqueta="Fecha Nacimiento"
             obligatorio
             :error="errores.fechaNacimientoApoderado"

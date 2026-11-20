@@ -3,6 +3,7 @@ import { computed, onMounted, ref, watch } from 'vue';
 import { onBeforeRouteLeave, onBeforeRouteUpdate, useRoute, useRouter } from 'vue-router';
 import axios from 'axios';
 import { ChevronDown, ChevronRight, Layers, Pencil, Plus, RefreshCw } from '@lucide/vue';
+import BotonVolver from '@/shared/components/layout/BotonVolver.vue';
 import PageHeader from '@/shared/components/layout/PageHeader.vue';
 import BaseBoton from '@/shared/components/forms/BaseBoton.vue';
 import BaseSelect from '@/shared/components/forms/BaseSelect.vue';
@@ -15,11 +16,14 @@ import { usePermisos } from '@/shared/composables/usePermisos';
 import { usuariosService } from '@/modules/usuarios/services/usuariosService';
 import type { DocenteItem } from '@/modules/usuarios/types/usuarios';
 import FormularioSeccion from '../components/FormularioSeccion.vue';
+import { useEspaciosStore } from '../stores/espaciosStore';
 import { useSeccionesStore } from '../stores/seccionesStore';
 import type { EditarSeccionDto, SeccionGradoAnio } from '../types/EstructuraEscolar';
 import {
   nombreTutor,
   seccionesConTutorInactivo,
+  seccionesSinAulaBase,
+  textoAvisoAulaBase,
   textoAvisoTutorInactivo,
   type FormularioSeccion as DatosFormulario,
 } from '../utils/secciones';
@@ -39,12 +43,16 @@ const formularioAbierto = ref(false);
 const seccionEdicion = ref<SeccionGradoAnio | null>(null);
 const gradoInicialId = ref('');
 const docentes = ref<DocenteItem[]>([]);
+const espaciosStore = useEspaciosStore();
+const errorEspacios = useErrorApi();
+const cargandoEspacios = ref(false);
 const cargandoDocentes = ref(false);
 let consultaDocentes = 0;
 
 const cargando = computed(() => store.cargandoCatalogos || store.cargandoSecciones);
 /** Tutores con el perfil de docente inactivo: conservan su tutoría hasta que se cambie a mano. */
 const conTutorInactivo = computed(() => seccionesConTutorInactivo(store.secciones));
+const sinAulaBase = computed(() => seccionesSinAulaBase(store.secciones));
 const opcionesAnio = computed<OpcionSelect[]>(() =>
   store.anios.map((a) => ({
     valor: a.id,
@@ -63,13 +71,6 @@ const puedeAgregar = computed(
     !cargando.value &&
     !store.guardando &&
     store.grados.some((g) => g.vigente),
-);
-const badgeAnio = computed(() =>
-  store.anioSeleccionado?.activo === 'ACTIVO'
-    ? 'activo'
-    : store.anioSeleccionado?.activo === 'POR_ABRIR'
-      ? 'pendiente'
-      : 'inactivo',
 );
 
 function mostrarError(uso: ReturnType<typeof useErrorApi>, error: unknown): void {
@@ -166,6 +167,23 @@ function alternarGrado(id: string): void {
   }
   expandidos.value = nuevos;
 }
+/** Trae los espacios para el selector de aula base; si no llegan, la sección se puede guardar sin aula. */
+async function cargarEspacios(): Promise<void> {
+  cargandoEspacios.value = true;
+  errorEspacios.limpiarError();
+  try {
+    await (espaciosStore.cargada
+      ? espaciosStore.actualizar({ silencioso: true })
+      : espaciosStore.inicializar());
+  } catch {
+    if (!espaciosStore.cargada) {
+      errorEspacios.manejarError(new Error('No se pudieron cargar los espacios.'));
+    }
+  } finally {
+    cargandoEspacios.value = false;
+  }
+}
+
 async function cargarDocentes(): Promise<void> {
   const vigente = ++consultaDocentes;
   cargandoDocentes.value = true;
@@ -198,6 +216,7 @@ function abrirFormulario(seccion: SeccionGradoAnio | null = null, gradoId = ''):
   exito.value = '';
   formularioAbierto.value = true;
   void cargarDocentes();
+  void cargarEspacios();
 }
 async function guardar(datos: DatosFormulario): Promise<void> {
   const anio = store.anioSeleccionado;
@@ -213,6 +232,9 @@ async function guardar(datos: DatosFormulario): Promise<void> {
       if (datos.tutorDocenteId !== (actual.tutorDocenteId ?? '')) {
         cambios.tutorDocenteId = datos.tutorDocenteId || null;
       }
+      if ((datos.espacioId ?? '') !== (actual.espacioId ?? '')) {
+        cambios.espacioId = datos.espacioId || null;
+      }
       guardada = await store.editar(actual.id, cambios);
     } else {
       guardada = await store.crear({
@@ -221,6 +243,7 @@ async function guardar(datos: DatosFormulario): Promise<void> {
         gradoId: datos.gradoId,
         anioEscolarId: anio.id,
         tutorDocenteId: datos.tutorDocenteId || null,
+        ...(datos.espacioId ? { espacioId: datos.espacioId } : {}),
       });
     }
     if (!guardada) {
@@ -240,7 +263,14 @@ async function guardar(datos: DatosFormulario): Promise<void> {
     <PageHeader
       titulo="Configuración de secciones"
       subtitulo="Administra las secciones, sus aforos y tutorías por grado y año escolar."
-    />
+    >
+      <template #acciones>
+        <BotonVolver
+          :destino="{ name: 'director-administracion' }"
+          texto="Volver a Configuración"
+        />
+      </template>
+    </PageHeader>
     <BaseAlerta v-if="!puedeGestionar" tipo="advertencia"
       >Esta configuración está disponible para el Director.</BaseAlerta
     >
@@ -254,13 +284,6 @@ async function guardar(datos: DatosFormulario): Promise<void> {
           :deshabilitado="store.guardando"
           @update:model-value="elegirAnio"
         />
-        <div v-if="store.anioSeleccionado" class="secciones-contexto">
-          <strong>Año {{ store.anioSeleccionado.anio }}</strong>
-          <BaseBadgeEstado :estado="badgeAnio" :etiqueta="store.anioSeleccionado.activo" />
-          <span v-if="store.anioSeleccionado.numPeriodos">{{
-            store.anioSeleccionado.numPeriodos
-          }}</span>
-        </div>
         <div class="secciones-acciones">
           <BaseBoton
             variante="secundario"
@@ -308,6 +331,9 @@ async function guardar(datos: DatosFormulario): Promise<void> {
       <template v-else-if="store.listadoDisponible">
         <BaseAlerta v-if="conTutorInactivo.length" tipo="advertencia">{{
           textoAvisoTutorInactivo(conTutorInactivo)
+        }}</BaseAlerta>
+        <BaseAlerta v-if="sinAulaBase.length" tipo="advertencia">{{
+          textoAvisoAulaBase(sinAulaBase)
         }}</BaseAlerta>
         <BaseAlerta v-if="!store.secciones.length" tipo="info"
           >Este año todavía no tiene secciones. Agregue la primera desde el grado
@@ -380,6 +406,7 @@ async function guardar(datos: DatosFormulario): Promise<void> {
                         <th scope="col">Sección</th>
                         <th scope="col">Aforo</th>
                         <th scope="col">Tutor asignado</th>
+                        <th scope="col">Aula base</th>
                         <th scope="col">Acciones</th>
                       </tr>
                     </thead>
@@ -400,6 +427,7 @@ async function guardar(datos: DatosFormulario): Promise<void> {
                             class="seccion-tutor-inactivo"
                           />
                         </td>
+                        <td>{{ seccion.espacio?.nombre ?? 'Sin aula base' }}</td>
                         <td>
                           <BaseBoton
                             variante="secundario"
@@ -432,11 +460,14 @@ async function guardar(datos: DatosFormulario): Promise<void> {
         :grados="store.grados"
         :secciones="store.secciones"
         :docentes="docentes"
+        :espacios="espaciosStore.espacios"
         :seccion="seccionEdicion"
         :grado-inicial-id="gradoInicialId"
         :guardando="store.guardando"
         :cargando-docentes="cargandoDocentes"
         :error-docentes="errorDocentes.mensaje.value"
+        :cargando-espacios="cargandoEspacios"
+        :error-espacios="errorEspacios.mensaje.value"
         :mensaje-error="errorGuardado.mensaje.value"
         @cerrar="formularioAbierto = false"
         @guardar="guardar"
@@ -468,20 +499,12 @@ async function guardar(datos: DatosFormulario): Promise<void> {
 .secciones-controles > :first-child {
   min-width: 180px;
 }
-.secciones-contexto,
 .secciones-acciones {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--espacio-md);
-}
-.secciones-contexto {
-  min-height: var(--alto-control);
-  flex: 1;
-}
-.secciones-contexto > span:last-child {
-  font-size: var(--texto-secundario);
-  color: var(--color-texto-secundario);
+  margin-left: auto;
 }
 .secciones-indicadores {
   display: grid;
@@ -589,7 +612,6 @@ async function guardar(datos: DatosFormulario): Promise<void> {
     align-items: stretch;
   }
   .secciones-controles > :first-child,
-  .secciones-contexto,
   .secciones-acciones {
     flex-basis: 100%;
     min-width: 0;

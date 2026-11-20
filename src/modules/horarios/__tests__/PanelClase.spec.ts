@@ -7,7 +7,11 @@ import PanelClase from '@/modules/horarios/components/PanelClase.vue';
 import type { SeleccionCelda } from '@/modules/horarios/components/GrillaHorario.vue';
 import { armadoHorariosService } from '@/modules/horarios/services/armadoHorariosService';
 import { useArmadoHorarioStore } from '@/modules/horarios/stores/armadoHorarioStore';
-import type { VistaDisponibilidad, VistaDocentesCurso } from '@/modules/horarios/types/Horario';
+import type {
+  VistaDisponibilidad,
+  VistaDocentesCurso,
+  VistaEspacios,
+} from '@/modules/horarios/types/Horario';
 import { useNotificacionesStore } from '@/shared/stores/useNotificacionesStore';
 
 import { vistaDePrueba } from './horarioDePrueba';
@@ -93,8 +97,28 @@ function boton(texto: string) {
     .find((b) => b.text() === texto);
 }
 
+const ESPACIOS: VistaEspacios = {
+  aulaBase: { id: 'base', nombre: 'Aula 101', capacidad: 35 },
+  aulaBaseOcupada: null,
+  disponibles: [
+    { id: 'lab', nombre: 'Laboratorio de Ciencias', tipo: 'LABORATORIO', capacidad: 40 },
+    { id: 'aula2', nombre: 'Aula 202', tipo: 'AULA', capacidad: 35 },
+  ],
+  noDisponibles: [
+    {
+      espacio: { id: 'sala', nombre: 'Sala de cómputo', tipo: 'SALA_DE_COMPUTO', capacidad: 30 },
+      motivo: { codigo: 'OCUPADO', mensaje: 'Ocupado por 2.° A', seccionId: 's2' },
+    },
+    {
+      espacio: { id: 'chica', nombre: 'Sala chica', tipo: 'OTRO', capacidad: 10 },
+      motivo: { codigo: 'CAPACIDAD_INSUFICIENTE', mensaje: 'Capacidad 10 menor al aforo 30' },
+    },
+  ],
+};
+
 beforeEach(() => {
   vi.resetAllMocks();
+  vi.mocked(armadoHorariosService.consultarEspacios).mockResolvedValue(ESPACIOS);
   vi.mocked(armadoHorariosService.consultarDisponibilidad).mockResolvedValue(disponibilidad());
   vi.mocked(armadoHorariosService.consultarDocentesDeCurso).mockResolvedValue({
     docenteActualId: 'd1',
@@ -135,14 +159,10 @@ describe('PanelClase: estructura del panel', () => {
     expect(tarjeta.text()).toContain('Martes');
   });
 
-  it('muestra el aula como la sección, de solo lectura', async () => {
+  it('ofrece elegir el espacio de la clase con su selector', async () => {
     await montar(MARTES_PRIMERA);
 
-    const texto = cuerpo().text();
-
-    expect(texto).toContain('Espacio / Aula');
-    expect(texto).toContain('1.° de Secundaria · Sección A');
-    expect(texto).toContain('Asignada a la sección · Aforo 30');
+    expect(cuerpo().text()).toContain('Espacio / Aula');
   });
 
   it('recuerda la regla institucional de cruces y el efecto de los cruces', async () => {
@@ -187,8 +207,13 @@ describe('PanelClase: clase nueva', () => {
       .findAll('label')
       .map((l) => l.text().replace('*', '').trim());
 
-    expect(etiquetas).toEqual(['Curso asignado', 'Cantidad de horas', 'Docente titular']);
-    expect(combos()).toHaveLength(3);
+    expect(etiquetas).toEqual([
+      'Curso asignado',
+      'Cantidad de horas',
+      'Docente titular',
+      'Espacio / Aula',
+    ]);
+    expect(combos()).toHaveLength(4);
   });
 
   it('ofrece los cursos con su avance y bloquea los completos o sin horas definidas', async () => {
@@ -603,5 +628,180 @@ describe('PanelClase: clase existente', () => {
     expect(boton('Cerrar')).toBeDefined();
     expect(cuerpo().find('[aria-label="Regla institucional"]').exists()).toBe(false);
     expect(armadoHorariosService.consultarDocentesDeCurso).not.toHaveBeenCalled();
+  });
+});
+
+describe('PanelClase: espacio de la clase', () => {
+  const AULA = { id: 'base', nombre: 'Aula 101', capacidad: 35 };
+  const vistaConAula = (aulaBase: typeof AULA | null) => {
+    const base = vistaDePrueba();
+    return vistaDePrueba({ seccion: { ...base.seccion, aulaBase } });
+  };
+
+  it('al elegir curso y horas consulta los espacios de esas franjas', async () => {
+    await montar(MARTES_PRIMERA, false, vistaConAula(AULA));
+    await elegir(0, 'Comunicación');
+    await elegir(1, '2 horas');
+
+    expect(armadoHorariosService.consultarEspacios).toHaveBeenLastCalledWith('sec1', {
+      dia: 'MARTES',
+      franjaIds: ['f1', 'f2'],
+    });
+  });
+
+  it('ofrece primero el aula base y debajo solo los espacios disponibles', async () => {
+    await montar(MARTES_PRIMERA, false, vistaConAula(AULA));
+    await elegir(0, 'Comunicación');
+    await combos()[3]?.trigger('click');
+
+    expect(etiquetasDeOpciones()).toEqual([
+      'Aula base de la sección (Aula 101)',
+      'Aula 202 · Aula · 35 plazas',
+      'Laboratorio de Ciencias · Laboratorio · 40 plazas',
+    ]);
+  });
+
+  it('resume los espacios no disponibles y da el motivo de cada uno', async () => {
+    await montar(MARTES_PRIMERA, false, vistaConAula(AULA));
+    await elegir(0, 'Comunicación');
+
+    const resumen = cuerpo().find('.panel__no-disponibles');
+    expect(resumen.find('summary').text()).toBe('2 espacios no disponibles en esta franja');
+    expect(resumen.text()).toContain('Sala de cómputo · Ocupado por 2.° A');
+    expect(resumen.text()).toContain('Sala chica · Capacidad 10 menor al aforo 30');
+  });
+
+  it('una clase nueva sin espacio propio no envía espacioId', async () => {
+    vi.mocked(armadoHorariosService.colocarClase).mockResolvedValue(vistaDePrueba());
+    await montar(MARTES_PRIMERA, false, vistaConAula(AULA));
+    await elegir(0, 'Comunicación');
+    await elegir(1, '2 horas');
+    await elegir(2, 'Luis Rojas');
+
+    await boton('Guardar asignación')?.trigger('click');
+    await flushPromises();
+
+    const dto = vi.mocked(armadoHorariosService.colocarClase).mock.calls[0]?.[1];
+    expect(dto).toBeDefined();
+    expect(dto).not.toHaveProperty('espacioId');
+  });
+
+  it('una clase nueva con otro espacio lo envía como espacioId', async () => {
+    vi.mocked(armadoHorariosService.colocarClase).mockResolvedValue(vistaDePrueba());
+    await montar(MARTES_PRIMERA, false, vistaConAula(AULA));
+    await elegir(0, 'Comunicación');
+    await elegir(1, '2 horas');
+    await elegir(2, 'Luis Rojas');
+    await elegir(3, 'Laboratorio');
+
+    await boton('Guardar asignación')?.trigger('click');
+    await flushPromises();
+
+    expect(armadoHorariosService.colocarClase).toHaveBeenCalledWith(
+      'sec1',
+      expect.objectContaining({ espacioId: 'lab' }),
+    );
+  });
+
+  it('avisa cuando la sección no tiene aula base y la clase no tiene espacio propio', async () => {
+    await montar(MARTES_PRIMERA, false, vistaConAula(null));
+    await elegir(0, 'Comunicación');
+
+    expect(cuerpo().text()).toContain('Esta sección no tiene aula base');
+  });
+
+  it('en una clase existente parte con el aula base y cambiar el espacio habilita guardar', async () => {
+    vi.mocked(armadoHorariosService.cambiarEspacioClase).mockResolvedValue(vistaDePrueba());
+    vi.mocked(armadoHorariosService.consultarDocentesDeCurso).mockResolvedValue({
+      docenteActualId: 'd1',
+      docentes: docentes.map((docente) => ({ docente, cruces: [] })),
+    });
+    const { wrapper } = await montar(LUNES_CLASE, false, vistaConAula(AULA));
+    expect(boton('Guardar asignación')?.attributes('disabled')).toBeDefined();
+
+    await elegir(2, 'Laboratorio');
+    await boton('Guardar asignación')?.trigger('click');
+    await flushPromises();
+
+    expect(armadoHorariosService.cambiarEspacioClase).toHaveBeenCalledWith('sec1', {
+      dia: 'LUNES',
+      franjaIds: ['f1', 'f2'],
+      espacioId: 'lab',
+    });
+    expect(wrapper.emitted('cerrar')).toHaveLength(1);
+  });
+
+  it('en solo lectura muestra el aula de la clase y de dónde viene', async () => {
+    const base = vistaDePrueba();
+    const vista = vistaDePrueba({
+      seccion: { ...base.seccion, aulaBase: AULA },
+      matriz: {
+        filas: (base.matriz?.filas ?? []).map((fila) =>
+          fila.tipo === 'FRANJA' && fila.celdas.LUNES.tipo === 'INICIO'
+            ? {
+                ...fila,
+                celdas: {
+                  ...fila.celdas,
+                  LUNES: {
+                    ...fila.celdas.LUNES,
+                    espacio: { id: 'base', nombre: 'Aula 101', origen: 'AULA_BASE' as const },
+                  },
+                },
+              }
+            : fila,
+        ),
+      },
+    });
+    await montar(LUNES_CLASE, true, vista);
+
+    expect(cuerpo().text()).toContain('Aula 101');
+    expect(cuerpo().text()).toContain('Aula base de la sección');
+    expect(armadoHorariosService.consultarEspacios).not.toHaveBeenCalled();
+  });
+});
+
+describe('PanelClase: aula base ocupada y cambios en secuencia', () => {
+  const AULA = { id: 'base', nombre: 'Aula 101', capacidad: 35 };
+  const vistaConAula = () => {
+    const base = vistaDePrueba();
+    return vistaDePrueba({ seccion: { ...base.seccion, aulaBase: AULA } });
+  };
+
+  it('con el aula base ocupada no deja guardar una clase nueva hasta elegir otro espacio', async () => {
+    vi.mocked(armadoHorariosService.consultarEspacios).mockResolvedValue({
+      ...ESPACIOS,
+      aulaBaseOcupada: { seccionId: 's2', mensaje: 'Ocupada por 2.° A' },
+    });
+    await montar(MARTES_PRIMERA, false, vistaConAula());
+    await elegir(0, 'Comunicación');
+    await elegir(1, '2 horas');
+    await elegir(2, 'Luis Rojas');
+
+    expect(boton('Guardar asignación')?.attributes('disabled')).toBeDefined();
+
+    await elegir(3, 'Laboratorio');
+    expect(boton('Guardar asignación')?.attributes('disabled')).toBeUndefined();
+  });
+
+  it('si el espacio falla tras cambiar el docente, reintentar no vuelve a reasignar el docente', async () => {
+    vi.mocked(armadoHorariosService.consultarDocentesDeCurso).mockResolvedValue({
+      docenteActualId: 'd1',
+      docentes: docentes.map((docente) => ({ docente, cruces: [] })),
+    });
+    vi.mocked(armadoHorariosService.reasignarDocente).mockResolvedValue(vistaConAula());
+    vi.mocked(armadoHorariosService.cambiarEspacioClase)
+      .mockRejectedValueOnce(errorApi(409, 'CRUCE', 'Espacio ocupado'))
+      .mockResolvedValueOnce(vistaConAula());
+    await montar(LUNES_CLASE, false, vistaConAula());
+    await elegir(1, 'Luis Rojas');
+    await elegir(2, 'Laboratorio');
+
+    await boton('Guardar asignación')?.trigger('click');
+    await flushPromises();
+    await boton('Guardar asignación')?.trigger('click');
+    await flushPromises();
+
+    expect(armadoHorariosService.reasignarDocente).toHaveBeenCalledTimes(1);
+    expect(armadoHorariosService.cambiarEspacioClase).toHaveBeenCalledTimes(2);
   });
 });

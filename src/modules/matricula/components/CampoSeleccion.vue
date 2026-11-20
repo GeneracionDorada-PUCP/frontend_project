@@ -18,6 +18,7 @@ interface Props {
   ayuda?: string;
   error?: string;
   deshabilitado?: boolean;
+  claseSelect?: string;
 }
 
 defineOptions({ inheritAttrs: false });
@@ -30,6 +31,7 @@ const props = withDefaults(defineProps<Props>(), {
   ayuda: undefined,
   error: undefined,
   deshabilitado: false,
+  claseSelect: '',
 });
 
 const valor = defineModel<string>({ default: '' });
@@ -57,7 +59,10 @@ const idDescripcion = computed(() => {
       :id="idControl"
       v-model="valor"
       class="campo-seleccion"
-      :class="{ 'campo-seleccion--error': error, 'campo-seleccion--vacio': valor === '' }"
+      :class="[
+        claseSelect,
+        { 'campo-seleccion--error': error, 'campo-seleccion--vacio': valor === '' },
+      ]"
       :disabled="deshabilitado"
       :required="obligatorio"
       :aria-invalid="error ? 'true' : undefined"

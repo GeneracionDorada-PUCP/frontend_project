@@ -119,3 +119,38 @@ describe('fechaLarga', () => {
     expect(fechaLarga('2026-11-13T03:00:00.000Z')).toBe('12 de noviembre de 2026');
   });
 });
+
+describe('aula de la clase del docente', () => {
+  const AULA = { id: 'base', nombre: 'Aula 101', origen: 'AULA_BASE' as const };
+
+  function conAula() {
+    const vista = vistaMiHorarioDePrueba();
+    const filas = (vista.matriz?.filas ?? []).map((fila) =>
+      fila.tipo === 'FRANJA' && fila.celdas.LUNES.tipo !== 'VACIA'
+        ? { ...fila, celdas: { ...fila.celdas, LUNES: { ...fila.celdas.LUNES, espacio: AULA } } }
+        : fila,
+    );
+    return { ...vista, matriz: { filas } };
+  }
+
+  it('la grilla recibe el aula de cada celda con clase', () => {
+    const filas = aFilasGrilla(conAula().matriz);
+    const primera = filas.find((fila) => fila.tipo === 'FRANJA');
+
+    expect(primera?.tipo === 'FRANJA' ? primera.celdas.LUNES : null).toMatchObject({
+      espacio: AULA,
+    });
+  });
+
+  it('el detalle de la clase trae el aula y de dónde viene', () => {
+    const detalle = detalleDeClase(conAula(), { dia: 'LUNES', indiceFranja: 0 });
+
+    expect(detalle?.aula).toEqual({ nombre: 'Aula 101', origen: 'AULA_BASE' });
+  });
+
+  it('una clase sin aula deja el aula en null', () => {
+    const detalle = detalleDeClase(vistaMiHorarioDePrueba(), { dia: 'LUNES', indiceFranja: 0 });
+
+    expect(detalle?.aula).toBeNull();
+  });
+});

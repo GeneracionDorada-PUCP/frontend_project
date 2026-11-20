@@ -26,6 +26,7 @@ import BaseLoader from '@/shared/components/feedback/BaseLoader.vue';
 import BaseBoton from '@/shared/components/forms/BaseBoton.vue';
 import BaseInput from '@/shared/components/forms/BaseInput.vue';
 import BaseSelect from '@/shared/components/forms/BaseSelect.vue';
+import BotonVolver from '@/shared/components/layout/BotonVolver.vue';
 import PageHeader from '@/shared/components/layout/PageHeader.vue';
 import { useErrorApi } from '@/shared/composables/useErrorApi';
 import { useToast } from '@/shared/composables/useToast';
@@ -171,10 +172,6 @@ function handleQuitarReceso(clave: number): void {
   recesos.value = recesos.value.filter((receso) => receso.clave !== clave);
 }
 
-function handleCancelar(): void {
-  void router.push({ name: 'director-administracion' });
-}
-
 watch(anioId, (id) => {
   if (id) {
     void cargarConfiguracion(id);
@@ -206,10 +203,17 @@ onMounted(async () => {
       subtitulo="Define la jornada escolar: inicio, duración de la hora pedagógica y recesos."
       :migas="[
         { etiqueta: 'Inicio', destino: { name: 'inicio' } },
-        { etiqueta: 'Administración', destino: { name: 'director-administracion' } },
+        { etiqueta: 'Configuración', destino: { name: 'director-administracion' } },
         { etiqueta: 'Configuración de horario' },
       ]"
-    />
+    >
+      <template #acciones>
+        <BotonVolver
+          :destino="{ name: 'director-administracion' }"
+          texto="Volver a Configuración"
+        />
+      </template>
+    </PageHeader>
     <div class="configuracion-horario__cuerpo">
       <BaseAlerta tipo="info"
         ><strong>Regla acordada:</strong> La jornada solo se puede modificar antes de que inicien
@@ -354,12 +358,7 @@ onMounted(async () => {
         </section>
       </div>
       <div class="acciones">
-        <BaseBoton variante="secundario" :deshabilitado="store.guardando" @click="handleCancelar"
-          >Volver a Administración</BaseBoton
-        ><BaseBoton
-          :deshabilitado="!puedeGuardar"
-          :cargando="store.guardando"
-          @click="handleGuardar"
+        <BaseBoton :deshabilitado="!puedeGuardar" :cargando="store.guardando" @click="handleGuardar"
           >Guardar</BaseBoton
         >
       </div>

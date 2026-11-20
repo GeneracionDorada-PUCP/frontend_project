@@ -11,7 +11,7 @@ const MiHorarioView = () => import('./views/MiHorarioView.vue');
 /**
  * Rutas privadas de los horarios (van bajo el LayoutAutenticado). El Administrador arma y aprueba los
  * horarios de las secciones. La configuración de la jornada es solo del Director y se abre desde su
- * Administración. El Docente consulta su propio horario aprobado en «Mi horario».
+ * Configuración. El Docente consulta su propio horario aprobado en «Mi horario».
  */
 export const rutasHorariosPrivadas: RouteRecordRaw[] = [
   {
@@ -45,6 +45,7 @@ export const rutasHorariosPrivadas: RouteRecordRaw[] = [
     meta: {
       titulo: 'Horario de la sección',
       roles: ['Administrador'],
+      menuActivo: 'admin-horarios',
     } satisfies MetaRuta,
   },
   {

@@ -19,6 +19,7 @@ import { formatearSoles } from '@/modules/matricula/utils/formato';
 import { usePagosAdminStore } from '@/modules/financiero/stores/pagosAdminStore';
 import type { AnioFinanciero, CandidatoCobro } from '@/modules/financiero/types/PagosAdmin';
 import { hoyIso } from '@/modules/financiero/utils/pagosAdmin';
+import SeleccionAlumnosCobroAdicional from '@/modules/financiero/components/SeleccionAlumnosCobroAdicional.vue';
 
 /** Reglas del formulario; coinciden con CreateCobroAdicionalDto del backend. */
 const NOMBRE_MINIMO = 3;
@@ -26,8 +27,6 @@ const NOMBRE_MAXIMO = 100;
 const DESCRIPCION_MAXIMA = 500;
 const MONTO_MAXIMO = 99_999_999.99;
 const PATRON_MONTO = /^\d+(\.\d{1,2})?$/;
-/** Espera antes de buscar a los alumnos mientras se marcan secciones. */
-const ESPERA_CANDIDATOS_MS = 250;
 
 interface GradoConSecciones {
   gradoId: string;
@@ -81,7 +80,11 @@ const grados = computed<GradoConSecciones[]>(() => {
 });
 
 const seleccionados = computed(() =>
-  candidatos.value.filter((c) => !excluidos.value.includes(c.matriculaId)),
+  candidatos.value.filter(
+    c =>
+      seccionesElegidas.value.includes(c.seccionId) &&
+      !excluidos.value.includes(c.matriculaId)
+  )
 );
 const montoNumero = computed(() => (PATRON_MONTO.test(monto.value) ? Number(monto.value) : 0));
 const totalEstimado = computed(() => montoNumero.value * seleccionados.value.length);
@@ -128,46 +131,55 @@ const errores = computed(() => {
 
 const formularioValido = computed(() => Object.values(errores.value).every((e) => !e));
 
-function gradoCompleto(grado: GradoConSecciones): boolean {
-  return grado.secciones.every((s) => seccionesElegidas.value.includes(s.id));
-}
-
-function handleAlternarGrado(grado: GradoConSecciones): void {
-  const ids = grado.secciones.map((s) => s.id);
-  seccionesElegidas.value = gradoCompleto(grado)
-    ? seccionesElegidas.value.filter((id) => !ids.includes(id))
-    : [...new Set([...seccionesElegidas.value, ...ids])];
-}
-
-function handleAlternarAlumno(matriculaId: string): void {
-  excluidos.value = excluidos.value.includes(matriculaId)
-    ? excluidos.value.filter((id) => id !== matriculaId)
-    : [...excluidos.value, matriculaId];
-}
-
-function handleSeleccionarTodos(todos: boolean): void {
-  excluidos.value = todos ? [] : candidatos.value.map((c) => c.matriculaId);
+function actualizarSeleccion(
+  secciones: string[],
+  matriculasExcluidas: string[]
+): void {
+  seccionesElegidas.value = secciones;
+  excluidos.value = matriculasExcluidas;
 }
 
 async function cargarSecciones(): Promise<void> {
   secciones.value = anioId.value ? await pagosStore.listarSecciones(anioId.value) : [];
 }
 
+
+let solicitudCandidatos = 0;
+
 async function cargarCandidatos(): Promise<void> {
-  if (seccionesElegidas.value.length === 0 || !anioId.value) {
+  const solicitud = ++solicitudCandidatos;
+  const anioActual = anioId.value;
+
+  if (!anioActual || secciones.value.length === 0) {
     candidatos.value = [];
+    cargandoCandidatos.value = false;
     return;
   }
+
   cargandoCandidatos.value = true;
+
   try {
-    candidatos.value = await pagosStore.listarCandidatos(anioId.value, seccionesElegidas.value);
-    // Al cambiar las secciones se conservan solo las exclusiones que siguen aplicando
-    const vigentes = new Set(candidatos.value.map((c) => c.matriculaId));
-    excluidos.value = excluidos.value.filter((id) => vigentes.has(id));
+    const ids = secciones.value.map(s => s.id);
+
+    const resultado = await pagosStore.listarCandidatos(
+      anioActual,
+      ids
+    );
+
+    if (solicitud !== solicitudCandidatos){
+      return;
+    }
+
+    candidatos.value = resultado;
   } catch (error: unknown) {
-    manejarError(error);
+    if (solicitud === solicitudCandidatos) {
+      candidatos.value = [];
+      manejarError(error);
+    }
   } finally {
-    cargandoCandidatos.value = false;
+    if (solicitud === solicitudCandidatos) {
+      cargandoCandidatos.value = false;
+    }
   }
 }
 
@@ -203,21 +215,20 @@ async function handleConfirmarPublicar(): Promise<void> {
 }
 
 watch(anioId, async () => {
+  ++solicitudCandidatos;
   seccionesElegidas.value = [];
   candidatos.value = [];
   excluidos.value = [];
-  await cargarSecciones().catch(manejarError);
-});
+  secciones.value = [];
+  cargandoCandidatos.value = false;
 
-let temporizador: ReturnType<typeof setTimeout> | undefined;
-watch(
-  seccionesElegidas,
-  () => {
-    clearTimeout(temporizador);
-    temporizador = setTimeout(() => void cargarCandidatos(), ESPERA_CANDIDATOS_MS);
-  },
-  { deep: true },
-);
+  try {
+    await cargarSecciones();
+    await cargarCandidatos();
+  } catch (error: unknown) {
+    manejarError(error);
+  }
+});
 
 onMounted(async () => {
   try {
@@ -325,83 +336,39 @@ onMounted(async () => {
         </section>
 
         <section class="panel" aria-labelledby="titulo-secciones">
-          <h2 id="titulo-secciones" class="panel__titulo">2. Grados y secciones</h2>
-          <p v-if="errores.secciones" class="formulario__error" role="alert">
+          <h2 id="titulo-secciones" class="panel__titulo">
+            2. Seleccionar alumnos
+          </h2>
+
+          <p class="panel__nota">
+            Selecciona los grados, secciones o alumnos a quienes
+            se asignará el cobro de la actividad.
+          </p>
+
+          <p
+            v-if="errores.secciones"
+            class="formulario__error"
+            role="alert"
+          >
             {{ errores.secciones }}
           </p>
-          <div class="grados">
-            <fieldset v-for="grado in grados" :key="grado.gradoId" class="grado">
-              <legend>
-                <label class="casilla">
-                  <input
-                    type="checkbox"
-                    :checked="gradoCompleto(grado)"
-                    @change="handleAlternarGrado(grado)"
-                  />
-                  {{ grado.gradoNombre }}
-                </label>
-              </legend>
-              <label v-for="seccion in grado.secciones" :key="seccion.id" class="casilla">
-                <input v-model="seccionesElegidas" type="checkbox" :value="seccion.id" />
-                Sección {{ seccion.nombre }}
-                <span class="tabla__secundario">{{ seccion.matriculados }} matriculados</span>
-              </label>
-            </fieldset>
-            <p v-if="grados.length === 0" class="panel__nota">
-              El año elegido no tiene secciones configuradas.
-            </p>
-          </div>
-        </section>
 
-        <section class="panel" aria-labelledby="titulo-alumnos">
-          <header class="panel__encabezado">
-            <h2 id="titulo-alumnos" class="panel__titulo">3. Alumnos</h2>
-            <div v-if="candidatos.length > 0" class="pagina__acciones">
-              <button type="button" class="boton-tabla" @click="handleSeleccionarTodos(true)">
-                Seleccionar todos
-              </button>
-              <button type="button" class="boton-tabla" @click="handleSeleccionarTodos(false)">
-                Quitar todos
-              </button>
-            </div>
-          </header>
-          <p class="panel__nota">
-            Se incluyen todos los alumnos con matrícula confirmada de las secciones elegidas;
-            desmarque los casos que no deben pagar.
+          <p
+            v-if="errores.alumnos"
+            class="formulario__error"
+            role="alert"
+          >
+            {{ errores.alumnos }}
           </p>
-          <p v-if="errores.alumnos" class="formulario__error" role="alert">{{ errores.alumnos }}</p>
-          <BaseLoader v-if="cargandoCandidatos" texto="Buscando alumnos..." />
-          <div v-else-if="candidatos.length > 0" class="tabla">
-            <table>
-              <thead>
-                <tr>
-                  <th scope="col"><span class="visualmente-oculto">Incluir</span></th>
-                  <th scope="col">Alumno</th>
-                  <th scope="col">Grado y sección</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr v-for="alumno in candidatos" :key="alumno.matriculaId">
-                  <td>
-                    <input
-                      type="checkbox"
-                      :checked="!excluidos.includes(alumno.matriculaId)"
-                      :aria-label="`Incluir a ${alumno.estudiante}`"
-                      @change="handleAlternarAlumno(alumno.matriculaId)"
-                    />
-                  </td>
-                  <td>
-                    {{ alumno.estudiante }}
-                    <span class="tabla__secundario">{{ alumno.codigoEstudiante }}</span>
-                  </td>
-                  <td>{{ alumno.grado }} — {{ alumno.seccion }}</td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-          <p v-else-if="seccionesElegidas.length > 0" class="tabla__vacio">
-            Las secciones elegidas no tienen alumnos con matrícula confirmada.
-          </p>
+
+          <SeleccionAlumnosCobroAdicional
+            :grados="grados"
+            :candidatos="candidatos"
+            :secciones-elegidas="seccionesElegidas"
+            :excluidos="excluidos"
+            :cargando="cargandoCandidatos"
+            @cambiar="actualizarSeleccion"
+          />
         </section>
       </div>
 
@@ -411,7 +378,7 @@ onMounted(async () => {
           <div>
             <dt>Alumnos seleccionados</dt>
             <dd>
-              <Users aria-hidden="true" /> {{ seleccionados.length }} de {{ candidatos.length }}
+              <Users aria-hidden="true" /> {{ seleccionados.length }} alumnos
             </dd>
           </div>
           <div>

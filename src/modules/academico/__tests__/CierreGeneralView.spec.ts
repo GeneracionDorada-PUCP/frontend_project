@@ -289,7 +289,7 @@ describe('Cierre general del Director', () => {
     const wrapper = await montar(verificacion());
 
     const pestanaLibreta = wrapper
-      .findAll('.cierre-general__pestana')
+      .findAll('[role="tab"]')
       .find((pestana) => pestana.text().includes('Libreta'));
     expect(pestanaLibreta).toBeDefined();
     await pestanaLibreta!.trigger('click');

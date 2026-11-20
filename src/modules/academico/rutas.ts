@@ -2,7 +2,10 @@ import { BarChart3, BookOpen, ChartColumn, ClipboardList, Settings } from '@luci
 import type { RouteRecordRaw } from 'vue-router';
 
 import type { MetaRuta } from '@/shared/router/tipos';
-import { rutaConfiguracionSecciones } from '@/modules/estructura-escolar/rutas';
+import {
+  rutaConfiguracionEspacios,
+  rutaConfiguracionSecciones,
+} from '@/modules/estructura-escolar/rutas';
 
 const ConfiguracionAcademicaView = () => import('./views/ConfiguracionAcademicaView.vue');
 const AdministracionView = () => import('./views/AdministracionView.vue');
@@ -13,7 +16,7 @@ const ConfiguracionFinancieraView = () =>
   import('@/modules/financiero/views/ConfiguracionFinancieraView.vue');
 /**
  * Rutas privadas del módulo académico (van bajo el LayoutAutenticado). La opción
- * "Administración" del menú concentra las configuraciones institucionales del Director.
+ * "Configuración" del menú concentra las configuraciones institucionales del Director.
  */
 export const rutasAcademicoPrivadas: RouteRecordRaw[] = [
   {
@@ -21,7 +24,7 @@ export const rutasAcademicoPrivadas: RouteRecordRaw[] = [
     name: 'director-administracion',
     component: AdministracionView,
     meta: {
-      titulo: 'Administración',
+      titulo: 'Configuración',
       icono: Settings,
       roles: ['Director'],
       menu: true,
@@ -30,6 +33,7 @@ export const rutasAcademicoPrivadas: RouteRecordRaw[] = [
     } satisfies MetaRuta,
     children: [
       rutaConfiguracionSecciones,
+      rutaConfiguracionEspacios,
       {
         path: 'configuracion-academica',
         name: 'director-configuracion-academica',
@@ -47,7 +51,7 @@ export const rutasAcademicoPrivadas: RouteRecordRaw[] = [
         name: 'director-configuracion-financiera',
         component: ConfiguracionFinancieraView,
         meta: {
-          titulo: 'Configuración financiera',
+          titulo: 'Configuración de años escolares',
           roles: ['Director'],
           menu: true,
           menuPadre: 'director-administracion',

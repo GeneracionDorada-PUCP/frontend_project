@@ -117,8 +117,17 @@ export const ETIQUETA_ESTADO_PROCESO: Record<EstadoProceso, string> = {
   PENDIENTE_VALIDACION: 'Pendiente de validación',
   PENDIENTE_PAGO: 'Pendiente de pago',
   MATRICULADO: 'Matriculado',
+  CONFIRMADA: 'Confirmada',
   ANULADA: 'Anulada',
   RETIRADO: 'Retirado',
+};
+
+export const ETIQUETA_ETAPA_CONTINUIDAD: Record<string, string> = {
+  PENDIENTE_CONFIRMACION_FICHA: 'Pend. Confirmación Ficha',
+  PENDIENTE_VALIDACION_FICHA: 'Pend. Validación Ficha',
+  PENDIENTE_VALIDACION_DESCUENTO: 'Pend. Validación Descuento',
+  PENDIENTE_PAGO: 'Pendiente de pago',
+  CONFIRMADA: 'Confirmada',
 };
 
 /** Texto del resultado de promoción que registra Académico (AC-H27). */

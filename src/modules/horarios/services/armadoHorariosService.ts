@@ -1,10 +1,13 @@
 import { http } from '@/shared/api/http';
 import type {
+  CambiarEspacioClaseDto,
   ColocarClaseDto,
   ConsultaDisponibilidad,
+  ConsultaEspacios,
   LiberarClaseDto,
   SeccionConEstadoHorario,
   VistaDisponibilidad,
+  VistaEspacios,
   VistaDocentesCurso,
   VistaHorario,
 } from '@/modules/horarios/types/Horario';
@@ -64,6 +67,30 @@ async function consultarDocentesDeCurso(
   return respuesta.data;
 }
 
+/** Espacios que se pueden elegir para una clase en unas franjas, y los que no con su motivo. */
+async function consultarEspacios(
+  seccionId: string,
+  consulta: ConsultaEspacios,
+): Promise<VistaEspacios> {
+  const respuesta = await http.get<VistaEspacios>(`${RUTA_SECCIONES}/${seccionId}/espacios`, {
+    // Igual que en la disponibilidad: las franjas viajan en un solo parámetro, separadas por comas.
+    params: { dia: consulta.dia, franjaIds: consulta.franjaIds.join(',') },
+  });
+  return respuesta.data;
+}
+
+/** Cambia el espacio propio de las franjas de una clase; con null usa el aula base de la sección. */
+async function cambiarEspacioClase(
+  seccionId: string,
+  dto: CambiarEspacioClaseDto,
+): Promise<VistaHorario> {
+  const respuesta = await http.patch<VistaHorario>(
+    `${RUTA_SECCIONES}/${seccionId}/clases/espacio`,
+    dto,
+  );
+  return respuesta.data;
+}
+
 /** Coloca una clase (curso, docente, día y franjas consecutivas) y devuelve el horario. */
 async function colocarClase(seccionId: string, dto: ColocarClaseDto): Promise<VistaHorario> {
   const respuesta = await http.put<VistaHorario>(`${RUTA_SECCIONES}/${seccionId}/clases`, dto);
@@ -114,6 +141,8 @@ export const armadoHorariosService = {
   crear,
   consultarDisponibilidad,
   consultarDocentesDeCurso,
+  consultarEspacios,
+  cambiarEspacioClase,
   colocarClase,
   liberarClase,
   reasignarDocente,

@@ -3,8 +3,6 @@ import { computed, onMounted, ref } from 'vue';
 import {
   AlertCircle,
   Calendar,
-  ChevronDown,
-  ChevronUp,
   FolderLock,
   Plus,
   RefreshCw,

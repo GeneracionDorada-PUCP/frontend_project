@@ -2,35 +2,50 @@
 import { computed } from 'vue';
 
 import type { EstadoCobro } from '@/modules/financiero/types/Pago';
-import type { EstadoProceso } from '@/modules/matricula/types/Matricula';
-import { ETIQUETA_ESTADO_COBRO, ETIQUETA_ESTADO_PROCESO } from '@/modules/matricula/utils/formato';
+import type { EstadoProceso, EtapaContinuidad } from '@/modules/matricula/types/Matricula';
+import {
+  ETIQUETA_ESTADO_COBRO,
+  ETIQUETA_ESTADO_PROCESO,
+  ETIQUETA_ETAPA_CONTINUIDAD,
+} from '@/modules/matricula/utils/formato';
 
 interface Props {
-  estado: EstadoProceso | EstadoCobro;
-  /** "proceso": etapa de la matrícula; "cobro": estado de un pago. */
-  tipo?: 'proceso' | 'cobro';
+  estado: EstadoProceso | EstadoCobro | EtapaContinuidad;
+  /** "proceso": etapa de la matrícula; "cobro": estado de un pago; "etapa_continuidad": etapa del año por abrir. */
+  tipo?: 'proceso' | 'cobro' | 'etapa_continuidad';
 }
 
 const props = withDefaults(defineProps<Props>(), { tipo: 'proceso' });
 
-const texto = computed(() =>
-  props.tipo === 'proceso'
-    ? ETIQUETA_ESTADO_PROCESO[props.estado as EstadoProceso]
-    : ETIQUETA_ESTADO_COBRO[props.estado as EstadoCobro],
-);
+const texto = computed(() => {
+  // CONFIRMADA siempre se muestra como "Matriculado" (verde, idéntico al badge de MATRICULADO)
+  if (props.estado === 'CONFIRMADA'){ return 'Matriculado'};
+  if (props.tipo === 'etapa_continuidad' || props.estado in ETIQUETA_ETAPA_CONTINUIDAD) {
+    if (ETIQUETA_ETAPA_CONTINUIDAD[props.estado as string]) {
+      return ETIQUETA_ETAPA_CONTINUIDAD[props.estado as string];
+    }
+  }
+  return props.tipo === 'proceso'
+    ? ETIQUETA_ESTADO_PROCESO[props.estado as EstadoProceso] ?? props.estado
+    : ETIQUETA_ESTADO_COBRO[props.estado as EstadoCobro] ?? props.estado;
+});
 
 const VARIANTES: Record<string, string> = {
-  SIN_INICIAR: 'primario',
+  SIN_INICIAR: 'neutro',
   OBSERVADA: 'advertencia',
   PENDIENTE_VALIDACION: 'error',
-  PENDIENTE_PAGO: 'primario',
+  PENDIENTE_PAGO: 'neutro',
   MATRICULADO: 'exito',
+  CONFIRMADA: 'exito',
   ANULADA: 'neutro',
   RETIRADO: 'neutro',
-  PENDIENTE: 'advertencia',
+  PENDIENTE: 'neutro',
   PAGADO: 'exito',
   VENCIDO: 'error',
   NO_PARTICIPANTE: 'neutro',
+  PENDIENTE_CONFIRMACION_FICHA: 'neutro',
+  PENDIENTE_VALIDACION_FICHA: 'error',
+  PENDIENTE_VALIDACION_DESCUENTO: 'azul',
 };
 
 const variante = computed(() => VARIANTES[props.estado] ?? 'neutro');
@@ -81,5 +96,9 @@ const variante = computed(() => VARIANTES[props.estado] ?? 'neutro');
 
 .etiqueta-estado--neutro {
   --etiqueta-color: var(--color-texto-secundario);
+}
+
+.etiqueta-estado--azul {
+  --etiqueta-color: #2563eb;
 }
 </style>

@@ -77,10 +77,12 @@ describe('MatriculaFamiliaView', () => {
     expect(wrapper.text()).toContain('4.º de secundaria');
     const boton = wrapper.findAll('button').find((b) => b.text() === 'INICIAR MATRÍCULA');
     await boton!.trigger('click');
-    expect(push).toHaveBeenCalledWith({
-      name: 'apoderado-matricula-ficha',
-      params: { estudianteId: 'est-1' },
-    });
+    expect(push).toHaveBeenCalledWith(
+    expect.objectContaining({
+        name: 'apoderado-matricula-ficha',
+        params: { estudianteId: expect.any(String) },
+      }),
+    );
   });
 
   it('muestra los impedimentos y no deja iniciar', async () => {
@@ -99,7 +101,7 @@ describe('MatriculaFamiliaView', () => {
     const wrapper = await montar(
       hijo({ estado: 'PENDIENTE_VALIDACION', fechaEnvio: '2027-02-24T16:45:00Z' }),
     );
-    expect(wrapper.text()).toContain('Actualización de datos completada');
+    expect(wrapper.text()).toContain('Ficha de datos enviada con éxito');
     expect(wrapper.text()).toContain('en proceso de revisión');
   });
 

@@ -54,6 +54,7 @@ describe('Sidebar y rutas placeholder por rol', () => {
       'Mis cursos',
       'Académico',
       'Asistencia',
+      'Pagos',
       'Administración',
       'Mi Perfil',
     ]);
@@ -69,7 +70,7 @@ describe('Sidebar y rutas placeholder por rol', () => {
       'Inicio',
       'Matrícula',
       'Horarios',
-      'Pagos',
+      'Cobros adicionales',
       'Libreta de notas',
       'Personal Administrativo',
       'Mi Perfil',

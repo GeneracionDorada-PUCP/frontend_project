@@ -46,7 +46,7 @@ describe('MenuPrincipalView', () => {
     const wrapper = montar();
 
     const titulos = wrapper.findAll('.tarjeta-dashboard__titulo').map((t) => t.text());
-    expect(titulos).toEqual(['Mis cursos', 'Evaluaciones/Notas', 'Asistencia', 'Administración']);
+    expect(titulos).toEqual(['Mis cursos', 'Evaluaciones/Notas', 'Asistencia', 'Administración','Pagos']);
   });
 
   it('muestra las tarjetas correspondientes al rol Administrador', () => {
@@ -54,7 +54,7 @@ describe('MenuPrincipalView', () => {
     const wrapper = montar();
 
     const titulos = wrapper.findAll('.tarjeta-dashboard__titulo').map((t) => t.text());
-    expect(titulos).toEqual(['Matrícula', 'Horarios', 'Pagos', 'Personal Administrativo']);
+    expect(titulos).toEqual(['Matrícula', 'Horarios', 'Cobros adicionales', 'Personal Administrativo']);
   });
 
   it('muestra las tarjetas correspondientes al rol Docente', () => {

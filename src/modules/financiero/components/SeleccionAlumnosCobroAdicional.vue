@@ -61,7 +61,9 @@ const seleccionados = computed(() =>
 
 const resultadosBusqueda = computed(() => {
   const termino = normalizar(busqueda.value);
-  if (!termino) return [];
+  if (!termino){
+    return [];
+  }
 
   return props.candidatos.filter(a =>
     normalizar(`${a.estudiante} ${a.codigoEstudiante}`)
@@ -176,7 +178,9 @@ function aplicarSeleccionSeccion(id: string, marcados: string[]): void {
   const incluidos = new Set(marcados);
 
   const secciones = props.seccionesElegidas.filter(x => x !== id);
-  if (incluidos.size > 0) secciones.push(id);
+  if (incluidos.size > 0){
+    secciones.push(id);
+  }
 
   const idsAlumnos = new Set(todos);
   const exclusiones = props.excluidos.filter(x => !idsAlumnos.has(x));
@@ -237,7 +241,9 @@ function seleccionarTodosModal(): void {
 }
 
 function aplicarModal(): void {
-  if (!modal.value) return;
+  if (!modal.value){
+    return;
+  }
 
   aplicarSeleccionSeccion(
     modal.value.seccion.id,

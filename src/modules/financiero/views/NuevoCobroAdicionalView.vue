@@ -166,7 +166,9 @@ async function cargarCandidatos(): Promise<void> {
       ids
     );
 
-    if (solicitud !== solicitudCandidatos) return;
+    if (solicitud !== solicitudCandidatos){
+      return;
+    }
 
     candidatos.value = resultado;
   } catch (error: unknown) {

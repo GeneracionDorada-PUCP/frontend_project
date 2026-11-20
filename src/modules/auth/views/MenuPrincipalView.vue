@@ -255,26 +255,8 @@ function handleSeleccionarTarjeta(tarjeta: TarjetaAcceso): void {
   <section class="menu-principal">
     <header class="menu-principal__encabezado">
       <h1 class="menu-principal__titulo">Bienvenido, {{ authStore.nombreCompleto }}</h1>
-      <p class="menu-principal__subtitulo">Rol: {{ authStore.rolPrincipal }}</p>
     </header>
 
-    <BaseAlerta
-      v-if="moduloEnConstruccion"
-      tipo="info"
-      cerrable
-      class="menu-principal__alerta"
-      @cerrar="moduloEnConstruccion = null"
-    >
-      El módulo «{{ moduloEnConstruccion }}» se encuentra en construcción para los siguientes
-      sprints.
-    </BaseAlerta>
-
-    <!-- AD-H07: tras la matrícula, el apoderado ve el resumen de sus hijos del periodo activo -->
-    <ResumenRepresentados v-if="esApoderado" />
-
-    <h2 v-if="esApoderado && tarjetas.length > 0" class="menu-principal__seccion">
-      Accesos directos
-    </h2>
     <div v-if="tarjetas.length > 0" class="menu-principal__grilla">
       <TarjetaDashboard
         v-for="tarjeta in tarjetas"

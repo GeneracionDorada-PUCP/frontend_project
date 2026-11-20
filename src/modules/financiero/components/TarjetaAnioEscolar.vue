@@ -111,16 +111,16 @@ function marcarEditado(campo: string): void {
 }
 
 function convertirFechaParaPantalla(fecha: string): string {
-  if (!fecha) return '';
+  if (!fecha) {return '';}
   const partes = /^(\d{4})-(\d{2})-(\d{2})$/.exec(fecha);
-  if (!partes) return fecha;
+  if (!partes) {return fecha;}
   return `${partes[3]}/${partes[2]}/${partes[1]}`;
 }
 
 function convertirFechaParaApi(fecha: string): string {
-  if (!fecha) return '';
+  if (!fecha) {return '';}
   const partes = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(fecha);
-  if (!partes) return fecha;
+  if (!partes) {return fecha;}
   return `${partes[3]}-${partes[2]}-${partes[1]}`;
 }
 
@@ -201,7 +201,7 @@ function handleInputFecha(event: Event, indice: number): void {
 
 function handleCambiarMesInicio(): void {
   const anio = props.anioEscolar.anio;
-  if (mesInicio.value === '' || !anio) return;
+  if (mesInicio.value === '' || !anio) {return;}
 
   formulario.value.cronograma.forEach((cuota, indice) => {
     const nombreMes = meses[(mesInicio.value as number) + indice - 1];
@@ -213,7 +213,7 @@ function handleCambiarMesInicio(): void {
 
 function handleAutocompletarFechas(): void {
   errorFechaBase.value = '';
-  if (!esEditable.value || !fechaBaseCronograma.value) return;
+  if (!esEditable.value || !fechaBaseCronograma.value) {return;}
 
   const [anioTexto, mesTexto, diaTexto] = fechaBaseCronograma.value.split('-');
   const anio = Number(anioTexto);
@@ -265,16 +265,16 @@ function handleAutocompletarFechas(): void {
 watch(
   () => formulario.value.numeroPensiones,
   (valor) => {
-    if (!/^\d+$/.test(valor)) return;
+    if (!/^\d+$/.test(valor)) {return;}
     const cantidad = Number(valor);
-    if (!Number.isInteger(cantidad) || cantidad < 1 || cantidad > 12) return;
+    if (!Number.isInteger(cantidad) || cantidad < 1 || cantidad > 12) {return;}
 
     if (mesInicio.value !== '' && mesInicio.value + cantidad - 1 > 12) {
       mesInicio.value = '';
     }
 
     const cuotasActuales = formulario.value.cronograma;
-    if (cuotasActuales.length === cantidad) return;
+    if (cuotasActuales.length === cantidad) {return;}
 
     formulario.value.cronograma = Array.from({ length: cantidad }, (_, indice) => {
       const mes = mesInicio.value !== '' ? meses[mesInicio.value + indice - 1] : undefined;
@@ -289,7 +289,7 @@ watch(
 );
 
 function esDecimalValido(valor: string, maximo?: number): boolean {
-  if (!/^\d+(?:[.,]\d{1,2})?$/.test(valor)) return false;
+  if (!/^\d+(?:[.,]\d{1,2})?$/.test(valor)) {return false;}
   const numero = Number(valor.replace(',', '.'));
   return Number.isFinite(numero) && numero >= 0 && (maximo === undefined || numero <= maximo);
 }
@@ -300,12 +300,12 @@ function esEnteroNoNegativo(valor: string): boolean {
 
 function obtenerFechaValida(valor: string, anioEscolar: number): number | null {
   const partes = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(valor);
-  if (!partes) return null;
+  if (!partes) {return null;}
   const dia = Number(partes[1]);
   const mes = Number(partes[2]);
   const anio = Number(partes[3]);
 
-  if (anio !== anioEscolar) return null;
+  if (anio !== anioEscolar) {return null;}
   const fecha = new Date(Date.UTC(anio, mes - 1, dia));
   if (
     fecha.getUTCFullYear() !== anio ||
@@ -401,7 +401,7 @@ const formularioValido = computed(() => {
 });
 
 async function handleGuardar(): Promise<void> {
-  if (!esEditable.value || !formularioValido.value || guardando.value) return;
+  if (!esEditable.value || !formularioValido.value || guardando.value) {return;}
 
   const f = formulario.value;
   const payload: ActualizarAnioEscolarPayload = {

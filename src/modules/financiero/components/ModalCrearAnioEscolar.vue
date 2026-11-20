@@ -68,7 +68,7 @@ function marcarEditado(campo: string): void {
 
 function convertirFechaParaApi(fecha: string): string {
   const partes = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(fecha);
-  if (!partes) return fecha;
+  if (!partes) {return fecha;}
   return `${partes[3]}-${partes[2]}-${partes[1]}`;
 }
 
@@ -161,7 +161,7 @@ function handleInputFecha(event: Event, indice: number): void {
 
 function handleAutocompletarFechas(): void {
   errorFechaBase.value = '';
-  if (!fechaBaseCronograma.value) return;
+  if (!fechaBaseCronograma.value) {return;}
 
   const [anioTexto, mesTexto, diaTexto] = fechaBaseCronograma.value.split('-');
   const anioNum = Number(anioTexto);
@@ -198,7 +198,7 @@ function handleAutocompletarFechas(): void {
 }
 
 function esDecimalValido(valor: string, maximo?: number): boolean {
-  if (!/^\d+(?:[.,]\d{1,2})?$/.test(valor)) return false;
+  if (!/^\d+(?:[.,]\d{1,2})?$/.test(valor)) {return false;}
   const numero = Number(valor.replace(',', '.'));
   return Number.isFinite(numero) && numero >= 0 && (maximo === undefined || numero <= maximo);
 }
@@ -209,12 +209,12 @@ function esEnteroNoNegativo(valor: string): boolean {
 
 function obtenerFechaValida(valor: string, anioEscolar: number): number | null {
   const partes = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(valor);
-  if (!partes) return null;
+  if (!partes) {return null;}
   const dia = Number(partes[1]);
   const mes = Number(partes[2]);
   const a = Number(partes[3]);
 
-  if (a !== anioEscolar) return null;
+  if (a !== anioEscolar) {return null;}
   const fecha = new Date(Date.UTC(a, mes - 1, dia));
   if (fecha.getUTCFullYear() !== a || fecha.getUTCMonth() !== mes - 1 || fecha.getUTCDate() !== dia) {
     return null;
@@ -310,7 +310,7 @@ function cerrar(): void {
 }
 
 async function handleCrear(): Promise<void> {
-  if (!formularioValido.value || guardando.value) return;
+  if (!formularioValido.value || guardando.value) {return;}
 
   guardando.value = true;
   errorEnvio.value = '';

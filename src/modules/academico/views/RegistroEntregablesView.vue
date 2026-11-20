@@ -98,6 +98,7 @@ const periodosAnio = ref<PeriodoAcademicoApiDto[]>([]);
 const periodosOrdenados = computed(() => [...periodosAnio.value].sort((a, b) => a.orden - b.orden));
 const periodoSeleccionadoId = ref<string>('');
 const competencias = ref<CompetenciaCurso[]>([]);
+const advertenciasCobertura = ref<string[]>([]);
 const competenciasMap = computed(() => {
   const mapa: Record<string, string> = {};
   for (const c of competencias.value) {
@@ -713,6 +714,15 @@ watch(
       }
       cursoFinalizadoEnPeriodo.value = finalizado;
       contextoPeriodo.value = contexto;
+      try {
+        const advertencias = await entregablesService.obtenerAdvertenciasCoberturaMinima(
+          curso.id,
+          contexto.periodo.id,
+        );
+        advertenciasCobertura.value = advertencias.advertencias.map((item) => item.mensaje);
+      } catch {
+        advertenciasCobertura.value = [];
+      }
     } catch (error) {
       if (vigente) {
         if (error instanceof ErrorContextoPeriodo) {
@@ -762,6 +772,15 @@ async function handleSeleccionarPeriodo(idPeriodo: string): Promise<void> {
     }
     cursoFinalizadoEnPeriodo.value = finalizado;
     contextoPeriodo.value = contexto;
+    try {
+      const advertencias = await entregablesService.obtenerAdvertenciasCoberturaMinima(
+        curso.id,
+        contexto.periodo.id,
+      );
+      advertenciasCobertura.value = advertencias.advertencias.map((item) => item.mensaje);
+    } catch {
+      advertenciasCobertura.value = [];
+    }
   } catch (error) {
     if (error instanceof ErrorContextoPeriodo) {
       errorContexto.value = error.message;
@@ -1038,6 +1057,9 @@ async function handleConfirmarGuardar(): Promise<void> {
       <BaseAlerta v-if="errorResumen" tipo="error"
         >No se pudo consultar el resumen: {{ errorResumen }}</BaseAlerta
       >
+      <BaseAlerta v-for="advertencia in advertenciasCobertura" :key="advertencia" tipo="advertencia">
+        {{ advertencia }} Puedes crear el entregable y registrar notas; esta advertencia es preventiva.
+      </BaseAlerta>
       <EntregableResumenPonderaciones v-if="resumen" :resumen="resumen">
         <template #acciones>
           <div class="acciones-distribucion">

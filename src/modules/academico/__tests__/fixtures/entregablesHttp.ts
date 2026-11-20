@@ -101,6 +101,16 @@ export function instalarApiEntregablesPrueba() {
     if (porCompetencias) {
       return { data: [] };
     }
+    if (url === '/entregable/advertencias-cobertura-minima') {
+      return {
+        data: {
+          aplica: true,
+          periodoOrden: 1,
+          totalPeriodos: 1,
+          advertencias: [],
+        },
+      };
+    }
     const porAsignacion = url.match(/^\/entregable\/asignacion\/([^/]+)$/);
     if (porAsignacion) {
       return {

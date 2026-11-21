@@ -172,6 +172,7 @@
 
   /* 2.9 Accesibilidad y anillo de foco */
   --anillo-foco: 0 0 0 3px var(--color-primario-15);
+  --contorno-foco: 2px solid var(--color-primario);
 
   /* 3.x & 5.x Dimensiones de layout, modales y drawers */
   --alto-header: 64px;

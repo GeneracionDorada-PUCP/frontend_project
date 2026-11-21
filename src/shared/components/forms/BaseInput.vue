@@ -99,16 +99,20 @@ function handleAlternarVisibilidad(): void {
 .base-input {
   width: 100%;
   height: var(--alto-control);
-  padding: 0 var(--espacio-md);
-  font-size: var(--texto-normal);
+  padding: 0 var(--espaciado-md);
+  font-family: var(--fuente-base);
+  font-size: var(--fuente-cuerpo);
   color: var(--color-texto);
   background-color: var(--color-superficie);
-  border: 1px solid var(--color-campo-borde);
-  border-radius: var(--radio);
+  border: 1px solid var(--color-borde-campo);
+  border-radius: var(--radio-sm);
+  transition:
+    border-color var(--transicion-foco) ease-out,
+    box-shadow var(--transicion-foco) ease-out;
 }
 
 .base-input--con-boton {
-  padding-right: calc(var(--alto-control) + var(--espacio-xs));
+  padding-right: calc(var(--alto-control) + var(--espaciado-xs));
 }
 
 .base-input::placeholder {
@@ -118,18 +122,27 @@ function handleAlternarVisibilidad(): void {
 .base-input:focus {
   outline: none;
   border-color: var(--color-primario);
-  box-shadow: 0 0 0 3px var(--color-primario-suave);
+  box-shadow: var(--anillo-foco);
 }
 
-.base-input--error,
-.base-input--error:focus {
+.base-input--error {
   border-color: var(--color-error);
 }
 
+.base-input--error:focus {
+  border-color: var(--color-error);
+  box-shadow: 0 0 0 3px var(--color-error-15);
+}
+
 .base-input:disabled {
-  color: var(--color-texto-deshabilitado);
+  color: var(--color-deshabilitado-texto);
   cursor: not-allowed;
-  background-color: var(--color-campo-deshabilitado);
+  background-color: var(--color-superficie-neutra);
+  border-color: var(--color-borde-campo);
+}
+
+.base-input:disabled::placeholder {
+  color: var(--color-deshabilitado-texto);
 }
 
 .base-input__ver {
@@ -146,7 +159,7 @@ function handleAlternarVisibilidad(): void {
   cursor: pointer;
   background: none;
   border: none;
-  border-radius: var(--radio);
+  border-radius: var(--radio-sm);
 }
 
 .base-input__ver:hover:not(:disabled) {
@@ -154,17 +167,23 @@ function handleAlternarVisibilidad(): void {
 }
 
 .base-input__ver:focus-visible {
-  outline: 2px solid var(--color-primario);
+  outline: var(--contorno-foco);
   outline-offset: -2px;
 }
 
 .base-input__ver:disabled {
-  color: var(--color-texto-deshabilitado);
+  color: var(--color-deshabilitado-texto);
   cursor: not-allowed;
 }
 
 .base-input__icono {
-  width: var(--tamano-icono);
-  height: var(--tamano-icono);
+  width: var(--icono-md);
+  height: var(--icono-md);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .base-input {
+    transition: none;
+  }
 }
 </style>

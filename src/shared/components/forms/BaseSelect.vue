@@ -456,40 +456,51 @@ onBeforeUnmount(() => {
 
 .base-select__control {
   display: flex;
-  gap: var(--espacio-sm);
+  gap: var(--espaciado-sm);
   align-items: center;
   justify-content: space-between;
   width: 100%;
   height: var(--alto-control);
-  padding: 0 var(--espacio-md);
-  font-size: var(--texto-normal);
+  padding: 0 var(--espaciado-md);
+  font-family: var(--fuente-base);
+  font-size: var(--fuente-cuerpo);
   color: var(--color-texto);
   text-align: left;
   cursor: pointer;
   background-color: var(--color-superficie);
-  border: 1px solid var(--color-campo-borde);
-  border-radius: var(--radio);
+  border: 1px solid var(--color-borde-campo);
+  border-radius: var(--radio-sm);
+  transition:
+    border-color var(--transicion-foco) ease-out,
+    box-shadow var(--transicion-foco) ease-out;
 }
 
 .base-select__control--vacio {
   color: var(--color-placeholder);
 }
 
-.base-select__control:focus-visible {
+.base-select__control:focus-visible,
+.base-select__control[aria-expanded='true'] {
   outline: none;
   border-color: var(--color-primario);
-  box-shadow: 0 0 0 3px var(--color-primario-suave);
+  box-shadow: var(--anillo-foco);
 }
 
-.base-select__control--error,
-.base-select__control--error:focus-visible {
+.base-select__control--error {
   border-color: var(--color-error);
 }
 
+.base-select__control--error:focus-visible,
+.base-select__control--error[aria-expanded='true'] {
+  border-color: var(--color-error);
+  box-shadow: 0 0 0 3px var(--color-error-15);
+}
+
 .base-select__control:disabled {
-  color: var(--color-texto-deshabilitado);
+  color: var(--color-deshabilitado-texto);
   cursor: not-allowed;
-  background-color: var(--color-campo-deshabilitado);
+  background-color: var(--color-superficie-neutra);
+  border-color: var(--color-borde-campo);
 }
 
 .base-select__texto {
@@ -506,9 +517,14 @@ onBeforeUnmount(() => {
 
 .base-select__flecha {
   flex-shrink: 0;
-  width: var(--tamano-icono);
-  height: var(--tamano-icono);
+  width: var(--icono-md);
+  height: var(--icono-md);
   color: var(--color-texto-secundario);
+  transition: transform var(--transicion-foco) ease-out;
+}
+
+.base-select__control[aria-expanded='true'] .base-select__flecha:not(.base-select__giro) {
+  transform: rotate(180deg);
 }
 
 .base-select__giro {
@@ -522,6 +538,11 @@ onBeforeUnmount(() => {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .base-select__control,
+  .base-select__flecha {
+    transition: none;
+  }
+
   .base-select__giro {
     animation-duration: 3s;
   }
@@ -529,52 +550,59 @@ onBeforeUnmount(() => {
 
 .base-select__panel {
   position: fixed;
-  z-index: var(--z-lista);
+  z-index: var(--capa-dropdown);
+  min-width: 200px;
   background-color: var(--color-superficie);
   border: 1px solid var(--color-borde);
-  border-radius: var(--radio);
-  box-shadow: var(--sombra-tarjeta);
+  border-radius: var(--radio-md);
+  box-shadow: var(--sombra-dropdown);
 }
 
 /* Sin espacio debajo del selector, la lista se abre por encima. */
 
 .base-select__busqueda {
   position: relative;
-  padding: var(--espacio-sm);
+  padding: var(--espaciado-xs);
+  margin-bottom: var(--espaciado-xs);
   border-bottom: 1px solid var(--color-borde);
 }
 
 .base-select__icono-busqueda {
   position: absolute;
   top: 50%;
-  left: calc(var(--espacio-sm) + var(--espacio-md));
-  width: 16px;
-  height: 16px;
-  color: var(--color-texto-secundario);
+  left: calc(var(--espaciado-xs) + var(--espaciado-md));
+  width: var(--icono-md);
+  height: var(--icono-md);
+  color: var(--color-icono-utilitario);
   pointer-events: none;
   transform: translateY(-50%);
 }
 
 .base-select__buscador {
   width: 100%;
-  height: 36px;
-  padding: 0 var(--espacio-md) 0 calc(var(--espacio-md) + 24px);
-  font-size: var(--texto-secundario);
+  height: var(--alto-control);
+  padding: 0 var(--espaciado-md) 0 var(--espaciado-4xl);
+  font-family: var(--fuente-base);
+  font-size: var(--fuente-secundario);
   color: var(--color-texto);
   background-color: var(--color-superficie);
-  border: 1px solid var(--color-campo-borde);
-  border-radius: var(--radio);
+  border: 1px solid var(--color-borde-campo);
+  border-radius: var(--radio-sm);
+}
+
+.base-select__buscador::placeholder {
+  color: var(--color-placeholder);
 }
 
 .base-select__buscador:focus {
   outline: none;
   border-color: var(--color-primario);
-  box-shadow: 0 0 0 3px var(--color-primario-suave);
+  box-shadow: var(--anillo-foco);
 }
 
 .base-select__lista {
   max-height: 280px;
-  padding: var(--espacio-xs) 0;
+  padding: var(--espaciado-xs);
   margin: 0;
   overflow-y: auto;
   list-style: none;
@@ -582,28 +610,32 @@ onBeforeUnmount(() => {
 
 .base-select__opcion {
   display: flex;
-  gap: var(--espacio-sm);
+  gap: var(--espaciado-sm);
   align-items: center;
   justify-content: space-between;
   min-height: var(--alto-control);
-  padding: 0 var(--espacio-md);
-  font-size: var(--texto-normal);
+  padding: 0 var(--espaciado-md);
+  font-size: var(--fuente-cuerpo);
   color: var(--color-texto);
   cursor: pointer;
+  border-radius: var(--radio-sm);
+  transition: background-color var(--transicion-hover) ease-out;
 }
 
 .base-select__opcion--activa {
-  background-color: var(--color-primario-suave);
+  background-color: var(--color-primario-8);
 }
 
 .base-select__opcion--seleccionada {
-  font-weight: 500;
+  font-weight: var(--peso-medio);
   color: var(--color-primario);
+  background-color: var(--color-primario-10);
 }
 
 .base-select__opcion--deshabilitada {
-  color: var(--color-texto-deshabilitado);
+  color: var(--color-deshabilitado-texto);
   cursor: not-allowed;
+  background-color: transparent;
 }
 
 .base-select__texto-opcion {
@@ -616,19 +648,21 @@ onBeforeUnmount(() => {
 .base-select__extra {
   display: flex;
   flex-shrink: 0;
-  gap: var(--espacio-sm);
+  gap: var(--espaciado-sm);
   align-items: center;
 }
 
 .base-select__marca {
   flex-shrink: 0;
-  width: var(--tamano-icono);
-  height: var(--tamano-icono);
+  width: var(--icono-md);
+  height: var(--icono-md);
+  color: var(--color-primario);
 }
 
 .base-select__vacio {
-  padding: var(--espacio-md);
-  font-size: var(--texto-secundario);
+  padding: var(--espaciado-lg);
+  font-size: var(--fuente-secundario);
   color: var(--color-texto-secundario);
+  text-align: center;
 }
 </style>

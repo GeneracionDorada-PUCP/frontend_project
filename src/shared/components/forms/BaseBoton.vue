@@ -4,6 +4,7 @@ import { LoaderCircle } from '@lucide/vue';
 
 interface Props {
   variante?: 'primario' | 'secundario' | 'cancelar' | 'eliminar';
+  tamano?: 'normal' | 'sm';
   tipo?: 'button' | 'submit' | 'reset';
   deshabilitado?: boolean;
   cargando?: boolean;
@@ -15,6 +16,7 @@ interface Props {
 
 withDefaults(defineProps<Props>(), {
   variante: 'primario',
+  tamano: 'normal',
   tipo: 'button',
   deshabilitado: false,
   cargando: false,
@@ -29,7 +31,11 @@ withDefaults(defineProps<Props>(), {
     class="base-boton"
     :class="[
       `base-boton--${variante}`,
-      { 'base-boton--icono-derecha': posicionIcono === 'derecha', 'base-boton--bloque': bloque },
+      {
+        'base-boton--sm': tamano === 'sm',
+        'base-boton--icono-derecha': posicionIcono === 'derecha',
+        'base-boton--bloque': bloque,
+      },
     ]"
     :type="tipo"
     :disabled="deshabilitado || cargando"
@@ -46,18 +52,25 @@ withDefaults(defineProps<Props>(), {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: var(--espacio-sm);
+  gap: var(--espaciado-sm);
   height: var(--alto-control);
-  padding: 0 var(--espacio-lg);
-  font-size: var(--texto-normal);
-  font-weight: 400;
+  padding: 0 var(--espaciado-lg);
+  font-family: var(--fuente-base);
+  font-size: var(--fuente-cuerpo);
+  font-weight: var(--peso-medio);
   white-space: nowrap;
   cursor: pointer;
   border: 1px solid transparent;
-  border-radius: var(--radio);
+  border-radius: var(--radio-sm);
   transition:
-    filter 150ms,
-    transform 50ms;
+    filter var(--transicion-hover) ease-out,
+    transform var(--transicion-activo) ease-out;
+}
+
+.base-boton--sm {
+  height: var(--alto-control-sm);
+  padding: 0 var(--espaciado-md);
+  font-size: var(--fuente-secundario);
 }
 
 .base-boton:hover:not(:disabled) {
@@ -79,44 +92,50 @@ withDefaults(defineProps<Props>(), {
 
 .base-boton--primario {
   color: var(--color-texto-inverso);
-  background-color: var(--color-primario);
+  background-color: var(--boton-primario-fondo);
 }
 
 .base-boton--secundario {
   color: var(--color-primario);
-  background-color: var(--color-superficie);
-  border-color: var(--color-campo-borde);
+  background-color: var(--boton-secundario-fondo);
+  border-color: var(--color-primario-35);
 }
 
 .base-boton--cancelar {
   color: var(--color-texto-inverso);
-  background-color: var(--color-neutro-boton);
+  background-color: var(--boton-cancelar-fondo);
 }
 
 .base-boton--eliminar {
   color: var(--color-texto-inverso);
-  background-color: var(--color-error);
+  background-color: var(--boton-eliminar-fondo);
 }
 
-.base-boton:disabled {
-  color: var(--color-texto-deshabilitado);
+.base-boton:disabled:not([aria-busy='true']) {
+  color: var(--color-deshabilitado-texto);
   cursor: not-allowed;
-  background-color: var(--color-deshabilitado);
+  background-color: var(--boton-deshabilitado-fondo);
   border-color: transparent;
 }
 
+.base-boton:disabled[aria-busy='true'] {
+  cursor: not-allowed;
+}
+
 .base-boton:focus-visible {
-  outline: 2px solid var(--color-primario);
+  outline: var(--contorno-foco);
   outline-offset: 2px;
 }
 
 .base-boton__icono {
   flex-shrink: 0;
-  width: var(--tamano-icono);
-  height: var(--tamano-icono);
+  width: var(--icono-md);
+  height: var(--icono-md);
 }
 
 .base-boton__giro {
+  width: var(--icono-sm);
+  height: var(--icono-sm);
   animation: base-boton-giro 1s linear infinite;
 }
 
@@ -127,6 +146,10 @@ withDefaults(defineProps<Props>(), {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .base-boton {
+    transition: none;
+  }
+
   .base-boton__giro {
     animation-duration: 3s;
   }

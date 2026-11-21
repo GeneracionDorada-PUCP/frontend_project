@@ -38,38 +38,44 @@ withDefaults(defineProps<Props>(), {
 .base-campo {
   display: flex;
   flex-direction: column;
-  gap: var(--espacio-sm);
+  gap: var(--espaciado-xs);
 }
 
 .base-campo__etiqueta {
-  font-size: var(--texto-secundario);
-  font-weight: 500;
-  line-height: 1.5;
+  font-size: var(--fuente-secundario);
+  font-weight: var(--peso-normal);
+  line-height: var(--interlineado-base);
   color: var(--color-texto);
 }
 
 .base-campo__asterisco {
-  margin-left: var(--espacio-xs);
-  font-weight: 700;
+  margin-left: var(--espaciado-xs);
+  font-weight: var(--peso-fuerte);
   color: var(--color-error);
 }
 
 .base-campo__mensaje {
-  font-size: var(--texto-pequeno);
+  font-size: var(--fuente-pequeno);
+  font-weight: var(--peso-normal);
+  line-height: var(--interlineado-base);
   color: var(--color-texto-secundario);
 }
 
 .base-campo__error {
   display: flex;
-  gap: var(--espacio-xs);
-  align-items: flex-start;
+  gap: var(--espaciado-xs);
+  align-items: center;
+  padding: 0;
   color: var(--color-error);
+  background: transparent;
+  border: none;
 }
 
-/* El icono acompaña al color para que el error no dependa solo de él (Estándar GUI 2.1). */
+/* El icono acompaña al color para que el error no dependa solo de él (Estándar GUI v4.0 4.1.4). */
 .base-campo__icono-error {
   flex-shrink: 0;
-  width: 1.25em;
-  height: 1.25em;
+  width: var(--icono-xs);
+  height: var(--icono-xs);
+  color: var(--color-error);
 }
 </style>

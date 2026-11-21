@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
+import { useRoute } from 'vue-router';
 
 import BaseAlerta from '@/shared/components/feedback/BaseAlerta.vue';
 import BaseEstadoVacio from '@/shared/components/feedback/BaseEstadoVacio.vue';
@@ -21,6 +22,7 @@ import { etiquetaPeriodo } from '../utils/periodosEtiquetas';
  * notas y a la libreta de cada curso. El cierre del curso se habilita desde su tarjeta.
  */
 const store = useEvaluacionesNotasStore();
+const route = useRoute();
 const toast = useToast();
 const { mensaje, tipoAlerta, manejarError, limpiarError } = useErrorApi();
 const filtro = ref('');
@@ -38,6 +40,7 @@ const cursosFiltrados = computed(() => {
       `${curso.curso} ${curso.grado} ${curso.seccion}`.toLocaleLowerCase().includes(termino),
   );
 });
+const estadosCompetenciasSeguros = computed(() => store.estadosCompetencias ?? {});
 const opcionesAnios = computed(() =>
   store.anios.map((anio) => ({ valor: anio.id, etiqueta: String(anio.anio) })),
 );
@@ -96,6 +99,30 @@ function handleAbrirCompetencias(curso: ResumenCursoNotas): void {
   cursoAbierto.value = curso;
 }
 
+async function abrirCursoDesdeRuta(): Promise<void> {
+  const asignacionCursoId =
+    typeof route.query.asignacionCursoId === 'string' ? route.query.asignacionCursoId : null;
+  if (!asignacionCursoId) {
+    return;
+  }
+
+  const anioId = typeof route.query.anioId === 'string' ? route.query.anioId : null;
+  const periodoId = typeof route.query.periodoId === 'string' ? route.query.periodoId : null;
+  if (anioId && anioId !== store.anioId) {
+    await store.seleccionarAnio(anioId);
+  }
+  if (periodoId && periodoId !== store.periodoId) {
+    await store.seleccionarPeriodo(periodoId);
+  }
+
+  const curso = store.cursos.find((item) => item.asignacionCursoId === asignacionCursoId);
+  if (!curso) {
+    return;
+  }
+  pestanaInicial.value = route.query.tab === 'competencias' ? 'competencias' : 'registro';
+  cursoAbierto.value = curso;
+}
+
 async function handleConfirmarCierre(): Promise<void> {
   const curso = cursoACerrar.value;
   if (!curso || finalizando.value) {
@@ -118,7 +145,12 @@ async function handleConfirmarCierre(): Promise<void> {
   }
 }
 
-onMounted(() => void ejecutar(() => store.inicializar()));
+onMounted(() =>
+  void ejecutar(async () => {
+    await store.inicializar();
+    await abrirCursoDesdeRuta();
+  }),
+);
 </script>
 
 <template>
@@ -180,7 +212,7 @@ onMounted(() => void ejecutar(() => store.inicializar()));
         </div>
       </div>
 
-      <div v-if="store.cargando && !store.cursos.length" class="evaluaciones__vacio" role="status">
+      <div v-if="store.cargando" class="evaluaciones__vacio" role="status">
         Cargando cursos asignados…
       </div>
       <div v-else class="evaluaciones__lista">
@@ -189,6 +221,7 @@ onMounted(() => void ejecutar(() => store.inicializar()));
           :key="curso.asignacionCursoId"
           :curso="curso"
           :validacion="store.validaciones[curso.asignacionCursoId]"
+          :estado-competencias="estadosCompetenciasSeguros[curso.asignacionCursoId]"
           @abrir="cursoAbierto = curso"
           @abrir-competencias="handleAbrirCompetencias(curso)"
           @cerrar="handlePedirCierre(curso)"

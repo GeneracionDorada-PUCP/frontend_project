@@ -28,6 +28,14 @@ export interface ResumenCursoNotas {
   fechaFinalizacion: string | null;
 }
 
+/** Estado de la segunda etapa que se muestra en la tarjeta del curso. */
+export interface EstadoCompetenciasTarjeta {
+  contenidoAreaCompleto: boolean;
+  pendientesContenido: Array<{ nombre: string; docente: string | null }>;
+  consolidacionFinalizada: boolean;
+  sinCompetenciasEvaluables: boolean;
+}
+
 /** Entregable hoja de un curso y bimestre con su contexto y avance. */
 export interface HojaCursoNotas {
   id: string;

@@ -20,11 +20,13 @@ interface Props {
   competencias: CompetenciaBimestreResumen[];
   finalizada?: boolean;
   contenidoAreaCompleto?: boolean;
+  cursosPendientes?: string[];
 }
 
 const props = withDefaults(defineProps<Props>(), {
   finalizada: false,
   contenidoAreaCompleto: false,
+  cursosPendientes: () => [],
 });
 
 const emit = defineEmits<{
@@ -103,12 +105,12 @@ const metricas = computed(() => {
           <Users :size="20" aria-hidden="true" />
         </div>
         <div class="competencias-area__metrica-cuerpo">
-          <small class="competencias-area__metrica-etiqueta">Avance de Validación</small>
+          <small class="competencias-area__metrica-etiqueta">Avance de resultados</small>
           <strong class="competencias-area__metrica-valor">
             {{ metricas.validadosEval }}/{{ metricas.totalEstudiantesEval }}
             <span class="competencias-area__porcentaje-avance">{{ metricas.porcentajeAvance }}%</span>
           </strong>
-          <span class="competencias-area__metrica-sub">Estudiantes validados</span>
+          <span class="competencias-area__metrica-sub">Estudiantes con resultado definido</span>
         </div>
       </div>
 
@@ -153,7 +155,8 @@ const metricas = computed(() => {
           {{ finalizada ? 'Competencias en solo lectura' : 'Guardar consolidación' }}
         </BaseBoton>
         <p v-if="!finalizada && !contenidoAreaCompleto" class="competencias-area__bajada-seccion">
-          La consolidación se habilitará cuando Física, Química y Biología (u otros cursos aportantes)
+          La consolidación se habilitará cuando
+          {{ cursosPendientes.length ? cursosPendientes.join(', ') : 'los cursos aportantes' }}
           cierren sus contenidos del periodo.
         </p>
       </header>
@@ -193,6 +196,14 @@ const metricas = computed(() => {
                 Validada (100%)
               </span>
               <span
+                v-else-if="c.estado === 'CALCULADA'"
+                class="tarjeta-comp__badge tarjeta-comp__badge--info"
+                title="Todos los resultados están calculados, pero aún no fueron confirmados manualmente"
+              >
+                <CheckCircle2 :size="13" aria-hidden="true" />
+                Calculada automáticamente (100%)
+              </span>
+              <span
                 v-else
                 class="tarjeta-comp__badge tarjeta-comp__badge--alerta"
               >
@@ -220,7 +231,7 @@ const metricas = computed(() => {
 
             <div class="tarjeta-comp__col tarjeta-comp__col--avance">
               <small class="tarjeta-comp__col-etiqueta">
-                Validación: {{ c.estudiantesValidados }}/{{ c.totalEstudiantes }} estudiantes
+                Resultados: {{ c.estudiantesValidados }}/{{ c.totalEstudiantes }} estudiantes
               </small>
               <div class="tarjeta-comp__barra-wrap" aria-hidden="true">
                 <div
@@ -485,6 +496,10 @@ const metricas = computed(() => {
 .tarjeta-comp__badge--exito {
   background: #dcfce7;
   color: #15803d;
+}
+.tarjeta-comp__badge--info {
+  background: #e0f2fe;
+  color: #0369a1;
 }
 .tarjeta-comp__badge--alerta {
   background: #fef3c7;

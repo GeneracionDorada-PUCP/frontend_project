@@ -29,8 +29,10 @@ async function listarSecciones(anioEscolarId: string): Promise<SeccionLibreta[]>
   return data;
 }
 
-async function consultar(matriculaId: string): Promise<LibretaNotas> {
-  const { data } = await http.get<LibretaNotas>(`/libreta-notas/matriculas/${matriculaId}`);
+async function consultar(matriculaId: string, asignacionCursoId?: string): Promise<LibretaNotas> {
+  const { data } = await http.get<LibretaNotas>(`/libreta-notas/matriculas/${matriculaId}`, {
+    params: { asignacionCursoId },
+  });
   return data;
 }
 

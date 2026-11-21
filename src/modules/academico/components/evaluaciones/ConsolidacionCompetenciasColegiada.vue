@@ -44,6 +44,7 @@ const guardando = ref(false);
 const guardandoCompetencia = ref(false);
 const finalizada = ref(false);
 const contenidoAreaCompleto = ref(false);
+const cursosPendientes = ref<string[]>([]);
 const mensajeExito = ref('');
 const { mensaje, tipoAlerta, manejarError, limpiarError } = useErrorApi();
 
@@ -51,6 +52,12 @@ const competenciaSeleccionadaId = ref<string | null>(null);
 const estudianteDetalle = ref<EstudianteConsolidacionCompetencia | null>(null);
 const drawerDetalleAbierto = ref(false);
 const modalFinalizarAbierto = ref(false);
+/** Validaciones modificadas en esta sesión: solo estas deben generar auditoría. */
+const cambiosPendientes = ref<Set<string>>(new Set());
+
+function claveValidacion(competenciaId: string, matriculaId: string): string {
+  return `${competenciaId}:${matriculaId}`;
+}
 
 /** Mapa de estudiantes indexado por competenciaId */
 const estudiantesMap = ref<Map<string, EstudianteConsolidacionCompetencia[]>>(new Map());
@@ -95,13 +102,14 @@ async function cargarDatos(): Promise<void> {
       .catch(() => null);
 
     contenidoAreaCompleto.value = preview?.contenidoAreaCompleto ?? false;
+    cursosPendientes.value = (preview?.cursosArea ?? [])
+      .filter((curso) => curso.estadoContenido !== 'FINALIZADO')
+      .map((curso) => curso.nombre);
 
     // El cierre de contenido de una asignacion no equivale al sellado colegiado. La fase de
     // competencias solo queda en lectura cuando el backend devuelve resultados persistidos o el
     // periodo ya fue cerrado institucionalmente.
-    if (preview?.origen === 'PERSISTIDO' || props.curso.periodoEstado === 'CERRADO') {
-      finalizada.value = true;
-    }
+    finalizada.value = props.curso.periodoEstado === 'CERRADO';
 
     const validacionesPersistidasMap = new Map<
       string,
@@ -110,7 +118,7 @@ async function cargarDatos(): Promise<void> {
 
     if (preview?.resultados) {
       for (const r of preview.resultados) {
-        if (r.nivelLogro) {
+        if (r.esValidacionManual && r.nivelLogro) {
           validacionesPersistidasMap.set(`${r.competenciaId}:${r.matriculaId}`, {
             nivel: r.nivelLogro.nombre as NivelLogroCNEB,
             observacion: r.observacion ?? undefined,
@@ -360,7 +368,7 @@ async function cargarDatos(): Promise<void> {
             entregableTitulo: ap.entregableTitulo,
             esPadre: false,
             cursoNombre: ap.cursoNombre,
-            docenteNombre: props.curso.docente,
+            docenteNombre: ap.docenteNombre ?? props.curso.docente,
             notaOriginal: ap.notaNumerica,
             nivelLogro: ap.nivelLogro as NivelLogroCNEB | null,
             estado: ap.nivelLogro ? 'CALIFICADO' : 'PENDIENTE',
@@ -453,16 +461,19 @@ async function cargarDatos(): Promise<void> {
           .get(comp.id)
           ?.find((e) => e.matriculaId === alu.matriculaId);
 
+        const esValidacionManual =
+          estudianteExistente?.esValidacionManual ?? Boolean(validacionPersistida);
+
         const nivelManual =
-          estudianteExistente?.estadoValidacion === 'VALIDADO'
-            ? estudianteExistente.nivelFinal
+          esValidacionManual
+            ? (estudianteExistente?.nivelFinal ?? validacionPersistida?.nivel)
             : validacionPersistida?.nivel;
 
         const observacionManual =
           estudianteExistente?.observacion ?? validacionPersistida?.observacion;
 
         const ultimoDocente =
-          estudianteExistente?.ultimoDocente ?? validacionPersistida?.docente ?? props.curso.docente;
+          estudianteExistente?.ultimoDocente ?? validacionPersistida?.docente ?? null;
 
         const fechaModificacion =
           estudianteExistente?.fechaModificacion ?? validacionPersistida?.fecha;
@@ -475,6 +486,7 @@ async function cargarDatos(): Promise<void> {
           documento: alu.documento,
           aportes: aportesEstudiante,
           nivelManual,
+          esValidacionManual,
           observacionManual,
           ultimoDocente,
           fechaModificacion,
@@ -545,8 +557,10 @@ function handleActualizarNivelEstudiante(payload: {
   est.nivelFinal = payload.nivel;
   est.observacion = payload.observacion ?? est.observacion;
   est.estadoValidacion = 'VALIDADO';
+  est.esValidacionManual = true;
   est.ultimoDocente = props.curso.docente;
   est.fechaModificacion = 'Hoy ' + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  cambiosPendientes.value.add(claveValidacion(competenciaSeleccionadaId.value, payload.matriculaId));
 
   // Recalcular el resumen de la competencia
   actualizarResumenCompetencia(competenciaSeleccionadaId.value);
@@ -600,7 +614,8 @@ async function handleGuardarCompetencia(): Promise<boolean> {
   try {
     const estudiantes = estudiantesCompetenciaActiva.value;
     const validaciones = estudiantes.flatMap((e) =>
-      e.nivelFinal
+      e.nivelFinal &&
+      cambiosPendientes.value.has(claveValidacion(competenciaSeleccionadaId.value!, e.matriculaId))
         ? [
             {
               matriculaId: e.matriculaId,
@@ -619,6 +634,12 @@ async function handleGuardarCompetencia(): Promise<boolean> {
       },
       validaciones,
     );
+
+    for (const validacion of validaciones) {
+      cambiosPendientes.value.delete(
+        claveValidacion(competenciaSeleccionadaId.value, validacion.matriculaId),
+      );
+    }
 
     actualizarResumenCompetencia(competenciaSeleccionadaId.value);
     mensajeExito.value = `Los cambios de la competencia ${competenciaActiva.value.codigo} se guardaron exitosamente en el servidor.`;
@@ -645,7 +666,10 @@ async function handleConfirmarFinalizacionFase(): Promise<void> {
 
     for (const [competenciaId, estudiantes] of estudiantesMap.value.entries()) {
       for (const e of estudiantes) {
-        if (e.nivelFinal) {
+        if (
+          e.nivelFinal &&
+          cambiosPendientes.value.has(claveValidacion(competenciaId, e.matriculaId))
+        ) {
           todasValidaciones.push({
             matriculaId: e.matriculaId,
             competenciaId,
@@ -679,6 +703,7 @@ watch(
   () => [props.curso.asignacionCursoId, props.periodoId],
   () => {
     competenciaSeleccionadaId.value = null;
+    cambiosPendientes.value.clear();
     void cargarDatos();
   },
   { immediate: true },
@@ -689,6 +714,15 @@ watch(
   <div class="colegiada">
     <BaseAlerta v-if="mensaje" :tipo="tipoAlerta">{{ mensaje }}</BaseAlerta>
     <BaseAlerta v-if="mensajeExito" tipo="exito">{{ mensajeExito }}</BaseAlerta>
+    <BaseAlerta
+      v-else-if="!finalizada && !contenidoAreaCompleto"
+      tipo="advertencia"
+      titulo="Consolidación aún bloqueada"
+    >
+      No se guardarán las validaciones de competencias mientras no cierren sus contenidos todos
+      los cursos aportantes del área. Pendientes:
+      {{ cursosPendientes.length ? cursosPendientes.join(', ') : 'uno o más cursos del área' }}.
+    </BaseAlerta>
     <BaseAlerta v-else-if="finalizada" tipo="info">
       Fase de competencias colegiada finalizada en modo solo lectura. Las notas y observaciones están protegidas contra modificaciones.
     </BaseAlerta>
@@ -707,6 +741,7 @@ watch(
         :competencias="competenciasLista"
         :finalizada="finalizada"
         :contenido-area-completo="contenidoAreaCompleto"
+        :cursos-pendientes="cursosPendientes"
         @seleccionar-competencia="competenciaSeleccionadaId = $event"
         @abrir-finalizacion-fase="modalFinalizarAbierto = true"
       />

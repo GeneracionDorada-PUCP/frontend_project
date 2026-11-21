@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import { storeToRefs } from 'pinia';
-import { useRoute } from 'vue-router';
+import { useRoute, useRouter } from 'vue-router';
 import { useErrorApi } from '@/shared/composables/useErrorApi';
 import { useAuthStore } from '@/modules/auth/stores/authStore';
 import {
@@ -65,6 +65,7 @@ import type {
 } from '../types/Entregable';
 
 const route = useRoute();
+const router = useRouter();
 const authStore = useAuthStore();
 const entregablesStore = useEntregablesStore();
 
@@ -97,6 +98,7 @@ const periodosAnio = ref<PeriodoAcademicoApiDto[]>([]);
 const periodosOrdenados = computed(() => [...periodosAnio.value].sort((a, b) => a.orden - b.orden));
 const periodoSeleccionadoId = ref<string>('');
 const competencias = ref<CompetenciaCurso[]>([]);
+const advertenciasCobertura = ref<string[]>([]);
 const competenciasMap = computed(() => {
   const mapa: Record<string, string> = {};
   for (const c of competencias.value) {
@@ -165,6 +167,23 @@ const cursoSeleccionado = computed(() => {
       : 'Sin periodo disponible',
   };
 });
+
+function abrirConsolidacionCompetencias(): void {
+  const curso = cursoSeleccionado.value;
+  const periodo = periodoSeleccionado.value;
+  if (!curso || !periodo) {
+    return;
+  }
+  void router.push({
+    name: 'docente-entregables',
+    query: {
+      anioId: curso.anioEscolarId,
+      periodoId: periodo.id,
+      asignacionCursoId: curso.id,
+      tab: 'competencias',
+    },
+  });
+}
 
 const estadoPeriodo = computed(
   () => entregablesStore.estadoPeriodoVigente ?? periodoSeleccionado.value?.estado ?? null,
@@ -695,6 +714,15 @@ watch(
       }
       cursoFinalizadoEnPeriodo.value = finalizado;
       contextoPeriodo.value = contexto;
+      try {
+        const advertencias = await entregablesService.obtenerAdvertenciasCoberturaMinima(
+          curso.id,
+          contexto.periodo.id,
+        );
+        advertenciasCobertura.value = advertencias.advertencias.map((item) => item.mensaje);
+      } catch {
+        advertenciasCobertura.value = [];
+      }
     } catch (error) {
       if (vigente) {
         if (error instanceof ErrorContextoPeriodo) {
@@ -744,6 +772,15 @@ async function handleSeleccionarPeriodo(idPeriodo: string): Promise<void> {
     }
     cursoFinalizadoEnPeriodo.value = finalizado;
     contextoPeriodo.value = contexto;
+    try {
+      const advertencias = await entregablesService.obtenerAdvertenciasCoberturaMinima(
+        curso.id,
+        contexto.periodo.id,
+      );
+      advertenciasCobertura.value = advertencias.advertencias.map((item) => item.mensaje);
+    } catch {
+      advertenciasCobertura.value = [];
+    }
   } catch (error) {
     if (error instanceof ErrorContextoPeriodo) {
       errorContexto.value = error.message;
@@ -1020,6 +1057,9 @@ async function handleConfirmarGuardar(): Promise<void> {
       <BaseAlerta v-if="errorResumen" tipo="error"
         >No se pudo consultar el resumen: {{ errorResumen }}</BaseAlerta
       >
+      <BaseAlerta v-for="advertencia in advertenciasCobertura" :key="advertencia" tipo="advertencia">
+        {{ advertencia }} Puedes crear el entregable y registrar notas; esta advertencia es preventiva.
+      </BaseAlerta>
       <EntregableResumenPonderaciones v-if="resumen" :resumen="resumen">
         <template #acciones>
           <div class="acciones-distribucion">
@@ -1144,6 +1184,9 @@ async function handleConfirmarGuardar(): Promise<void> {
             evaluado contribuye a la consolidación de la competencia.
           </p>
         </div>
+        <BaseBoton :icono="ChartColumn" variante="secundario" @click="abrirConsolidacionCompetencias">
+          Abrir consolidación
+        </BaseBoton>
       </div>
 
       <div v-if="!competencias.length" class="academico-panel">

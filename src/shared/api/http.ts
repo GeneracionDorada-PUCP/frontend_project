@@ -27,6 +27,9 @@ export function configurarSesionHttp(configuracion: ConfiguracionSesionHttp): vo
  */
 export const TIEMPO_ESPERA_MS = 15000;
 
+/** Operaciones de cierre/consolidación: pueden procesar todo el grupo y tardar más. */
+export const TIEMPO_OPERACION_ACADEMICA_MS = 120000;
+
 /** Única instancia de Axios del frontend (Estándar de programación 2.2.10). */
 export const http = axios.create({
   // Sin `.env` el login daría 404 en `/auth/login`; en desarrollo `/api` lo reenvía el proxy de Vite.

@@ -4,6 +4,7 @@ export type EstadoConsolidacion =
 export interface AporteEvidenciaConsolidacion {
   cursoId: string;
   cursoNombre: string;
+  docenteNombre?: string | null;
   entregableId: string;
   entregableTitulo: string;
   notaNumerica: number | null;
@@ -44,6 +45,7 @@ export interface ValidacionCompetenciaEstudiantePayload {
 }
 
 export interface ConsolidacionNotasRespuesta {
+  consolidacionConfirmada?: boolean;
   asignacionCursoId: string;
   periodoAcademicoId: string;
   anioEscolarId: string;
@@ -53,12 +55,14 @@ export interface ConsolidacionNotasRespuesta {
   resultados: ResultadoConsolidacion[];
   notasPersistidas: number;
   completo: boolean;
+  sinCompetenciasEvaluables?: boolean;
   observaciones: string[];
   origen: 'CALCULADO' | 'PERSISTIDO';
   cursosArea?: Array<{
     id: string;
     nombre: string;
     codigo?: string;
+    docente?: string | null;
     estadoContenido: 'EN_PROCESO' | 'FINALIZADO';
   }>;
   contenidoAreaCompleto?: boolean;

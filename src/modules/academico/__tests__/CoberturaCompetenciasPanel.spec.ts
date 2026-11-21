@@ -49,10 +49,11 @@ describe('CoberturaCompetenciasPanel', () => {
     expect(wrapper.find('.cobertura__estado--exito').exists()).toBe(true);
   });
 
-  it('muestra las tarjetas de competencias con el conteo de hojas terminales y nombres de hojas', () => {
+  it('muestra las tarjetas de competencias con el conteo de hojas terminales y nombres de hojas', async () => {
     const wrapper = mount(CoberturaCompetenciasPanel, {
       props: { cobertura: coberturaMock },
     });
+    await wrapper.get('.cobertura__disparador').trigger('click');
 
     const tarjetas = wrapper.findAll('.cobertura__tarjeta');
     expect(tarjetas).toHaveLength(3);
@@ -78,7 +79,7 @@ describe('CoberturaCompetenciasPanel', () => {
     expect(tarjetas[2]!.text()).toContain('Cubierta en Unidad 2 (Hoja 2.2)');
   });
 
-  it('muestra advertencia cuando una competencia no tiene hojas terminales asignadas', () => {
+  it('muestra advertencia cuando una competencia no tiene hojas terminales asignadas', async () => {
     const coberturaIncompleta: CoberturaCurso = {
       ...coberturaMock,
       todasLasCompetenciasCubiertas: false,
@@ -92,6 +93,7 @@ describe('CoberturaCompetenciasPanel', () => {
     const wrapper = mount(CoberturaCompetenciasPanel, {
       props: { cobertura: coberturaIncompleta },
     });
+    await wrapper.get('.cobertura__disparador').trigger('click');
 
     const tarjetas = wrapper.findAll('.cobertura__tarjeta');
     expect(tarjetas[2]!.text()).toContain('0 hojas terminales');
@@ -101,7 +103,7 @@ describe('CoberturaCompetenciasPanel', () => {
     );
   });
 
-  it('no cuenta entregables en estado BORRADOR para las competencias', () => {
+  it('no cuenta entregables en estado BORRADOR para las competencias', async () => {
     const coberturaConBorrador: CoberturaCurso = {
       ...coberturaMock,
       hojas: [
@@ -113,6 +115,7 @@ describe('CoberturaCompetenciasPanel', () => {
     const wrapper = mount(CoberturaCompetenciasPanel, {
       props: { cobertura: coberturaConBorrador },
     });
+    await wrapper.get('.cobertura__disparador').trigger('click');
 
     const tarjetas = wrapper.findAll('.cobertura__tarjeta');
     expect(tarjetas[0]!.text()).toContain('1 hoja terminal');

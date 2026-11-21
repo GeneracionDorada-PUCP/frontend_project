@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import BaseSelect from '@/shared/components/forms/BaseSelect.vue';
 import { entregablesApiService } from '../services/entregablesApiService';
+import { consolidacionNotasService } from '../services/consolidacionNotasService';
 import { evaluacionesNotasService } from '../services/evaluacionesNotasService';
 import { finalizacionCursoService } from '../services/finalizacionCursoService';
 import { periodoAcademicoService } from '../services/periodoAcademicoService';
@@ -174,6 +175,7 @@ describe('Evaluaciones y notas', () => {
   beforeEach(() => {
     setActivePinia(createPinia());
     vi.restoreAllMocks();
+    vi.spyOn(consolidacionNotasService, 'previsualizar').mockRejectedValue(new Error('Sin respuesta'));
   });
   afterEach(() => vi.restoreAllMocks());
 
@@ -229,18 +231,34 @@ describe('Evaluaciones y notas', () => {
     expect(boton(wrapper, 'Finalizar curso')?.attributes('disabled')).toBeUndefined();
   });
 
-  it('habilita cerrar desde la tarjeta cuando A4 confirma que se puede', async () => {
-    const { finalizar, resumir } = preparar([curso(completo)], validacion());
-    finalizar.mockResolvedValue({} as never);
+  it('abre el detalle para revisar el cierre cuando A4 confirma que se puede', async () => {
+    preparar([curso(completo)], validacion());
 
     const wrapper = await montar();
     expect(wrapper.text()).toContain('Listo para cerrar');
-    await boton(wrapper, 'Cerrar notas')!.trigger('click');
-    await wrapper.get('.confirmar-cierre').trigger('click');
-    await flushPromises();
+    expect(boton(wrapper, 'Revisar cierre · etapa 1/2')).toBeDefined();
+    expect(boton(wrapper, 'Cerrar notas')).toBeUndefined();
+  });
 
-    expect(finalizar).toHaveBeenCalledWith('a1', 'p4');
-    expect(resumir).toHaveBeenCalledTimes(2);
+  it('permite cerrar un curso sin entregables cuando A4 confirma que no requiere competencias', async () => {
+    preparar(
+      [
+        curso({
+          ...completo,
+          entregablesHoja: 0,
+          entregablesCompletos: 0,
+          registrosCalificados: 0,
+          registrosExigidos: 0,
+        }),
+      ],
+      validacion({ resumen: { ...validacion().resumen, competencias: 0, resultados: 0 } }),
+    );
+
+    const wrapper = await montar();
+
+    expect(wrapper.text()).toContain('Listo para cerrar');
+    expect(boton(wrapper, 'Revisar cierre')).toBeDefined();
+    expect(wrapper.text()).not.toContain('Sin entregables');
   });
 
   it('con notas completas pero bloqueo de A4 no ofrece cerrar y explica el motivo', async () => {
@@ -258,11 +276,8 @@ describe('Evaluaciones y notas', () => {
 
     expect(wrapper.text()).toContain('Faltan requisitos para cerrar');
     expect(wrapper.text()).toContain('La competencia "X" no tiene entregables.');
-    const btnCerrar = boton(wrapper, 'Cerrar notas');
-    expect(btnCerrar).toBeDefined();
-    expect(btnCerrar!.attributes('disabled')).toBeDefined();
-    const wrap = wrapper.find('.tarjeta-curso__cierre-wrap');
-    expect(wrap.attributes('title')).toContain('La competencia "X" no tiene entregables.');
+    expect(boton(wrapper, 'Registrar notas · etapa 1/2')).toBeDefined();
+    expect(wrapper.find('.tarjeta-curso__cierre-wrap').exists()).toBe(false);
   });
 
   it('con empates bimodal muestra mensaje general en la tarjeta sin listar nombres individuales de alumnos', async () => {
@@ -291,7 +306,7 @@ describe('Evaluaciones y notas', () => {
     expect(wrapper.text()).not.toContain('Alvarez Rosas, Belen');
   });
 
-  it('un curso finalizado solo ofrece ver resultados', async () => {
+  it('un curso finalizado sin consolidación confirmada ofrece consolidar competencias', async () => {
     preparar([
       curso({
         ...completo,
@@ -304,8 +319,37 @@ describe('Evaluaciones y notas', () => {
 
     expect(wrapper.text()).toContain('Curso cerrado');
     expect(wrapper.text()).toContain('Cerrado el 01/05/2026');
-    expect(boton(wrapper, 'Ver resultados')).toBeDefined();
+    expect(boton(wrapper, 'Consolidar competencias')).toBeDefined();
     expect(boton(wrapper, 'Registrar notas')).toBeUndefined();
+  });
+
+  it('marca como completada la etapa de competencias cuando todas quedaron no trabajadas', async () => {
+    preparar([
+      curso({
+        ...completo,
+        estadoFinalizacion: 'FINALIZADO',
+        fechaFinalizacion: '2026-05-01T12:00:00Z',
+      }),
+    ]);
+    vi.mocked(consolidacionNotasService.previsualizar).mockResolvedValue({
+      resultados: [{ estado: 'NO_TRABAJADA' }],
+      cursosArea: [],
+      contenidoAreaCompleto: true,
+    } as never);
+
+    const wrapper = await montar();
+
+    expect(wrapper.text()).toContain('Etapa 2/2 completada');
+    expect(boton(wrapper, 'Consolidar competencias')).toBeUndefined();
+    expect(boton(wrapper, 'Ver resultados')).toBeDefined();
+  });
+
+  it('prioriza el periodo cerrado aunque los contenidos estén finalizados', async () => {
+    preparar([curso({ ...completo, estadoFinalizacion: 'FINALIZADO', periodoEstado: 'CERRADO' })]);
+    const wrapper = await montar();
+    expect(wrapper.text()).toContain('Periodo cerrado');
+    expect(boton(wrapper, 'Ver resultados')).toBeDefined();
+    expect(boton(wrapper, 'Consolidar competencias')).toBeUndefined();
   });
 
   it('filtra por el bimestre elegido con los periodos reales del año', async () => {

@@ -1134,10 +1134,15 @@ function imprimir(): void {
           <!-- LEVEL 2: VISTA DE NOTAS DE UN SOLO ESTUDIANTE -->
           <template v-else>
             <div class="libreta-nivel2-nav">
-              <button type="button" class="libreta-btn-regresar" @click="volverALista">
-                <ArrowLeft :size="18" aria-hidden="true" />
-                <span>Volver a la nómina de estudiantes</span>
-              </button>
+              <BaseBoton
+                variante="secundario"
+                tamano="sm"
+                class="libreta-btn-regresar"
+                :icono="ArrowLeft"
+                @click="volverALista"
+              >
+                Volver a la nómina de estudiantes
+              </BaseBoton>
             </div>
 
             <!-- Ficha del estudiante -->
@@ -1267,14 +1272,14 @@ function imprimir(): void {
                           :y1="guia.y"
                           x2="490"
                           :y2="guia.y"
-                          :stroke="guia.val === 0 ? '#94A3B8' : '#E2E8F0'"
+                          :stroke="guia.val === 0 ? 'var(--color-borde)' : 'var(--color-borde-suave)'"
                           :stroke-dasharray="guia.val === 0 ? undefined : '4'"
                           :stroke-width="guia.val === 0 ? '1.5' : '1'"
                         />
                         <text
                           x="38"
                           :y="guia.y + 4"
-                          fill="#64748B"
+                          fill="var(--color-texto-secundario)"
                           font-size="11"
                           font-weight="600"
                           text-anchor="end"
@@ -1290,7 +1295,7 @@ function imprimir(): void {
                       x="270"
                       y="105"
                       text-anchor="middle"
-                      fill="#94A3B8"
+                      fill="var(--color-texto-secundario)"
                       font-size="12"
                       font-weight="600"
                     >
@@ -1302,7 +1307,7 @@ function imprimir(): void {
                       v-if="puntosCurvaSvg.length > 1"
                       :points="polilineaCurvaPuntos"
                       fill="none"
-                      stroke="#2563EB"
+                      stroke="var(--color-primario)"
                       stroke-width="3"
                       stroke-linecap="round"
                       stroke-linejoin="round"
@@ -1314,15 +1319,15 @@ function imprimir(): void {
                         :cx="pt.x"
                         :cy="pt.y"
                         r="6"
-                        fill="#2563EB"
-                        stroke="#FFFFFF"
+                        fill="var(--color-primario)"
+                        stroke="var(--color-superficie)"
                         stroke-width="2"
                       />
                       <text
                         :x="pt.x"
                         :y="pt.y - 12"
                         text-anchor="middle"
-                        fill="#1E40AF"
+                        fill="var(--color-primario)"
                         font-size="12"
                         font-weight="700"
                       >
@@ -1338,7 +1343,7 @@ function imprimir(): void {
                         :x="eje.x"
                         y="212"
                         text-anchor="middle"
-                        fill="#64748B"
+                        fill="var(--color-texto-secundario)"
                         font-size="11"
                         font-weight="500"
                       >
@@ -1790,7 +1795,7 @@ function imprimir(): void {
                 <path
                   d="M 10 26 Q 30 6 55 24 T 95 18 T 130 25 T 150 14"
                   fill="none"
-                  stroke="#1E40AF"
+                  stroke="var(--color-primario)"
                   stroke-width="1.6"
                   stroke-linecap="round"
                 />
@@ -1806,7 +1811,7 @@ function imprimir(): void {
                 <path
                   d="M 12 24 Q 45 8 70 26 T 110 16 T 135 26 T 152 12"
                   fill="none"
-                  stroke="#1E40AF"
+                  stroke="var(--color-primario)"
                   stroke-width="1.6"
                   stroke-linecap="round"
                 />
@@ -1822,7 +1827,7 @@ function imprimir(): void {
                 <path
                   d="M 8 22 Q 35 10 60 22 T 98 14 T 128 24 T 154 16"
                   fill="none"
-                  stroke="#1E40AF"
+                  stroke="var(--color-primario)"
                   stroke-width="1.6"
                   stroke-linecap="round"
                 />
@@ -1838,29 +1843,29 @@ function imprimir(): void {
           <footer class="libreta-print-footer">
             <div class="libreta-print-qr-wrap">
               <svg viewBox="0 0 50 50" class="libreta-print-qr-svg" width="46" height="46">
-                <rect width="50" height="50" fill="#FFFFFF" />
-                <rect x="2" y="2" width="14" height="14" fill="#0F172A" />
-                <rect x="5" y="5" width="8" height="8" fill="#FFFFFF" />
-                <rect x="7" y="7" width="4" height="4" fill="#0F172A" />
-                <rect x="34" y="2" width="14" height="14" fill="#0F172A" />
-                <rect x="37" y="5" width="8" height="8" fill="#FFFFFF" />
-                <rect x="39" y="7" width="4" height="4" fill="#0F172A" />
-                <rect x="2" y="34" width="14" height="14" fill="#0F172A" />
-                <rect x="5" y="37" width="8" height="8" fill="#FFFFFF" />
-                <rect x="7" y="39" width="4" height="4" fill="#0F172A" />
-                <rect x="20" y="4" width="3" height="3" fill="#0F172A" />
-                <rect x="26" y="7" width="3" height="3" fill="#0F172A" />
-                <rect x="20" y="12" width="3" height="3" fill="#0F172A" />
-                <rect x="4" y="20" width="3" height="3" fill="#0F172A" />
-                <rect x="10" y="24" width="3" height="3" fill="#0F172A" />
-                <rect x="20" y="20" width="10" height="10" fill="#0F172A" />
-                <rect x="23" y="23" width="4" height="4" fill="#FFFFFF" />
-                <rect x="36" y="22" width="3" height="3" fill="#0F172A" />
-                <rect x="42" y="26" width="3" height="3" fill="#0F172A" />
-                <rect x="20" y="36" width="3" height="3" fill="#0F172A" />
-                <rect x="26" y="40" width="3" height="3" fill="#0F172A" />
-                <rect x="36" y="36" width="4" height="4" fill="#0F172A" />
-                <rect x="42" y="42" width="4" height="4" fill="#0F172A" />
+                <rect width="50" height="50" fill="var(--color-superficie)" />
+                <rect x="2" y="2" width="14" height="14" fill="var(--color-texto)" />
+                <rect x="5" y="5" width="8" height="8" fill="var(--color-superficie)" />
+                <rect x="7" y="7" width="4" height="4" fill="var(--color-texto)" />
+                <rect x="34" y="2" width="14" height="14" fill="var(--color-texto)" />
+                <rect x="37" y="5" width="8" height="8" fill="var(--color-superficie)" />
+                <rect x="39" y="7" width="4" height="4" fill="var(--color-texto)" />
+                <rect x="2" y="34" width="14" height="14" fill="var(--color-texto)" />
+                <rect x="5" y="37" width="8" height="8" fill="var(--color-superficie)" />
+                <rect x="7" y="39" width="4" height="4" fill="var(--color-texto)" />
+                <rect x="20" y="4" width="3" height="3" fill="var(--color-texto)" />
+                <rect x="26" y="7" width="3" height="3" fill="var(--color-texto)" />
+                <rect x="20" y="12" width="3" height="3" fill="var(--color-texto)" />
+                <rect x="4" y="20" width="3" height="3" fill="var(--color-texto)" />
+                <rect x="10" y="24" width="3" height="3" fill="var(--color-texto)" />
+                <rect x="20" y="20" width="10" height="10" fill="var(--color-texto)" />
+                <rect x="23" y="23" width="4" height="4" fill="var(--color-superficie)" />
+                <rect x="36" y="22" width="3" height="3" fill="var(--color-texto)" />
+                <rect x="42" y="26" width="3" height="3" fill="var(--color-texto)" />
+                <rect x="20" y="36" width="3" height="3" fill="var(--color-texto)" />
+                <rect x="26" y="40" width="3" height="3" fill="var(--color-texto)" />
+                <rect x="36" y="36" width="4" height="4" fill="var(--color-texto)" />
+                <rect x="42" y="42" width="4" height="4" fill="var(--color-texto)" />
               </svg>
             </div>
 

@@ -428,8 +428,8 @@ async function removerTutoria(): Promise<void> {
   justify-content: center;
   width: 44px;
   height: 44px;
-  background: #7c3aed;
-  color: #ffffff;
+  background: var(--color-primario);
+  color: var(--color-texto-invertido);
   border-radius: var(--radio);
   flex-shrink: 0;
 }
@@ -492,7 +492,7 @@ async function removerTutoria(): Promise<void> {
 }
 
 .text-success {
-  color: #16a34a;
+  color: var(--color-exito);
 }
 
 .tutoria-actual-datos {
@@ -502,10 +502,9 @@ async function removerTutoria(): Promise<void> {
 }
 
 .etiqueta-sub {
-  font-size: 11px;
+  font-size: var(--fuente-pequeno);
   font-weight: 600;
-  color: #16a34a;
-  text-transform: uppercase;
+  color: var(--color-exito);
   letter-spacing: 0.5px;
 }
 
@@ -711,7 +710,7 @@ async function removerTutoria(): Promise<void> {
   background: var(--color-fondo);
   padding: 2px 8px;
   border-radius: var(--radio-sm);
-  font-size: 11px;
+  font-size: var(--fuente-pequeno);
   font-weight: 600;
   color: var(--color-texto);
 }

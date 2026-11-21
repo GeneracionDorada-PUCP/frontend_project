@@ -187,7 +187,6 @@ function handleMarcar(matriculaId: string, estado: EstadoAsistencia, evento: Eve
   font-size: var(--texto-secundario);
   font-weight: 700;
   color: var(--color-texto-secundario);
-  text-transform: uppercase;
   letter-spacing: 0.04em;
   background-color: var(--color-fondo);
 }

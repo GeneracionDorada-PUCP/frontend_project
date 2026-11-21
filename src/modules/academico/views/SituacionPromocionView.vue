@@ -21,6 +21,7 @@ import {
   XCircle,
 } from '@lucide/vue';
 import PageHeader from '@/shared/components/layout/PageHeader.vue';
+import BaseBoton from '@/shared/components/forms/BaseBoton.vue';
 import { usePromocionStore } from '../stores/promocionStore';
 import type { AreaPromocion, SituacionAcademica, SituacionPromocion } from '../types/Promocion';
 
@@ -528,10 +529,15 @@ async function imprimir() {
             <h3>Detalle de situación académica</h3>
           </div>
           <div class="promocion__detalle-topbar-acciones" data-html2canvas-ignore>
-            <button type="button" class="promocion__btn-imprimir" @click="imprimir">
-              <Printer :size="14" />
-              <span>Imprimir ficha</span>
-            </button>
+            <BaseBoton
+              variante="secundario"
+              tamano="sm"
+              class="promocion__btn-imprimir"
+              :icono="Printer"
+              @click="imprimir"
+            >
+              Imprimir ficha
+            </BaseBoton>
             <button type="button" class="promocion__btn-cerrar" aria-label="Cerrar detalle" @click="seleccion = null">
               <X :size="16" />
             </button>

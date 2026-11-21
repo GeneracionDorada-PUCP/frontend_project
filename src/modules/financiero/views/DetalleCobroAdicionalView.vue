@@ -5,6 +5,8 @@ import { ArrowLeft, Receipt, Search } from '@lucide/vue';
 
 import BaseAlerta from '@/shared/components/feedback/BaseAlerta.vue';
 import BaseLoader from '@/shared/components/feedback/BaseLoader.vue';
+import BaseBoton from '@/shared/components/forms/BaseBoton.vue';
+import BaseInput from '@/shared/components/forms/BaseInput.vue';
 import { useErrorApi } from '@/shared/composables/useErrorApi';
 import {
   formatearFecha,
@@ -156,11 +158,11 @@ onMounted(async () => {
       <section class="panel" aria-labelledby="titulo-alumnos">
         <header class="panel__encabezado">
           <h2 id="titulo-alumnos" class="panel__titulo">Alumnos</h2>
-          <label class="buscador">
-            <Search aria-hidden="true" />
-            <span class="visualmente-oculto">Buscar alumno</span>
-            <input v-model="buscar" type="search" placeholder="Buscar por nombre o código" />
-          </label>
+          <BaseInput
+            v-model="buscar"
+            tipo="search"
+            placeholder="Buscar por nombre o código"
+          />
         </header>
         <nav class="pestanas" aria-label="Filtrar alumnos por estado">
           <button
@@ -202,14 +204,16 @@ onMounted(async () => {
                 </td>
                 <td>{{ formatearFechaDeInstante(alumno.fechaPago) }}</td>
                 <td>
-                  <button
+                  <BaseBoton
                     v-if="alumno.comprobanteId"
-                    type="button"
+                    variante="secundario"
+                    tamano="sm"
                     class="boton-tabla"
+                    :icono="Receipt"
                     @click="handleVerComprobante(alumno.comprobanteId)"
                   >
-                    <Receipt aria-hidden="true" /> Comprobante
-                  </button>
+                    Comprobante
+                  </BaseBoton>
                 </td>
               </tr>
               <tr v-if="alumnosFiltrados.length === 0">

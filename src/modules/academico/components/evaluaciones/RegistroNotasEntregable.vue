@@ -286,9 +286,15 @@ watch(hojaId, (id) => void cargar(id), { immediate: true });
 
 <template>
   <div class="registro">
-    <button class="registro__volver" type="button" @click="handleVolver">
-      <ArrowLeft :size="17" aria-hidden="true" /> Volver a entregables
-    </button>
+    <BaseBoton
+      variante="secundario"
+      tamano="sm"
+      class="registro__volver"
+      :icono="ArrowLeft"
+      @click="handleVolver"
+    >
+      Volver a entregables
+    </BaseBoton>
 
     <BaseAlerta v-if="mensaje" :tipo="tipoAlerta">
       {{ mensaje }}

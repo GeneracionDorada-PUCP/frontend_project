@@ -786,7 +786,7 @@ const pestanas = computed<Pestana[]>(() => [
 }
 .filtros-conflicto {
   margin: var(--espacio-md) 0 0;
-  color: var(--color-error, #b91c1c);
+  color: var(--color-error);
   font-size: var(--texto-pequeno);
 }
 .filtro-busqueda {

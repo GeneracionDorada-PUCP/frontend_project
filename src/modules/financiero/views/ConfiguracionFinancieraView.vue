@@ -10,6 +10,7 @@ import {
 import { isAxiosError } from 'axios';
 
 import BaseModalConfirmacion from '@/shared/components/overlays/BaseModalConfirmacion.vue';
+import BaseBoton from '@/shared/components/forms/BaseBoton.vue';
 import ModalCrearAnioEscolar from '../components/ModalCrearAnioEscolar.vue';
 import TarjetaAnioEscolar from '../components/TarjetaAnioEscolar.vue';
 import { configuracionFinancieraService } from '../services/configuracionFinancieraService';
@@ -280,7 +281,13 @@ async function confirmarCerrar(): Promise<void> {
     <div v-else-if="errorCarga" class="estado-pantalla estado-pantalla--error">
       <AlertCircle class="icono-estado" aria-hidden="true" />
       <p>{{ errorCarga }}</p>
-      <button type="button" class="boton-reintentar" @click="cargarAnios">Reintentar</button>
+      <BaseBoton
+        variante="secundario"
+        class="boton-reintentar"
+        @click="cargarAnios"
+      >
+        Reintentar
+      </BaseBoton>
     </div>
 
     <!-- Contenido principal según los 4 escenarios -->

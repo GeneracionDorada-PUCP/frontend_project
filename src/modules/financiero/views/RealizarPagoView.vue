@@ -64,14 +64,15 @@ onMounted(async () => {
 
 <template>
   <section class="realizar-pago">
-    <button
-      type="button"
+    <BaseBoton
+      variante="secundario"
+      tamano="sm"
       class="realizar-pago__volver"
+      :icono="ArrowLeft"
       @click="router.push({ name: 'apoderado-pago-detalle', params: { obligacionId } })"
     >
-      <ArrowLeft aria-hidden="true" />
       Volver al detalle
-    </button>
+    </BaseBoton>
 
     <header>
       <h1 class="realizar-pago__titulo">Realizar pago</h1>

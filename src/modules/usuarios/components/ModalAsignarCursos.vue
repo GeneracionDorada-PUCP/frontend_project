@@ -371,7 +371,7 @@ async function guardar(): Promise<void> {
   width: 44px;
   height: 44px;
   background: var(--color-primario);
-  color: #ffffff;
+  color: var(--color-texto-invertido);
   border-radius: var(--radio);
   flex-shrink: 0;
 }
@@ -401,18 +401,18 @@ async function guardar(): Promise<void> {
 .meta-badge {
   padding: 2px 8px;
   border-radius: var(--radio-pildora);
-  font-size: 11px;
+  font-size: var(--fuente-pequeno);
   font-weight: 600;
 }
 
 .badge-activo {
-  background: rgba(34, 197, 94, 0.15);
-  color: #15803d;
+  background: var(--color-exito-15, rgba(34, 197, 94, 0.15));
+  color: var(--color-exito);
 }
 
 .badge-inactivo {
-  background: rgba(239, 68, 68, 0.15);
-  color: #b91c1c;
+  background: var(--color-error-15, rgba(239, 68, 68, 0.15));
+  color: var(--color-error);
 }
 
 .toolbar {
@@ -588,7 +588,7 @@ async function guardar(): Promise<void> {
 }
 
 .curso-codigo-tag {
-  font-size: 11px;
+  font-size: var(--fuente-pequeno);
   font-weight: 600;
   color: var(--color-primario);
   letter-spacing: 0.5px;

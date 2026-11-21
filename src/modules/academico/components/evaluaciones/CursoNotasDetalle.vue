@@ -279,9 +279,15 @@ watch(
 
     <template v-else>
       <div class="curso__barra">
-        <button class="curso__volver" type="button" @click="emit('volver')">
-          <ArrowLeft :size="17" aria-hidden="true" /> Volver a mis cursos
-        </button>
+        <BaseBoton
+          variante="secundario"
+          tamano="sm"
+          class="curso__volver"
+          :icono="ArrowLeft"
+          @click="emit('volver')"
+        >
+          Volver a mis cursos
+        </BaseBoton>
       </div>
 
       <header class="curso__banner academico-panel">

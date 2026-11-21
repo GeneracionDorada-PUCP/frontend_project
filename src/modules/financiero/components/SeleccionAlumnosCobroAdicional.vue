@@ -2,6 +2,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import { ChevronDown, ChevronRight, Search, X } from '@lucide/vue';
+import BaseBoton from '@/shared/components/forms/BaseBoton.vue';
 import type { SeccionVacantes } from '@/modules/matricula/types/Matricula';
 import type { CandidatoCobro } from '@/modules/financiero/types/PagosAdmin';
 
@@ -530,12 +531,20 @@ function aplicarModal(): void {
           <small>Los cambios se guardarán al aplicar la selección.</small>
 
           <div class="acciones-modal">
-            <button type="button" class="boton-secundario" @click="cerrarModal">
+            <BaseBoton
+              variante="cancelar"
+              class="boton-secundario"
+              @click="cerrarModal"
+            >
               Cancelar
-            </button>
-            <button type="button" class="boton-primario" @click="aplicarModal">
+            </BaseBoton>
+            <BaseBoton
+              variante="primario"
+              class="boton-primario"
+              @click="aplicarModal"
+            >
               Aplicar selección
-            </button>
+            </BaseBoton>
           </div>
         </footer>
       </section>

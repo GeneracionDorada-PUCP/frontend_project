@@ -82,7 +82,8 @@ function handleTeclas(evento: KeyboardEvent): void {
   position: fixed;
   inset: 0;
   z-index: var(--z-modal);
-  background-color: rgba(15, 23, 42, 0.45);
+  background-color: var(--color-overlay);
+  backdrop-filter: blur(4px);
 }
 
 .drawer {

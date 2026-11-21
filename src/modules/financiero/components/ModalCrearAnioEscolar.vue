@@ -3,6 +3,7 @@ import { computed, ref, watch } from 'vue';
 import { AlertCircle, X } from '@lucide/vue';
 import { isAxiosError } from 'axios';
 
+import BaseBoton from '@/shared/components/forms/BaseBoton.vue';
 import CampoFecha from '@/modules/matricula/components/CampoFecha.vue';
 import { configuracionFinancieraService } from '../services/configuracionFinancieraService';
 import type {
@@ -650,17 +651,23 @@ async function handleCrear(): Promise<void> {
         </div>
 
         <footer class="modal-crear__pie">
-          <button type="button" class="boton-cancelar" :disabled="guardando" @click="cerrar">
+          <BaseBoton
+            variante="cancelar"
+            class="boton-cancelar"
+            :deshabilitado="guardando"
+            @click="cerrar"
+          >
             Cancelar
-          </button>
-          <button
-            type="button"
+          </BaseBoton>
+          <BaseBoton
+            variante="primario"
             class="boton-crear"
-            :disabled="guardando || !formularioValido"
+            :deshabilitado="guardando || !formularioValido"
+            :cargando="guardando"
             @click="handleCrear"
           >
             {{ guardando ? 'Creando año escolar...' : 'Crear año escolar' }}
-          </button>
+          </BaseBoton>
         </footer>
       </div>
     </div>

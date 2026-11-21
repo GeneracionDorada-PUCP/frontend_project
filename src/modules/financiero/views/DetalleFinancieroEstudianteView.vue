@@ -5,6 +5,7 @@ import { ArrowLeft, Receipt } from '@lucide/vue';
 
 import BaseAlerta from '@/shared/components/feedback/BaseAlerta.vue';
 import BaseLoader from '@/shared/components/feedback/BaseLoader.vue';
+import BaseBoton from '@/shared/components/forms/BaseBoton.vue';
 import { useErrorApi } from '@/shared/composables/useErrorApi';
 import {
   formatearFecha,
@@ -140,15 +141,16 @@ onMounted(async () => {
                   </span>
                 </td>
                 <td>
-                  <button
+                  <BaseBoton
                     v-if="obligacion.comprobanteId"
-                    type="button"
+                    variante="secundario"
+                    tamano="sm"
                     class="boton-tabla"
+                    :icono="Receipt"
                     @click="handleVerComprobante(obligacion.comprobanteId)"
                   >
-                    <Receipt aria-hidden="true" />
                     {{ formatearFechaDeInstante(obligacion.fechaPago) }}
-                  </button>
+                  </BaseBoton>
                   <span v-else class="tabla__secundario">
                     {{ formatearFechaDeInstante(obligacion.fechaPago) }}
                   </span>

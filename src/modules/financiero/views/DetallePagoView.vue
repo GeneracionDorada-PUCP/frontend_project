@@ -69,10 +69,15 @@ onMounted(async () => {
 
 <template>
   <section class="detalle-pago">
-    <button type="button" class="detalle-pago__volver" @click="volverAPagos">
-      <ArrowLeft aria-hidden="true" />
+    <BaseBoton
+      variante="secundario"
+      tamano="sm"
+      class="detalle-pago__volver"
+      :icono="ArrowLeft"
+      @click="volverAPagos"
+    >
       Volver a Pagos y pensiones
-    </button>
+    </BaseBoton>
 
     <span v-if="cobro" class="detalle-pago__periodo">Periodo escolar {{ cobro.anio }}</span>
 

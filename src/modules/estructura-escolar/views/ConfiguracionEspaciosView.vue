@@ -432,7 +432,6 @@ function textoClases(cantidad: number): string {
 .espacios__tabla th {
   font-size: var(--texto-secundario);
   color: var(--color-texto-secundario);
-  text-transform: uppercase;
   background-color: var(--color-fondo);
 }
 

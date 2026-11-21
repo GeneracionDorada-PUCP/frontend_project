@@ -1,80 +1,222 @@
 /*
- * Variables globales del Estándar GUI v3.0. Ningún componente usa un color,
- * tamaño o espaciado escrito a mano: se toma de aquí (Estándar de programación 2.2.15).
+ * Variables globales del Estándar GUI v4.0. Ningún componente usa un color,
+ * tamaño, radio, sombra o espaciado escrito a mano: se toma de aquí (Sección 2 y 9).
  */
 :root {
-  /* Colores */
+  /* 2.1.1 Paleta de marca y estados semánticos */
   --color-primario: #1e40af;
   --color-secundario: #1e3a8a;
   --color-exito: #15803d;
   --color-advertencia: #d97706;
+  --color-advertencia-texto: #b45309;
   --color-error: #b91c1c;
   --color-info: #0369a1;
   --color-fondo: #f8fafc;
-  --color-superficie: #ffffff;
   --color-texto: #1e293b;
   --color-texto-secundario: #64748b;
+
+  /* 2.1.2 Neutros y superficies operativas */
+  --color-superficie: #ffffff;
   --color-borde: #e2e8f0;
-  --color-campo-borde: #cbd5e1;
-  --color-deshabilitado: #e2e8f0;
-  --color-texto-deshabilitado: #94a3b8;
-  --color-campo-deshabilitado: #f1f5f9;
+  --color-borde-campo: #cbd5e1;
+  --color-superficie-neutra: #f1f5f9;
+  --color-deshabilitado-fondo: #e2e8f0;
+  --color-deshabilitado-texto: #94a3b8;
+  --color-placeholder: #94a3b8;
+  --color-icono-utilitario: #475569;
   --color-texto-inverso: #ffffff;
-  --color-placeholder: #757575;
-  --color-primario-suave: rgba(30, 64, 175, 0.1);
-  --color-menu-activo: rgba(255, 255, 255, 0.15);
 
-  /*
-   * Texto sobre fondos de estado: los colores de éxito y advertencia no alcanzan el contraste
-   * mínimo (4,5:1) como texto sobre su propio fondo claro, por eso se usan estos tonos oscuros.
-   * El color original se conserva para bordes e iconos.
-   */
-  --color-exito-texto: #166534;
-  --color-advertencia-texto: #92400e;
-  --color-neutro-boton: #64748b;
+  /* 2.1.3 Tokens específicos de botones */
+  --boton-primario-fondo: var(--color-primario);
+  --boton-secundario-fondo: var(--color-superficie);
+  --boton-cancelar-fondo: #64748b;
+  --boton-eliminar-fondo: var(--color-error);
+  --boton-deshabilitado-fondo: #e2e8f0;
 
-  /* Tipografía */
+  /* 2.1.4 Derivados de transparencia */
+  --color-primario-8: rgba(30, 64, 175, 0.08);
+  --color-primario-10: rgba(30, 64, 175, 0.1);
+  --color-primario-15: rgba(30, 64, 175, 0.15);
+  --color-primario-35: rgba(30, 64, 175, 0.35);
+  --color-secundario-10: rgba(30, 58, 138, 0.1);
+
+  --color-exito-8: rgba(21, 128, 61, 0.08);
+  --color-exito-10: rgba(21, 128, 61, 0.1);
+  --color-exito-15: rgba(21, 128, 61, 0.15);
+  --color-exito-35: rgba(21, 128, 61, 0.35);
+  --color-exito-40: rgba(21, 128, 61, 0.4);
+
+  --color-advertencia-8: rgba(217, 119, 6, 0.08);
+  --color-advertencia-10: rgba(217, 119, 6, 0.1);
+  --color-advertencia-15: rgba(217, 119, 6, 0.15);
+  --color-advertencia-35: rgba(217, 119, 6, 0.35);
+  --color-advertencia-40: rgba(217, 119, 6, 0.4);
+
+  --color-error-8: rgba(185, 28, 28, 0.08);
+  --color-error-10: rgba(185, 28, 28, 0.1);
+  --color-error-15: rgba(185, 28, 28, 0.15);
+  --color-error-35: rgba(185, 28, 28, 0.35);
+  --color-error-40: rgba(185, 28, 28, 0.4);
+
+  --color-info-8: rgba(3, 105, 161, 0.08);
+  --color-info-10: rgba(3, 105, 161, 0.1);
+  --color-info-15: rgba(3, 105, 161, 0.15);
+  --color-info-35: rgba(3, 105, 161, 0.35);
+  --color-info-40: rgba(3, 105, 161, 0.4);
+
+  --color-menu-texto: rgba(255, 255, 255, 0.7);
+  --color-menu-hover: rgba(255, 255, 255, 0.1);
+  --color-menu-linea: rgba(255, 255, 255, 0.2);
+  --color-overlay: rgba(0, 0, 0, 0.5);
+  --color-overlay-suave: rgba(0, 0, 0, 0.25);
+
+  /* 2.2 Tokens de estado de negocio y niveles de logro CNEB */
+  --estado-activo-fondo: var(--color-exito-15);
+  --estado-activo-texto: var(--color-exito);
+  --estado-pendiente-fondo: var(--color-advertencia-15);
+  --estado-pendiente-texto: var(--color-advertencia-texto);
+  --estado-moroso-fondo: var(--color-error-15);
+  --estado-moroso-texto: var(--color-error);
+  --estado-pagado-fondo: var(--color-exito-15);
+  --estado-pagado-texto: var(--color-exito);
+  --estado-inactivo-fondo: var(--color-superficie-neutra);
+  --estado-inactivo-texto: var(--color-texto-secundario);
+
+  --asistencia-presente-fondo: var(--color-exito-15);
+  --asistencia-presente-texto: var(--color-exito);
+  --asistencia-tardanza-fondo: var(--color-advertencia-15);
+  --asistencia-tardanza-texto: var(--color-advertencia-texto);
+  --asistencia-falta-fondo: var(--color-error-15);
+  --asistencia-falta-texto: var(--color-error);
+  --asistencia-justificado-fondo: var(--color-info-15);
+  --asistencia-justificado-texto: var(--color-info);
+
+  --logro-ad-fondo: var(--color-info-15);
+  --logro-ad-texto: var(--color-info);
+  --logro-a-fondo: var(--color-exito-15);
+  --logro-a-texto: var(--color-exito);
+  --logro-b-fondo: var(--color-advertencia-15);
+  --logro-b-texto: var(--color-advertencia-texto);
+  --logro-c-fondo: var(--color-error-15);
+  --logro-c-texto: var(--color-error);
+  --logro-exonerado-fondo: var(--color-superficie-neutra);
+  --logro-exonerado-texto: var(--color-texto-secundario);
+
+  /* 2.3 Tipografía */
   --fuente-base: 'Roboto', system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --texto-titulo: 28px;
-  --texto-seccion: 22px;
-  --texto-subtitulo: 18px;
-  --texto-normal: 16px;
-  --texto-secundario: 14px;
-  --texto-pequeno: 12px;
+  --interlineado-base: 1.5;
+  --fuente-titulo-1: 28px;
+  --fuente-titulo-2: 22px;
+  --fuente-titulo-3: 18px;
+  --fuente-cuerpo: 16px;
+  --fuente-secundario: 14px;
+  --fuente-pequeno: 12px;
+  --peso-normal: 400;
+  --peso-medio: 500;
+  --peso-enfasis: 600;
+  --peso-fuerte: 700;
 
-  /* Formas */
-  --radio: 6px;
-  --radio-modal: 8px;
-  --radio-pildora: 999px;
+  /* 2.4 Escala de espaciado, alturas de control e iconos */
+  --espaciado-xs: 4px;
+  --espaciado-sm: 8px;
+  --espaciado-md: 12px;
+  --espaciado-lg: 16px;
+  --espaciado-xl: 20px;
+  --espaciado-2xl: 24px;
+  --espaciado-3xl: 32px;
+  --espaciado-4xl: 40px;
+  --espaciado-5xl: 48px;
+
   --alto-control: 40px;
-  --alto-fila-tabla: 48px;
-  --tamano-icono: 20px;
-  --tamano-icono-menu: 20px;
+  --alto-control-sm: 32px;
+  --alto-fila: 48px;
+
+  --icono-xs: 12px;
+  --icono-sm: 16px;
+  --icono-md: 20px;
+  --icono-lg: 24px;
+  --icono-xl: 40px;
+
+  /* 2.5 Sombras y elevaciones */
+  --sombra-ninguna: none;
+  --sombra-sm: 0 1px 3px rgba(15, 23, 42, 0.06);
+  --sombra-md: 0 4px 6px rgba(0, 0, 0, 0.1);
+  --sombra-dropdown: 0 8px 24px rgba(15, 23, 42, 0.12);
   --sombra-sidebar: 6px 0 15px rgba(0, 0, 0, 0.16);
-  --sombra-tarjeta: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.1);
-  --sombra-toast: 0 4px 6px rgba(0, 0, 0, 0.1);
+  --sombra-drawer: -8px 0 24px rgba(15, 23, 42, 0.16);
   --sombra-modal: 0 20px 40px rgba(15, 23, 42, 0.18);
 
-  /* Capas: lo que flota sobre el contenido, de menor a mayor */
-  --z-lista: 30;
-  --z-modal: 1000;
-  --z-toast: 1100;
+  /* 2.6 Radios de borde */
+  --radio-xs: 4px;
+  --radio-sm: 6px;
+  --radio-md: 8px;
+  --radio-pill: 999px;
+  --radio-circulo: 50%;
 
-  /* Espaciado */
-  --espacio-xs: 4px;
-  --espacio-sm: 8px;
-  --espacio-md: 12px;
-  --espacio-lg: 16px;
-  --espacio-xl: 20px;
-  --espacio-xxl: 24px;
-  --espacio-contenido: var(--espacio-xxl);
+  /* 2.7 Capas (z-index) */
+  --capa-base: 0;
+  --capa-sticky: 100;
+  --capa-sidebar: 200;
+  --capa-header: 300;
+  --capa-dropdown: 400;
+  --capa-drawer: 500;
+  --capa-modal: 600;
+  --capa-toast: 700;
+
+  /* 2.8 Transiciones y animaciones */
+  --transicion-activo: 50ms;
+  --transicion-hover: 150ms;
+  --transicion-foco: 200ms;
+  --transicion-entrada: 300ms;
+  --transicion-salida: 200ms;
+
+  /* 2.9 Accesibilidad y anillo de foco */
+  --anillo-foco: 0 0 0 3px var(--color-primario-15);
+
+  /* 3.x & 5.x Dimensiones de layout, modales y drawers */
+  --alto-header: 64px;
+  --ancho-sidebar: 250px;
+  --ancho-contenido-max: 1200px;
+  --modal-ancho-sm: 480px;
+  --modal-ancho-md: 640px;
+  --modal-ancho-lg: 800px;
+  --drawer-ancho-md: 480px;
+  --drawer-ancho-lg: 540px;
 
   /*
-   * Medidas de layout. El Estándar GUI da dos valores para el alto del header (100 px y
-   * 56 px) y para el ancho del sidebar (250 px y 240 px); se usan los de los prototipos
-   * de Figma, donde el header mide 100 px y el sidebar 250 px. El contenido ocupa el ancho
-   * restante de la pantalla, sin ancho máximo.
+   * Alias de retrocompatibilidad (v3.0 -> v4.0) para no romper componentes
+   * ni vistas existentes durante las Fases 2 y 3 de migración.
    */
-  --alto-header: 100px;
-  --ancho-sidebar: 250px;
+  --color-campo-borde: var(--color-borde-campo);
+  --color-deshabilitado: var(--color-deshabilitado-fondo);
+  --color-texto-deshabilitado: var(--color-deshabilitado-texto);
+  --color-campo-deshabilitado: var(--color-superficie-neutra);
+  --color-primario-suave: var(--color-primario-10);
+  --color-menu-activo: var(--color-menu-hover);
+  --color-exito-texto: var(--color-exito);
+  --color-neutro-boton: var(--boton-cancelar-fondo);
+  --texto-titulo: var(--fuente-titulo-1);
+  --texto-seccion: var(--fuente-titulo-2);
+  --texto-subtitulo: var(--fuente-titulo-3);
+  --texto-normal: var(--fuente-cuerpo);
+  --texto-secundario: var(--fuente-secundario);
+  --texto-pequeno: var(--fuente-pequeno);
+  --radio: var(--radio-sm);
+  --radio-modal: var(--radio-md);
+  --radio-pildora: var(--radio-pill);
+  --alto-fila-tabla: var(--alto-fila);
+  --tamano-icono: var(--icono-md);
+  --tamano-icono-menu: var(--icono-md);
+  --sombra-tarjeta: var(--sombra-sm);
+  --sombra-toast: var(--sombra-md);
+  --z-lista: var(--capa-dropdown);
+  --z-modal: var(--capa-modal);
+  --z-toast: var(--capa-toast);
+  --espacio-xs: var(--espaciado-xs);
+  --espacio-sm: var(--espaciado-sm);
+  --espacio-md: var(--espaciado-md);
+  --espacio-lg: var(--espaciado-lg);
+  --espacio-xl: var(--espaciado-xl);
+  --espacio-xxl: var(--espaciado-2xl);
+  --espacio-contenido: var(--espaciado-2xl);
 }

@@ -11,8 +11,8 @@ html {
 body {
   margin: 0;
   font-family: var(--fuente-base);
-  font-size: var(--texto-normal);
-  line-height: 1.5;
+  font-size: var(--fuente-cuerpo);
+  line-height: var(--interlineado-base);
   color: var(--color-texto);
   background-color: var(--color-fondo);
   -webkit-font-smoothing: antialiased;

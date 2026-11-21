@@ -38,6 +38,7 @@ function handleCancelar(): void {
 <template>
   <BaseModal
     v-model="abierto"
+    tamano="sm"
     :titulo="titulo"
     :persistente="critica"
     rol="alertdialog"
@@ -59,7 +60,8 @@ function handleCancelar(): void {
 
 <style scoped>
 .base-modal-confirmacion__mensaje {
-  line-height: 1.5;
-  color: var(--color-texto);
+  font-size: var(--fuente-cuerpo);
+  line-height: var(--interlineado-base);
+  color: var(--color-texto-secundario);
 }
 </style>

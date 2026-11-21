@@ -545,66 +545,68 @@ function aplicarModal(): void {
 
 <style scoped>
 .selector-alumnos {
-  color: var(--color-texto, #17233c);
+  color: var(--color-texto);
 }
 
 .selector-columnas {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 0.85fr);
-  gap: 16px;
+  gap: var(--espaciado-lg);
 }
 
 .selector-panel {
   min-width: 0;
-  padding: 16px;
-  border: 1px solid #e0e6ef;
-  border-radius: 9px;
-  background: #fff;
+  padding: var(--espaciado-lg);
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio-md);
+  background: var(--color-superficie);
 }
 
 .selector-encabezado,
 .resumen-encabezado {
   display: flex;
   justify-content: space-between;
-  gap: 10px;
+  gap: var(--espaciado-sm);
   align-items: flex-start;
 }
 
 .selector-encabezado {
-  margin-bottom: 14px;
+  margin-bottom: var(--espaciado-md);
 }
 
 .selector-encabezado h3 {
-  margin: 0 0 4px;
-  font-size: 15px;
+  margin: 0 0 var(--espaciado-xs);
+  font-size: var(--fuente-cuerpo);
+  font-weight: var(--peso-enfasis);
 }
 
 .selector-encabezado p,
 .modal-encabezado p {
   margin: 0;
-  font-size: 12px;
-  color: #64748b;
+  font-size: var(--fuente-pequeno);
+  color: var(--color-texto-secundario);
 }
 
 .contador {
   flex-shrink: 0;
-  padding: 4px 7px;
-  border-radius: 12px;
-  background: #eff4fb;
-  color: #36527d;
-  font-size: 11px;
+  padding: var(--espaciado-xs) var(--espaciado-sm);
+  border-radius: var(--radio-pill);
+  background: var(--color-primario-10);
+  color: var(--color-primario);
+  font-size: var(--fuente-pequeno);
+  font-weight: var(--peso-enfasis);
 }
 
 .selector-buscador {
   display: flex;
   align-items: center;
-  gap: 8px;
-  height: 40px;
-  padding: 0 11px;
-  margin-bottom: 12px;
-  border: 1px solid #cbd5e1;
-  border-radius: 7px;
-  color: #64748b;
+  gap: var(--espaciado-sm);
+  height: var(--alto-control);
+  padding: 0 var(--espaciado-md);
+  margin-bottom: var(--espaciado-md);
+  border: 1px solid var(--color-borde-campo);
+  border-radius: var(--radio-sm);
+  color: var(--color-texto-secundario);
 }
 
 .selector-buscador input {
@@ -614,6 +616,7 @@ function aplicarModal(): void {
   outline: 0;
   background: transparent;
   font: inherit;
+  color: var(--color-texto);
 }
 
 .lista-grados {
@@ -622,9 +625,9 @@ function aplicarModal(): void {
 }
 
 .grado-item {
-  margin: 8px 0;
-  border: 1px solid #e2e8f0;
-  border-radius: 7px;
+  margin: var(--espaciado-sm) 0;
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio-sm);
   overflow: hidden;
 }
 
@@ -632,29 +635,29 @@ function aplicarModal(): void {
 .fila-seccion {
   display: flex;
   align-items: center;
-  gap: 9px;
-  padding: 11px;
-  background: #f8fafc;
+  gap: var(--espaciado-sm);
+  padding: var(--espaciado-md);
+  background: var(--color-fondo);
 }
 
 .fila-seccion {
-  padding: 10px;
-  background: #fff;
-  border-top: 1px solid #edf2f7;
+  padding: var(--espaciado-sm) var(--espaciado-md);
+  background: var(--color-superficie);
+  border-top: 1px solid var(--color-borde);
 }
 
 .selector-alumnos input[type='checkbox'] {
-  width: 15px;
-  height: 15px;
+  width: var(--icono-sm);
+  height: var(--icono-sm);
   flex-shrink: 0;
-  accent-color: #1e40af;
+  accent-color: var(--color-primario);
   cursor: pointer;
 }
 
 .expandir {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--espaciado-sm);
   width: 100%;
   min-width: 0;
   padding: 0;
@@ -671,31 +674,31 @@ function aplicarModal(): void {
 }
 
 .expandir strong {
-  font-size: 13px;
+  font-size: var(--fuente-secundario);
 }
 
 .expandir span {
-  font-size: 12px;
+  font-size: var(--fuente-pequeno);
 }
 
 .mensaje-selector {
-  margin: 10px 0;
-  color: #64748b;
-  font-size: 12px;
+  margin: var(--espaciado-sm) 0;
+  color: var(--color-texto-secundario);
+  font-size: var(--fuente-pequeno);
 }
 
 .vista-previa {
   display: flex;
   flex-wrap: wrap;
-  gap: 5px;
-  margin: 10px 0;
+  gap: var(--espaciado-xs);
+  margin: var(--espaciado-sm) 0;
 }
 
 .vista-previa span {
-  padding: 4px 7px;
-  border-radius: 5px;
-  background: #f1f5f9;
-  font-size: 11px;
+  padding: var(--espaciado-xs) var(--espaciado-sm);
+  border-radius: var(--radio-xs);
+  background: var(--color-superficie-neutra);
+  font-size: var(--fuente-pequeno);
 }
 
 .resultados {
@@ -705,97 +708,108 @@ function aplicarModal(): void {
 
 .resultado-alumno {
   display: flex;
-  gap: 10px;
-  padding: 10px;
-  border-bottom: 1px solid #edf2f7;
+  gap: var(--espaciado-sm);
+  padding: var(--espaciado-sm);
+  border-bottom: 1px solid var(--color-borde);
   cursor: pointer;
 }
 
 .resultado-alumno span {
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: var(--espaciado-xs);
 }
 
 .resultado-alumno strong {
-  font-size: 12px;
+  font-size: var(--fuente-pequeno);
 }
 
 .resultado-alumno small {
-  color: #64748b;
+  color: var(--color-texto-secundario);
+  font-size: var(--fuente-pequeno);
 }
 
 .resumen-seccion {
-  margin: 10px 0;
-  padding: 12px;
-  border: 1px solid #e2e8f0;
-  border-radius: 7px;
+  margin: var(--espaciado-sm) 0;
+  padding: var(--espaciado-md);
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio-sm);
 }
 
 .resumen-encabezado {
-  font-size: 12px;
+  font-size: var(--fuente-pequeno);
 }
 
 .resumen-encabezado span {
-  color: #1d4ed8;
-  font-size: 11px;
+  color: var(--color-primario);
+  font-size: var(--fuente-pequeno);
 }
 
 .boton-secundario,
 .boton-primario {
-  padding: 8px 12px;
-  border: 1px solid #bfcbdf;
-  border-radius: 6px;
-  background: #fff;
-  color: #1d4ed8;
+  min-height: var(--alto-control-sm);
+  padding: var(--espaciado-xs) var(--espaciado-md);
+  border: 1px solid var(--color-primario);
+  border-radius: var(--radio-sm);
+  background: var(--color-superficie);
+  color: var(--color-primario);
   font: inherit;
-  font-size: 12px;
+  font-size: var(--fuente-pequeno);
+  font-weight: var(--peso-medio);
   cursor: pointer;
 }
 
 .boton-primario {
-  background: #1e40af;
-  border-color: #1e40af;
-  color: #fff;
+  background: var(--color-primario);
+  border-color: var(--color-primario);
+  color: var(--color-texto-inverso);
 }
 
 .boton-secundario:disabled {
-  opacity: 0.5;
+  background-color: var(--color-deshabilitado-fondo);
+  border-color: var(--color-deshabilitado-fondo);
+  color: var(--color-deshabilitado-texto);
   cursor: not-allowed;
 }
 
 .modal-fondo {
   position: fixed;
   inset: 0;
-  z-index: 1000;
+  z-index: var(--capa-modal);
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 20px;
-  background: rgba(15, 23, 42, 0.55);
+  padding: var(--espaciado-xl);
+  background: var(--color-overlay);
+  backdrop-filter: blur(4px);
 }
 
 .modal-alumnos {
   display: flex;
   flex-direction: column;
-  width: min(720px, 100%);
-  max-height: 90vh;
-  padding: 22px;
-  border-radius: 10px;
-  background: white;
-  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.2);
+  width: min(var(--modal-ancho-md), 95vw);
+  max-height: 85vh;
+  padding: var(--espaciado-2xl);
+  border-radius: var(--radio-md);
+  background: var(--color-superficie);
+  box-shadow: var(--sombra-modal);
 }
 
 .modal-encabezado {
   display: flex;
   justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 20px;
+  gap: var(--espaciado-md);
+  margin-bottom: var(--espaciado-md);
 }
 
 .modal-encabezado h2 {
-  margin: 0 0 6px;
-  font-size: 18px;
+  margin: 0 0 var(--espaciado-xs);
+  font-size: var(--fuente-titulo-3);
+  font-weight: var(--peso-enfasis);
+}
+
+.modal-encabezado p {
+  font-size: var(--fuente-pequeno);
 }
 
 .modal-encabezado > button {
@@ -803,69 +817,74 @@ function aplicarModal(): void {
   border: 0;
   background: transparent;
   cursor: pointer;
+  color: var(--color-icono-utilitario);
 }
 
 .filtros-modal {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
-  margin: 4px 0 16px;
+  gap: var(--espaciado-xs);
+  margin: 0 0 var(--espaciado-md);
 }
 
 .filtros-modal button {
-  padding: 7px 12px;
-  border: 1px solid #cbd5e1;
-  border-radius: 20px;
-  background: white;
+  padding: var(--espaciado-xs) var(--espaciado-md);
+  border: 1px solid var(--color-borde-campo);
+  border-radius: var(--radio-pill);
+  background: var(--color-superficie);
+  color: var(--color-texto);
+  font-size: var(--fuente-pequeno);
   cursor: pointer;
 }
 
 .filtros-modal button.activo {
-  background: #dbeafe;
-  color: #1d4ed8;
-  border-color: #bfdbfe;
+  background: var(--color-primario-15);
+  color: var(--color-primario);
+  border-color: var(--color-primario-35);
+  font-weight: var(--peso-enfasis);
 }
 
 .seleccionar-todos {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 12px;
-  padding: 12px;
-  background: #f1f5f9;
-  border-radius: 6px;
-  font-size: 12px;
+  gap: var(--espaciado-md);
+  padding: var(--espaciado-sm) var(--espaciado-md);
+  background: var(--color-superficie-neutra);
+  border-radius: var(--radio-sm);
+  font-size: var(--fuente-pequeno);
 }
 
 .seleccionar-todos label {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--espaciado-sm);
   cursor: pointer;
 }
 
 .seleccionar-todos strong {
-  color: #1d4ed8;
+  color: var(--color-primario);
+  font-size: var(--fuente-pequeno);
 }
 
 .lista-alumnos-modal {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0 20px;
-  min-height: 80px;
-  max-height: 320px;
+  gap: 0 var(--espaciado-md);
+  min-height: 0;
+  max-height: 280px;
   overflow-y: auto;
-  padding: 10px;
-  border: 1px solid #e2e8f0;
+  padding: var(--espaciado-xs) var(--espaciado-sm);
+  border: 1px solid var(--color-borde);
 }
 
 .lista-alumnos-modal label {
   display: flex;
   align-items: center;
-  gap: 9px;
-  padding: 8px 4px;
-  border-bottom: 1px solid #f1f5f9;
-  font-size: 12px;
+  gap: var(--espaciado-sm);
+  padding: var(--espaciado-xs);
+  border-bottom: 1px solid var(--color-borde);
+  font-size: var(--fuente-pequeno);
   cursor: pointer;
 }
 
@@ -873,18 +892,30 @@ function aplicarModal(): void {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  padding-top: 18px;
+  gap: var(--espaciado-md);
+  padding-top: var(--espaciado-md);
 }
 
 .modal-pie small {
-  color: #64748b;
+  color: var(--color-texto-secundario);
+  font-size: var(--fuente-pequeno);
 }
 
 .acciones-modal {
   display: flex;
-  gap: 8px;
+  gap: var(--espaciado-sm);
   flex-shrink: 0;
+}
+
+.acciones-modal .boton-secundario {
+  background-color: var(--boton-cancelar-fondo);
+  border-color: var(--boton-cancelar-fondo);
+  color: var(--color-texto-inverso);
+}
+
+.acciones-modal button {
+  padding: var(--espaciado-xs) var(--espaciado-md);
+  font-size: var(--fuente-pequeno);
 }
 
 @media (max-width: 800px) {
@@ -912,28 +943,28 @@ function aplicarModal(): void {
 .fila-seccion--compacta {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 12px;
-  background: #fff;
+  gap: var(--espaciado-md);
+  padding: var(--espaciado-md);
+  background: var(--color-superficie);
 }
 
 .seccion-informacion {
   display: flex;
   flex: 1;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--espaciado-xs);
   min-width: 0;
 }
 
 .seccion-nombre {
-  font-size: 13px;
-  font-weight: 500;
-  color: #17233c;
+  font-size: var(--fuente-secundario);
+  font-weight: var(--peso-medio);
+  color: var(--color-texto);
 }
 
 .seccion-cantidad {
-  font-size: 11px;
-  color: #64748b;
+  font-size: var(--fuente-pequeno);
+  color: var(--color-texto-secundario);
 }
 
 .boton-ver-alumnos {
@@ -947,82 +978,13 @@ function aplicarModal(): void {
   }
 
   .boton-ver-alumnos {
-    margin-left: 27px;
+    margin-left: var(--espaciado-2xl);
   }
-}
-
-/* Modal más compacto */
-.modal-alumnos {
-  width: min(620px, 95vw);
-  max-height: 85vh;
-  padding: 18px 20px;
-}
-
-.modal-encabezado {
-  margin-bottom: 14px;
-}
-
-.modal-encabezado h2 {
-  font-size: 16px;
-  margin-bottom: 4px;
-}
-
-.modal-encabezado p {
-  font-size: 12px;
 }
 
 /* Buscador dentro del modal */
 .modal-alumnos .selector-buscador {
-  height: 36px;
-  margin-bottom: 10px;
+  height: var(--alto-control-sm);
+  margin-bottom: var(--espaciado-sm);
 }
-
-/* Filtros compactos */
-.filtros-modal {
-  gap: 6px;
-  margin: 0 0 12px;
-}
-
-.filtros-modal button {
-  padding: 5px 10px;
-  font-size: 12px;
-}
-
-/* Seleccionar toda la sección */
-.seleccionar-todos {
-  padding: 9px 11px;
-  font-size: 12px;
-}
-
-.seleccionar-todos strong {
-  font-size: 11px;
-}
-
-/* Lista de alumnos */
-.lista-alumnos-modal {
-  max-height: 280px;
-  min-height: 0;
-  gap: 0 14px;
-  padding: 5px 10px;
-}
-
-.lista-alumnos-modal label {
-  padding: 6px 3px;
-  font-size: 12px;
-}
-
-/* Pie del modal */
-.modal-pie {
-  padding-top: 12px;
-}
-
-.modal-pie small {
-  font-size: 11px;
-}
-
-.acciones-modal button {
-  padding: 7px 11px;
-  font-size: 12px;
-}
-
 </style>

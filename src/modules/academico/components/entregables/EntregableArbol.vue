@@ -254,13 +254,13 @@ function manejarTecla(evento: KeyboardEvent, nodo: NodoEntregable, indice: numbe
 <style scoped>
 .arbol-contenedor {
   overflow-x: auto;
-  padding: 4px;
+  padding: var(--espaciado-xs);
 }
 
 .entregable-arbol {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: var(--espaciado-md);
   padding: 0;
   margin: 0;
   list-style: none;
@@ -268,12 +268,12 @@ function manejarTecla(evento: KeyboardEvent, nodo: NodoEntregable, indice: numbe
 
 .nodo-arbol {
   min-width: min(340px, 85vw);
-  border-radius: 10px;
+  border-radius: var(--radio-md);
   position: relative;
 }
 
 .nodo-arbol--hijo {
-  padding-left: 4px;
+  padding-left: var(--espaciado-xs);
 }
 
 /* Conector visual tipo L para nodos anidados en la jerarquía */
@@ -284,36 +284,36 @@ function manejarTecla(evento: KeyboardEvent, nodo: NodoEntregable, indice: numbe
   left: -18px;
   width: 14px;
   height: 18px;
-  border-left: 2px dashed #94a3b8;
-  border-bottom: 2px dashed #94a3b8;
-  border-bottom-left-radius: 6px;
+  border-left: 2px dashed var(--color-borde-campo);
+  border-bottom: 2px dashed var(--color-borde-campo);
+  border-bottom-left-radius: var(--radio-sm);
   pointer-events: none;
 }
 
 .entregable-arbol > li:focus-visible,
 .nodo-expansion:focus-visible {
-  outline: 2px solid var(--color-primario, #1e40af);
+  outline: var(--contorno-foco);
   outline-offset: 3px;
 }
 
 .nodo-contexto {
   display: flex;
   align-items: center;
-  gap: 8px;
-  margin-bottom: 6px;
+  gap: var(--espaciado-sm);
+  margin-bottom: var(--espaciado-xs);
 }
 
 .nodo-tipo {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  font-size: 12px;
-  font-weight: 500;
-  color: #475569;
-  background-color: #f1f5f9;
-  border: 1px solid #e2e8f0;
-  border-radius: 6px;
-  padding: 3px 8px;
+  gap: var(--espaciado-xs);
+  font-size: var(--fuente-pequeno);
+  font-weight: var(--peso-medio);
+  color: var(--color-icono-utilitario);
+  background-color: var(--color-superficie-neutra);
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio-sm);
+  padding: var(--espaciado-xs) var(--espaciado-sm);
   line-height: 1.3;
 }
 
@@ -321,27 +321,28 @@ function manejarTecla(evento: KeyboardEvent, nodo: NodoEntregable, indice: numbe
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 28px;
-  min-height: 28px;
-  width: 28px;
-  height: 28px;
+  min-width: var(--alto-control-sm);
+  min-height: var(--alto-control-sm);
+  width: var(--alto-control-sm);
+  height: var(--alto-control-sm);
   padding: 0;
-  background: #ffffff;
-  color: #1e40af;
-  border: 1px solid #cbd5e1;
-  border-radius: 6px;
+  background: var(--color-superficie);
+  color: var(--color-primario);
+  border: 1px solid var(--color-borde-campo);
+  border-radius: var(--radio-sm);
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: all var(--transicion-hover) ease;
 }
 
 .nodo-expansion:hover:not(:disabled) {
-  background: #f1f5f9;
-  border-color: #94a3b8;
+  background: var(--color-superficie-neutra);
+  border-color: var(--color-primario);
 }
 
 .nodo-expansion:disabled {
   cursor: default;
-  opacity: 0.6;
+  background-color: var(--color-deshabilitado-fondo);
+  color: var(--color-deshabilitado-texto);
 }
 
 .sr-only {

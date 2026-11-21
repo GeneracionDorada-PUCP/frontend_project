@@ -217,13 +217,13 @@ function handleFinalizado(): void {
   flex-wrap: wrap;
   gap: var(--espacio-md);
   margin: 0;
-  font-size: var(--texto-titulo);
+  font-size: var(--fuente-titulo-1);
 }
 
 .configuracion__subtitulo {
   margin: var(--espacio-xs) 0 0;
   color: var(--color-texto-secundario);
-  font-size: var(--texto-secundario);
+  font-size: var(--fuente-secundario);
 }
 
 .configuracion__acciones {

@@ -90,7 +90,7 @@ function confirmar(): void {
       <BaseAlerta v-if="mensajeError" tipo="error">{{ mensajeError }}</BaseAlerta>
     </div>
     <footer class="modal-acciones">
-      <BaseBoton variante="secundario" autofocus :deshabilitado="guardando" @click="cancelar"
+      <BaseBoton variante="cancelar" autofocus :deshabilitado="guardando" @click="cancelar"
         >Cancelar</BaseBoton
       >
       <BaseBoton

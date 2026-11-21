@@ -1,4 +1,4 @@
-<script setup lang="ts">
+﻿<script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import {
   ArrowLeft,
@@ -1083,7 +1083,7 @@ function imprimir(): void {
                       <td class="text-center">
                         <BaseBoton
                           variante="primario"
-                          tamano="pequeno"
+                          tamano="sm"
                           class="libreta-btn-ver-notas"
                           @click="verNotasEstudiante(estudiante)"
                         >
@@ -1227,7 +1227,7 @@ function imprimir(): void {
                       <td class="text-center">
                         <BaseBoton
                           variante="secundario"
-                          tamano="pequeno"
+                          tamano="sm"
                           :icono="Eye"
                           class="libreta-btn-ver-detalle"
                           @click="abrirModalDesglose"
@@ -1911,17 +1911,17 @@ function imprimir(): void {
   align-items: flex-start;
   gap: 1.25rem;
   padding: 1.5rem;
-  background-color: var(--color-superficie-panel, #f8fafc);
-  border: 1px dashed var(--color-borde, #cbd5e1);
-  border-radius: 0.75rem;
-  color: var(--color-texto-secundario, #475569);
+  background-color: var(--color-fondo);
+  border: 1px dashed var(--color-borde);
+  border-radius: var(--radio-md);
+  color: var(--color-texto-secundario);
 }
 
 .libreta-oficial__bloqueada-icono {
   padding: 0.75rem;
-  background-color: #f1f5f9;
-  color: #64748b;
-  border-radius: 0.5rem;
+  background-color: var(--color-superficie-neutra);
+  color: var(--color-texto-secundario);
+  border-radius: var(--radio-md);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1930,8 +1930,8 @@ function imprimir(): void {
 
 .libreta-oficial__bloqueada-contenido h3 {
   margin: 0 0 0.5rem 0;
-  font-size: 1.125rem;
-  color: var(--color-texto-principal, #0f172a);
+  font-size: var(--fuente-titulo-3);
+  color: var(--color-texto);
 }
 
 .libreta-oficial__bloqueada-contenido p {
@@ -1943,8 +1943,8 @@ function imprimir(): void {
   display: flex;
   flex-direction: column;
   gap: 0.25rem;
-  font-size: 0.875rem;
-  color: var(--color-texto-secundario, #64748b);
+  font-size: var(--fuente-secundario);
+  color: var(--color-texto-secundario);
 }
 
 .libreta-oficial__cargando {
@@ -1953,7 +1953,7 @@ function imprimir(): void {
   gap: 0.75rem;
   padding: 2rem;
   justify-content: center;
-  color: var(--color-texto-secundario, #64748b);
+  color: var(--color-texto-secundario);
 }
 
 .libreta-oficial__girar {
@@ -1975,9 +1975,9 @@ function imprimir(): void {
   gap: 0.5rem;
   margin-bottom: 0.35rem;
   padding: 0.2rem;
-  background-color: #f1f5f9;
-  border: 1px solid #e2e8f0;
-  border-radius: 0.5rem;
+  background-color: var(--color-superficie-neutra);
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio-md);
 }
 
 .libreta-selector-tipo__btn {
@@ -1987,25 +1987,25 @@ function imprimir(): void {
   justify-content: center;
   gap: 0.5rem;
   padding: 0.625rem 1rem;
-  font-size: 0.875rem;
+  font-size: var(--fuente-secundario);
   font-weight: 500;
-  color: #64748b;
+  color: var(--color-texto-secundario);
   background: transparent;
   border: 0;
-  border-radius: 0.375rem;
+  border-radius: var(--radio-sm);
   cursor: pointer;
   transition: all 0.15s ease-in-out;
 }
 
 .libreta-selector-tipo__btn:hover {
-  color: #1e293b;
+  color: var(--color-texto);
 }
 
 .libreta-selector-tipo__btn--activo {
-  background-color: #ffffff;
-  color: #1d4ed8;
+  background-color: var(--color-superficie);
+  color: var(--color-primario);
   font-weight: 600;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+  box-shadow: var(--sombra-sm);
 }
 
 /* Encabezado oficial */
@@ -2023,25 +2023,25 @@ function imprimir(): void {
   align-items: center;
   gap: 0.375rem;
   padding: 0.15rem 0.5rem;
-  background-color: #ecfdf5;
-  color: #065f46;
-  font-size: 0.75rem;
+  background-color: var(--color-exito-8);
+  color: var(--color-exito);
+  font-size: var(--fuente-pequeno);
   font-weight: 600;
-  border-radius: 9999px;
+  border-radius: var(--radio-pill);
   margin-bottom: 0.2rem;
 }
 
 .libreta-oficial__info h2 {
   margin: 0;
-  font-size: 1.125rem;
-  color: var(--color-texto-principal, #0f172a);
+  font-size: var(--fuente-titulo-3);
+  color: var(--color-texto);
 }
 
 .libreta-oficial__subtitulo-docente {
   margin: 0.35rem 0 0 0;
-  font-size: 0.8125rem;
+  font-size: var(--fuente-secundario);
   line-height: 1.5;
-  color: #64748b;
+  color: var(--color-texto-secundario);
   max-width: 680px;
 }
 
@@ -2052,9 +2052,9 @@ function imprimir(): void {
 
 /* LEVEL 1: FILTRO Y NÓMINA */
 .libreta-filtro-card {
-  background-color: #ffffff;
-  border: 1px solid #e2e8f0;
-  border-radius: 0.5rem;
+  background-color: var(--color-superficie);
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio-md);
   padding: 0.875rem 1.25rem;
   margin-bottom: 0.875rem;
 }
@@ -2062,14 +2062,12 @@ function imprimir(): void {
 .libreta-badge-exonerado-tag {
   display: inline-block;
   padding: 0.25rem 0.625rem;
-  font-size: 0.75rem;
+  font-size: var(--fuente-pequeno);
   font-weight: 700;
-  color: #475569;
-  background-color: #f1f5f9;
-  border: 1px solid #cbd5e1;
-  border-radius: 0.25rem;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  color: var(--color-icono-utilitario);
+  background-color: var(--color-superficie-neutra);
+  border: 1px solid var(--color-borde-campo);
+  border-radius: var(--radio-xs);
 }
 
 .libreta-competencias__barra-superior {
@@ -2089,8 +2087,8 @@ function imprimir(): void {
 }
 
 .libreta-competencias__regimen-texto {
-  font-size: 0.875rem;
-  color: #64748b;
+  font-size: var(--fuente-secundario);
+  color: var(--color-texto-secundario);
 }
 
 .libreta-filtro-card__header {
@@ -2104,26 +2102,25 @@ function imprimir(): void {
   display: flex;
   align-items: center;
   gap: 0.5rem;
-  font-size: 0.8125rem;
+  font-size: var(--fuente-secundario);
   font-weight: 700;
-  color: #1e40af;
-  letter-spacing: 0.05em;
+  color: var(--color-primario);
 }
 
 .libreta-filtro-card__icono {
-  color: #2563eb;
+  color: var(--color-primario);
 }
 
 .libreta-filtro-card__conteo {
-  font-size: 0.8125rem;
-  color: #64748b;
+  font-size: var(--fuente-secundario);
+  color: var(--color-texto-secundario);
 }
 
 .libreta-filtro-card__label {
   display: block;
-  font-size: 0.8125rem;
+  font-size: var(--fuente-secundario);
   font-weight: 600;
-  color: #475569;
+  color: var(--color-icono-utilitario);
   margin-bottom: 0.375rem;
 }
 
@@ -2136,32 +2133,32 @@ function imprimir(): void {
 .libreta-filtro-card__input-icono {
   position: absolute;
   left: 0.75rem;
-  color: #94a3b8;
+  color: var(--color-deshabilitado-texto);
   pointer-events: none;
 }
 
 .libreta-filtro-card__input {
   width: 100%;
   padding: 0.625rem 0.75rem 0.625rem 2.25rem;
-  font-size: 0.875rem;
-  border: 1px solid #cbd5e1;
-  border-radius: 0.375rem;
-  color: #0f172a;
+  font-size: var(--fuente-secundario);
+  border: 1px solid var(--color-borde-campo);
+  border-radius: var(--radio-sm);
+  color: var(--color-texto);
   outline: none;
-  background-color: #f8fafc;
+  background-color: var(--color-fondo);
   transition: all 0.15s ease-in-out;
 }
 
 .libreta-filtro-card__input:focus {
-  border-color: #3b82f6;
-  background-color: #ffffff;
-  box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.15);
+  border-color: var(--color-primario);
+  background-color: var(--color-superficie);
+  box-shadow: var(--anillo-foco);
 }
 
 .libreta-nomina-card {
-  background-color: #ffffff;
-  border: 1px solid #e2e8f0;
-  border-radius: 0.5rem;
+  background-color: var(--color-superficie);
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio-md);
   overflow: hidden;
   margin-bottom: 1.5rem;
 }
@@ -2171,32 +2168,31 @@ function imprimir(): void {
   justify-content: space-between;
   align-items: center;
   padding: 0.875rem 1.25rem;
-  background-color: #f8fafc;
-  border-bottom: 1px solid #e2e8f0;
+  background-color: var(--color-fondo);
+  border-bottom: 1px solid var(--color-borde);
 }
 
 .libreta-nomina-card__titulo {
   display: flex;
   align-items: center;
   gap: 0.5rem;
-  font-size: 0.875rem;
+  font-size: var(--fuente-secundario);
   font-weight: 700;
-  color: #1e293b;
-  letter-spacing: 0.02em;
+  color: var(--color-texto);
 }
 
 .libreta-nomina-card__icono-sal {
-  color: #3b82f6;
+  color: var(--color-primario);
 }
 
 .libreta-nomina-card__aula-promedio {
-  font-size: 0.875rem;
-  color: #475569;
+  font-size: var(--fuente-secundario);
+  color: var(--color-icono-utilitario);
 }
 
 .libreta-nomina-card__aula-promedio strong {
   font-weight: 700;
-  color: #1d4ed8;
+  color: var(--color-primario);
   margin-left: 0.25rem;
 }
 
@@ -2207,29 +2203,27 @@ function imprimir(): void {
 .libreta-tabla {
   width: 100%;
   border-collapse: collapse;
-  font-size: 0.875rem;
+  font-size: var(--fuente-secundario);
   text-align: left;
 }
 
 .libreta-tabla th {
-  background-color: #f8fafc;
+  background-color: var(--color-fondo);
   padding: 0.75rem 1.25rem;
-  font-size: 0.75rem;
+  font-size: var(--fuente-pequeno);
   font-weight: 700;
-  color: #64748b;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  border-bottom: 1px solid #e2e8f0;
+  color: var(--color-texto-secundario);
+  border-bottom: 1px solid var(--color-borde);
 }
 
 .libreta-tabla td {
   padding: 1rem 1.25rem;
-  border-bottom: 1px solid #f1f5f9;
+  border-bottom: 1px solid var(--color-superficie-neutra);
   vertical-align: middle;
 }
 
 .libreta-tabla__fila:hover {
-  background-color: #f8fafc;
+  background-color: var(--color-fondo);
 }
 
 .libreta-alumno-cell {
@@ -2241,11 +2235,11 @@ function imprimir(): void {
 .libreta-avatar {
   width: 40px;
   height: 40px;
-  border-radius: 50%;
-  background-color: #eff6ff;
-  color: #1d4ed8;
+  border-radius: var(--radio-circulo);
+  background-color: var(--color-primario-10);
+  color: var(--color-primario);
   font-weight: 700;
-  font-size: 0.875rem;
+  font-size: var(--fuente-secundario);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -2255,7 +2249,7 @@ function imprimir(): void {
 .libreta-avatar--lg {
   width: 56px;
   height: 56px;
-  font-size: 1.125rem;
+  font-size: var(--fuente-titulo-3);
 }
 
 .libreta-alumno-meta {
@@ -2267,42 +2261,42 @@ function imprimir(): void {
   display: flex;
   align-items: center;
   gap: 0.375rem;
-  font-size: 0.9375rem;
-  color: #0f172a;
+  font-size: var(--fuente-cuerpo);
+  color: var(--color-texto);
 }
 
 .libreta-icono-check {
-  color: #0284c7;
+  color: var(--color-info);
 }
 
 .libreta-alumno-correo {
-  font-size: 0.8125rem;
-  color: #64748b;
+  font-size: var(--fuente-secundario);
+  color: var(--color-texto-secundario);
 }
 
 .libreta-doc-cell {
   display: flex;
   flex-direction: column;
-  font-size: 0.8125rem;
+  font-size: var(--fuente-secundario);
 }
 
 .libreta-doc-cell strong {
-  color: #1e293b;
+  color: var(--color-texto);
 }
 
 .libreta-doc-cell span {
-  color: #64748b;
+  color: var(--color-texto-secundario);
 }
 
 .libreta-promedio-badge {
-  font-size: 0.9375rem;
+  font-size: var(--fuente-cuerpo);
   font-weight: 700;
-  color: #1d4ed8;
+  color: var(--color-primario);
 }
 
 .libreta-btn-ver-notas {
   font-weight: 600;
-  border-radius: 0.375rem;
+  border-radius: var(--radio-sm);
 }
 
 .libreta-nomina-card__footer {
@@ -2310,10 +2304,10 @@ function imprimir(): void {
   justify-content: space-between;
   align-items: center;
   padding: 0.875rem 1.25rem;
-  background-color: #ffffff;
-  border-top: 1px solid #e2e8f0;
-  font-size: 0.8125rem;
-  color: #64748b;
+  background-color: var(--color-superficie);
+  border-top: 1px solid var(--color-borde);
+  font-size: var(--fuente-secundario);
+  color: var(--color-texto-secundario);
 }
 
 .libreta-paginacion-controles {
@@ -2328,10 +2322,10 @@ function imprimir(): void {
   justify-content: center;
   width: 28px;
   height: 28px;
-  border: 1px solid #cbd5e1;
-  border-radius: 0.25rem;
-  background-color: #ffffff;
-  color: #475569;
+  border: 1px solid var(--color-borde-campo);
+  border-radius: var(--radio-xs);
+  background-color: var(--color-superficie);
+  color: var(--color-icono-utilitario);
   cursor: pointer;
 }
 
@@ -2350,13 +2344,13 @@ function imprimir(): void {
   align-items: center;
   gap: 0.5rem;
   padding: 0.375rem 0.5rem;
-  font-size: 0.875rem;
+  font-size: var(--fuente-secundario);
   font-weight: 600;
-  color: #2563eb;
+  color: var(--color-primario);
   background: transparent;
   border: 0;
   cursor: pointer;
-  border-radius: 0.375rem;
+  border-radius: var(--radio-sm);
 }
 
 .libreta-btn-regresar:hover {
@@ -2368,9 +2362,9 @@ function imprimir(): void {
   align-items: center;
   gap: 1.25rem;
   padding: 1.25rem;
-  background-color: #ffffff;
-  border: 1px solid #e2e8f0;
-  border-radius: 0.5rem;
+  background-color: var(--color-superficie);
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio-md);
   margin-bottom: 1.25rem;
   width: 100%;
   max-width: 100%;
@@ -2390,8 +2384,8 @@ function imprimir(): void {
 
 .libreta-ficha-alumno__info h2 {
   margin: 0 0 0.25rem 0;
-  font-size: 1.25rem;
-  color: #0f172a;
+  font-size: var(--fuente-titulo-2);
+  color: var(--color-texto);
 }
 
 .libreta-ficha-alumno__info p {
@@ -2399,15 +2393,15 @@ function imprimir(): void {
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem;
-  font-size: 0.875rem;
-  color: #64748b;
+  font-size: var(--fuente-secundario);
+  color: var(--color-texto-secundario);
   word-break: break-word;
 }
 
 .libreta-acta-curso {
-  background-color: #ffffff;
-  border: 1px solid #e2e8f0;
-  border-radius: 0.5rem;
+  background-color: var(--color-superficie);
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio-md);
   overflow: hidden;
   margin-bottom: 1.5rem;
   width: 100%;
@@ -2418,31 +2412,30 @@ function imprimir(): void {
 
 .libreta-acta-curso__header {
   padding: 1rem 1.25rem;
-  background-color: #f8fafc;
-  border-bottom: 1px solid #e2e8f0;
+  background-color: var(--color-fondo);
+  border-bottom: 1px solid var(--color-borde);
 }
 
 .libreta-acta-curso__header h3 {
   margin: 0 0 0.25rem 0;
-  font-size: 0.9375rem;
+  font-size: var(--fuente-cuerpo);
   font-weight: 700;
-  color: #0f172a;
-  letter-spacing: 0.02em;
+  color: var(--color-texto);
 }
 
 .libreta-punto-azul {
-  color: #2563eb;
+  color: var(--color-primario);
   margin-right: 0.25rem;
 }
 
 .libreta-acta-curso__header p {
   margin: 0;
-  font-size: 0.8125rem;
-  color: #64748b;
+  font-size: var(--fuente-secundario);
+  color: var(--color-texto-secundario);
 }
 
 .libreta-fila-curso-destacada {
-  background-color: #ffffff;
+  background-color: var(--color-superficie);
 }
 
 .libreta-tabla--acta {
@@ -2453,7 +2446,7 @@ function imprimir(): void {
 
 .libreta-tabla--acta th {
   padding: 0.625rem 0.5rem;
-  font-size: 0.75rem;
+  font-size: var(--fuente-pequeno);
   white-space: nowrap;
 }
 
@@ -2469,18 +2462,18 @@ function imprimir(): void {
 .libreta-promedio-final-destacado {
   display: inline-block;
   padding: 0.375rem 0.75rem;
-  background-color: #eff6ff;
-  color: #1d4ed8;
-  font-size: 1.125rem;
-  font-weight: 800;
-  border-radius: 0.375rem;
+  background-color: var(--color-primario-10);
+  color: var(--color-primario);
+  font-size: var(--fuente-titulo-3);
+  font-weight: var(--peso-fuerte);
+  border-radius: var(--radio-sm);
 }
 
 .libreta-promedio-final-pendiente {
   display: inline-block;
-  font-size: 1.125rem;
+  font-size: var(--fuente-titulo-3);
   font-weight: 700;
-  color: #94a3b8;
+  color: var(--color-deshabilitado-texto);
 }
 
 /* Grilla Inferior Level 2 */
@@ -2501,9 +2494,9 @@ function imprimir(): void {
 }
 
 .libreta-curva-card {
-  background-color: #ffffff;
-  border: 1px solid #e2e8f0;
-  border-radius: 0.5rem;
+  background-color: var(--color-superficie);
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio-md);
   padding: 1.25rem;
   min-width: 0;
   max-width: 100%;
@@ -2520,24 +2513,24 @@ function imprimir(): void {
 
 .libreta-curva-card__header h4 {
   margin: 0 0 0.25rem 0;
-  font-size: 0.9375rem;
+  font-size: var(--fuente-cuerpo);
   font-weight: 700;
-  color: #0f172a;
+  color: var(--color-texto);
 }
 
 .libreta-curva-card__header p {
   margin: 0;
-  font-size: 0.8125rem;
-  color: #64748b;
+  font-size: var(--fuente-secundario);
+  color: var(--color-texto-secundario);
 }
 
 .libreta-curva-leyenda {
   display: flex;
   align-items: center;
   gap: 0.375rem;
-  font-size: 0.8125rem;
+  font-size: var(--fuente-secundario);
   font-weight: 600;
-  color: #1e40af;
+  color: var(--color-primario);
 }
 
 .libreta-curva-grafico-wrap {
@@ -2555,9 +2548,9 @@ function imprimir(): void {
 }
 
 .libreta-resumen-card {
-  background-color: #ffffff;
-  border: 1px solid #e2e8f0;
-  border-radius: 0.5rem;
+  background-color: var(--color-superficie);
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio-md);
   padding: 1.25rem;
   display: flex;
   flex-direction: column;
@@ -2569,21 +2562,21 @@ function imprimir(): void {
 
 .libreta-resumen-card__header {
   margin-bottom: 1rem;
-  border-bottom: 1px solid #f1f5f9;
+  border-bottom: 1px solid var(--color-superficie-neutra);
   padding-bottom: 0.75rem;
 }
 
 .libreta-resumen-card__header h4 {
   margin: 0 0 0.25rem 0;
-  font-size: 0.9375rem;
+  font-size: var(--fuente-cuerpo);
   font-weight: 700;
-  color: #0f172a;
+  color: var(--color-texto);
 }
 
 .libreta-resumen-card__header p {
   margin: 0;
-  font-size: 0.8125rem;
-  color: #64748b;
+  font-size: var(--fuente-secundario);
+  color: var(--color-texto-secundario);
 }
 
 .libreta-resumen-card__cuerpo {
@@ -2598,56 +2591,54 @@ function imprimir(): void {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  font-size: 0.875rem;
+  font-size: var(--fuente-secundario);
 }
 
 .libreta-resumen-label {
-  color: #64748b;
+  color: var(--color-texto-secundario);
 }
 
 .libreta-resumen-val {
-  color: #0f172a;
+  color: var(--color-texto);
   font-weight: 600;
 }
 
 .libreta-badge-aprobado {
   display: inline-block;
   padding: 0.25rem 0.625rem;
-  background-color: #ecfdf5;
-  color: #065f46;
-  font-size: 0.75rem;
+  background-color: var(--color-exito-8);
+  color: var(--color-exito);
+  font-size: var(--fuente-pequeno);
   font-weight: 700;
-  border-radius: 9999px;
+  border-radius: var(--radio-pill);
 }
 
 .libreta-badge-en-curso {
   display: inline-block;
   padding: 0.25rem 0.625rem;
-  background-color: #eff6ff;
-  color: #1d4ed8;
-  border: 1px solid #bfdbfe;
-  border-radius: 9999px;
-  font-size: 0.75rem;
+  background-color: var(--color-primario-10);
+  color: var(--color-primario);
+  border: 1px solid var(--color-primario-35);
+  border-radius: var(--radio-pill);
+  font-size: var(--fuente-pequeno);
   font-weight: 700;
-  letter-spacing: 0.02em;
 }
 
 .libreta-badge-recuperacion {
   display: inline-block;
   padding: 0.25rem 0.625rem;
-  background-color: #fef2f2;
-  color: #b91c1c;
-  border: 1px solid #fecaca;
-  border-radius: 9999px;
-  font-size: 0.75rem;
+  background-color: var(--color-error-8);
+  color: var(--color-error);
+  border: 1px solid var(--color-error-35);
+  border-radius: var(--radio-pill);
+  font-size: var(--fuente-pequeno);
   font-weight: 700;
-  letter-spacing: 0.02em;
 }
 
 .libreta-resumen-item--destacado {
-  background-color: #eff6ff;
+  background-color: var(--color-primario-10);
   padding: 0.75rem;
-  border-radius: 0.375rem;
+  border-radius: var(--radio-sm);
   margin-top: 0.5rem;
 }
 
@@ -2658,26 +2649,26 @@ function imprimir(): void {
 }
 
 .libreta-resumen-nota-num {
-  font-size: 1.25rem;
-  color: #1d4ed8;
-  font-weight: 800;
+  font-size: var(--fuente-titulo-2);
+  color: var(--color-primario);
+  font-weight: var(--peso-fuerte);
 }
 
 .libreta-resumen-nota-letras {
-  font-size: 0.8125rem;
-  color: #1e40af;
+  font-size: var(--fuente-secundario);
+  color: var(--color-primario);
   font-weight: 600;
 }
 
 .libreta-resumen-pendiente {
-  font-size: 1.35rem;
-  font-weight: 800;
-  color: #94a3b8;
+  font-size: var(--fuente-titulo-2);
+  font-weight: var(--peso-fuerte);
+  color: var(--color-deshabilitado-texto);
 }
 
 .libreta-resumen-pendiente-sub {
-  font-size: 0.75rem;
-  color: #64748b;
+  font-size: var(--fuente-pequeno);
+  color: var(--color-texto-secundario);
   font-weight: 600;
   margin-left: 0.35rem;
 }
@@ -2688,8 +2679,8 @@ function imprimir(): void {
 }
 
 .libreta-modal-desglose__subtitulo {
-  color: #64748b;
-  font-size: 0.875rem;
+  color: var(--color-texto-secundario);
+  font-size: var(--fuente-secundario);
   margin-top: 0;
   margin-bottom: 1.25rem;
   line-height: 1.5;
@@ -2699,29 +2690,29 @@ function imprimir(): void {
   display: flex;
   gap: 0.5rem;
   margin-bottom: 1.25rem;
-  border-bottom: 1px solid #e2e8f0;
+  border-bottom: 1px solid var(--color-borde);
   padding-bottom: 0.5rem;
 }
 
 .libreta-modal-desglose__tab-btn {
   padding: 0.5rem 1rem;
-  font-size: 0.875rem;
+  font-size: var(--fuente-secundario);
   font-weight: 600;
-  color: #64748b;
+  color: var(--color-texto-secundario);
   background: transparent;
   border: 0;
-  border-radius: 0.375rem;
+  border-radius: var(--radio-sm);
   cursor: pointer;
   transition: all 0.15s ease-in-out;
 }
 
 .libreta-modal-desglose__tab-btn:hover {
-  color: #1e293b;
+  color: var(--color-texto);
 }
 
 .libreta-modal-desglose__tab-btn--activo {
-  background-color: #1d4ed8;
-  color: #ffffff;
+  background-color: var(--color-primario);
+  color: var(--color-superficie);
 }
 
 .libreta-modal-banner {
@@ -2729,9 +2720,9 @@ function imprimir(): void {
   justify-content: space-between;
   align-items: center;
   padding: 1rem 1.25rem;
-  background-color: #f8fafc;
-  border: 1px solid #e2e8f0;
-  border-radius: 0.5rem;
+  background-color: var(--color-fondo);
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio-md);
   margin-bottom: 1.25rem;
 }
 
@@ -2743,29 +2734,29 @@ function imprimir(): void {
 
 .libreta-modal-banner__icono {
   padding: 0.5rem;
-  background-color: #eff6ff;
-  color: #1d4ed8;
-  border-radius: 0.375rem;
+  background-color: var(--color-primario-10);
+  color: var(--color-primario);
+  border-radius: var(--radio-sm);
 }
 
 .libreta-modal-banner__info strong {
   display: block;
-  font-size: 0.9375rem;
-  color: #0f172a;
+  font-size: var(--fuente-cuerpo);
+  color: var(--color-texto);
 }
 
 .libreta-modal-banner__info p {
   margin: 0;
-  font-size: 0.8125rem;
-  color: #64748b;
+  font-size: var(--fuente-secundario);
+  color: var(--color-texto-secundario);
 }
 
 .libreta-modal-banner__nota {
   display: flex;
   align-items: center;
   gap: 0.5rem;
-  font-size: 0.875rem;
-  color: #334155;
+  font-size: var(--fuente-secundario);
+  color: var(--color-texto);
 }
 
 .libreta-modal-banner__nota b {
@@ -2775,10 +2766,10 @@ function imprimir(): void {
   min-width: 36px;
   height: 36px;
   padding: 0 0.5rem;
-  background-color: #1d4ed8;
-  color: #ffffff;
-  border-radius: 0.375rem;
-  font-size: 1.125rem;
+  background-color: var(--color-primario);
+  color: var(--color-superficie);
+  border-radius: var(--radio-sm);
+  font-size: var(--fuente-titulo-3);
   font-weight: 700;
 }
 
@@ -2795,16 +2786,16 @@ function imprimir(): void {
   justify-content: center;
   gap: 0.75rem;
   padding: 3rem 1.5rem;
-  background-color: #f8fafc;
-  border: 1px dashed #cbd5e1;
-  border-radius: 0.5rem;
-  color: #64748b;
+  background-color: var(--color-fondo);
+  border: 1px dashed var(--color-borde-campo);
+  border-radius: var(--radio-md);
+  color: var(--color-texto-secundario);
   text-align: center;
-  font-size: 0.875rem;
+  font-size: var(--fuente-secundario);
 }
 
 .libreta-modal-vacio__icono {
-  color: #94a3b8;
+  color: var(--color-deshabilitado-texto);
 }
 
 /* ESTILOS DE LA TABLA DE COMPETENCIAS */
@@ -2815,31 +2806,31 @@ function imprimir(): void {
 
 .libreta-oficial__tabla-contenedor {
   overflow-x: auto;
-  border: 1px solid var(--color-borde, #e2e8f0);
-  border-radius: 0.5rem;
-  background-color: #fff;
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio-md);
+  background-color: var(--color-superficie);
 }
 
 .libreta-oficial__tabla {
   width: 100%;
   border-collapse: collapse;
-  font-size: 0.875rem;
+  font-size: var(--fuente-secundario);
   text-align: left;
 }
 
 .libreta-oficial__tabla th {
-  background-color: #f8fafc;
+  background-color: var(--color-fondo);
   padding: 0.75rem 1rem;
   font-weight: 600;
-  color: #475569;
-  border-bottom: 1px solid var(--color-borde, #e2e8f0);
+  color: var(--color-icono-utilitario);
+  border-bottom: 1px solid var(--color-borde);
   vertical-align: bottom;
 }
 
 .libreta-oficial__tabla td {
   padding: 0.75rem 1rem;
-  border-bottom: 1px solid var(--color-borde, #f1f5f9);
-  color: var(--color-texto-principal, #1e293b);
+  border-bottom: 1px solid var(--color-borde);
+  color: var(--color-texto);
 }
 
 .libreta-oficial__col-num {
@@ -2858,16 +2849,16 @@ function imprimir(): void {
 
 .libreta-oficial__comp-cod {
   display: block;
-  font-size: 0.75rem;
-  color: var(--color-primario, #1e3a8a);
+  font-size: var(--fuente-pequeno);
+  color: var(--color-primario);
   font-weight: 700;
 }
 
 .libreta-oficial__comp-nombre {
   display: block;
-  font-size: 0.8125rem;
+  font-size: var(--fuente-secundario);
   font-weight: 500;
-  color: #334155;
+  color: var(--color-texto);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -2876,8 +2867,8 @@ function imprimir(): void {
 
 .libreta-oficial__celda-num {
   text-align: center;
-  color: #94a3b8;
-  font-size: 0.8125rem;
+  color: var(--color-deshabilitado-texto);
+  font-size: var(--fuente-secundario);
 }
 
 .libreta-oficial__celda-nota {
@@ -2887,28 +2878,28 @@ function imprimir(): void {
 .libreta-oficial__badge-exonerado {
   display: inline-block;
   padding: 0.125rem 0.5rem;
-  font-size: 0.75rem;
+  font-size: var(--fuente-pequeno);
   font-weight: 600;
-  background-color: #fef3c7;
-  color: #92400e;
-  border-radius: 9999px;
+  background-color: var(--color-advertencia-15);
+  color: var(--color-advertencia-texto);
+  border-radius: var(--radio-pill);
 }
 
 .libreta-oficial__valor-cuanti {
   font-weight: 600;
-  color: #0f172a;
+  color: var(--color-texto);
 }
 
 .libreta-oficial__valor-cuali {
   font-weight: 700;
   padding: 0.125rem 0.5rem;
-  border-radius: 0.25rem;
-  background-color: #f1f5f9;
-  color: #1e293b;
+  border-radius: var(--radio-xs);
+  background-color: var(--color-superficie-neutra);
+  color: var(--color-texto);
 }
 
 .libreta-oficial__vacio {
-  color: #cbd5e1;
+  color: var(--color-borde-campo);
 }
 
 /* Helpers */
@@ -2959,8 +2950,8 @@ function imprimir(): void {
     width: 100% !important;
     margin: 0 !important;
     padding: 12mm 16mm !important;
-    background: #ffffff !important;
-    color: #0f172a !important;
+    background: var(--color-superficie) !important;
+    color: var(--color-texto) !important;
     font-family:
       -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif !important;
     box-sizing: border-box !important;
@@ -2972,7 +2963,7 @@ function imprimir(): void {
     display: flex;
     justify-content: space-between;
     align-items: flex-start;
-    border-bottom: 2px solid #1e3a8a;
+    border-bottom: 2px solid var(--color-secundario);
     padding-bottom: 10px;
     margin-bottom: 12px;
   }
@@ -2986,9 +2977,9 @@ function imprimir(): void {
   .libreta-print-logo-box {
     width: 44px;
     height: 44px;
-    background-color: #eff6ff !important;
-    color: #1e40af !important;
-    border-radius: 8px;
+    background-color: var(--color-primario-10) !important;
+    color: var(--color-primario) !important;
+    border-radius: var(--radio-md);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -2996,16 +2987,15 @@ function imprimir(): void {
 
   .libreta-print-colegio {
     margin: 0;
-    font-size: 16px;
-    font-weight: 800;
-    color: #0f172a !important;
-    letter-spacing: 0.02em;
+    font-size: var(--fuente-cuerpo);
+    font-weight: var(--peso-fuerte);
+    color: var(--color-texto) !important;
   }
 
   .libreta-print-sub {
     margin: 2px 0 0 0;
-    font-size: 10.5px;
-    color: #475569 !important;
+    font-size: var(--fuente-pequeno);
+    color: var(--color-icono-utilitario) !important;
   }
 
   .libreta-print-folio-box {
@@ -3014,29 +3004,28 @@ function imprimir(): void {
 
   .libreta-print-doc-oficial {
     display: block;
-    font-size: 9.5px;
+    font-size: var(--fuente-pequeno);
     font-weight: 700;
-    color: #64748b !important;
-    letter-spacing: 0.05em;
+    color: var(--color-texto-secundario) !important;
   }
 
   .libreta-print-folio-num {
     display: block;
-    font-size: 13px;
-    font-weight: 800;
-    color: #1d4ed8 !important;
+    font-size: var(--fuente-secundario);
+    font-weight: var(--peso-fuerte);
+    color: var(--color-primario) !important;
     margin: 2px 0;
   }
 
   .libreta-print-lugar {
-    font-size: 9.5px;
-    color: #64748b !important;
+    font-size: var(--fuente-pequeno);
+    color: var(--color-texto-secundario) !important;
   }
 
   .libreta-print-banner {
-    background-color: #f0f7ff !important;
-    border: 1px solid #bfdbfe;
-    border-radius: 6px;
+    background-color: var(--color-primario-10) !important;
+    border: 1px solid var(--color-primario-35);
+    border-radius: var(--radio-sm);
     padding: 10px 14px;
     text-align: center;
     margin-bottom: 14px;
@@ -3044,27 +3033,25 @@ function imprimir(): void {
 
   .libreta-print-banner h2 {
     margin: 0;
-    font-size: 13.5px;
-    font-weight: 800;
-    color: #1e3a8a !important;
-    letter-spacing: 0.02em;
+    font-size: var(--fuente-secundario);
+    font-weight: var(--peso-fuerte);
+    color: var(--color-secundario) !important;
   }
 
   .libreta-print-banner p {
     margin: 4px 0 0 0;
-    font-size: 10.5px;
+    font-size: var(--fuente-pequeno);
     font-weight: 700;
-    color: #2563eb !important;
-    letter-spacing: 0.03em;
+    color: var(--color-primario) !important;
   }
 
   .libreta-print-meta-grid {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
     gap: 8px 12px;
-    background-color: #f8fafc !important;
-    border: 1px solid #e2e8f0;
-    border-radius: 6px;
+    background-color: var(--color-fondo) !important;
+    border: 1px solid var(--color-borde);
+    border-radius: var(--radio-sm);
     padding: 10px 14px;
     margin-bottom: 14px;
   }
@@ -3076,25 +3063,24 @@ function imprimir(): void {
   }
 
   .libreta-print-meta-label {
-    font-size: 9px;
+    font-size: var(--fuente-pequeno);
     font-weight: 700;
-    color: #64748b !important;
-    letter-spacing: 0.04em;
+    color: var(--color-texto-secundario) !important;
   }
 
   .libreta-print-meta-val {
-    font-size: 11.5px;
+    font-size: var(--fuente-pequeno);
     font-weight: 700;
-    color: #0f172a !important;
+    color: var(--color-texto) !important;
   }
 
   .libreta-print-texto-azul {
-    color: #1d4ed8 !important;
+    color: var(--color-primario) !important;
   }
 
   .libreta-print-matriz-card {
-    border: 1px solid #e2e8f0;
-    border-radius: 6px;
+    border: 1px solid var(--color-borde);
+    border-radius: var(--radio-sm);
     overflow: hidden;
     margin-bottom: 14px;
   }
@@ -3104,155 +3090,151 @@ function imprimir(): void {
     justify-content: space-between;
     align-items: center;
     padding: 8px 12px;
-    background-color: #f8fafc !important;
-    border-bottom: 1px solid #e2e8f0;
+    background-color: var(--color-fondo) !important;
+    border-bottom: 1px solid var(--color-borde);
   }
 
   .libreta-print-matriz-head h3 {
     margin: 0;
-    font-size: 11px;
-    font-weight: 800;
-    color: #1e3a8a !important;
-    letter-spacing: 0.03em;
+    font-size: var(--fuente-pequeno);
+    font-weight: var(--peso-fuerte);
+    color: var(--color-secundario) !important;
   }
 
   .libreta-print-matriz-head span {
-    font-size: 9.5px;
+    font-size: var(--fuente-pequeno);
     font-style: italic;
-    color: #64748b !important;
+    color: var(--color-texto-secundario) !important;
   }
 
   .libreta-print-tabla {
     width: 100%;
     border-collapse: collapse;
-    font-size: 11px;
+    font-size: var(--fuente-pequeno);
   }
 
   .libreta-print-tabla th {
-    background-color: #f1f5f9 !important;
+    background-color: var(--color-superficie-neutra) !important;
     padding: 7px 10px;
-    font-size: 9.5px;
+    font-size: var(--fuente-pequeno);
     font-weight: 700;
-    color: #475569 !important;
-    letter-spacing: 0.04em;
-    border-bottom: 1px solid #cbd5e1;
+    color: var(--color-icono-utilitario) !important;
+    border-bottom: 1px solid var(--color-borde-campo);
   }
 
   .libreta-print-tabla td {
     padding: 8px 10px;
-    border-bottom: 1px solid #e2e8f0;
-    color: #0f172a !important;
+    border-bottom: 1px solid var(--color-borde);
+    color: var(--color-texto) !important;
     vertical-align: middle;
   }
 
   .libreta-print-curso-nombre strong {
     display: block;
-    font-size: 11.5px;
-    color: #0f172a !important;
+    font-size: var(--fuente-pequeno);
+    color: var(--color-texto) !important;
   }
 
   .libreta-print-curso-nombre small {
     display: block;
-    font-size: 9px;
-    color: #64748b !important;
+    font-size: var(--fuente-pequeno);
+    color: var(--color-texto-secundario) !important;
   }
 
   .libreta-print-td-num {
-    color: #64748b !important;
+    color: var(--color-texto-secundario) !important;
     font-family: monospace;
     font-weight: 600;
   }
 
   .libreta-print-td-horas {
-    color: #1d4ed8 !important;
+    color: var(--color-primario) !important;
     font-weight: 600;
   }
 
   .libreta-print-col-prom {
-    background-color: #e0f2fe !important;
-    color: #0369a1 !important;
+    background-color: var(--color-info-15) !important;
+    color: var(--color-info) !important;
   }
 
   .libreta-print-celda-prom {
-    background-color: #eff6ff !important;
-    color: #1d4ed8 !important;
-    font-size: 12.5px;
-    font-weight: 800;
+    background-color: var(--color-primario-10) !important;
+    color: var(--color-primario) !important;
+    font-size: var(--fuente-pequeno);
+    font-weight: var(--peso-fuerte);
   }
 
   .libreta-print-badge-aprobado {
     display: inline-block;
     padding: 2px 8px;
-    background-color: #dcfce7 !important;
-    color: #15803d !important;
-    font-size: 9.5px;
+    background-color: var(--color-exito-15) !important;
+    color: var(--color-exito) !important;
+    font-size: var(--fuente-pequeno);
     font-weight: 700;
-    border-radius: 9999px;
+    border-radius: var(--radio-pill);
   }
 
   .libreta-print-badge-exonerado {
     display: inline-block;
     padding: 2px 8px;
-    background-color: #f1f5f9 !important;
-    color: #475569 !important;
-    font-size: 9.5px;
+    background-color: var(--color-superficie-neutra) !important;
+    color: var(--color-icono-utilitario) !important;
+    font-size: var(--fuente-pequeno);
     font-weight: 700;
-    border-radius: 9999px;
+    border-radius: var(--radio-pill);
   }
 
   .libreta-print-badge-proceso {
     display: inline-block;
     padding: 2px 8px;
-    background-color: #fef3c7 !important;
-    color: #b45309 !important;
-    font-size: 9.5px;
+    background-color: var(--color-advertencia-15) !important;
+    color: var(--color-advertencia-texto) !important;
+    font-size: var(--fuente-pequeno);
     font-weight: 700;
-    border-radius: 9999px;
+    border-radius: var(--radio-pill);
   }
 
   .libreta-print-promedio-barra {
     display: flex;
     align-items: center;
-    background-color: #eff6ff !important;
-    border-top: 1px solid #bfdbfe;
-    font-size: 11px;
+    background-color: var(--color-primario-10) !important;
+    border-top: 1px solid var(--color-primario-35);
+    font-size: var(--fuente-pequeno);
   }
 
   .libreta-print-promedio-etiqueta {
     flex: 1;
     padding: 10px 14px;
-    font-weight: 800;
-    color: #1e3a8a !important;
-    letter-spacing: 0.02em;
+    font-weight: var(--peso-fuerte);
+    color: var(--color-secundario) !important;
   }
 
   .libreta-print-promedio-horas {
     padding: 10px 14px;
-    color: #475569 !important;
+    color: var(--color-icono-utilitario) !important;
     font-weight: 600;
   }
 
   .libreta-print-promedio-caja {
     min-width: 80px;
     padding: 10px 16px;
-    background-color: #1d4ed8 !important;
-    color: #ffffff !important;
-    font-size: 14px;
-    font-weight: 800;
+    background-color: var(--color-primario) !important;
+    color: var(--color-superficie) !important;
+    font-size: var(--fuente-secundario);
+    font-weight: var(--peso-fuerte);
     text-align: center;
   }
 
   .libreta-print-promedio-condicion {
     padding: 10px 16px;
-    font-weight: 800;
-    color: #1d4ed8 !important;
-    letter-spacing: 0.04em;
+    font-weight: var(--peso-fuerte);
+    color: var(--color-primario) !important;
   }
 
   .libreta-print-observaciones {
-    background-color: #f8fafc !important;
-    border: 1px solid #e2e8f0;
-    border-radius: 6px;
+    background-color: var(--color-fondo) !important;
+    border: 1px solid var(--color-borde);
+    border-radius: var(--radio-sm);
     padding: 10px 14px;
     margin-bottom: 22px;
   }
@@ -3265,22 +3247,21 @@ function imprimir(): void {
   }
 
   .libreta-print-obs-icono {
-    color: #2563eb !important;
+    color: var(--color-primario) !important;
   }
 
   .libreta-print-obs-header h4 {
     margin: 0;
-    font-size: 10.5px;
-    font-weight: 800;
-    color: #1e3a8a !important;
-    letter-spacing: 0.03em;
+    font-size: var(--fuente-pequeno);
+    font-weight: var(--peso-fuerte);
+    color: var(--color-secundario) !important;
   }
 
   .libreta-print-observaciones p {
     margin: 0;
-    font-size: 10px;
+    font-size: var(--fuente-pequeno);
     line-height: 1.45;
-    color: #334155 !important;
+    color: var(--color-texto) !important;
   }
 
   .libreta-print-firmas {
@@ -3306,25 +3287,25 @@ function imprimir(): void {
 
   .libreta-print-linea-firma {
     width: 100%;
-    border-top: 1.5px solid #94a3b8;
+    border-top: 1.5px solid var(--color-deshabilitado-texto);
     margin-bottom: 6px;
   }
 
   .libreta-print-firma-col strong {
-    font-size: 11px;
-    color: #0f172a !important;
+    font-size: var(--fuente-pequeno);
+    color: var(--color-texto) !important;
     display: block;
   }
 
   .libreta-print-firma-col span {
-    font-size: 9.5px;
-    color: #475569 !important;
+    font-size: var(--fuente-pequeno);
+    color: var(--color-icono-utilitario) !important;
     display: block;
   }
 
   .libreta-print-firma-col small {
-    font-size: 8.5px;
-    color: #64748b !important;
+    font-size: var(--fuente-pequeno);
+    color: var(--color-texto-secundario) !important;
     display: block;
   }
 
@@ -3333,9 +3314,9 @@ function imprimir(): void {
     justify-content: space-between;
     align-items: center;
     gap: 12px;
-    background-color: #f8fafc !important;
-    border: 1px solid #e2e8f0;
-    border-radius: 6px;
+    background-color: var(--color-fondo) !important;
+    border: 1px solid var(--color-borde);
+    border-radius: var(--radio-sm);
     padding: 8px 12px;
   }
 
@@ -3351,18 +3332,18 @@ function imprimir(): void {
   }
 
   .libreta-print-seguridad-meta strong {
-    font-size: 9.5px;
-    color: #0f172a !important;
+    font-size: var(--fuente-pequeno);
+    color: var(--color-texto) !important;
   }
 
   .libreta-print-seguridad-meta span {
-    font-size: 8.5px;
-    color: #475569 !important;
+    font-size: var(--fuente-pequeno);
+    color: var(--color-icono-utilitario) !important;
   }
 
   .libreta-print-seguridad-meta small {
-    font-size: 8px;
-    color: #64748b !important;
+    font-size: var(--fuente-pequeno);
+    color: var(--color-texto-secundario) !important;
   }
 
   .libreta-print-validez-box {
@@ -3376,18 +3357,17 @@ function imprimir(): void {
   .libreta-print-badge-validez {
     display: inline-block;
     padding: 3px 8px;
-    background-color: #eff6ff !important;
-    color: #1d4ed8 !important;
-    font-size: 9px;
-    font-weight: 800;
-    border: 1px solid #bfdbfe;
-    border-radius: 4px;
-    letter-spacing: 0.04em;
+    background-color: var(--color-primario-10) !important;
+    color: var(--color-primario) !important;
+    font-size: var(--fuente-pequeno);
+    font-weight: var(--peso-fuerte);
+    border: 1px solid var(--color-primario-35);
+    border-radius: var(--radio-xs);
   }
 
   .libreta-print-validez-box small {
-    font-size: 7.5px;
-    color: #64748b !important;
+    font-size: var(--fuente-pequeno);
+    color: var(--color-texto-secundario) !important;
   }
 }
 </style>

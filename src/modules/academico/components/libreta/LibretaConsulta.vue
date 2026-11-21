@@ -208,20 +208,20 @@ watch(anioSeleccionado, () => {
 <style scoped>
 .consulta {
   display: grid;
-  gap: var(--espacio-lg);
+  gap: var(--espaciado-lg);
   min-width: 0;
 }
 .consulta__filtros {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--espacio-lg);
+  gap: var(--espaciado-lg);
   align-items: flex-end;
   justify-content: space-between;
 }
 .consulta__filtros-campos {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--espacio-lg);
+  gap: var(--espaciado-lg);
   align-items: flex-end;
 }
 .consulta__anio {
@@ -234,7 +234,7 @@ watch(anioSeleccionado, () => {
   margin-bottom: 2px;
 }
 .consulta__estado {
-  padding: var(--espacio-xxl);
+  padding: var(--espaciado-2xl);
   color: var(--color-texto-secundario);
   text-align: center;
 }

@@ -269,90 +269,83 @@ const mensajeConsolidacion = computed(() => {
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: var(--espacio-xl);
-  padding: var(--espacio-xl) var(--espacio-xxl);
+  gap: var(--espaciado-xl);
+  padding: var(--espaciado-xl) var(--espaciado-2xl);
   background: var(--color-superficie);
   border: 1px solid var(--color-borde);
-  border-radius: var(--radio-modal);
+  border-radius: var(--radio-md);
+  box-shadow: var(--sombra-sm);
 }
 .tarjeta-curso__cuerpo {
   display: grid;
   flex: 1 1 480px;
-  gap: var(--espacio-md);
+  gap: var(--espaciado-md);
   min-width: 0;
 }
 .tarjeta-curso__cabecera {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--espacio-md);
+  gap: var(--espaciado-md);
 }
 .tarjeta-curso__cabecera h2 {
   margin: 0;
-  font-size: 18px;
-  font-weight: 700;
+  font-size: var(--fuente-titulo-3);
+  font-weight: var(--peso-enfasis);
 }
 .tarjeta-curso__estudiantes {
   color: var(--color-texto-secundario);
-  font-size: var(--texto-secundario);
-  font-weight: 600;
+  font-size: var(--fuente-secundario);
+  font-weight: var(--peso-enfasis);
 }
 .tarjeta-curso__insignia {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 2px 10px;
-  border: 1px solid transparent;
-  border-radius: var(--radio-pildora);
-  font-size: var(--texto-pequeno);
-  font-weight: 600;
+  padding: var(--espaciado-xs) var(--espaciado-sm);
+  border-radius: var(--radio-pill);
+  font-size: var(--fuente-pequeno);
+  font-weight: var(--peso-enfasis);
+  text-transform: uppercase;
 }
 .tarjeta-curso__punto {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: currentColor;
+  display: none;
 }
 .insignia--advertencia {
-  border-color: #fde68a;
-  background: #fffbeb;
-  color: var(--color-advertencia-texto);
+  background: var(--estado-pendiente-fondo);
+  color: var(--estado-pendiente-texto);
 }
 .insignia--exito {
-  border-color: #bbf7d0;
-  background: #f0fdf4;
-  color: var(--color-exito-texto);
+  background: var(--estado-activo-fondo);
+  color: var(--estado-activo-texto);
 }
 .insignia--neutro {
-  border-color: var(--color-borde);
-  background: #f1f5f9;
-  color: var(--color-texto-secundario);
+  background: var(--estado-inactivo-fondo);
+  color: var(--estado-inactivo-texto);
 }
 .insignia--info {
-  border-color: #bfdbfe;
-  background: var(--color-primario-suave);
-  color: var(--color-primario);
+  background: var(--color-info-15);
+  color: var(--color-info);
 }
 .tarjeta-curso__datos {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--espacio-xs) var(--espacio-md);
+  gap: var(--espaciado-xs) var(--espaciado-md);
   margin: 0;
   padding: 0;
   color: var(--color-texto-secundario);
-  font-size: var(--texto-secundario);
+  font-size: var(--fuente-secundario);
   list-style: none;
 }
 .tarjeta-curso__datos li:not(:last-child)::after {
   content: '|';
-  margin-left: var(--espacio-md);
+  margin-left: var(--espaciado-md);
   color: var(--color-borde);
 }
 .tarjeta-curso__datos strong {
-  font-weight: 500;
+  font-weight: var(--peso-medio);
 }
 .dato--exito {
-  color: var(--color-exito-texto);
+  color: var(--color-exito);
 }
 .dato--advertencia {
   color: var(--color-advertencia-texto);
@@ -360,17 +353,17 @@ const mensajeConsolidacion = computed(() => {
 .tarjeta-curso__motivo {
   margin: 0;
   color: var(--color-advertencia-texto);
-  font-size: var(--texto-pequeno);
+  font-size: var(--fuente-pequeno);
 }
 .tarjeta-curso__avance {
   display: grid;
-  gap: var(--espacio-xs);
+  gap: var(--espaciado-xs);
   max-width: 640px;
 }
 .tarjeta-curso__avance-etiqueta {
   display: flex;
   justify-content: space-between;
-  font-size: var(--texto-pequeno);
+  font-size: var(--fuente-pequeno);
 }
 .tarjeta-curso__avance-etiqueta strong {
   color: var(--color-primario);
@@ -378,8 +371,8 @@ const mensajeConsolidacion = computed(() => {
 .tarjeta-curso__barra {
   overflow: hidden;
   height: 7px;
-  border-radius: var(--radio-pildora);
-  background: #e2e8f0;
+  border-radius: var(--radio-pill);
+  background: var(--color-borde);
 }
 .tarjeta-curso__barra span {
   display: block;
@@ -391,10 +384,10 @@ const mensajeConsolidacion = computed(() => {
   background: var(--color-exito);
 }
 .tarjeta-curso--exito .tarjeta-curso__avance-etiqueta strong {
-  color: var(--color-exito-texto);
+  color: var(--color-exito);
 }
 .tarjeta-curso--neutro .tarjeta-curso__barra span {
-  background: #94a3b8;
+  background: var(--color-deshabilitado-texto);
 }
 .tarjeta-curso--neutro .tarjeta-curso__avance-etiqueta strong {
   color: var(--color-texto-secundario);
@@ -403,7 +396,7 @@ const mensajeConsolidacion = computed(() => {
   display: flex;
   flex-direction: row;
   flex-wrap: wrap;
-  gap: var(--espacio-sm);
+  gap: var(--espaciado-sm);
   align-items: center;
   justify-content: flex-end;
 }
@@ -417,19 +410,18 @@ const mensajeConsolidacion = computed(() => {
   pointer-events: none;
 }
 .tarjeta-curso__boton-cerrar {
-  background-color: #16a34a !important;
-  border-color: #16a34a !important;
-  color: #ffffff !important;
-  font-weight: 600;
+  background-color: var(--color-exito) !important;
+  border-color: var(--color-exito) !important;
+  color: var(--color-texto-inverso) !important;
+  font-weight: var(--peso-enfasis);
 }
 .tarjeta-curso__boton-cerrar:hover {
-  background-color: #15803d !important;
-  border-color: #15803d !important;
+  filter: brightness(0.92);
 }
 .tarjeta-curso__boton-cerrar--deshabilitado {
-  background-color: #f1f5f9 !important;
-  border-color: #cbd5e1 !important;
-  color: #94a3b8 !important;
+  background-color: var(--color-deshabilitado-fondo) !important;
+  border-color: var(--color-deshabilitado-fondo) !important;
+  color: var(--color-deshabilitado-texto) !important;
   cursor: not-allowed !important;
   box-shadow: none !important;
 }

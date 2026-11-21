@@ -197,9 +197,9 @@ onMounted(async () => {
 .detalle-pago {
   display: flex;
   flex-direction: column;
-  gap: var(--espacio-lg);
+  gap: var(--espaciado-lg);
   width: 100%;
-  max-width: 1280px;
+  max-width: var(--ancho-contenido-max);
   min-width: 0;
   margin-inline: auto;
   box-sizing: border-box;
@@ -207,12 +207,13 @@ onMounted(async () => {
 
 .detalle-pago__volver {
   display: inline-flex;
-  gap: var(--espacio-xs);
+  gap: var(--espaciado-xs);
   align-items: center;
   align-self: flex-start;
   padding: 0;
   font: inherit;
-  font-size: var(--texto-secundario);
+  font-size: var(--fuente-secundario);
+  font-weight: var(--peso-medio);
   color: var(--color-primario);
   cursor: pointer;
   background: none;
@@ -220,78 +221,78 @@ onMounted(async () => {
 }
 
 .detalle-pago__volver svg {
-  width: 16px;
-  height: 16px;
+  width: var(--icono-sm);
+  height: var(--icono-sm);
 }
 
 .detalle-pago__volver:focus-visible {
-  outline: 2px solid var(--color-primario);
+  outline: var(--contorno-foco);
   outline-offset: 2px;
 }
 
 .detalle-pago__periodo {
   align-self: flex-start;
-  padding: var(--espacio-xs) var(--espacio-md);
-  font-size: var(--texto-secundario);
-  font-weight: 500;
+  padding: var(--espaciado-xs) var(--espaciado-md);
+  font-size: var(--fuente-secundario);
+  font-weight: var(--peso-medio);
   color: var(--color-primario);
-  background-color: var(--color-primario-suave);
-  border: 1px solid color-mix(in srgb, var(--color-primario) 30%, transparent);
-  border-radius: var(--radio);
+  background-color: var(--color-primario-10);
+  border: 1px solid var(--color-primario-35);
+  border-radius: var(--radio-sm);
 }
 
 .detalle-pago__titulo {
-  font-size: var(--texto-titulo);
-  font-weight: 700;
+  font-size: var(--fuente-titulo-1);
+  font-weight: var(--peso-fuerte);
   line-height: 1.3;
 }
 
 .detalle-pago__subtitulo {
-  font-size: var(--texto-secundario);
+  font-size: var(--fuente-secundario);
   color: var(--color-texto-secundario);
 }
 
 .detalle-pago__tarjeta {
   display: flex;
   flex-direction: column;
-  gap: var(--espacio-lg);
-  padding: var(--espacio-xl);
+  gap: var(--espaciado-lg);
+  padding: var(--espaciado-xl);
   background-color: var(--color-superficie);
   border: 1px solid var(--color-borde);
-  border-radius: var(--radio-modal);
-  box-shadow: var(--sombra-tarjeta);
+  border-radius: var(--radio-md);
+  box-shadow: var(--sombra-sm);
 }
 
 .detalle-pago__encabezado {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--espacio-md);
+  gap: var(--espaciado-md);
   align-items: flex-start;
   justify-content: space-between;
-  padding-bottom: var(--espacio-lg);
+  padding-bottom: var(--espaciado-lg);
   border-bottom: 1px solid var(--color-borde);
 }
 
 .detalle-pago__concepto {
-  font-size: var(--texto-seccion);
-  font-weight: 700;
+  font-size: var(--fuente-titulo-2);
+  font-weight: var(--peso-fuerte);
 }
 
 .detalle-pago__datos {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  gap: var(--espacio-lg) var(--espacio-xl);
+  gap: var(--espaciado-lg) var(--espaciado-xl);
   margin: 0;
 }
 
 .detalle-pago__datos dt {
-  font-size: var(--texto-pequeno);
+  font-size: var(--fuente-pequeno);
   color: var(--color-texto-secundario);
 }
 
 .detalle-pago__datos dd {
   margin: 0;
-  font-weight: 700;
+  font-weight: var(--peso-fuerte);
 }
 
 .detalle-pago__resaltado {
@@ -303,51 +304,51 @@ onMounted(async () => {
 }
 
 .detalle-pago__limite span {
-  font-size: var(--texto-pequeno);
+  font-size: var(--fuente-pequeno);
 }
 
 .detalle-pago__aviso {
   display: flex;
-  gap: var(--espacio-sm);
-  padding: var(--espacio-md) var(--espacio-lg);
-  font-size: var(--texto-secundario);
-  background-color: color-mix(in srgb, var(--color-primario) 5%, var(--color-superficie));
+  gap: var(--espaciado-sm);
+  padding: var(--espaciado-md) var(--espaciado-lg);
+  font-size: var(--fuente-secundario);
+  background-color: var(--color-primario-8);
   border-left: 4px solid var(--color-primario);
-  border-radius: var(--radio);
+  border-radius: var(--radio-sm);
 }
 
 .detalle-pago__aviso svg {
   flex-shrink: 0;
-  width: 18px;
-  height: 18px;
+  width: var(--icono-md);
+  height: var(--icono-md);
   margin-top: 2px;
   color: var(--color-primario);
 }
 
 .detalle-pago__desglose {
-  padding: var(--espacio-lg);
+  padding: var(--espaciado-lg);
   background-color: var(--color-fondo);
   border: 1px solid var(--color-borde);
-  border-radius: var(--radio);
+  border-radius: var(--radio-sm);
 }
 
 .detalle-pago__desglose h3 {
-  padding-bottom: var(--espacio-sm);
-  margin-bottom: var(--espacio-sm);
-  font-size: var(--texto-normal);
-  font-weight: 500;
+  padding-bottom: var(--espaciado-sm);
+  margin-bottom: var(--espaciado-sm);
+  font-size: var(--fuente-cuerpo);
+  font-weight: var(--peso-medio);
   border-bottom: 1px solid var(--color-borde);
 }
 
 .detalle-pago__desglose dl {
   display: grid;
-  gap: var(--espacio-sm);
+  gap: var(--espaciado-sm);
   margin: 0;
 }
 
 .detalle-pago__desglose dl div {
   display: flex;
-  gap: var(--espacio-lg);
+  gap: var(--espaciado-lg);
   justify-content: space-between;
 }
 
@@ -372,43 +373,43 @@ onMounted(async () => {
 
 .detalle-pago__desglose .detalle-pago__total {
   align-items: baseline;
-  padding-top: var(--espacio-md);
-  margin-top: var(--espacio-xs);
+  padding-top: var(--espaciado-md);
+  margin-top: var(--espaciado-xs);
   border-top: 1px solid var(--color-borde);
 }
 
 .detalle-pago__total dt {
-  font-weight: 700;
+  font-weight: var(--peso-fuerte);
   color: var(--color-texto);
 }
 
 .detalle-pago__total dd {
-  font-size: var(--texto-titulo);
-  font-weight: 700;
+  font-size: var(--fuente-titulo-1);
+  font-weight: var(--peso-fuerte);
   color: var(--color-primario);
 }
 
 .detalle-pago__acciones {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--espacio-sm);
+  gap: var(--espaciado-sm);
   justify-content: flex-end;
 }
 
 .detalle-pago__nota-mora {
   display: flex;
   align-items: flex-start;
-  gap: 10px;
-  padding: 14px 16px;
+  gap: var(--espaciado-sm);
+  padding: var(--espaciado-md) var(--espaciado-lg);
   color: var(--color-texto-secundario);
-  background-color: var(--color-primario-suave);
-  border-radius: var(--radio);
-  font-size: var(--texto-secundario);
+  background-color: var(--color-primario-10);
+  border-radius: var(--radio-sm);
+  font-size: var(--fuente-secundario);
 }
 
 .detalle-pago__nota-mora svg {
-  width: 18px;
-  height: 18px;
+  width: var(--icono-md);
+  height: var(--icono-md);
   flex-shrink: 0;
   color: var(--color-primario);
 }

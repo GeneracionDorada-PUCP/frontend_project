@@ -291,7 +291,7 @@ function handleCancelar(): void {
     </p>
 
     <div class="acciones">
-      <BaseBoton variante="secundario" :icono="ArrowLeft" @click="handleCancelar"
+      <BaseBoton variante="cancelar" :icono="ArrowLeft" @click="handleCancelar"
         >Cancelar</BaseBoton
       >
       <div class="acciones__derecha">
@@ -312,11 +312,9 @@ function handleCancelar(): void {
 th {
   padding: var(--espacio-sm) var(--espacio-md);
   color: var(--color-texto-secundario);
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.04em;
+  font-size: var(--fuente-pequeno);
+  font-weight: var(--peso-fuerte);
   text-align: left;
-  text-transform: uppercase;
 }
 
 td {
@@ -332,29 +330,29 @@ td {
 .tabla-equivalencias__nivel {
   display: inline-block;
   padding: 4px 12px;
-  border-radius: 999px;
-  font-weight: 600;
+  border-radius: var(--radio-pill);
+  font-weight: var(--peso-enfasis);
   white-space: nowrap;
 }
 
 .tabla-equivalencias__nivel--AD {
-  background: #dcfce7;
-  color: #15803d;
+  background: var(--logro-ad-fondo);
+  color: var(--logro-ad-texto);
 }
 
 .tabla-equivalencias__nivel--A {
-  background: #dbeafe;
-  color: #1d4ed8;
+  background: var(--logro-a-fondo);
+  color: var(--logro-a-texto);
 }
 
 .tabla-equivalencias__nivel--B {
-  background: #fef3c7;
-  color: #b45309;
+  background: var(--logro-b-fondo);
+  color: var(--logro-b-texto);
 }
 
 .tabla-equivalencias__nivel--C {
-  background: #fee2e2;
-  color: #b91c1c;
+  background: var(--logro-c-fondo);
+  color: var(--logro-c-texto);
 }
 
 .tabla-equivalencias__descripcion {
@@ -363,7 +361,7 @@ td {
 }
 
 .tabla-equivalencias__condicion {
-  font-weight: 600;
+  font-weight: var(--peso-enfasis);
 }
 
 .tabla-equivalencias__condicion--APROBADO {
@@ -371,7 +369,7 @@ td {
 }
 
 .tabla-equivalencias__condicion--APROBADO_REGULAR {
-  color: #b45309;
+  color: var(--color-advertencia-texto);
 }
 
 .tabla-equivalencias__condicion--DESAPROBADO {
@@ -386,25 +384,25 @@ td {
 
 .paso__titulo {
   margin: 0;
-  font-size: var(--texto-seccion);
+  font-size: var(--fuente-titulo-2);
 }
 
 .paso__subtitulo,
 .paso__ayuda {
   margin: 0;
   color: var(--color-texto-secundario);
-  font-size: var(--texto-secundario);
+  font-size: var(--fuente-secundario);
 }
 
 .paso__seccion {
   margin: 0;
-  font-size: var(--texto-subtitulo);
+  font-size: var(--fuente-titulo-3);
 }
 
 .paso__error {
   margin: 0;
   color: var(--color-error);
-  font-size: var(--texto-secundario);
+  font-size: var(--fuente-secundario);
 }
 
 .paso__detalles {
@@ -415,7 +413,7 @@ td {
 .paso__minima {
   margin: 0;
   color: var(--color-texto-secundario);
-  font-size: var(--texto-secundario);
+  font-size: var(--fuente-secundario);
   white-space: nowrap;
 }
 
@@ -433,7 +431,7 @@ td {
   gap: var(--espacio-md);
   padding: var(--espacio-lg);
   border: 1px solid var(--color-borde);
-  border-radius: var(--radio);
+  border-radius: var(--radio-md);
   background: var(--color-superficie);
   cursor: pointer;
 }
@@ -461,26 +459,26 @@ td {
 }
 
 .opcion__titulo {
-  font-weight: 700;
+  font-weight: var(--peso-fuerte);
 }
 
 .opcion__texto {
   color: var(--color-texto-secundario);
-  font-size: var(--texto-secundario);
+  font-size: var(--fuente-secundario);
 }
 
 .opcion__etiqueta {
   align-self: flex-start;
   padding: 2px 10px;
-  border-radius: var(--radio);
+  border-radius: var(--radio-md);
   background: var(--color-fondo);
   color: var(--color-texto-secundario);
-  font-size: var(--texto-pequeno);
+  font-size: var(--fuente-pequeno);
 }
 
 .tarjeta {
   border: 1px solid var(--color-borde);
-  border-radius: var(--radio);
+  border-radius: var(--radio-md);
   background: var(--color-superficie);
 }
 
@@ -529,7 +527,7 @@ td {
   align-items: center;
   gap: var(--espacio-sm);
   margin: 0;
-  font-size: var(--texto-secundario);
+  font-size: var(--fuente-secundario);
 }
 
 .validacion--ok {
@@ -552,7 +550,7 @@ td {
   background: none;
   color: var(--color-primario);
   font-family: inherit;
-  font-size: var(--texto-secundario);
+  font-size: var(--fuente-secundario);
   text-decoration: underline;
   cursor: pointer;
   white-space: nowrap;
@@ -561,7 +559,7 @@ td {
 .niveles {
   width: 100%;
   border-collapse: collapse;
-  font-size: var(--texto-secundario);
+  font-size: var(--fuente-secundario);
 }
 
 .niveles th,

@@ -319,13 +319,13 @@ async function handleFinalizar(): Promise<void> {
 
 .paso__titulo {
   margin: 0;
-  font-size: var(--texto-seccion);
+  font-size: var(--fuente-titulo-2);
 }
 
 .paso__subtitulo {
   margin: 0;
   color: var(--color-texto-secundario);
-  font-size: var(--texto-secundario);
+  font-size: var(--fuente-secundario);
 }
 
 .paso__detalles {
@@ -336,18 +336,18 @@ async function handleFinalizar(): Promise<void> {
 .resumen-periodos {
   padding: var(--espacio-lg);
   border: 1px solid var(--color-borde);
-  border-radius: var(--radio);
+  border-radius: var(--radio-md);
   background: var(--color-superficie);
 }
 .resumen-periodos h3 {
   margin: 0 0 var(--espacio-md);
-  font-size: var(--texto-subtitulo);
+  font-size: var(--fuente-titulo-3);
 }
 .resumen-periodos table {
   width: 100%;
   border-collapse: collapse;
   text-align: left;
-  font-size: var(--texto-secundario);
+  font-size: var(--fuente-secundario);
 }
 .resumen-periodos th,
 .resumen-periodos td {
@@ -355,7 +355,7 @@ async function handleFinalizar(): Promise<void> {
   border-bottom: 1px solid var(--color-borde);
 }
 .resumen-periodos thead {
-  background: #f7f9fc;
+  background: var(--color-fondo);
 }
 
 .tarjetas {
@@ -370,7 +370,7 @@ async function handleFinalizar(): Promise<void> {
   gap: var(--espacio-md);
   padding: var(--espacio-lg);
   border: 1px solid var(--color-borde);
-  border-radius: var(--radio);
+  border-radius: var(--radio-md);
   background: var(--color-superficie);
 }
 
@@ -382,7 +382,7 @@ async function handleFinalizar(): Promise<void> {
 
 .tarjeta__titulo {
   margin: 0;
-  font-size: var(--texto-subtitulo);
+  font-size: var(--fuente-titulo-3);
 }
 
 .tarjeta__editar {
@@ -393,7 +393,7 @@ async function handleFinalizar(): Promise<void> {
   background: none;
   color: var(--color-primario);
   font-family: inherit;
-  font-size: var(--texto-secundario);
+  font-size: var(--fuente-secundario);
   cursor: pointer;
 }
 
@@ -412,7 +412,7 @@ async function handleFinalizar(): Promise<void> {
   gap: var(--espacio-md);
   padding: var(--espacio-sm) 0;
   border-bottom: 1px solid var(--color-borde);
-  font-size: var(--texto-secundario);
+  font-size: var(--fuente-secundario);
   margin-top: 10px;
 }
 
@@ -422,7 +422,7 @@ async function handleFinalizar(): Promise<void> {
 
 .datos__fila dd {
   margin: 0;
-  font-weight: 600;
+  font-weight: var(--peso-enfasis);
   text-align: right;
 }
 
@@ -438,21 +438,21 @@ async function handleFinalizar(): Promise<void> {
   margin: 0;
   padding: var(--espacio-md);
   border: 1px solid var(--color-borde);
-  border-radius: var(--radio);
-  font-size: var(--texto-pequeno);
+  border-radius: var(--radio-md);
+  font-size: var(--fuente-pequeno);
   color: var(--color-texto-secundario);
 }
 
 .totales__item strong {
   color: var(--color-primario);
-  font-size: var(--texto-subtitulo);
+  font-size: var(--fuente-titulo-3);
 }
 
 .mini {
   width: 100%;
   max-height: 260px;
   border-collapse: collapse;
-  font-size: var(--texto-secundario);
+  font-size: var(--fuente-secundario);
 }
 
 .mini th,

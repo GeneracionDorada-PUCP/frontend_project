@@ -265,40 +265,40 @@ onBeforeUnmount(() => dialogo.value?.close());
 <style src="../../styles/academico.css"></style>
 <style scoped>
 .modal-detalle {
-  width: min(1000px, calc(100% - 2 * var(--espacio-lg)));
+  width: min(var(--modal-ancho-lg), calc(100% - 2 * var(--espaciado-lg)));
 }
 .detalle-cabecera {
   display: grid;
-  gap: var(--espacio-sm);
+  gap: var(--espaciado-sm);
   min-width: 0;
   flex: 1;
 }
 .modal-detalle .detalle-titulo {
-  font-size: clamp(1.35rem, 3vw, 1.85rem);
-  font-weight: 700;
+  font-size: var(--fuente-titulo-2);
+  font-weight: var(--peso-enfasis);
   overflow-wrap: anywhere;
-  line-height: 1.2;
+  line-height: 1.3;
 }
 .detalle-titulo:focus-visible {
-  outline: 2px solid var(--color-primario);
+  outline: var(--contorno-foco);
   outline-offset: 4px;
 }
 .detalle-meta {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--espacio-sm) var(--espacio-lg);
-  font-size: var(--texto-secundario);
+  gap: var(--espaciado-sm) var(--espaciado-lg);
+  font-size: var(--fuente-secundario);
   color: var(--color-texto-secundario);
 }
 .detalle-etiqueta {
-  font-size: var(--texto-secundario);
+  font-size: var(--fuente-secundario);
   color: var(--color-texto-secundario);
 }
 .detalle-seccion {
   display: grid;
-  gap: var(--espacio-md);
-  padding-bottom: var(--espacio-lg);
+  gap: var(--espaciado-md);
+  padding-bottom: var(--espaciado-lg);
   border-bottom: 1px solid var(--color-borde);
 }
 .detalle-seccion:last-child {
@@ -311,32 +311,32 @@ onBeforeUnmount(() => dialogo.value?.close());
 }
 .detalle-hijos {
   border: 1px solid var(--color-borde);
-  border-radius: var(--radio);
+  border-radius: var(--radio-sm);
   overflow: hidden;
 }
 .tabla-hijos {
   width: 100%;
   border-collapse: collapse;
-  font-size: var(--texto-secundario);
+  font-size: var(--fuente-secundario);
   text-align: left;
 }
 .tabla-hijos th,
 .tabla-hijos td {
-  padding: var(--espacio-md);
+  padding: var(--espaciado-md) var(--espaciado-lg);
   border-bottom: 1px solid var(--color-borde);
   vertical-align: middle;
 }
 .tabla-hijos th {
-  background: var(--color-fondo);
+  background: var(--color-superficie-neutra);
   color: var(--color-texto-secundario);
-  font-weight: 600;
+  font-weight: var(--peso-enfasis);
 }
 .tabla-hijos tbody tr:last-child td {
   border-bottom: 0;
 }
 .hijo-nombre {
   overflow-wrap: anywhere;
-  font-weight: 500;
+  font-weight: var(--peso-medio);
 }
 .hijo-peso {
   font-variant-numeric: tabular-nums;
@@ -346,24 +346,24 @@ onBeforeUnmount(() => dialogo.value?.close());
 }
 .acciones-hijo {
   display: flex;
-  gap: var(--espacio-sm);
+  gap: var(--espaciado-sm);
 }
 .acciones-hijo :deep(.base-boton) {
-  padding-inline: var(--espacio-sm);
-  font-size: var(--texto-secundario);
+  padding-inline: var(--espaciado-sm);
+  font-size: var(--fuente-secundario);
 }
 .detalle-padre {
-  padding: var(--espacio-lg);
-  border-radius: var(--radio);
+  padding: var(--espaciado-lg);
+  border-radius: var(--radio-sm);
   background: var(--color-fondo);
 }
 .padre-nombre {
   overflow-wrap: anywhere;
-  font-weight: 600;
+  font-weight: var(--peso-enfasis);
 }
 .detalle-padre :deep(.base-boton) {
   justify-self: start;
-  margin-top: var(--espacio-sm);
+  margin-top: var(--espaciado-sm);
 }
 @media (max-width: 720px) {
   .tabla-hijos thead {
@@ -380,8 +380,8 @@ onBeforeUnmount(() => dialogo.value?.close());
   .tabla-hijos tr {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    padding: var(--espacio-md);
-    gap: var(--espacio-md);
+    padding: var(--espaciado-md);
+    gap: var(--espaciado-md);
     border-bottom: 1px solid var(--color-borde);
   }
   .tabla-hijos tr:last-child {
@@ -400,9 +400,9 @@ onBeforeUnmount(() => dialogo.value?.close());
   .tabla-hijos td[data-etiqueta]::before {
     content: attr(data-etiqueta);
     display: block;
-    margin-bottom: var(--espacio-xs);
+    margin-bottom: var(--espaciado-xs);
     color: var(--color-texto-secundario);
-    font-size: var(--texto-pequeno);
+    font-size: var(--fuente-pequeno);
   }
   .acciones-hijo {
     flex-wrap: wrap;
@@ -419,6 +419,6 @@ onBeforeUnmount(() => dialogo.value?.close());
 }
 .relaciones > div {
   display: grid;
-  gap: var(--espacio-xs);
+  gap: var(--espaciado-xs);
 }
 </style>

@@ -65,13 +65,13 @@ function verDetalle(fila: FilaCierreGeneral) { seleccionada.value = fila; detall
 </template>
 
 <style scoped>
-.seguimiento { padding: var(--espacio-lg); display: grid; gap: var(--espacio-md); }
+.seguimiento { padding: var(--espaciado-lg); display: grid; gap: var(--espaciado-md); }
 h3, h4, p { margin: 0; }
-.filtros { display: flex; flex-wrap: wrap; gap: var(--espacio-md); }
+.filtros { display: flex; flex-wrap: wrap; gap: var(--espaciado-md); }
 .tabla { overflow-x: auto; }
-table { width: 100%; border-collapse: collapse; }
-th, td { padding: var(--espacio-md); text-align: left; border-bottom: 1px solid var(--color-borde); }
-th { background: #f8fafc; font-size: var(--texto-pequeno); }
+table { width: 100%; border-collapse: collapse; font-size: var(--fuente-secundario); }
+th, td { padding: var(--espaciado-md) var(--espaciado-lg); text-align: left; border-bottom: 1px solid var(--color-borde); }
+th { background: var(--color-superficie-neutra); color: var(--color-texto-secundario); font-size: var(--fuente-secundario); font-weight: var(--peso-enfasis); }
 .pendiente { color: var(--color-advertencia-texto); }
-section > h4 { padding: var(--espacio-md) 0; }
+section > h4 { padding: var(--espaciado-md) 0; }
 </style>

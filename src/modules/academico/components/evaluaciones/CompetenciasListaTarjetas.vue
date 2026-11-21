@@ -312,53 +312,54 @@ const metricas = computed(() => {
 <style scoped>
 .competencias-area {
   display: grid;
-  gap: var(--espacio-lg);
+  gap: var(--espaciado-lg);
 }
 
 .competencias-area__metricas {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  gap: var(--espacio-md);
+  gap: var(--espaciado-md);
 }
 
 .competencias-area__tarjeta-metrica {
   display: flex;
   align-items: center;
-  gap: var(--espacio-md);
-  padding: 1.125rem 1.25rem;
+  gap: var(--espaciado-md);
+  padding: var(--espaciado-lg) var(--espaciado-xl);
   background: var(--color-superficie);
   border: 1px solid var(--color-borde);
-  border-radius: 12px;
+  border-radius: var(--radio-md);
+  box-shadow: var(--sombra-sm);
 }
 
 .competencias-area__metrica-icono {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 44px;
-  height: 44px;
-  border-radius: 10px;
+  width: var(--icono-xl);
+  height: var(--icono-xl);
+  border-radius: var(--radio-md);
   flex-shrink: 0;
 }
 .competencias-area__metrica-icono--primario {
-  background: #eff6ff;
-  color: #2563eb;
+  background: var(--color-primario-10);
+  color: var(--color-primario);
 }
 .competencias-area__metrica-icono--info {
-  background: #f0fdf4;
-  color: #16a34a;
+  background: var(--color-exito-10);
+  color: var(--color-exito);
 }
 .competencias-area__metrica-icono--exito {
-  background: #f5f3ff;
-  color: #7c3aed;
+  background: var(--color-info-10);
+  color: var(--color-info);
 }
 .competencias-area__metrica-icono--alerta {
-  background: #fff7ed;
-  color: #ea580c;
+  background: var(--color-advertencia-10);
+  color: var(--color-advertencia-texto);
 }
 .competencias-area__metrica-icono--neutro {
-  background: #f8fafc;
-  color: #64748b;
+  background: var(--color-superficie-neutra);
+  color: var(--color-texto-secundario);
 }
 
 .competencias-area__metrica-cuerpo {
@@ -367,35 +368,33 @@ const metricas = computed(() => {
 }
 
 .competencias-area__metrica-etiqueta {
-  font-size: 0.75rem;
+  font-size: var(--fuente-pequeno);
   color: var(--color-texto-secundario);
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.03em;
+  font-weight: var(--peso-medio);
 }
 
 .competencias-area__metrica-valor {
-  font-size: 1.375rem;
-  font-weight: 700;
+  font-size: var(--fuente-titulo-2);
+  font-weight: var(--peso-fuerte);
   color: var(--color-texto);
   line-height: 1.3;
 }
 
 .competencias-area__porcentaje-avance {
-  font-size: 0.875rem;
-  color: #7c3aed;
-  font-weight: 600;
-  margin-left: 0.25rem;
+  font-size: var(--fuente-secundario);
+  color: var(--color-primario);
+  font-weight: var(--peso-enfasis);
+  margin-left: var(--espaciado-xs);
 }
 
 .competencias-area__metrica-sub {
-  font-size: 0.8125rem;
+  font-size: var(--fuente-pequeno);
   color: var(--color-texto-secundario);
 }
 
 .competencias-area__listado {
   display: grid;
-  gap: var(--espacio-md);
+  gap: var(--espaciado-md);
 }
 
 .competencias-area__cabecera-listado {
@@ -403,42 +402,43 @@ const metricas = computed(() => {
   justify-content: space-between;
   align-items: center;
   flex-wrap: wrap;
-  gap: var(--espacio-md);
+  gap: var(--espaciado-md);
 }
 
 .competencias-area__titulo-seccion {
   margin: 0;
-  font-size: 1.125rem;
-  font-weight: 700;
+  font-size: var(--fuente-titulo-3);
+  font-weight: var(--peso-enfasis);
   color: var(--color-texto);
 }
 
 .competencias-area__bajada-seccion {
-  margin: 0.25rem 0 0;
-  font-size: 0.875rem;
+  margin: var(--espaciado-xs) 0 0;
+  font-size: var(--fuente-secundario);
   color: var(--color-texto-secundario);
 }
 
 .competencias-area__tarjetas {
   display: grid;
-  gap: var(--espacio-md);
+  gap: var(--espaciado-md);
 }
 
 .tarjeta-comp {
   background: var(--color-superficie);
   border: 1px solid var(--color-borde);
-  border-radius: 12px;
-  padding: 1.25rem;
-  transition: box-shadow 0.2s ease, border-color 0.2s ease;
+  border-radius: var(--radio-md);
+  padding: var(--espaciado-xl);
+  box-shadow: var(--sombra-sm);
+  transition: box-shadow var(--transicion-hover) ease, border-color var(--transicion-hover) ease;
 }
 
 .tarjeta-comp:hover {
-  border-color: #cbd5e1;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.04);
+  border-color: var(--color-borde-campo);
+  box-shadow: var(--sombra-md);
 }
 
 .tarjeta-comp--inactiva {
-  background: #f8fafc;
+  background: var(--color-fondo);
   opacity: 0.85;
 }
 
@@ -446,13 +446,13 @@ const metricas = computed(() => {
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
-  gap: var(--espacio-md);
-  margin-bottom: 1rem;
+  gap: var(--espaciado-md);
+  margin-bottom: var(--espaciado-lg);
 }
 
 .tarjeta-comp__titulo-box {
   display: flex;
-  gap: var(--espacio-md);
+  gap: var(--espaciado-md);
   align-items: flex-start;
 }
 
@@ -460,63 +460,64 @@ const metricas = computed(() => {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 36px;
-  height: 36px;
-  border-radius: 8px;
-  background: #eff6ff;
-  color: #1d4ed8;
-  font-size: 0.875rem;
-  font-weight: 700;
+  width: var(--alto-control-sm);
+  height: var(--alto-control-sm);
+  border-radius: var(--radio-md);
+  background: var(--color-primario-10);
+  color: var(--color-primario);
+  font-size: var(--fuente-secundario);
+  font-weight: var(--peso-fuerte);
   flex-shrink: 0;
 }
 
 .tarjeta-comp__nombre {
   margin: 0;
-  font-size: 1rem;
-  font-weight: 700;
+  font-size: var(--fuente-cuerpo);
+  font-weight: var(--peso-fuerte);
   color: var(--color-texto);
   line-height: 1.35;
 }
 
 .tarjeta-comp__descripcion {
-  margin: 0.25rem 0 0;
-  font-size: 0.8125rem;
+  margin: var(--espaciado-xs) 0 0;
+  font-size: var(--fuente-pequeno);
   color: var(--color-texto-secundario);
 }
 
 .tarjeta-comp__badge {
   display: inline-flex;
   align-items: center;
-  gap: 0.375rem;
-  padding: 0.25rem 0.625rem;
-  border-radius: 6px;
-  font-size: 0.75rem;
-  font-weight: 600;
+  gap: var(--espaciado-xs);
+  padding: var(--espaciado-xs) var(--espaciado-sm);
+  border-radius: var(--radio-pill);
+  font-size: var(--fuente-pequeno);
+  font-weight: var(--peso-enfasis);
+  text-transform: uppercase;
 }
 .tarjeta-comp__badge--exito {
-  background: #dcfce7;
-  color: #15803d;
+  background: var(--estado-activo-fondo);
+  color: var(--estado-activo-texto);
 }
 .tarjeta-comp__badge--info {
-  background: #e0f2fe;
-  color: #0369a1;
+  background: var(--color-info-15);
+  color: var(--color-info);
 }
 .tarjeta-comp__badge--alerta {
-  background: #fef3c7;
-  color: #b45309;
+  background: var(--estado-pendiente-fondo);
+  color: var(--estado-pendiente-texto);
 }
 .tarjeta-comp__badge--inactiva {
-  background: #f1f5f9;
-  color: #64748b;
+  background: var(--estado-inactivo-fondo);
+  color: var(--estado-inactivo-texto);
 }
 
 .tarjeta-comp__grid {
   display: grid;
   grid-template-columns: 1.5fr 1fr 1.5fr 1fr auto;
   align-items: center;
-  gap: var(--espacio-md);
-  padding-top: 1rem;
-  border-top: 1px solid #f1f5f9;
+  gap: var(--espaciado-md);
+  padding-top: var(--espaciado-lg);
+  border-top: 1px solid var(--color-borde);
 }
 
 .tarjeta-comp__col {
@@ -525,54 +526,54 @@ const metricas = computed(() => {
 }
 
 .tarjeta-comp__col-etiqueta {
-  font-size: 0.75rem;
+  font-size: var(--fuente-pequeno);
   color: var(--color-texto-secundario);
-  margin-bottom: 0.25rem;
+  margin-bottom: var(--espaciado-xs);
 }
 
 .tarjeta-comp__col-dato {
-  font-size: 0.875rem;
-  font-weight: 600;
+  font-size: var(--fuente-secundario);
+  font-weight: var(--peso-enfasis);
   color: var(--color-texto);
 }
 
 .tarjeta-comp__barra-wrap {
   height: 6px;
-  background: #e2e8f0;
-  border-radius: 999px;
+  background: var(--color-borde);
+  border-radius: var(--radio-pill);
   overflow: hidden;
-  margin-top: 0.25rem;
+  margin-top: var(--espaciado-xs);
 }
 
 .tarjeta-comp__barra-progreso {
   height: 100%;
-  background: #2563eb;
-  border-radius: 999px;
-  transition: width 0.3s ease;
+  background: var(--color-primario);
+  border-radius: var(--radio-pill);
+  transition: width var(--transicion-entrada) ease;
 }
 
 .tarjeta-comp__aviso-empate {
   display: inline-flex;
   align-items: center;
-  gap: 0.25rem;
-  font-size: 0.8125rem;
-  font-weight: 600;
-  color: #c2410c;
+  gap: var(--espaciado-xs);
+  font-size: var(--fuente-pequeno);
+  font-weight: var(--peso-enfasis);
+  color: var(--color-advertencia-texto);
 }
 
 .tarjeta-comp__aviso-ok {
-  font-size: 0.8125rem;
-  color: #15803d;
-  font-weight: 500;
+  font-size: var(--fuente-pequeno);
+  color: var(--color-exito);
+  font-weight: var(--peso-medio);
 }
 
 .tarjeta-comp__vacia {
-  padding: 0.75rem 0;
-  border-top: 1px solid #f1f5f9;
+  padding: var(--espaciado-md) 0;
+  border-top: 1px solid var(--color-borde);
 }
 
 .tarjeta-comp__vacia-texto {
-  font-size: 0.8125rem;
+  font-size: var(--fuente-pequeno);
   color: var(--color-texto-secundario);
   font-style: italic;
 }
@@ -580,64 +581,64 @@ const metricas = computed(() => {
 /* Criterio institucional */
 .competencias-area__criterio-institucional {
   display: flex;
-  gap: var(--espacio-md);
-  padding: 1.125rem 1.25rem;
-  background: #f8fafc;
-  border: 1px solid #e2e8f0;
-  border-radius: 12px;
+  gap: var(--espaciado-md);
+  padding: var(--espaciado-lg) var(--espaciado-xl);
+  background: var(--color-fondo);
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio-md);
 }
 
 .competencias-area__criterio-icono {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 36px;
-  height: 36px;
-  border-radius: 8px;
-  background: #eff6ff;
-  color: #2563eb;
+  width: var(--alto-control-sm);
+  height: var(--alto-control-sm);
+  border-radius: var(--radio-md);
+  background: var(--color-primario-10);
+  color: var(--color-primario);
   flex-shrink: 0;
 }
 
 .competencias-area__criterio-cuerpo h4 {
   margin: 0;
-  font-size: 0.875rem;
-  font-weight: 700;
-  color: #1e293b;
+  font-size: var(--fuente-secundario);
+  font-weight: var(--peso-fuerte);
+  color: var(--color-texto);
 }
 
 .competencias-area__criterio-cuerpo p {
-  margin: 0.375rem 0 0.625rem;
-  font-size: 0.8125rem;
-  color: #475569;
+  margin: var(--espaciado-xs) 0 var(--espaciado-sm);
+  font-size: var(--fuente-pequeno);
+  color: var(--color-texto-secundario);
   line-height: 1.4;
 }
 
 .competencias-area__criterio-leyenda {
   display: flex;
   flex-direction: column;
-  gap: 0.375rem;
+  gap: var(--espaciado-xs);
   margin: 0;
   padding: 0;
   list-style: none;
-  font-size: 0.75rem;
-  color: #475569;
+  font-size: var(--fuente-pequeno);
+  color: var(--color-texto-secundario);
 }
 
 .competencias-area__criterio-leyenda li {
   display: flex;
   align-items: center;
-  gap: 0.375rem;
+  gap: var(--espaciado-xs);
 }
 
 .punto {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
+  width: var(--espaciado-sm);
+  height: var(--espaciado-sm);
+  border-radius: var(--radio-circulo);
   display: inline-block;
 }
-.punto--azul { background: #2563eb; }
-.punto--ambar { background: #d97706; }
-.punto--gris { background: #94a3b8; }
+.punto--azul { background: var(--color-primario); }
+.punto--ambar { background: var(--color-advertencia); }
+.punto--gris { background: var(--color-deshabilitado-texto); }
 </style>
 

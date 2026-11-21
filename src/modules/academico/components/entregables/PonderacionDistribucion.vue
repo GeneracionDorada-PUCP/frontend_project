@@ -69,71 +69,68 @@ const porcentaje = computed(() =>
 <style scoped>
 .distribucion {
   display: grid;
-  gap: 10px;
-  padding: 14px 18px;
+  gap: var(--espaciado-sm);
+  padding: var(--espaciado-md) var(--espaciado-lg);
   list-style: none;
   min-width: 0;
-  background: #ffffff;
-  border: 1px solid #e2e8f0;
-  border-radius: 10px;
-  margin-bottom: 8px;
-  transition: all 0.15s ease;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.02);
+  background: var(--color-superficie);
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio-md);
+  margin-bottom: var(--espaciado-sm);
+  transition: all var(--transicion-hover) ease;
+  box-shadow: var(--sombra-sm);
 }
 
 .distribucion:hover {
-  border-color: #93c5fd;
-  background: #fbfcfe;
-  box-shadow: 0 2px 5px rgba(37, 99, 235, 0.04);
+  border-color: var(--color-primario-35);
+  background: var(--color-fondo);
 }
 
 .distribucion--hijo {
-  background: #f8fafc;
-  border-color: #e2e8f0;
-  padding: 10px 14px;
-  margin-bottom: 6px;
-  border-radius: 8px;
+  background: var(--color-fondo);
+  border-color: var(--color-borde);
+  padding: var(--espaciado-sm) var(--espaciado-md);
+  margin-bottom: var(--espaciado-xs);
+  border-radius: var(--radio-md);
 }
 
 .distribucion--hijo:hover {
-  background: #f1f5f9;
-  border-color: #cbd5e1;
+  background: var(--color-superficie-neutra);
+  border-color: var(--color-borde-campo);
 }
 
 .distribucion:focus {
-  outline: 2px solid #2563eb;
+  outline: var(--contorno-foco);
   outline-offset: 2px;
 }
 
 .distribucion__fila {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto auto;
-  gap: 16px;
+  gap: var(--espaciado-lg);
   align-items: center;
 }
 
 .distribucion__nombre {
   display: grid;
-  gap: 4px;
+  gap: var(--espaciado-xs);
   overflow-wrap: anywhere;
 }
 
 .distribucion__nombre strong {
-  font-size: 0.9375rem;
-  font-weight: 600;
-  color: #0f172a;
+  font-size: var(--fuente-secundario);
+  font-weight: var(--peso-enfasis);
+  color: var(--color-texto);
   line-height: 1.35;
 }
 
 .distribucion__tipo {
   display: flex;
   align-items: center;
-  gap: 8px;
-  color: #64748b;
-  font-size: 0.6875rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
+  gap: var(--espaciado-sm);
+  color: var(--color-texto-secundario);
+  font-size: var(--fuente-pequeno);
+  font-weight: var(--peso-fuerte);
 }
 
 .distribucion__indicador {
@@ -141,59 +138,59 @@ const porcentaje = computed(() =>
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  width: 22px;
-  height: 22px;
-  border-radius: 6px;
-  color: #ffffff;
-  font-weight: 800;
-  font-size: 0.6875rem;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
+  width: var(--icono-lg);
+  height: var(--icono-lg);
+  border-radius: var(--radio-sm);
+  color: var(--color-texto-inverso);
+  font-weight: var(--peso-fuerte);
+  font-size: var(--fuente-pequeno);
+  box-shadow: var(--sombra-sm);
 }
 
 .distribucion__peso {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  background: #f1f5f9;
-  border: 1px solid #e2e8f0;
-  border-radius: 9999px;
-  padding: 4px 10px;
-  color: #475569;
-  font-size: 0.75rem;
-  font-weight: 500;
+  gap: var(--espaciado-xs);
+  background: var(--color-superficie-neutra);
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio-pill);
+  padding: var(--espaciado-xs) var(--espaciado-sm);
+  color: var(--color-icono-utilitario);
+  font-size: var(--fuente-pequeno);
+  font-weight: var(--peso-medio);
   white-space: nowrap;
 }
 
 .distribucion__peso strong {
-  color: #1e40af;
-  font-weight: 700;
+  color: var(--color-primario);
+  font-weight: var(--peso-fuerte);
 }
 
 .distribucion__porcentaje {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  color: #1e40af;
-  font-size: 0.875rem;
-  font-weight: 700;
+  color: var(--color-primario);
+  font-size: var(--fuente-secundario);
+  font-weight: var(--peso-fuerte);
   font-variant-numeric: tabular-nums;
-  background: #eff6ff;
-  border: 1px solid #bfdbfe;
-  border-radius: 6px;
-  padding: 4px 10px;
+  background: var(--color-primario-10);
+  border: 1px solid var(--color-primario-15);
+  border-radius: var(--radio-sm);
+  padding: var(--espaciado-xs) var(--espaciado-sm);
   min-width: 60px;
   text-align: right;
 }
 
 .distribucion__nota {
-  color: #64748b;
-  font-size: 0.75rem;
+  color: var(--color-texto-secundario);
+  font-size: var(--fuente-pequeno);
   line-height: 1.4;
   margin: 0;
-  padding: 4px 8px;
-  background: #f1f5f9;
-  border-radius: 6px;
-  border-left: 3px solid #94a3b8;
+  padding: var(--espaciado-xs) var(--espaciado-sm);
+  background: var(--color-superficie-neutra);
+  border-radius: var(--radio-sm);
+  border-left: 3px solid var(--color-borde-campo);
 }
 
 .distribucion__hijos {
@@ -203,51 +200,51 @@ const porcentaje = computed(() =>
 .distribucion__hijos summary {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  color: #2563eb;
-  font-size: 0.75rem;
-  font-weight: 600;
+  gap: var(--espaciado-xs);
+  color: var(--color-primario);
+  font-size: var(--fuente-pequeno);
+  font-weight: var(--peso-enfasis);
   cursor: pointer;
-  padding: 5px 12px;
-  background: #eff6ff;
-  border: 1px solid #dbeafe;
-  border-radius: 6px;
-  transition: all 0.15s ease;
+  padding: var(--espaciado-xs) var(--espaciado-md);
+  background: var(--color-primario-10);
+  border: 1px solid var(--color-primario-15);
+  border-radius: var(--radio-sm);
+  transition: all var(--transicion-hover) ease;
   user-select: none;
 }
 
 .distribucion__hijos summary:hover {
-  background: #dbeafe;
-  border-color: #bfdbfe;
+  background: var(--color-primario-15);
+  border-color: var(--color-primario-35);
 }
 
 .distribucion__hijos summary:focus-visible {
-  outline: 2px solid #2563eb;
+  outline: var(--contorno-foco);
   outline-offset: 2px;
 }
 
 .distribucion__hijos ul {
   list-style: none;
-  padding: 10px 0 0 16px;
-  margin: 10px 0 0;
-  border-left: 2px dashed #cbd5e1;
+  padding: var(--espaciado-sm) 0 0 var(--espaciado-lg);
+  margin: var(--espaciado-sm) 0 0;
+  border-left: 2px dashed var(--color-borde-campo);
   display: grid;
-  gap: 6px;
+  gap: var(--espaciado-xs);
 }
 
 @media (max-width: 600px) {
   .distribucion__fila {
     grid-template-columns: minmax(0, 1fr) auto;
-    gap: 8px;
+    gap: var(--espaciado-sm);
   }
   .distribucion__nombre {
     grid-column: 1 / -1;
   }
   .distribucion__porcentaje {
-    font-size: 0.8125rem;
+    font-size: var(--fuente-pequeno);
   }
   .distribucion__hijos ul {
-    padding-left: 8px;
+    padding-left: var(--espaciado-sm);
   }
 }
 </style>

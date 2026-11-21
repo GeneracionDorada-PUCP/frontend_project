@@ -227,18 +227,18 @@ onMounted(async () => {
 <style scoped>
 .buscador {
   display: flex;
-  gap: var(--espacio-sm);
+  gap: var(--espaciado-sm);
   align-items: center;
   min-width: 260px;
   height: var(--alto-control);
-  padding: 0 var(--espacio-md);
-  border: 1px solid var(--color-campo-borde);
-  border-radius: var(--radio);
+  padding: 0 var(--espaciado-md);
+  border: 1px solid var(--color-borde-campo);
+  border-radius: var(--radio-sm);
 }
 
 .buscador svg {
-  width: 16px;
-  height: 16px;
+  width: var(--icono-sm);
+  height: var(--icono-sm);
   color: var(--color-texto-secundario);
 }
 
@@ -265,7 +265,6 @@ onMounted(async () => {
 }
 
 .datos dd {
-  margin-top: 6px;
+  margin-top: var(--espaciado-xs);
 }
-
 </style>

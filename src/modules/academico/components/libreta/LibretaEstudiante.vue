@@ -700,7 +700,7 @@ function obtenerApreciacionPeriodo(periodoId: string): string | null {
                     :y1="linea.y"
                     x2="495"
                     :y2="linea.y"
-                    :stroke="linea.valor === 11 ? '#cbd5e1' : '#f1f5f9'"
+                    :stroke="linea.valor === 11 ? 'var(--color-borde-campo)' : 'var(--color-superficie-neutra)'"
                     :stroke-width="linea.valor === 11 ? '1.5' : '1'"
                     :stroke-dasharray="linea.valor === 11 ? '4 3' : 'none'"
                   />
@@ -726,7 +726,7 @@ function obtenerApreciacionPeriodo(periodoId: string): string | null {
                 v-if="puntosCurvaSvg.length > 1"
                 :points="polilineaCurvaPuntos"
                 fill="none"
-                stroke="#2563eb"
+                stroke="var(--color-primario)"
                 stroke-width="3"
                 stroke-linecap="round"
                 stroke-linejoin="round"
@@ -738,16 +738,16 @@ function obtenerApreciacionPeriodo(periodoId: string): string | null {
                   :cx="p.x"
                   :cy="p.y"
                   r="5.5"
-                  fill="#2563eb"
-                  stroke="#ffffff"
+                  fill="var(--color-primario)"
+                  stroke="var(--color-superficie)"
                   stroke-width="2.5"
                 />
-                <rect :x="p.x - 14" :y="p.y - 25" width="28" height="18" rx="4" fill="#1e293b" />
+                <rect :x="p.x - 14" :y="p.y - 25" width="28" height="18" rx="4" fill="var(--color-texto)" />
                 <text
                   :x="p.x"
                   :y="p.y - 13"
                   text-anchor="middle"
-                  fill="#ffffff"
+                  fill="var(--color-superficie)"
                   font-size="10"
                   font-weight="700"
                 >
@@ -761,7 +761,7 @@ function obtenerApreciacionPeriodo(periodoId: string): string | null {
                 x="260"
                 y="115"
                 text-anchor="middle"
-                fill="#94a3b8"
+                fill="var(--color-deshabilitado-texto)"
                 font-size="13"
               >
                 Aún no hay calificaciones registradas para este curso
@@ -1121,7 +1121,7 @@ function obtenerApreciacionPeriodo(periodoId: string): string | null {
   align-items: center;
   padding: var(--espacio-xl);
   border: 1px solid var(--color-borde);
-  border-radius: var(--radio-modal);
+  border-radius: var(--radio-md);
   background: var(--color-superficie);
 }
 .libreta__avatar {
@@ -1130,11 +1130,11 @@ function obtenerApreciacionPeriodo(periodoId: string): string | null {
   place-items: center;
   width: 60px;
   height: 60px;
-  border-radius: 50%;
-  background: var(--color-primario-suave);
+  border-radius: var(--radio-pill);
+  background: var(--color-primario-10);
   color: var(--color-primario);
-  font-size: 20px;
-  font-weight: 700;
+  font-size: var(--fuente-titulo-3);
+  font-weight: var(--peso-fuerte);
 }
 .libreta__datos {
   flex: 1 1 260px;
@@ -1142,7 +1142,7 @@ function obtenerApreciacionPeriodo(periodoId: string): string | null {
 }
 .libreta__datos h3 {
   margin: 0;
-  font-size: 22px;
+  font-size: var(--fuente-titulo-2);
 }
 .libreta__datos p {
   display: flex;
@@ -1150,7 +1150,7 @@ function obtenerApreciacionPeriodo(periodoId: string): string | null {
   gap: var(--espacio-md);
   margin: 2px 0 0;
   color: var(--color-texto-secundario);
-  font-size: var(--texto-secundario);
+  font-size: var(--fuente-secundario);
 }
 .libreta__acciones {
   display: flex;
@@ -1162,8 +1162,8 @@ function obtenerApreciacionPeriodo(periodoId: string): string | null {
   flex-wrap: wrap;
   gap: var(--espacio-xs);
   padding: var(--espacio-xs);
-  border-radius: var(--radio);
-  background: var(--color-primario-suave);
+  border-radius: var(--radio-md);
+  background: var(--color-primario-10);
 }
 .libreta__vista {
   display: inline-flex;
@@ -1171,33 +1171,33 @@ function obtenerApreciacionPeriodo(periodoId: string): string | null {
   align-items: center;
   padding: var(--espacio-sm) var(--espacio-lg);
   border: 0;
-  border-radius: 6px;
+  border-radius: var(--radio-sm);
   background: transparent;
   color: var(--color-texto-secundario);
-  font-size: var(--texto-secundario);
+  font-size: var(--fuente-secundario);
   cursor: pointer;
 }
 .libreta__vista--activa {
   background: var(--color-superficie);
   color: var(--color-primario);
-  font-weight: 600;
+  font-weight: var(--peso-enfasis);
 }
 .libreta__panel {
   display: grid;
   gap: var(--espacio-md);
   padding: var(--espacio-xl);
   border: 1px solid var(--color-borde);
-  border-radius: var(--radio-modal);
+  border-radius: var(--radio-md);
   background: var(--color-superficie);
 }
 .libreta__panel-cabecera h4 {
   margin: 0;
-  font-size: 16px;
+  font-size: var(--fuente-cuerpo);
 }
 .libreta__panel-cabecera p {
   margin: 2px 0 0;
   color: var(--color-texto-secundario);
-  font-size: var(--texto-secundario);
+  font-size: var(--fuente-secundario);
 }
 .libreta__tabla {
   overflow-x: auto;
@@ -1208,17 +1208,16 @@ table {
 }
 th {
   padding: var(--espacio-sm);
-  background: #f1f5f9;
+  background: var(--color-superficie-neutra);
   color: var(--color-texto-secundario);
-  font-size: var(--texto-pequeno);
-  font-weight: 600;
+  font-size: var(--fuente-pequeno);
+  font-weight: var(--peso-enfasis);
   text-align: center;
-  text-transform: uppercase;
 }
 td {
   padding: var(--espacio-sm);
   border-bottom: 1px solid var(--color-borde);
-  font-size: var(--texto-secundario);
+  font-size: var(--fuente-secundario);
   text-align: center;
 }
 .izquierda {
@@ -1227,10 +1226,10 @@ td {
 small {
   display: block;
   color: var(--color-texto-secundario);
-  font-size: var(--texto-pequeno);
+  font-size: var(--fuente-pequeno);
 }
 .columna-final {
-  background: #eff6ff;
+  background: var(--color-primario-10);
   color: var(--color-primario);
 }
 .libreta__curso-simple {
@@ -1244,14 +1243,14 @@ small {
   gap: var(--espacio-xs);
   align-items: center;
   color: var(--color-texto-secundario);
-  font-size: var(--texto-pequeno);
+  font-size: var(--fuente-pequeno);
 }
 .libreta__nota {
   display: flex;
   gap: var(--espacio-xs);
   margin: 0;
   color: var(--color-texto-secundario);
-  font-size: var(--texto-pequeno);
+  font-size: var(--fuente-pequeno);
 }
 .libreta__nota svg {
   flex: none;
@@ -1267,16 +1266,16 @@ small {
   flex: 0 1 200px;
   align-content: center;
   padding: var(--espacio-md) var(--espacio-lg);
-  border-radius: var(--radio);
-  background: var(--color-primario-suave);
+  border-radius: var(--radio-md);
+  background: var(--color-primario-10);
 }
 .libreta__desempeno span {
   color: var(--color-texto-secundario);
-  font-size: var(--texto-pequeno);
+  font-size: var(--fuente-pequeno);
 }
 .libreta__desempeno strong {
   color: var(--color-primario);
-  font-size: 20px;
+  font-size: var(--fuente-titulo-3);
 }
 .libreta__escala {
   display: grid;
@@ -1291,9 +1290,9 @@ small {
   display: flex;
   gap: var(--espacio-sm);
   padding: var(--espacio-sm);
-  border-radius: var(--radio);
-  background: #f8fafc;
-  font-size: var(--texto-pequeno);
+  border-radius: var(--radio-md);
+  background: var(--color-fondo);
+  font-size: var(--fuente-pequeno);
 }
 .libreta__nivel {
   display: inline-grid;
@@ -1302,31 +1301,27 @@ small {
   min-width: 30px;
   height: 26px;
   padding: 0 4px;
-  border-radius: 6px;
-  background: var(--color-primario-suave);
+  border-radius: var(--radio-pill);
+  background: var(--color-primario-10);
   color: var(--color-primario);
-  font-size: var(--texto-pequeno);
-  font-weight: 700;
+  font-size: var(--fuente-pequeno);
+  font-weight: var(--peso-fuerte);
 }
 .libreta__nivel--ad {
-  background: #dbeafe;
-  color: #1e40af;
-  border: 1px solid #bfdbfe;
+  background: var(--logro-ad-fondo);
+  color: var(--logro-ad-texto);
 }
 .libreta__nivel--a {
-  background: #dcfce7;
-  color: #166534;
-  border: 1px solid #bbf7d0;
+  background: var(--logro-a-fondo);
+  color: var(--logro-a-texto);
 }
 .libreta__nivel--b {
-  background: #fef9c3;
-  color: #854d0e;
-  border: 1px solid #fef08a;
+  background: var(--logro-b-fondo);
+  color: var(--logro-b-texto);
 }
 .libreta__nivel--c {
-  background: #fee2e2;
-  color: #991b1b;
-  border: 1px solid #fecaca;
+  background: var(--logro-c-fondo);
+  color: var(--logro-c-texto);
 }
 
 .libreta__td-celda {
@@ -1341,22 +1336,22 @@ small {
   min-width: 58px;
   padding: 4px 10px;
   border: 1px solid transparent;
-  border-radius: 6px;
-  background: #f8fafc;
+  border-radius: var(--radio-sm);
+  background: var(--color-fondo);
   cursor: pointer;
   font-family: inherit;
-  font-size: 14px;
-  font-weight: 600;
+  font-size: var(--fuente-secundario);
+  font-weight: var(--peso-enfasis);
   color: var(--color-texto);
   transition: all 0.15s ease;
 }
 
 .libreta__celda-btn:hover {
-  background: #eff6ff;
-  border-color: #93c5fd;
-  color: #1d4ed8;
+  background: var(--color-primario-10);
+  border-color: var(--color-primario-35);
+  color: var(--color-primario);
   transform: translateY(-1px);
-  box-shadow: 0 2px 4px rgba(37, 99, 235, 0.1);
+  box-shadow: var(--sombra-sm);
 }
 
 .libreta__celda-btn:focus-visible {
@@ -1371,8 +1366,8 @@ small {
 }
 
 .libreta__celda-btn--competencia:hover {
-  background: #f1f5f9;
-  border-color: #cbd5e1;
+  background: var(--color-superficie-neutra);
+  border-color: var(--color-borde-campo);
 }
 
 .libreta__celda-bloqueada {
@@ -1380,8 +1375,8 @@ small {
   align-items: center;
   justify-content: center;
   gap: 4px;
-  color: #94a3b8;
-  font-size: 13px;
+  color: var(--color-deshabilitado-texto);
+  font-size: var(--fuente-secundario);
 }
 
 .libreta__celda-estatica {
@@ -1394,22 +1389,22 @@ small {
 /* Tabla Oficial de Competencias (Formato CNEB / MINEDU) */
 .libreta__tabla--competencias-oficial {
   border: 1px solid var(--color-borde);
-  border-radius: var(--radio-modal);
+  border-radius: var(--radio-md);
   background: var(--color-superficie);
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+  box-shadow: var(--sombra-sm);
 }
 
 .libreta__th-area {
   width: 180px;
-  background: #e2e8f0;
-  color: #1e293b;
-  font-weight: 700;
+  background: var(--color-borde);
+  color: var(--color-texto);
+  font-weight: var(--peso-fuerte);
 }
 
 .libreta__col-area {
-  background: #f8fafc;
-  border-right: 2px solid #e2e8f0;
-  border-bottom: 2px solid #e2e8f0;
+  background: var(--color-fondo);
+  border-right: 2px solid var(--color-borde);
+  border-bottom: 2px solid var(--color-borde);
   vertical-align: middle;
   text-align: center;
   padding: var(--espacio-md) var(--espacio-sm);
@@ -1418,11 +1413,9 @@ small {
 
 .libreta__area-nombre {
   display: block;
-  font-size: 13px;
-  font-weight: 700;
-  color: #1e293b;
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
+  font-size: var(--fuente-secundario);
+  font-weight: var(--peso-fuerte);
+  color: var(--color-texto);
   line-height: 1.4;
 }
 
@@ -1432,7 +1425,7 @@ small {
 
 .libreta__competencia-nombre {
   display: block;
-  font-weight: 600;
+  font-weight: var(--peso-enfasis);
   color: var(--color-texto);
   line-height: 1.3;
 }
@@ -1441,11 +1434,11 @@ small {
   display: block;
   margin-top: 3px;
   color: var(--color-texto-secundario);
-  font-size: var(--texto-pequeno);
+  font-size: var(--fuente-pequeno);
 }
 
 .libreta__fila-competencia:hover {
-  background: #f8fafc;
+  background: var(--color-fondo);
 }
 
 .sr-only {
@@ -1481,7 +1474,7 @@ small {
 .libreta-condicion-card {
   padding: var(--espacio-lg);
   border: 1px solid var(--color-borde);
-  border-radius: var(--radio-modal);
+  border-radius: var(--radio-md);
   background: var(--color-superficie);
 }
 .libreta-curva-card__header {
@@ -1495,21 +1488,21 @@ small {
 .libreta-curva-card__header h4,
 .libreta-condicion-card h4 {
   margin: 0;
-  font-size: 15px;
-  font-weight: 700;
+  font-size: var(--fuente-cuerpo);
+  font-weight: var(--peso-fuerte);
   color: var(--color-texto);
 }
 .libreta-curva-card__header p,
 .libreta-condicion-card__desc {
   margin: 0;
-  font-size: var(--texto-pequeno);
+  font-size: var(--fuente-pequeno);
   color: var(--color-texto-secundario);
 }
 .libreta-curva-selector select {
   padding: 4px 10px;
-  border: 1px solid var(--color-campo-borde);
-  border-radius: var(--radio);
-  font-size: var(--texto-secundario);
+  border: 1px solid var(--color-borde-campo);
+  border-radius: var(--radio-md);
+  font-size: var(--fuente-secundario);
   background: var(--color-superficie);
   color: var(--color-texto);
 }
@@ -1524,9 +1517,9 @@ small {
 }
 .libreta-curva-label-y,
 .libreta-curva-label-x {
-  font-size: 11px;
-  fill: #64748b;
-  font-weight: 600;
+  font-size: var(--fuente-pequeno);
+  fill: var(--color-texto-secundario);
+  font-weight: var(--peso-enfasis);
 }
 .libreta-condicion-card__badge-wrap {
   margin: var(--espacio-lg) 0;
@@ -1535,40 +1528,36 @@ small {
 .libreta-condicion-badge {
   display: inline-block;
   padding: 8px 20px;
-  border-radius: 9999px;
-  font-size: 14px;
-  font-weight: 700;
+  border-radius: var(--radio-pill);
+  font-size: var(--fuente-secundario);
+  font-weight: var(--peso-fuerte);
   text-transform: uppercase;
 }
 .libreta-condicion--en-curso {
-  background: #f1f5f9;
-  color: #475569;
-  border: 1px solid #cbd5e1;
+  background: var(--color-superficie-neutra);
+  color: var(--color-texto-secundario);
 }
 .libreta-condicion--exonerado {
-  background: #f1f5f9;
-  color: #64748b;
-  border: 1px dashed #94a3b8;
+  background: var(--logro-exonerado-fondo);
+  color: var(--logro-exonerado-texto);
 }
 .libreta-condicion--aprobado {
-  background: #ecfdf5;
-  color: #059669;
-  border: 1px solid #a7f3d0;
+  background: var(--color-exito-15);
+  color: var(--color-exito);
 }
 .libreta-condicion--desaprobado {
-  background: #fef2f2;
-  color: #dc2626;
-  border: 1px solid #fecaca;
+  background: var(--color-error-15);
+  color: var(--color-error);
 }
 .libreta-condicion-card__detalles {
   display: grid;
   gap: var(--espacio-sm);
-  font-size: var(--texto-secundario);
+  font-size: var(--fuente-secundario);
 }
 .libreta-condicion-item {
   display: flex;
   justify-content: space-between;
-  border-bottom: 1px solid #f1f5f9;
+  border-bottom: 1px solid var(--color-superficie-neutra);
   padding-bottom: 4px;
 }
 .libreta-condicion-item span {
@@ -1581,7 +1570,7 @@ small {
   gap: var(--espacio-lg);
   padding: var(--espacio-lg);
   border: 1px solid var(--color-borde);
-  border-radius: var(--radio-modal);
+  border-radius: var(--radio-md);
   background: var(--color-superficie);
 }
 
@@ -1597,21 +1586,20 @@ small {
 
 .libreta-curso-card__etiqueta {
   display: inline-block;
-  font-size: var(--texto-pequeno);
-  font-weight: 600;
-  text-transform: uppercase;
+  font-size: var(--fuente-pequeno);
+  font-weight: var(--peso-enfasis);
   color: var(--color-primario);
 }
 
 .libreta-curso-card__titulo {
   margin: 2px 0 4px;
-  font-size: 20px;
+  font-size: var(--fuente-titulo-3);
   color: var(--color-texto);
 }
 
 .libreta-curso-card__docente {
   margin: 0;
-  font-size: var(--texto-secundario);
+  font-size: var(--fuente-secundario);
   color: var(--color-texto-secundario);
 }
 
@@ -1626,11 +1614,11 @@ small {
   display: inline-flex;
   align-items: center;
   padding: 4px 12px;
-  border-radius: 9999px;
-  background: #eff6ff;
-  color: #1d4ed8;
-  font-size: var(--texto-pequeno);
-  font-weight: 600;
+  border-radius: var(--radio-pill);
+  background: var(--color-primario-10);
+  color: var(--color-primario);
+  font-size: var(--fuente-pequeno);
+  font-weight: var(--peso-enfasis);
 }
 
 .libreta-curso-card__nota-bimestre {
@@ -1640,7 +1628,7 @@ small {
 }
 
 .libreta-curso-card__nota-lbl {
-  font-size: var(--texto-secundario);
+  font-size: var(--fuente-secundario);
   color: var(--color-texto-secundario);
 }
 
@@ -1651,23 +1639,23 @@ small {
 
 .libreta-desglose__cabecera h4 {
   margin: 0;
-  font-size: 16px;
-  font-weight: 600;
+  font-size: var(--fuente-cuerpo);
+  font-weight: var(--peso-enfasis);
   color: var(--color-texto);
 }
 
 .libreta-desglose__cabecera p {
   margin: 2px 0 0;
-  font-size: var(--texto-secundario);
+  font-size: var(--fuente-secundario);
   color: var(--color-texto-secundario);
 }
 
 .libreta-desglose__vacio {
   padding: var(--espacio-xl);
   border: 1px dashed var(--color-borde);
-  border-radius: var(--radio);
+  border-radius: var(--radio-md);
   color: var(--color-texto-secundario);
-  font-size: var(--texto-secundario);
+  font-size: var(--fuente-secundario);
   text-align: center;
 }
 
@@ -1678,7 +1666,7 @@ small {
 
 .libreta-unidad-acordion {
   border: 1px solid var(--color-borde);
-  border-radius: var(--radio);
+  border-radius: var(--radio-md);
   overflow: hidden;
   background: var(--color-superficie);
 }
@@ -1691,14 +1679,14 @@ small {
   gap: var(--espacio-md);
   padding: var(--espacio-md) var(--espacio-lg);
   border: 0;
-  background: #f8fafc;
+  background: var(--color-fondo);
   cursor: pointer;
   text-align: left;
   transition: background 0.15s ease;
 }
 
 .libreta-unidad-header:hover {
-  background: #f1f5f9;
+  background: var(--color-superficie-neutra);
 }
 
 .libreta-unidad-header__izq {
@@ -1714,14 +1702,13 @@ small {
 }
 
 .libreta-unidad-titulo {
-  font-weight: 700;
-  font-size: 14px;
+  font-weight: var(--peso-fuerte);
+  font-size: var(--fuente-secundario);
   color: var(--color-primario);
-  text-transform: uppercase;
 }
 
 .libreta-unidad-peso {
-  font-size: var(--texto-pequeno);
+  font-size: var(--fuente-pequeno);
   color: var(--color-texto-secundario);
 }
 
@@ -1733,18 +1720,18 @@ small {
 }
 
 .libreta-unidad-resultado {
-  font-size: var(--texto-pequeno);
+  font-size: var(--fuente-pequeno);
   color: var(--color-texto-secundario);
 }
 
 .libreta-unidad-resultado strong {
-  font-size: 15px;
+  font-size: var(--fuente-cuerpo);
   color: var(--color-texto);
   margin-left: 4px;
 }
 
 .libreta-unidad-sin-resultado {
-  font-size: var(--texto-pequeno);
+  font-size: var(--fuente-pequeno);
   color: var(--color-texto-secundario);
   font-style: italic;
 }
@@ -1780,14 +1767,14 @@ small {
 }
 
 .libreta-hoja-item__titulo {
-  font-size: 14px;
-  font-weight: 600;
+  font-size: var(--fuente-secundario);
+  font-weight: var(--peso-enfasis);
   color: var(--color-texto);
 }
 
 .libreta-hoja-item__descripcion {
   margin: 0;
-  font-size: var(--texto-secundario);
+  font-size: var(--fuente-secundario);
   color: var(--color-texto-secundario);
   line-height: 1.4;
 }
@@ -1797,7 +1784,7 @@ small {
   flex-wrap: wrap;
   align-items: center;
   gap: 6px;
-  font-size: var(--texto-pequeno);
+  font-size: var(--fuente-pequeno);
   color: var(--color-texto-secundario);
 }
 
@@ -1806,7 +1793,7 @@ small {
 }
 
 .libreta-hoja-item__separador {
-  color: #cbd5e1;
+  color: var(--color-borde-campo);
 }
 
 .libreta-hoja-item__competencia {
@@ -1826,7 +1813,7 @@ small {
 .libreta-hoja-item--vacia {
   padding: var(--espacio-md);
   text-align: center;
-  font-size: var(--texto-pequeno);
+  font-size: var(--fuente-pequeno);
   color: var(--color-texto-secundario);
 }
 
@@ -1840,12 +1827,11 @@ small {
 }
 
 .libreta__th-subfila th {
-  background: #f8fafc;
+  background: var(--color-fondo);
   color: var(--color-texto-secundario);
-  font-size: 11px;
-  font-weight: 600;
+  font-size: var(--fuente-pequeno);
+  font-weight: var(--peso-enfasis);
   border-bottom: 1px solid var(--color-borde);
-  text-transform: uppercase;
 }
 
 .libreta__valor-pill {
@@ -1854,28 +1840,28 @@ small {
   justify-content: center;
   min-width: 58px;
   padding: 4px 10px;
-  border-radius: 6px;
-  background: #f8fafc;
+  border-radius: var(--radio-sm);
+  background: var(--color-fondo);
   color: var(--color-texto);
-  font-size: 14px;
-  font-weight: 600;
+  font-size: var(--fuente-secundario);
+  font-weight: var(--peso-enfasis);
 }
 
 .libreta__badge-periodo {
   display: inline-flex;
   padding: 2px 8px;
-  border-radius: 4px;
-  background: #f1f5f9;
+  border-radius: var(--radio-sm);
+  background: var(--color-superficie-neutra);
   color: var(--color-texto);
-  font-size: 12px;
-  font-weight: 600;
+  font-size: var(--fuente-pequeno);
+  font-weight: var(--peso-enfasis);
 }
 
 .libreta__leyenda-cneb {
   display: flex;
   flex-direction: column;
   gap: 2px;
-  font-size: 11px;
+  font-size: var(--fuente-pequeno);
   color: var(--color-texto-secundario);
 }
 
@@ -1894,7 +1880,7 @@ small {
 
 .libreta__parrafo-apreciacion {
   margin: 0;
-  font-size: 13px;
+  font-size: var(--fuente-secundario);
   line-height: 1.5;
   color: var(--color-texto);
 }
@@ -1915,18 +1901,16 @@ small {
   display: block;
   width: 120px;
   height: 1px;
-  background: #cbd5e1;
+  background: var(--color-borde-campo);
 }
 
 .libreta__firma-texto {
-  font-size: 10px;
+  font-size: var(--fuente-pequeno);
   color: var(--color-texto-secundario);
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
 }
 
 .libreta__tfoot-tutor {
-  background: #f8fafc;
+  background: var(--color-fondo);
   padding: 12px 16px;
   border-top: 1px solid var(--color-borde);
 }
@@ -1940,16 +1924,15 @@ small {
 .libreta__tutor-chip {
   display: inline-flex;
   padding: 3px 8px;
-  border-radius: 4px;
-  background: #eff6ff;
+  border-radius: var(--radio-sm);
+  background: var(--color-primario-10);
   color: var(--color-primario);
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.5px;
+  font-size: var(--fuente-pequeno);
+  font-weight: var(--peso-fuerte);
 }
 
 .libreta__tutor-nombre {
-  font-size: 13px;
+  font-size: var(--fuente-secundario);
   color: var(--color-texto);
 }
 </style>

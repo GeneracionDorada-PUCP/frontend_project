@@ -276,7 +276,7 @@ watch(
 .administracion__encabezado h1 {
   margin: 0;
   color: var(--color-texto);
-  font-size: var(--texto-titulo);
+  font-size: var(--fuente-titulo-1);
 }
 .administracion__encabezado p {
   margin: 0;
@@ -284,12 +284,11 @@ watch(
 }
 .administracion__eyebrow {
   color: var(--color-primario) !important;
-  font-size: var(--texto-pequeno);
-  font-weight: 700;
-  text-transform: uppercase;
+  font-size: var(--fuente-pequeno);
+  font-weight: var(--peso-fuerte);
 }
 .administracion__anio {
-  font-weight: 700;
+  font-weight: var(--peso-fuerte);
   color: var(--color-texto) !important;
 }
 .administracion__grilla {
@@ -305,7 +304,7 @@ watch(
   min-height: 180px;
   padding: var(--espacio-xl);
   border: 1px solid var(--color-borde);
-  border-radius: var(--radio-lg);
+  border-radius: var(--radio-md);
   background: var(--color-superficie);
   color: var(--color-texto);
   text-decoration: none;
@@ -324,7 +323,7 @@ watch(
   color: var(--color-primario);
 }
 .configuracion-card strong {
-  font-size: var(--texto-subtitulo);
+  font-size: var(--fuente-titulo-3);
 }
 .configuracion-card--deshabilitada {
   opacity: 0.7;
@@ -336,7 +335,7 @@ watch(
   color: var(--color-texto-secundario);
 }
 .resumen-bloque__estado {
-  font-weight: 600;
+  font-weight: var(--peso-enfasis);
 }
 .resumen-bloque__estado--error {
   color: var(--color-error);

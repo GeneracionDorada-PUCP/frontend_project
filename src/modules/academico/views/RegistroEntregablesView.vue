@@ -1476,12 +1476,12 @@ async function handleConfirmarGuardar(): Promise<void> {
 .selector-bimestres__contenedor {
   display: inline-flex;
   align-items: center;
-  background-color: #ffffff;
-  border: 1px solid #e2e8f0;
-  border-radius: 8px;
+  background-color: var(--color-superficie);
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio-md);
   padding: 4px;
   gap: 4px;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  box-shadow: var(--sombra-sm);
 }
 .selector-bimestres__tab {
   display: flex;
@@ -1491,62 +1491,62 @@ async function handleConfirmarGuardar(): Promise<void> {
   min-width: 82px;
   min-height: 56px;
   padding: 2px 12px;
-  border-radius: 6px;
+  border-radius: var(--radio-sm);
   border: none;
   background: transparent;
   cursor: pointer;
   transition: all 0.15s ease-in-out;
 }
 .selector-bimestres__tab:hover:not(:disabled):not(.selector-bimestres__tab--activo) {
-  background-color: #f8fafc;
+  background-color: var(--color-fondo);
 }
 .selector-bimestres__tab:disabled {
   opacity: 0.6;
   cursor: not-allowed;
 }
 .selector-bimestres__tab--activo {
-  background-color: #1e40af;
-  box-shadow: 0 1px 2px rgba(30, 64, 175, 0.25);
+  background-color: var(--color-primario);
+  box-shadow: var(--sombra-sm);
 }
 .selector-bimestres__titulo {
-  font-size: 11px;
+  font-size: var(--fuente-pequeno);
   font-weight: 500;
   line-height: 1.1;
-  color: #475569;
+  color: var(--color-icono-utilitario);
 }
 .selector-bimestres__orden {
-  font-size: 14px;
+  font-size: var(--fuente-secundario);
   font-weight: 700;
   line-height: 1.2;
-  color: #475569;
+  color: var(--color-icono-utilitario);
 }
 .selector-bimestres__estado {
   margin-top: 2px;
-  font-size: 10px;
+  font-size: var(--fuente-pequeno);
   font-weight: 600;
   line-height: 1.1;
-  color: #64748b;
+  color: var(--color-texto-secundario);
 }
-.selector-bimestres__estado--abierto { color: #15803d; }
-.selector-bimestres__estado--cerrado { color: #64748b; }
-.selector-bimestres__estado--por_abrir { color: #b45309; }
+.selector-bimestres__estado--abierto { color: var(--color-exito); }
+.selector-bimestres__estado--cerrado { color: var(--color-texto-secundario); }
+.selector-bimestres__estado--por_abrir { color: var(--color-advertencia-texto); }
 .selector-bimestres__tab--activo .selector-bimestres__titulo,
 .selector-bimestres__tab--activo .selector-bimestres__orden {
-  color: #ffffff;
+  color: var(--color-superficie);
 }
-.selector-bimestres__tab--activo .selector-bimestres__estado { color: #dbeafe; }
+.selector-bimestres__tab--activo .selector-bimestres__estado { color: var(--color-primario-15); }
 .curso-contexto {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(240px, 320px);
   align-items: center;
-  gap: var(--espacio-xxl);
+  gap: var(--espaciado-2xl);
 }
 .curso-contexto__datos {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--espacio-md) var(--espacio-xxl);
+  gap: var(--espacio-md) var(--espaciado-2xl);
   color: var(--color-texto-secundario);
-  font-size: var(--texto-secundario);
+  font-size: var(--fuente-secundario);
 }
 .curso-contexto__datos p {
   display: flex;
@@ -1567,19 +1567,19 @@ async function handleConfirmarGuardar(): Promise<void> {
 }
 
 .curso-banner-card {
-  background-color: #ffffff;
-  border: 1px solid #e2e8f0;
-  border-radius: 8px;
+  background-color: var(--color-superficie);
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio-md);
   padding: 24px 28px;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+  box-shadow: var(--sombra-sm);
   margin-bottom: 24px;
 }
 
 .curso-banner-card__titulo {
-  font-size: 24px;
+  font-size: var(--fuente-titulo-2);
   font-weight: 700;
   line-height: 1.25;
-  color: #0f172a;
+  color: var(--color-texto);
   margin: 0 0 10px 0;
 }
 
@@ -1588,13 +1588,13 @@ async function handleConfirmarGuardar(): Promise<void> {
   flex-wrap: wrap;
   align-items: center;
   gap: 12px 24px;
-  font-size: 14px;
-  color: #475569;
+  font-size: var(--fuente-secundario);
+  color: var(--color-icono-utilitario);
 }
 
 .curso-banner-card__detalles strong {
   font-weight: 600;
-  color: #0f172a;
+  color: var(--color-texto);
 }
 
 .curso-banner-card__meta {
@@ -1607,25 +1607,25 @@ async function handleConfirmarGuardar(): Promise<void> {
   display: inline-flex;
   align-items: center;
   padding: 3px 10px;
-  border-radius: 9999px;
-  font-size: 12px;
+  border-radius: var(--radio-pill);
+  font-size: var(--fuente-pequeno);
   font-weight: 600;
-  background-color: #f1f5f9;
-  color: #475569;
-  border: 1px solid #cbd5e1;
+  background-color: var(--color-superficie-neutra);
+  color: var(--color-icono-utilitario);
+  border: 1px solid var(--color-borde-campo);
 }
 
 .curso-banner-card__periodo {
   margin-left: auto;
-  font-size: 13px;
-  color: #64748b;
+  font-size: var(--fuente-secundario);
+  color: var(--color-texto-secundario);
 }
 
 .pestanas-modulo {
   display: flex;
   align-items: center;
   gap: 28px;
-  border-bottom: 1px solid #e2e8f0;
+  border-bottom: 1px solid var(--color-borde);
   margin-bottom: 24px;
 }
 
@@ -1636,20 +1636,20 @@ async function handleConfirmarGuardar(): Promise<void> {
   padding: 12px 4px;
   background: transparent;
   border: none;
-  font-size: 15px;
+  font-size: var(--fuente-cuerpo);
   font-weight: 500;
-  color: #64748b;
+  color: var(--color-texto-secundario);
   cursor: pointer;
   position: relative;
   transition: color 0.15s ease-in-out;
 }
 
 .pestanas-modulo__tab:hover {
-  color: #1e40af;
+  color: var(--color-primario);
 }
 
 .pestanas-modulo__tab--activa {
-  color: #1e40af;
+  color: var(--color-primario);
   font-weight: 600;
 }
 
@@ -1660,7 +1660,7 @@ async function handleConfirmarGuardar(): Promise<void> {
   left: 0;
   right: 0;
   height: 3px;
-  background-color: #1e40af;
+  background-color: var(--color-primario);
   border-radius: 2px 2px 0 0;
 }
 
@@ -1677,12 +1677,10 @@ async function handleConfirmarGuardar(): Promise<void> {
 }
 
 .tarjeta-competencia {
-  background: #ffffff;
-  border: 1px solid #e2e8f0;
-  border-radius: 16px;
-  box-shadow:
-    0 4px 6px -1px rgba(0, 0, 0, 0.05),
-    0 2px 4px -2px rgba(0, 0, 0, 0.05);
+  background: var(--color-superficie);
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio-md);
+  box-shadow: var(--sombra-sm);
   overflow: hidden;
   transition: border-color 0.15s ease-in-out;
 }
@@ -1694,12 +1692,12 @@ async function handleConfirmarGuardar(): Promise<void> {
   padding: 20px 24px;
   cursor: pointer;
   user-select: none;
-  background-color: #ffffff;
+  background-color: var(--color-superficie);
   transition: background-color 0.15s ease-in-out;
 }
 
 .tarjeta-competencia__cabecera:hover {
-  background-color: #fcfdfe;
+  background-color: var(--color-fondo);
 }
 
 .tarjeta-competencia__cabecera-izq {
@@ -1713,15 +1711,15 @@ async function handleConfirmarGuardar(): Promise<void> {
   width: 48px;
   height: 48px;
   min-width: 48px;
-  border-radius: 12px;
-  background-color: #1275e2;
-  color: #ffffff;
+  border-radius: var(--radio-md);
+  background-color: var(--color-primario);
+  color: var(--color-superficie);
   font-weight: 700;
-  font-size: 17px;
+  font-size: var(--fuente-titulo-3);
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 2px 4px rgba(18, 117, 226, 0.2);
+  box-shadow: var(--sombra-sm);
 }
 
 .tarjeta-competencia__info {
@@ -1732,16 +1730,16 @@ async function handleConfirmarGuardar(): Promise<void> {
 }
 
 .tarjeta-competencia__titulo {
-  font-size: 15px;
+  font-size: var(--fuente-cuerpo);
   font-weight: 700;
-  color: #0f172a;
+  color: var(--color-texto);
   margin: 0;
   line-height: 1.35;
 }
 
 .tarjeta-competencia__subtitulo {
-  font-size: 13px;
-  color: #64748b;
+  font-size: var(--fuente-secundario);
+  color: var(--color-texto-secundario);
   margin: 0;
 }
 
@@ -1749,19 +1747,19 @@ async function handleConfirmarGuardar(): Promise<void> {
   width: 32px;
   height: 32px;
   min-width: 32px;
-  border-radius: 10px;
-  background-color: #f1f3fc;
+  border-radius: var(--radio-md);
+  background-color: var(--color-superficie-neutra);
   border: none;
   display: flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  color: #1e293b;
+  color: var(--color-texto);
   transition: background-color 0.15s ease-in-out;
 }
 
 .tarjeta-competencia__toggle:hover {
-  background-color: #e2e8f0;
+  background-color: var(--color-borde);
 }
 
 .tarjeta-competencia__contenido {
@@ -1769,8 +1767,8 @@ async function handleConfirmarGuardar(): Promise<void> {
 }
 
 .tarjeta-competencia__descripcion {
-  font-size: 13px;
-  color: #64748b;
+  font-size: var(--fuente-secundario);
+  color: var(--color-texto-secundario);
   margin: 0 0 18px 0;
   line-height: 1.5;
   padding-left: 64px;
@@ -1792,23 +1790,23 @@ async function handleConfirmarGuardar(): Promise<void> {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 14px;
-  color: #1e293b;
+  font-size: var(--fuente-secundario);
+  color: var(--color-texto);
 }
 
 .tarjeta-competencia__grupo-icono {
-  color: #64748b;
+  color: var(--color-texto-secundario);
   flex-shrink: 0;
 }
 
 .tarjeta-competencia__grupo-titulo {
   font-weight: 700;
-  color: #1e293b;
+  color: var(--color-texto);
 }
 
 .tarjeta-competencia__grupo-contador {
   font-weight: 400;
-  color: #64748b;
+  color: var(--color-texto-secundario);
 }
 
 .tarjeta-competencia__grupo-lista {
@@ -1822,15 +1820,15 @@ async function handleConfirmarGuardar(): Promise<void> {
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  background-color: #f1f3fc;
-  border: 1px solid #e2e8f0;
-  border-radius: 12px;
+  background-color: var(--color-superficie-neutra);
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio-md);
   padding: 12px 18px;
   transition: border-color 0.15s ease-in-out;
 }
 
 .tarjeta-competencia__fila-entregable:hover {
-  border-color: #cbd5e1;
+  border-color: var(--color-borde-campo);
 }
 
 .tarjeta-competencia__fila-izq {
@@ -1844,12 +1842,12 @@ async function handleConfirmarGuardar(): Promise<void> {
   width: 36px;
   height: 36px;
   min-width: 36px;
-  border-radius: 8px;
-  background-color: #e0e2eb;
+  border-radius: var(--radio-md);
+  background-color: var(--color-borde);
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #475569;
+  color: var(--color-icono-utilitario);
 }
 
 .tarjeta-competencia__fila-detalles {
@@ -1867,19 +1865,19 @@ async function handleConfirmarGuardar(): Promise<void> {
 }
 
 .tarjeta-competencia__fila-nombre {
-  font-size: 14px;
+  font-size: var(--fuente-secundario);
   font-weight: 700;
-  color: #0f172a;
+  color: var(--color-texto);
 }
 
 .tarjeta-competencia__fila-badge {
   display: inline-flex;
   align-items: center;
   padding: 2px 8px;
-  border-radius: 6px;
-  background-color: #e0e2eb;
-  color: #475569;
-  font-size: 11px;
+  border-radius: var(--radio-sm);
+  background-color: var(--color-borde);
+  color: var(--color-icono-utilitario);
+  font-size: var(--fuente-pequeno);
   font-weight: 500;
   white-space: nowrap;
 }
@@ -1888,15 +1886,15 @@ async function handleConfirmarGuardar(): Promise<void> {
   display: flex;
   align-items: center;
   gap: 4px;
-  font-size: 12px;
+  font-size: var(--fuente-pequeno);
 }
 
 .tarjeta-competencia__fila-peso-label {
-  color: #64748b;
+  color: var(--color-texto-secundario);
 }
 
 .tarjeta-competencia__fila-peso-valor {
-  color: #1275e2;
+  color: var(--color-primario);
   font-weight: 700;
 }
 
@@ -1909,10 +1907,10 @@ async function handleConfirmarGuardar(): Promise<void> {
   align-items: center;
   gap: 6px;
   padding: 7px 14px;
-  border-radius: 8px;
-  background-color: #e0e2eb;
-  color: #1e293b;
-  font-size: 13px;
+  border-radius: var(--radio-md);
+  background-color: var(--color-borde);
+  color: var(--color-texto);
+  font-size: var(--fuente-secundario);
   font-weight: 600;
   border: none;
   cursor: pointer;
@@ -1920,19 +1918,19 @@ async function handleConfirmarGuardar(): Promise<void> {
 }
 
 .tarjeta-competencia__btn-detalle:hover {
-  background-color: #cbd5e1;
+  background-color: var(--color-borde-campo);
 }
 
 .tarjeta-competencia__vacio {
   padding: 16px;
-  background-color: #f8fafc;
-  border-radius: 8px;
-  border: 1px dashed #cbd5e1;
+  background-color: var(--color-fondo);
+  border-radius: var(--radio-md);
+  border: 1px dashed var(--color-borde-campo);
 }
 
 .tarjeta-competencia__sin-entregables {
-  font-size: 13px;
-  color: #64748b;
+  font-size: var(--fuente-secundario);
+  color: var(--color-texto-secundario);
   margin: 0;
   line-height: 1.5;
 }
@@ -1965,17 +1963,17 @@ async function handleConfirmarGuardar(): Promise<void> {
   align-items: center;
   justify-content: center;
   padding: 8px 10px;
-  border-radius: 6px;
-  border: 1px solid #e2e8f0;
-  background-color: #ffffff;
-  color: #1e40af;
+  border-radius: var(--radio-sm);
+  border: 1px solid var(--color-borde);
+  background-color: var(--color-superficie);
+  color: var(--color-primario);
   cursor: pointer;
   transition: all 0.15s ease-in-out;
 }
 
 .btn-icono-ponderaciones:hover:not(:disabled) {
-  background-color: #f8fafc;
-  border-color: #cbd5e1;
+  background-color: var(--color-fondo);
+  border-color: var(--color-borde-campo);
 }
 
 .btn-icono-ponderaciones:disabled {

@@ -727,10 +727,10 @@ async function imprimir() {
 .promocion__select {
   height: 40px;
   padding: 0 12px;
-  background: white;
+  background: var(--color-superficie);
   border: 1px solid var(--color-borde);
-  border-radius: var(--radio);
-  font-size: 13.5px;
+  border-radius: var(--radio-sm);
+  font-size: var(--fuente-secundario);
   color: var(--color-texto);
   cursor: pointer;
 }
@@ -746,18 +746,18 @@ async function imprimir() {
   gap: 8px;
   height: 40px;
   padding: 0 12px;
-  background: white;
+  background: var(--color-superficie);
   border: 1px solid var(--color-borde);
-  border-radius: var(--radio);
+  border-radius: var(--radio-sm);
 }
 
 .promocion__buscador:focus-within {
   border-color: var(--color-primario);
-  box-shadow: 0 0 0 2px rgba(30, 64, 175, 0.1);
+  box-shadow: var(--anillo-foco);
 }
 
 .promocion__buscador-icono {
-  color: #94a3b8;
+  color: var(--color-deshabilitado-texto);
   flex-shrink: 0;
 }
 
@@ -765,26 +765,26 @@ async function imprimir() {
   width: 100%;
   border: none;
   outline: none;
-  font-size: 13.5px;
+  font-size: var(--fuente-secundario);
   color: var(--color-texto);
   background: transparent;
 }
 
 .promocion__buscador input::placeholder {
-  color: #94a3b8;
+  color: var(--color-deshabilitado-texto);
 }
 
 .promocion__subfiltros-fila {
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  border-top: 1px solid #f1f5f9;
+  border-top: 1px solid var(--color-superficie-neutra);
   padding-top: 10px;
 }
 
 .promocion__total-label {
-  font-size: 12.5px;
-  color: #64748b;
+  font-size: var(--fuente-pequeno);
+  color: var(--color-texto-secundario);
 }
 
 /* ==========================================================================
@@ -801,20 +801,20 @@ async function imprimir() {
   align-items: center;
   gap: 14px;
   padding: 14px 18px;
-  background: white;
-  border: 1px solid #e2e8f0;
-  border-radius: 12px;
+  background: var(--color-superficie);
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio-md);
   cursor: pointer;
   transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
 }
 
 .promocion__kpi-card:hover {
   transform: translateY(-1px);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.04);
+  box-shadow: var(--sombra-sm);
 }
 
 .promocion__kpi-card--alerta {
-  border-color: #fde68a;
+  border-color: var(--color-advertencia-35);
 }
 
 .promocion__kpi-card--seleccionado {
@@ -827,28 +827,28 @@ async function imprimir() {
   justify-content: center;
   width: 36px;
   height: 36px;
-  border-radius: 50%;
+  border-radius: var(--radio-circulo);
   flex-shrink: 0;
 }
 
 .promocion__kpi-icono--promovido {
-  background: #dcfce7;
-  color: #16a34a;
+  background: var(--color-exito-15);
+  color: var(--color-exito);
 }
 
 .promocion__kpi-icono--recuperacion {
-  background: #fef9c3;
-  color: #ca8a04;
+  background: var(--color-advertencia-15);
+  color: var(--color-advertencia-texto);
 }
 
 .promocion__kpi-icono--permanece {
-  background: #fee2e2;
-  color: #dc2626;
+  background: var(--color-error-15);
+  color: var(--color-error);
 }
 
 .promocion__kpi-icono--pendiente {
-  background: #e0e7ff;
-  color: #4f46e5;
+  background: var(--color-info-15);
+  color: var(--color-info);
 }
 
 .promocion__kpi-info {
@@ -858,27 +858,26 @@ async function imprimir() {
 }
 
 .promocion__kpi-label {
-  font-size: 11px;
+  font-size: var(--fuente-pequeno);
   font-weight: 700;
-  letter-spacing: 0.4px;
-  color: #64748b;
+  color: var(--color-texto-secundario);
 }
 
 .promocion__kpi-valor {
-  font-size: 20px;
+  font-size: var(--fuente-titulo-2);
   font-weight: 700;
-  color: #0f172a;
+  color: var(--color-texto);
 }
 
 .promocion__kpi-porcentaje {
-  font-size: 12.5px;
+  font-size: var(--fuente-pequeno);
   font-weight: 500;
-  color: #64748b;
+  color: var(--color-texto-secundario);
   margin-left: 4px;
 }
 
 .promocion__kpi-flecha {
-  color: #cbd5e1;
+  color: var(--color-borde-campo);
 }
 
 /* ==========================================================================
@@ -914,19 +913,19 @@ async function imprimir() {
 }
 
 .promocion__nomina-titulo-grupo h2 {
-  font-size: 17px;
+  font-size: var(--fuente-titulo-3);
   font-weight: 700;
-  color: #0f172a;
+  color: var(--color-texto);
   margin: 0;
 }
 
 .promocion__badge-contador {
   display: inline-flex;
   padding: 3px 8px;
-  border-radius: 999px;
-  background: #e0e7ff;
-  color: #3730a3;
-  font-size: 11.5px;
+  border-radius: var(--radio-pill);
+  background: var(--color-info-15);
+  color: var(--color-info);
+  font-size: var(--fuente-pequeno);
   font-weight: 600;
 }
 
@@ -937,37 +936,37 @@ async function imprimir() {
 }
 
 .promocion__filtros-rapidos-label {
-  font-size: 12px;
-  color: #64748b;
+  font-size: var(--fuente-pequeno);
+  color: var(--color-texto-secundario);
   margin-right: 2px;
 }
 
 .promocion__pill-filtro {
   padding: 4px 10px;
-  border-radius: 6px;
-  font-size: 12px;
+  border-radius: var(--radio-sm);
+  font-size: var(--fuente-pequeno);
   font-weight: 500;
-  border: 1px solid #e2e8f0;
-  background: white;
-  color: #475569;
+  border: 1px solid var(--color-borde);
+  background: var(--color-superficie);
+  color: var(--color-icono-utilitario);
   cursor: pointer;
   transition: all 0.15s ease;
 }
 
 .promocion__pill-filtro:hover {
-  background: #f8fafc;
+  background: var(--color-fondo);
 }
 
 .promocion__pill-filtro--activo {
-  background: #1e3a8a;
-  color: white;
-  border-color: #1e3a8a;
+  background: var(--color-secundario);
+  color: var(--color-superficie);
+  border-color: var(--color-secundario);
 }
 
 .promocion__cargando-texto {
   padding: 30px;
   text-align: center;
-  color: #64748b;
+  color: var(--color-texto-secundario);
 }
 
 .promocion__tabla-wrapper {
@@ -982,11 +981,10 @@ async function imprimir() {
 .promocion__tabla th {
   padding: 10px 8px;
   text-align: left;
-  font-size: 11px;
+  font-size: var(--fuente-pequeno);
   font-weight: 700;
-  letter-spacing: 0.5px;
-  color: #64748b;
-  border-bottom: 1px solid #e2e8f0;
+  color: var(--color-texto-secundario);
+  border-bottom: 1px solid var(--color-borde);
   background: transparent;
 }
 
@@ -996,32 +994,32 @@ async function imprimir() {
 
 .promocion__tabla td {
   padding: 13px 8px;
-  font-size: 13px;
-  border-bottom: 1px solid #f1f5f9;
+  font-size: var(--fuente-secundario);
+  border-bottom: 1px solid var(--color-superficie-neutra);
   vertical-align: middle;
 }
 
 .promocion__fila--seleccionada {
-  background: #f0f7ff;
+  background: var(--color-primario-10);
 }
 
 .promocion__estudiante-nombre {
   display: block;
-  font-size: 13.5px;
+  font-size: var(--fuente-secundario);
   font-weight: 600;
-  color: #0f172a;
+  color: var(--color-texto);
 }
 
 .promocion__estudiante-grado {
   display: block;
-  font-size: 12px;
-  color: #64748b;
+  font-size: var(--fuente-pequeno);
+  color: var(--color-texto-secundario);
   margin-top: 2px;
 }
 
 .promocion__codigo-celda {
-  font-size: 12.5px;
-  color: #64748b;
+  font-size: var(--fuente-pequeno);
+  color: var(--color-texto-secundario);
   font-family: inherit;
 }
 
@@ -1031,8 +1029,8 @@ async function imprimir() {
   align-items: center;
   gap: 6px;
   padding: 4px 10px;
-  border-radius: 999px;
-  font-size: 12px;
+  border-radius: var(--radio-pill);
+  font-size: var(--fuente-pequeno);
   font-weight: 600;
   white-space: nowrap;
 }
@@ -1040,28 +1038,28 @@ async function imprimir() {
 .promocion__badge-dot {
   width: 6px;
   height: 6px;
-  border-radius: 50%;
+  border-radius: var(--radio-circulo);
   background: currentColor;
 }
 
 .promocion__badge-situacion--PROMOVIDO {
-  background: #dcfce7;
-  color: #15803d;
+  background: var(--color-exito-15);
+  color: var(--color-exito);
 }
 
 .promocion__badge-situacion--REQUIERE_RECUPERACION {
-  background: #fef3c7;
-  color: #b45309;
+  background: var(--color-advertencia-15);
+  color: var(--color-advertencia-texto);
 }
 
 .promocion__badge-situacion--PERMANECE {
-  background: #fee2e2;
-  color: #b91c1c;
+  background: var(--color-error-15);
+  color: var(--color-error);
 }
 
 .promocion__badge-situacion--PENDIENTE_VALIDACION {
-  background: #e0e7ff;
-  color: #4338ca;
+  background: var(--color-info-15);
+  color: var(--color-info);
 }
 
 /* Estado Cálculo */
@@ -1069,16 +1067,16 @@ async function imprimir() {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  font-size: 12.5px;
+  font-size: var(--fuente-pequeno);
   font-weight: 500;
 }
 
 .promocion__estado-calculo--completo {
-  color: #15803d;
+  color: var(--color-exito);
 }
 
 .promocion__estado-calculo--pendiente {
-  color: #b45309;
+  color: var(--color-advertencia-texto);
 }
 
 /* Acciones en tabla */
@@ -1091,10 +1089,10 @@ async function imprimir() {
   display: inline-flex;
   align-items: center;
   padding: 6px 12px;
-  border-radius: 6px;
-  background: #e2e8f0;
-  color: #1e293b;
-  font-size: 12px;
+  border-radius: var(--radio-sm);
+  background: var(--color-borde);
+  color: var(--color-texto);
+  font-size: var(--fuente-pequeno);
   font-weight: 600;
   border: none;
   cursor: default;
@@ -1104,10 +1102,10 @@ async function imprimir() {
   display: inline-flex;
   align-items: center;
   padding: 6px 12px;
-  border-radius: 6px;
+  border-radius: var(--radio-sm);
   background: transparent;
-  color: #475569;
-  font-size: 12px;
+  color: var(--color-icono-utilitario);
+  font-size: var(--fuente-pequeno);
   font-weight: 500;
   border: none;
   cursor: pointer;
@@ -1125,12 +1123,12 @@ async function imprimir() {
   justify-content: space-between;
   margin-top: 16px;
   padding-top: 12px;
-  border-top: 1px solid #f1f5f9;
+  border-top: 1px solid var(--color-superficie-neutra);
 }
 
 .promocion__paginacion-resumen {
-  font-size: 12.5px;
-  color: #64748b;
+  font-size: var(--fuente-pequeno);
+  color: var(--color-texto-secundario);
 }
 
 .promocion__paginacion-controles {
@@ -1141,12 +1139,12 @@ async function imprimir() {
 
 .promocion__pag-btn {
   padding: 5px 10px;
-  border-radius: 6px;
-  font-size: 12.5px;
+  border-radius: var(--radio-sm);
+  font-size: var(--fuente-pequeno);
   font-weight: 500;
-  border: 1px solid #e2e8f0;
-  background: white;
-  color: #334155;
+  border: 1px solid var(--color-borde);
+  background: var(--color-superficie);
+  color: var(--color-texto);
   cursor: pointer;
 }
 
@@ -1161,9 +1159,9 @@ async function imprimir() {
 }
 
 .promocion__pag-btn--activo {
-  background: #1e3a8a;
-  border-color: #1e3a8a;
-  color: white;
+  background: var(--color-secundario);
+  border-color: var(--color-secundario);
+  color: var(--color-superficie);
 }
 
 /* ==========================================================================
@@ -1174,7 +1172,7 @@ async function imprimir() {
   display: flex;
   flex-direction: column;
   gap: 14px;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--color-borde);
 }
 
 .promocion__detalle-topbar {
@@ -1195,15 +1193,15 @@ async function imprimir() {
   justify-content: center;
   width: 26px;
   height: 26px;
-  border-radius: 50%;
-  background: #e0e7ff;
-  color: #3730a3;
+  border-radius: var(--radio-circulo);
+  background: var(--color-info-15);
+  color: var(--color-info);
 }
 
 .promocion__detalle-topbar-titulo h3 {
-  font-size: 14.5px;
+  font-size: var(--fuente-secundario);
   font-weight: 600;
-  color: #0f172a;
+  color: var(--color-texto);
   margin: 0;
 }
 
@@ -1216,7 +1214,7 @@ async function imprimir() {
 .promocion__enlace-continuidad {
   display: inline-block;
   margin-top: var(--espacio-sm);
-  font-size: var(--texto-pequeno);
+  font-size: var(--fuente-pequeno);
   font-weight: 600;
   color: var(--color-primario);
   text-decoration: underline;
@@ -1227,19 +1225,19 @@ async function imprimir() {
   align-items: center;
   gap: 6px;
   padding: 6px 12px;
-  border-radius: 6px;
-  background: white;
-  border: 1px solid #cbd5e1;
-  font-size: 12px;
+  border-radius: var(--radio-sm);
+  background: var(--color-superficie);
+  border: 1px solid var(--color-borde-campo);
+  font-size: var(--fuente-pequeno);
   font-weight: 600;
-  color: #334155;
+  color: var(--color-texto);
   cursor: pointer;
   transition: all 0.15s ease;
 }
 
 .promocion__btn-imprimir:hover {
-  background: #f8fafc;
-  border-color: #94a3b8;
+  background: var(--color-fondo);
+  border-color: var(--color-deshabilitado-texto);
 }
 
 .promocion__btn-cerrar {
@@ -1248,16 +1246,16 @@ async function imprimir() {
   justify-content: center;
   width: 28px;
   height: 28px;
-  border-radius: 6px;
+  border-radius: var(--radio-sm);
   background: transparent;
   border: none;
-  color: #94a3b8;
+  color: var(--color-deshabilitado-texto);
   cursor: pointer;
 }
 
 .promocion__btn-cerrar:hover {
-  background: #f1f5f9;
-  color: #334155;
+  background: var(--color-superficie-neutra);
+  color: var(--color-texto);
 }
 
 /* Ficha del Estudiante */
@@ -1268,15 +1266,15 @@ async function imprimir() {
 }
 
 .promocion__ficha-nombre {
-  font-size: 18px;
+  font-size: var(--fuente-titulo-3);
   font-weight: 700;
-  color: #0f172a;
+  color: var(--color-texto);
   margin: 0;
 }
 
 .promocion__ficha-meta {
-  font-size: 12.5px;
-  color: #64748b;
+  font-size: var(--fuente-pequeno);
+  color: var(--color-texto-secundario);
   display: flex;
   align-items: center;
   flex-wrap: wrap;
@@ -1284,13 +1282,13 @@ async function imprimir() {
 }
 
 .promocion__meta-sep {
-  color: #cbd5e1;
+  color: var(--color-borde-campo);
 }
 
 /* Banner de Situación */
 .promocion__banner-situacion {
   padding: 12px 14px;
-  border-radius: 8px;
+  border-radius: var(--radio-md);
   border: 1px solid transparent;
   display: flex;
   flex-direction: column;
@@ -1298,27 +1296,27 @@ async function imprimir() {
 }
 
 .promocion__banner-situacion--PROMOVIDO {
-  background: #f0fdf4;
-  border-color: #bbf7d0;
-  color: #166534;
+  background: var(--color-exito-8);
+  border-color: var(--color-exito-35);
+  color: var(--color-exito);
 }
 
 .promocion__banner-situacion--REQUIERE_RECUPERACION {
-  background: #fffbeb;
-  border-color: #fef08a;
-  color: #854d0e;
+  background: var(--color-advertencia-8);
+  border-color: var(--color-advertencia-35);
+  color: var(--color-advertencia-texto);
 }
 
 .promocion__banner-situacion--PERMANECE {
-  background: #fef2f2;
-  border-color: #fecaca;
-  color: #991b1b;
+  background: var(--color-error-8);
+  border-color: var(--color-error-35);
+  color: var(--color-error);
 }
 
 .promocion__banner-situacion--PENDIENTE_VALIDACION {
-  background: #eff6ff;
-  border-color: #bfdbfe;
-  color: #1e40af;
+  background: var(--color-primario-10);
+  border-color: var(--color-primario-35);
+  color: var(--color-primario);
 }
 
 .promocion__banner-fila-estado {
@@ -1331,20 +1329,20 @@ async function imprimir() {
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  font-size: 13px;
+  font-size: var(--fuente-secundario);
   font-weight: 700;
 }
 
 .promocion__banner-dot {
   width: 7px;
   height: 7px;
-  border-radius: 50%;
+  border-radius: var(--radio-circulo);
   background: currentColor;
 }
 
 .promocion__banner-descripcion {
   margin: 0;
-  font-size: 12.5px;
+  font-size: var(--fuente-pequeno);
   line-height: 1.45;
 }
 
@@ -1362,28 +1360,27 @@ async function imprimir() {
 }
 
 .promocion__areas-titulo {
-  font-size: 11px;
+  font-size: var(--fuente-pequeno);
   font-weight: 700;
-  letter-spacing: 0.6px;
-  color: #64748b;
+  color: var(--color-texto-secundario);
 }
 
 .promocion__badge-atencion {
   display: inline-flex;
   padding: 3px 8px;
-  border-radius: 999px;
-  font-size: 11.5px;
+  border-radius: var(--radio-pill);
+  font-size: var(--fuente-pequeno);
   font-weight: 600;
 }
 
 .promocion__badge-atencion--alerta {
-  background: #fef3c7;
-  color: #92400e;
+  background: var(--color-advertencia-15);
+  color: var(--color-advertencia-texto);
 }
 
 .promocion__badge-atencion--ok {
-  background: #f0fdf4;
-  color: #166534;
+  background: var(--color-exito-8);
+  color: var(--color-exito);
 }
 
 /* Acordeones/Droppers de Cursos - Estilo Reducido y Compacto */
@@ -1394,15 +1391,15 @@ async function imprimir() {
 }
 
 .promocion__acordeon-curso {
-  border: 1px solid #e2e8f0;
-  border-radius: 7px;
-  background: white;
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio-md);
+  background: var(--color-superficie);
   overflow: hidden;
   transition: border-color 0.15s ease;
 }
 
 .promocion__acordeon-curso:hover {
-  border-color: #cbd5e1;
+  border-color: var(--color-borde-campo);
 }
 
 .promocion__curso-header {
@@ -1411,7 +1408,7 @@ async function imprimir() {
   justify-content: space-between;
   padding: 9px 12px;
   cursor: pointer;
-  background: white;
+  background: var(--color-superficie);
   user-select: none;
 }
 
@@ -1427,9 +1424,9 @@ async function imprimir() {
   justify-content: center;
   width: 28px;
   height: 28px;
-  border-radius: 6px;
-  background: #f1f5f9;
-  color: #475569;
+  border-radius: var(--radio-sm);
+  background: var(--color-superficie-neutra);
+  color: var(--color-icono-utilitario);
   flex-shrink: 0;
 }
 
@@ -1440,15 +1437,15 @@ async function imprimir() {
 
 .promocion__curso-nombre {
   display: block;
-  font-size: 13px;
+  font-size: var(--fuente-secundario);
   font-weight: 600;
-  color: #0f172a;
+  color: var(--color-texto);
 }
 
 .promocion__curso-resumen {
   display: block;
-  font-size: 11px;
-  color: #64748b;
+  font-size: var(--fuente-pequeno);
+  color: var(--color-texto-secundario);
   margin-top: 1px;
 }
 
@@ -1460,33 +1457,33 @@ async function imprimir() {
 
 .promocion__badge-curso {
   padding: 2px 7px;
-  border-radius: 999px;
-  font-size: 10.5px;
+  border-radius: var(--radio-pill);
+  font-size: var(--fuente-pequeno);
   font-weight: 600;
 }
 
 .promocion__badge-curso--atencion {
-  background: #fef3c7;
-  color: #92400e;
+  background: var(--color-advertencia-15);
+  color: var(--color-advertencia-texto);
 }
 
 .promocion__badge-curso--ok {
-  background: #f0fdf4;
-  color: #166534;
+  background: var(--color-exito-8);
+  color: var(--color-exito);
 }
 
 .promocion__curso-chevron {
-  color: #94a3b8;
+  color: var(--color-deshabilitado-texto);
 }
 
 /* Cuerpo de Competencias */
 .promocion__curso-cuerpo {
   padding: 6px 12px 10px 12px;
-  border-top: 1px solid #f1f5f9;
+  border-top: 1px solid var(--color-superficie-neutra);
   display: flex;
   flex-direction: column;
   gap: 6px;
-  background: #fafafa;
+  background: var(--color-fondo);
 }
 
 .promocion__competencia-fila {
@@ -1495,7 +1492,7 @@ async function imprimir() {
   justify-content: space-between;
   gap: 14px;
   padding: 5px 0;
-  border-bottom: 1px solid #f1f5f9;
+  border-bottom: 1px solid var(--color-superficie-neutra);
 }
 
 .promocion__competencia-fila:last-child {
@@ -1503,8 +1500,8 @@ async function imprimir() {
 }
 
 .promocion__competencia-nombre {
-  font-size: 12px;
-  color: #334155;
+  font-size: var(--fuente-pequeno);
+  color: var(--color-texto);
   line-height: 1.35;
   flex: 1;
 }
@@ -1519,37 +1516,36 @@ async function imprimir() {
   align-items: center;
   justify-content: center;
   padding: 2px 10px;
-  border-radius: 999px;
-  font-size: 11px;
+  border-radius: var(--radio-pill);
+  font-size: var(--fuente-pequeno);
   font-weight: 700;
   white-space: nowrap;
 }
 
 .promocion__pill-nivel--falta {
-  background: #fee2e2;
-  color: #dc2626;
-  border: 1px solid #fca5a5;
-  letter-spacing: 0.3px;
+  background: var(--color-error-15);
+  color: var(--color-error);
+  border: 1px solid var(--color-error-35);
 }
 
 .promocion__pill-nivel--a {
-  background: #dcfce7;
-  color: #15803d;
+  background: var(--color-exito-15);
+  color: var(--color-exito);
 }
 
 .promocion__pill-nivel--b {
-  background: #dbeafe;
-  color: #1d4ed8;
+  background: var(--color-primario-15);
+  color: var(--color-primario);
 }
 
 .promocion__pill-nivel--c {
-  background: #ffedd5;
-  color: #c2410c;
+  background: var(--color-error-15);
+  color: var(--color-error);
 }
 
 .promocion__pill-nivel--ad {
-  background: #ede9fe;
-  color: #6d28d9;
+  background: var(--color-info-15);
+  color: var(--color-info);
 }
 
 /* Pie de Ficha */
@@ -1558,9 +1554,9 @@ async function imprimir() {
   align-items: center;
   justify-content: space-between;
   padding-top: 12px;
-  border-top: 1px solid #f1f5f9;
-  font-size: 11px;
-  color: #94a3b8;
+  border-top: 1px solid var(--color-superficie-neutra);
+  font-size: var(--fuente-pequeno);
+  color: var(--color-deshabilitado-texto);
 }
 
 .promocion__pie-estado {
@@ -1568,11 +1564,11 @@ async function imprimir() {
 }
 
 .promocion__pie-estado--completo {
-  color: #15803d;
+  color: var(--color-exito);
 }
 
 .promocion__pie-estado--pendiente {
-  color: #b45309;
+  color: var(--color-advertencia-texto);
 }
 
 /* ==========================================================================

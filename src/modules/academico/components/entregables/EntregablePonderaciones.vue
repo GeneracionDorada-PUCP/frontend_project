@@ -200,7 +200,7 @@ function guardar(): void {
       </div>
 
       <footer class="modal-acciones">
-        <BaseBoton variante="secundario" :deshabilitado="guardando" @click="cancelar"
+        <BaseBoton variante="cancelar" :deshabilitado="guardando" @click="cancelar"
           >Cancelar</BaseBoton
         >
         <BaseBoton
@@ -221,7 +221,7 @@ function guardar(): void {
 <style src="../../styles/academico.css"></style>
 <style scoped>
 .modal-ponderaciones {
-  width: min(860px, calc(100% - 2 * var(--espacio-lg)));
+  width: min(var(--modal-ancho-lg), calc(100% - 2 * var(--espaciado-lg)));
 }
 .tabla-contenedor {
   overflow-x: auto;
@@ -230,16 +230,16 @@ table {
   width: 100%;
   border-collapse: collapse;
   text-align: left;
-  font-size: var(--texto-secundario);
+  font-size: var(--fuente-secundario);
 }
 th,
 td {
-  padding: var(--espacio-md);
+  padding: var(--espaciado-md);
   border-bottom: 1px solid var(--color-borde);
 }
 thead {
   color: var(--color-texto-secundario);
-  background: var(--color-fondo);
+  background: var(--color-superficie-neutra);
 }
 td {
   min-width: 110px;
@@ -256,10 +256,10 @@ small {
   display: none;
 }
 .resumen {
-  background: var(--color-primario-suave);
+  background: var(--color-primario-10);
 }
 .formula {
-  font-size: var(--texto-subtitulo);
+  font-size: var(--fuente-titulo-3);
 }
 .sr-only {
   position: absolute;
@@ -282,15 +282,15 @@ small {
   }
   tbody {
     display: grid;
-    gap: var(--espacio-lg);
+    gap: var(--espaciado-lg);
   }
   tbody tr {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--espacio-lg);
-    padding: var(--espacio-lg);
+    gap: var(--espaciado-lg);
+    padding: var(--espaciado-lg);
     border: 1px solid var(--color-borde);
-    border-radius: var(--radio);
+    border-radius: var(--radio-sm);
   }
   tbody th {
     grid-column: 1 / -1;
@@ -307,25 +307,25 @@ small {
   }
   .etiqueta-celda {
     display: block;
-    margin-bottom: var(--espacio-xs);
+    margin-bottom: var(--espaciado-xs);
     color: var(--color-texto-secundario);
-    font-size: var(--texto-pequeno);
+    font-size: var(--fuente-pequeno);
   }
 }
 .fila-entregable-info {
   display: flex;
   align-items: center;
-  gap: var(--espacio-sm, 0.5rem);
+  gap: var(--espaciado-sm);
 }
 .chip-borrador {
   display: inline-flex;
   align-items: center;
-  padding: 0.125rem 0.5rem;
-  font-size: 0.75rem;
-  font-weight: 500;
-  border-radius: 9999px;
-  background: #f1f5f9;
-  color: #475569;
-  border: 1px solid #cbd5e1;
+  padding: var(--espaciado-xs) var(--espaciado-sm);
+  font-size: var(--fuente-pequeno);
+  font-weight: var(--peso-enfasis);
+  text-transform: uppercase;
+  border-radius: var(--radio-pill);
+  background: var(--estado-inactivo-fondo);
+  color: var(--estado-inactivo-texto);
 }
 </style>

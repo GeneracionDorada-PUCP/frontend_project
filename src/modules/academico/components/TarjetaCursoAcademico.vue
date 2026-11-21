@@ -46,11 +46,11 @@ defineProps<{
   overflow: hidden;
   border: 1px solid var(--color-borde);
   border-top: var(--espacio-xs) solid var(--color-primario);
-  border-radius: var(--radio-modal);
+  border-radius: var(--radio-md);
   background: var(--color-superficie);
 }
 .curso-academico:focus-within {
-  box-shadow: var(--sombra-tarjeta);
+  box-shadow: var(--sombra-sm);
 }
 .curso-academico__contenido {
   display: grid;
@@ -69,19 +69,18 @@ defineProps<{
   width: var(--alto-control);
   height: var(--alto-control);
   flex-shrink: 0;
-  background: var(--color-primario-suave);
-  border-radius: var(--radio);
+  background: var(--color-primario-10);
+  border-radius: var(--radio-md);
   color: var(--color-primario);
 }
 .curso-academico__area {
-  font-size: var(--texto-pequeno);
-  font-weight: 700;
+  font-size: var(--fuente-pequeno);
+  font-weight: var(--peso-fuerte);
   color: var(--color-primario);
-  text-transform: uppercase;
   overflow-wrap: anywhere;
 }
 .curso-academico h2 {
-  font-size: var(--texto-subtitulo);
+  font-size: var(--fuente-titulo-3);
   line-height: 1.4;
   overflow-wrap: anywhere;
 }
@@ -99,7 +98,7 @@ defineProps<{
 .curso-academico__datos,
 .curso-academico__ayuda {
   color: var(--color-texto-secundario);
-  font-size: var(--texto-secundario);
+  font-size: var(--fuente-secundario);
 }
 .curso-academico__datos {
   display: flex;

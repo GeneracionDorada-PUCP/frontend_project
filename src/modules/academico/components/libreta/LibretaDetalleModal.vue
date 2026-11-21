@@ -446,7 +446,7 @@ const filasArbol = computed<NodoArbolLibreta[]>(() => {
 .detalle__descripcion {
   margin: 0;
   color: var(--color-texto-secundario);
-  font-size: var(--texto-secundario);
+  font-size: var(--fuente-secundario);
 }
 
 .detalle__periodo-badge {
@@ -454,18 +454,18 @@ const filasArbol = computed<NodoArbolLibreta[]>(() => {
   align-items: center;
   gap: 6px;
   padding: 4px 10px;
-  background: #eff6ff;
-  color: #1d4ed8;
-  border: 1px solid #bfdbfe;
-  border-radius: 9999px;
-  font-size: var(--texto-pequeno);
-  font-weight: 600;
+  background: var(--color-primario-10);
+  color: var(--color-primario);
+  border: 1px solid var(--color-primario-35);
+  border-radius: var(--radio-pill);
+  font-size: var(--fuente-pequeno);
+  font-weight: var(--peso-enfasis);
 }
 
 /* ÁRBOL DE ENTREGABLES DEL BIMESTRE */
 .arbol-libreta {
   border: 1px solid var(--color-borde);
-  border-radius: var(--radio);
+  border-radius: var(--radio-md);
   background: var(--color-superficie);
   overflow: hidden;
 }
@@ -475,15 +475,13 @@ const filasArbol = computed<NodoArbolLibreta[]>(() => {
   grid-template-columns: 2fr 130px 180px 110px;
   gap: var(--espacio-sm);
   padding: 10px 14px;
-  background: #f1f5f9;
+  background: var(--color-superficie-neutra);
   border-bottom: 1px solid var(--color-borde);
 }
 
 .arbol-libreta__th {
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.5px;
-  text-transform: uppercase;
+  font-size: var(--fuente-pequeno);
+  font-weight: var(--peso-fuerte);
   color: var(--color-texto-secundario);
 }
 
@@ -511,20 +509,20 @@ const filasArbol = computed<NodoArbolLibreta[]>(() => {
 }
 
 .arbol-fila:hover {
-  background: #f8fafc;
+  background: var(--color-fondo);
 }
 
 .arbol-fila--padre {
-  background: #ffffff;
-  font-weight: 600;
+  background: var(--color-superficie);
+  font-weight: var(--peso-enfasis);
 }
 
 .arbol-fila--hijo {
-  background: #fafafa;
+  background: var(--color-fondo);
 }
 
 .arbol-fila--raiz {
-  background: #ffffff;
+  background: var(--color-superficie);
 }
 
 .arbol-fila__col-estructura {
@@ -545,18 +543,18 @@ const filasArbol = computed<NodoArbolLibreta[]>(() => {
   width: 24px;
   height: 24px;
   padding: 0;
-  border: 1px solid #cbd5e1;
-  border-radius: 4px;
-  background: #ffffff;
-  color: #475569;
+  border: 1px solid var(--color-borde-campo);
+  border-radius: var(--radio-sm);
+  background: var(--color-superficie);
+  color: var(--color-texto-secundario);
   cursor: pointer;
   flex-shrink: 0;
   transition: all 0.15s ease;
 }
 
 .arbol-fila__btn-toggle:hover {
-  background: #f1f5f9;
-  border-color: #94a3b8;
+  background: var(--color-superficie-neutra);
+  border-color: var(--color-texto-secundario);
 }
 
 .arbol-fila__espacio-toggle {
@@ -565,9 +563,9 @@ const filasArbol = computed<NodoArbolLibreta[]>(() => {
 }
 
 .arbol-fila__guia-arbol {
-  color: #94a3b8;
-  font-family: monospace;
-  font-size: 14px;
+  color: var(--color-deshabilitado-texto);
+  font-family: var(--fuente-base);
+  font-size: var(--fuente-secundario);
   margin-right: 2px;
 }
 
@@ -577,18 +575,18 @@ const filasArbol = computed<NodoArbolLibreta[]>(() => {
   justify-content: center;
   width: 30px;
   height: 30px;
-  border-radius: 6px;
+  border-radius: var(--radio-sm);
   flex-shrink: 0;
 }
 
 .arbol-fila__icono--padre {
-  background: #eff6ff;
-  color: #2563eb;
+  background: var(--color-primario-10);
+  color: var(--color-primario);
 }
 
 .arbol-fila__icono--hoja {
-  background: #f1f5f9;
-  color: #64748b;
+  background: var(--color-superficie-neutra);
+  color: var(--color-texto-secundario);
 }
 
 .arbol-fila__textos {
@@ -599,25 +597,25 @@ const filasArbol = computed<NodoArbolLibreta[]>(() => {
 }
 
 .arbol-fila__titulo-padre {
-  font-size: 14px;
-  font-weight: 700;
-  color: #1e293b;
+  font-size: var(--fuente-secundario);
+  font-weight: var(--peso-fuerte);
+  color: var(--color-texto);
   margin: 0;
 }
 
 .arbol-fila__titulo-hoja {
-  font-size: 13px;
-  font-weight: 500;
-  color: #1e293b;
+  font-size: var(--fuente-secundario);
+  font-weight: var(--peso-medio);
+  color: var(--color-texto);
 }
 
 .arbol-fila__titulo-hoja--raiz {
-  font-size: 14px;
-  font-weight: 600;
+  font-size: var(--fuente-secundario);
+  font-weight: var(--peso-enfasis);
 }
 
 .arbol-fila__subtexto {
-  font-size: 11px;
+  font-size: var(--fuente-pequeno);
   color: var(--color-texto-secundario);
   white-space: nowrap;
   overflow: hidden;
@@ -629,7 +627,7 @@ const filasArbol = computed<NodoArbolLibreta[]>(() => {
   flex-direction: column;
   align-items: center;
   gap: 2px;
-  font-size: 13px;
+  font-size: var(--fuente-secundario);
 }
 
 .arbol-fila__col-peso strong {
@@ -637,7 +635,7 @@ const filasArbol = computed<NodoArbolLibreta[]>(() => {
 }
 
 .arbol-fila__col-peso small {
-  font-size: 11px;
+  font-size: var(--fuente-pequeno);
   color: var(--color-texto-secundario);
 }
 
@@ -651,12 +649,12 @@ const filasArbol = computed<NodoArbolLibreta[]>(() => {
   gap: 5px;
   max-width: 100%;
   padding: 2px 8px;
-  background: #f8fafc;
-  color: #334155;
-  border: 1px solid #e2e8f0;
-  border-radius: 4px;
-  font-size: 11px;
-  font-weight: 500;
+  background: var(--color-fondo);
+  color: var(--color-texto);
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio-sm);
+  font-size: var(--fuente-pequeno);
+  font-weight: var(--peso-medio);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -672,28 +670,28 @@ const filasArbol = computed<NodoArbolLibreta[]>(() => {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  font-size: 11px;
-  font-weight: 600;
-  color: #2563eb;
-  background: #eff6ff;
-  border: 1px solid #bfdbfe;
+  font-size: var(--fuente-pequeno);
+  font-weight: var(--peso-enfasis);
+  color: var(--color-primario);
+  background: var(--color-primario-10);
+  border: 1px solid var(--color-primario-35);
   padding: 3px 8px;
-  border-radius: 6px;
+  border-radius: var(--radio-sm);
 }
 
 .arbol-fila__nota-padre strong {
-  font-size: 13px;
+  font-size: var(--fuente-secundario);
 }
 
 .texto-apagado {
-  color: #94a3b8;
-  font-size: 12px;
+  color: var(--color-deshabilitado-texto);
+  font-size: var(--fuente-pequeno);
 }
 
 /* SECCIONES DE COMPETENCIA */
 .detalle__seccion {
   border: 1px solid var(--color-borde);
-  border-radius: var(--radio);
+  border-radius: var(--radio-md);
   background: var(--color-superficie);
   overflow: hidden;
 }
@@ -705,7 +703,7 @@ const filasArbol = computed<NodoArbolLibreta[]>(() => {
   justify-content: space-between;
   gap: var(--espacio-sm);
   padding: var(--espacio-sm) var(--espacio-md);
-  background: #f8fafc;
+  background: var(--color-fondo);
   border-bottom: 1px solid var(--color-borde);
 }
 
@@ -724,15 +722,14 @@ const filasArbol = computed<NodoArbolLibreta[]>(() => {
 
 .detalle__seccion-tag h4 {
   margin: 0;
-  font-size: var(--texto-secundario);
-  font-weight: 700;
-  text-transform: uppercase;
+  font-size: var(--fuente-secundario);
+  font-weight: var(--peso-fuerte);
   color: var(--color-primario);
 }
 
 .detalle__seccion-sub {
   margin: 0;
-  font-size: var(--texto-pequeno);
+  font-size: var(--fuente-pequeno);
   color: var(--color-texto-secundario);
 }
 
@@ -741,21 +738,20 @@ const filasArbol = computed<NodoArbolLibreta[]>(() => {
   align-items: center;
   gap: 6px;
   padding: 4px 10px;
-  background: #ffffff;
-  border: 1px solid #e2e8f0;
-  border-radius: 6px;
+  background: var(--color-superficie);
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio-sm);
 }
 
 .detalle__calif-label {
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.5px;
+  font-size: var(--fuente-pequeno);
+  font-weight: var(--peso-fuerte);
   color: var(--color-texto-secundario);
 }
 
 .detalle__calif-valor {
-  font-size: 14px;
-  font-weight: 700;
+  font-size: var(--fuente-secundario);
+  font-weight: var(--peso-fuerte);
   color: var(--color-texto);
 }
 
@@ -774,14 +770,14 @@ const filasArbol = computed<NodoArbolLibreta[]>(() => {
   gap: var(--espacio-sm) var(--espacio-md);
   padding: var(--espacio-sm) var(--espacio-md);
   border: 1px solid var(--color-borde);
-  border-radius: 8px;
-  background: #ffffff;
+  border-radius: var(--radio-md);
+  background: var(--color-superficie);
   transition: all 0.15s ease;
 }
 
 .detalle__hoja-card:hover {
-  border-color: #cbd5e1;
-  background: #f8fafc;
+  border-color: var(--color-borde-campo);
+  background: var(--color-fondo);
 }
 
 .detalle__hoja-icono {
@@ -790,8 +786,8 @@ const filasArbol = computed<NodoArbolLibreta[]>(() => {
   justify-content: center;
   width: 32px;
   height: 32px;
-  border-radius: 8px;
-  background: #f1f5f9;
+  border-radius: var(--radio-md);
+  background: var(--color-superficie-neutra);
   color: var(--color-primario);
   flex-shrink: 0;
 }
@@ -809,7 +805,7 @@ const filasArbol = computed<NodoArbolLibreta[]>(() => {
 }
 
 .detalle__hoja-titulo {
-  font-size: var(--texto-secundario);
+  font-size: var(--fuente-secundario);
   color: var(--color-texto);
 }
 
@@ -817,17 +813,17 @@ const filasArbol = computed<NodoArbolLibreta[]>(() => {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  padding: 1px 6px;
-  background: #f1f5f9;
-  color: #475569;
-  border-radius: 4px;
-  font-size: 11px;
-  font-weight: 500;
+  padding: 2px 6px;
+  background: var(--color-superficie-neutra);
+  color: var(--color-texto-secundario);
+  border-radius: var(--radio-sm);
+  font-size: var(--fuente-pequeno);
+  font-weight: var(--peso-medio);
 }
 
 .detalle__hoja-desc {
   margin: 3px 0 0 0;
-  font-size: var(--texto-pequeno);
+  font-size: var(--fuente-pequeno);
   color: var(--color-texto-secundario);
 }
 
@@ -837,12 +833,12 @@ const filasArbol = computed<NodoArbolLibreta[]>(() => {
   gap: 6px;
   flex-wrap: wrap;
   margin-top: 4px;
-  font-size: var(--texto-pequeno);
+  font-size: var(--fuente-pequeno);
   color: var(--color-texto-secundario);
 }
 
 .detalle__chip-sep {
-  color: #94a3b8;
+  color: var(--color-deshabilitado-texto);
 }
 
 .detalle__hoja-nota {
@@ -852,8 +848,8 @@ const filasArbol = computed<NodoArbolLibreta[]>(() => {
   justify-content: center;
   padding: 4px 8px;
   border: 1px solid var(--color-borde);
-  border-radius: 6px;
-  background: #f8fafc;
+  border-radius: var(--radio-sm);
+  background: var(--color-fondo);
 }
 
 .detalle__vacio-box {
@@ -864,18 +860,18 @@ const filasArbol = computed<NodoArbolLibreta[]>(() => {
   padding: var(--espacio-xl);
   text-align: center;
   border: 1px dashed var(--color-borde);
-  border-radius: var(--radio);
-  background: #f8fafc;
+  border-radius: var(--radio-md);
+  background: var(--color-fondo);
 }
 
 .detalle__vacio-icono {
-  color: #94a3b8;
+  color: var(--color-deshabilitado-texto);
   margin-bottom: var(--espacio-sm);
 }
 
 .detalle__vacio-texto {
   margin: 0;
   color: var(--color-texto-secundario);
-  font-size: var(--texto-secundario);
+  font-size: var(--fuente-secundario);
 }
 </style>

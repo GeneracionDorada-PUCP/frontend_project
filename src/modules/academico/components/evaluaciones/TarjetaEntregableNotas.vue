@@ -79,71 +79,70 @@ const editable = computed(() => props.puedeRegistrar && props.hoja.estado === 'H
 <style scoped>
 .hoja {
   display: grid;
-  gap: var(--espacio-sm);
+  gap: var(--espaciado-sm);
   align-content: start;
-  padding: var(--espacio-lg);
+  padding: var(--espaciado-lg);
   border: 1px solid var(--color-borde);
-  border-top: 3px solid var(--color-primario);
-  border-radius: var(--radio);
+  border-top: 4px solid var(--color-primario);
+  border-radius: var(--radio-md);
   background: var(--color-superficie);
+  box-shadow: var(--sombra-sm);
 }
 .hoja--completa {
   border-top-color: var(--color-exito);
 }
 .hoja--cerrada {
-  border-top-color: #94a3b8;
+  border-top-color: var(--color-deshabilitado-texto);
 }
 .hoja__superior {
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
-  gap: var(--espacio-sm);
+  gap: var(--espaciado-sm);
 }
 .hoja__tipo {
   display: inline-flex;
-  gap: var(--espacio-xs);
+  gap: var(--espaciado-xs);
   align-items: center;
   color: var(--color-primario);
-  font-size: var(--texto-pequeno);
-  font-weight: 700;
-  text-transform: uppercase;
+  font-size: var(--fuente-pequeno);
+  font-weight: var(--peso-fuerte);
 }
 .hoja__peso {
-  padding: 0 8px;
-  border-radius: 4px;
-  background: #f1f5f9;
+  padding: 2px var(--espaciado-sm);
+  border-radius: var(--radio-xs);
+  background: var(--color-superficie-neutra);
   color: var(--color-texto-secundario);
-  font-size: var(--texto-pequeno);
-  font-weight: 600;
+  font-size: var(--fuente-pequeno);
+  font-weight: var(--peso-enfasis);
 }
 h4 {
   margin: 0;
-  font-size: 16px;
-  font-weight: 600;
+  font-size: var(--fuente-cuerpo);
+  font-weight: var(--peso-enfasis);
 }
 .hoja__descripcion {
   margin: 0;
   color: var(--color-texto-secundario);
-  font-size: var(--texto-secundario);
+  font-size: var(--fuente-secundario);
 }
 .hoja__competencia {
-  padding: var(--espacio-sm) var(--espacio-md);
-  border-radius: 6px;
-  background: #f8fafc;
+  padding: var(--espaciado-sm) var(--espaciado-md);
+  border-radius: var(--radio-sm);
+  background: var(--color-fondo);
 }
 .hoja__competencia span {
   color: var(--color-texto-secundario);
-  font-size: 11px;
-  font-weight: 700;
-  text-transform: uppercase;
+  font-size: var(--fuente-pequeno);
+  font-weight: var(--peso-fuerte);
 }
 .hoja__competencia p {
   display: flex;
-  gap: var(--espacio-xs);
+  gap: var(--espaciado-xs);
   margin: 2px 0 0;
-  color: var(--color-exito-texto);
-  font-size: var(--texto-secundario);
-  font-weight: 500;
+  color: var(--color-exito);
+  font-size: var(--fuente-secundario);
+  font-weight: var(--peso-medio);
 }
 .hoja__competencia svg {
   flex: none;
@@ -156,34 +155,35 @@ h4 {
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
-  gap: var(--espacio-xs);
+  gap: var(--espaciado-xs);
   align-items: center;
-  font-size: var(--texto-pequeno);
+  font-size: var(--fuente-pequeno);
 }
 .hoja__estado {
-  padding: 1px 8px;
-  border-radius: var(--radio-pildora);
-  font-weight: 600;
+  padding: var(--espaciado-xs) var(--espaciado-sm);
+  border-radius: var(--radio-pill);
+  font-weight: var(--peso-enfasis);
+  text-transform: uppercase;
 }
 .hoja__estado--ok {
-  background: #f0fdf4;
-  color: var(--color-exito-texto);
+  background: var(--estado-activo-fondo);
+  color: var(--estado-activo-texto);
 }
 .hoja__estado--pendiente {
-  background: #fffbeb;
-  color: var(--color-advertencia-texto);
+  background: var(--estado-pendiente-fondo);
+  color: var(--estado-pendiente-texto);
 }
 .hoja__conteo,
 .hoja__fecha {
   margin: 0;
   color: var(--color-texto-secundario);
-  font-size: var(--texto-pequeno);
+  font-size: var(--fuente-pequeno);
 }
 .hoja__barra {
   overflow: hidden;
   height: 6px;
-  border-radius: var(--radio-pildora);
-  background: #e2e8f0;
+  border-radius: var(--radio-pill);
+  background: var(--color-borde);
 }
 .hoja__barra span {
   display: block;

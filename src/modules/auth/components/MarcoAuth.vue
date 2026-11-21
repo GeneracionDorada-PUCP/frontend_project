@@ -36,6 +36,7 @@ const anioActual = new Date().getFullYear();
 </template>
 
 <style scoped>
+/* 3.6 Marco de pantallas públicas */
 .marco {
   display: flex;
   flex-direction: column;
@@ -45,33 +46,31 @@ const anioActual = new Date().getFullYear();
 
 .marco__encabezado {
   display: flex;
-  gap: var(--espacio-md);
+  gap: var(--espaciado-sm);
   align-items: center;
-  padding: var(--espacio-md) var(--espacio-xxl);
+  height: var(--alto-header);
+  padding: 0 var(--espaciado-lg);
   background-color: var(--color-superficie);
   border-bottom: 1px solid var(--color-borde);
 }
 
 .marco__marca-icono {
-  display: flex;
+  display: inline-flex;
+  flex-shrink: 0;
   align-items: center;
   justify-content: center;
-  width: 28px;
-  height: 28px;
   color: var(--color-primario);
-  background-color: var(--color-primario-suave);
-  border-radius: var(--radio);
 }
 
 .marco__icono-marca {
-  width: 16px;
-  height: 16px;
+  width: var(--icono-lg);
+  height: var(--icono-lg);
 }
 
 .marco__marca-nombre {
-  font-size: var(--texto-secundario);
-  font-weight: 700;
-  color: var(--color-texto);
+  font-size: var(--fuente-cuerpo);
+  font-weight: var(--peso-enfasis);
+  color: var(--color-primario);
 }
 
 .marco__principal {
@@ -79,25 +78,25 @@ const anioActual = new Date().getFullYear();
   flex: 1;
   align-items: center;
   justify-content: center;
-  padding: var(--espacio-xxl) var(--espacio-lg);
+  padding: var(--espaciado-2xl) var(--espaciado-lg);
 }
 
 .marco__tarjeta {
   position: relative;
   display: flex;
   flex-direction: column;
-  gap: var(--espacio-xl);
+  gap: var(--espaciado-xl);
   width: 100%;
-  max-width: 480px;
-  padding: calc(var(--espacio-xxl) + var(--espacio-md)) var(--espacio-xxl) var(--espacio-xxl);
+  max-width: 440px;
+  padding: var(--espaciado-3xl);
   overflow: hidden;
   background-color: var(--color-superficie);
   border: 1px solid var(--color-borde);
-  border-radius: var(--radio);
-  box-shadow: var(--sombra-tarjeta);
+  border-radius: var(--radio-md);
+  box-shadow: var(--sombra-sm);
 }
 
-/* Franja de color en el borde superior de la tarjeta. */
+/* Franja superior de 6 px en --color-primario (Sección 3.6) */
 .marco__tarjeta::before {
   position: absolute;
   top: 0;
@@ -114,8 +113,9 @@ const anioActual = new Date().getFullYear();
 }
 
 .marco__pie {
-  padding: var(--espacio-lg);
-  font-size: var(--texto-pequeno);
+  padding: var(--espaciado-lg);
+  margin-top: var(--espaciado-2xl);
+  font-size: var(--fuente-pequeno);
   color: var(--color-texto-secundario);
   text-align: center;
   background-color: var(--color-superficie);
@@ -123,12 +123,8 @@ const anioActual = new Date().getFullYear();
 }
 
 @media (max-width: 767px) {
-  .marco__encabezado {
-    padding: var(--espacio-md) var(--espacio-lg);
-  }
-
   .marco__tarjeta {
-    padding: calc(var(--espacio-xl) + var(--espacio-md)) var(--espacio-lg) var(--espacio-xl);
+    padding: var(--espaciado-2xl) var(--espaciado-lg);
   }
 }
 </style>

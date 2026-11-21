@@ -5,6 +5,7 @@ import { AlertTriangle, CalendarClock, CreditCard, GraduationCap, PartyPopper } 
 
 import BaseAlerta from '@/shared/components/feedback/BaseAlerta.vue';
 import BaseLoader from '@/shared/components/feedback/BaseLoader.vue';
+import BaseBoton from '@/shared/components/forms/BaseBoton.vue';
 import { useErrorApi } from '@/shared/composables/useErrorApi';
 import EtiquetaEstado from '@/modules/matricula/components/EtiquetaEstado.vue';
 import { useMatriculaStore } from '@/modules/matricula/stores/matriculaStore';
@@ -138,17 +139,17 @@ onMounted(async () => {
         </div>
 
         <footer class="hijo__acciones">
-          <button type="button" class="hijo__boton" @click="handleVerPagos(hijo)">
+          <BaseBoton variante="secundario" class="hijo__boton" @click="handleVerPagos(hijo)">
             Estado de cuenta
-          </button>
-          <button
+          </BaseBoton>
+          <BaseBoton
             v-if="hijo.proximoPago"
-            type="button"
-            class="hijo__boton hijo__boton--primario"
+            variante="primario"
+            class="hijo__boton"
             @click="handlePagar(hijo)"
           >
             Pagar ahora
-          </button>
+          </BaseBoton>
         </footer>
       </article>
     </div>
@@ -159,51 +160,52 @@ onMounted(async () => {
 .representados {
   display: flex;
   flex-direction: column;
-  gap: var(--espacio-lg);
+  gap: var(--espaciado-lg);
 }
 
 .representados__encabezado {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--espacio-md);
+  gap: var(--espaciado-md);
   align-items: baseline;
   justify-content: space-between;
 }
 
 .representados__titulo {
-  font-size: var(--texto-seccion);
-  font-weight: 700;
+  font-size: var(--fuente-titulo-2);
+  font-weight: var(--peso-enfasis);
+  color: var(--color-texto);
 }
 
 .representados__periodo {
-  padding: 2px var(--espacio-md);
-  font-size: var(--texto-pequeno);
-  font-weight: 600;
+  padding: var(--espaciado-xs) var(--espaciado-sm);
+  font-size: var(--fuente-pequeno);
+  font-weight: var(--peso-enfasis);
   color: var(--color-primario);
-  background-color: var(--color-primario-suave);
-  border-radius: var(--radio-pildora);
+  background-color: var(--color-primario-10);
+  border-radius: var(--radio-pill);
 }
 
 .representados__grilla {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-  gap: var(--espacio-lg);
+  gap: var(--espaciado-2xl);
 }
 
 .hijo {
   display: flex;
   flex-direction: column;
-  gap: var(--espacio-md);
-  padding: var(--espacio-lg);
+  gap: var(--espaciado-md);
+  padding: var(--espaciado-2xl);
   background-color: var(--color-superficie);
   border: 1px solid var(--color-borde);
-  border-radius: var(--radio);
-  box-shadow: var(--sombra-tarjeta);
+  border-radius: var(--radio-md);
+  box-shadow: var(--sombra-sm);
 }
 
 .hijo__encabezado {
   display: flex;
-  gap: var(--espacio-md);
+  gap: var(--espaciado-md);
   align-items: center;
 }
 
@@ -211,41 +213,42 @@ onMounted(async () => {
   display: grid;
   flex-shrink: 0;
   place-items: center;
-  width: 44px;
-  height: 44px;
-  font-weight: 700;
+  width: var(--alto-control);
+  height: var(--alto-control);
+  font-weight: var(--peso-fuerte);
   color: var(--color-primario);
-  background-color: var(--color-primario-suave);
-  border-radius: 50%;
+  background-color: var(--color-primario-10);
+  border-radius: var(--radio-circulo);
 }
 
 .hijo__nombre {
-  font-size: var(--texto-subtitulo);
-  font-weight: 700;
+  font-size: var(--fuente-titulo-3);
+  font-weight: var(--peso-enfasis);
+  color: var(--color-texto);
 }
 
 .hijo__codigo {
-  font-size: var(--texto-pequeno);
+  font-size: var(--fuente-pequeno);
   color: var(--color-texto-secundario);
 }
 
 .hijo__datos {
   display: flex;
   flex-direction: column;
-  gap: var(--espacio-sm);
-  font-size: var(--texto-secundario);
+  gap: var(--espaciado-sm);
+  font-size: var(--fuente-secundario);
 }
 
 .hijo__datos div {
   display: flex;
-  gap: var(--espacio-sm);
+  gap: var(--espaciado-sm);
   align-items: center;
   justify-content: space-between;
 }
 
 .hijo__datos dt {
   display: flex;
-  gap: var(--espacio-xs);
+  gap: var(--espaciado-xs);
   align-items: center;
   color: var(--color-texto-secundario);
 }
@@ -253,12 +256,12 @@ onMounted(async () => {
 .hijo__datos svg,
 .hijo__finanzas svg {
   flex-shrink: 0;
-  width: 16px;
-  height: 16px;
+  width: var(--icono-sm);
+  height: var(--icono-sm);
 }
 
 .hijo__datos dd {
-  font-weight: 500;
+  font-weight: var(--peso-medio);
   text-align: right;
 }
 
@@ -267,60 +270,46 @@ onMounted(async () => {
   cursor: pointer;
   background: none;
   border: none;
+  border-radius: var(--radio-pill);
 }
 
 .hijo__finanzas {
   display: flex;
   flex-direction: column;
-  gap: var(--espacio-xs);
-  padding-top: var(--espacio-md);
-  font-size: var(--texto-secundario);
+  gap: var(--espaciado-xs);
+  padding-top: var(--espaciado-md);
+  font-size: var(--fuente-secundario);
   border-top: 1px solid var(--color-borde);
 }
 
 .hijo__linea,
 .hijo__alerta {
   display: flex;
-  gap: var(--espacio-xs);
+  gap: var(--espaciado-xs);
   align-items: center;
 }
 
 .hijo__alerta {
-  font-weight: 600;
+  font-weight: var(--peso-enfasis);
   color: var(--color-error);
 }
 
 .hijo__linea--ok {
-  color: var(--color-exito-texto);
+  color: var(--color-exito);
 }
 
 .hijo__acciones {
   display: flex;
-  gap: var(--espacio-sm);
+  gap: var(--espaciado-sm);
   margin-top: auto;
 }
 
 .hijo__boton {
   flex: 1;
-  height: var(--alto-control);
-  font: inherit;
-  font-size: var(--texto-secundario);
-  font-weight: 500;
-  color: var(--color-primario);
-  cursor: pointer;
-  background-color: var(--color-superficie);
-  border: 1px solid var(--color-primario);
-  border-radius: var(--radio);
 }
 
-.hijo__boton--primario {
-  color: var(--color-texto-inverso);
-  background-color: var(--color-primario);
-}
-
-.hijo__boton:focus-visible,
 .hijo__enlace:focus-visible {
-  outline: 2px solid var(--color-primario);
+  outline: var(--contorno-foco);
   outline-offset: 2px;
 }
 </style>

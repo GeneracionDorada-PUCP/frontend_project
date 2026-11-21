@@ -140,16 +140,18 @@ async function handleSolicitarNuevo(): Promise<void> {
 .restablecer {
   display: flex;
   flex-direction: column;
-  gap: var(--espacio-lg);
+  gap: var(--espaciado-lg);
 }
 
 .restablecer__titulo {
-  font-size: var(--texto-titulo);
+  font-size: var(--fuente-titulo-2);
+  font-weight: var(--peso-enfasis);
   color: var(--color-texto);
   text-align: center;
 }
 
 .restablecer__texto {
+  font-size: var(--fuente-secundario);
   color: var(--color-texto-secundario);
   text-align: center;
 }
@@ -157,7 +159,7 @@ async function handleSolicitarNuevo(): Promise<void> {
 .restablecer__contenido {
   display: flex;
   flex-direction: column;
-  gap: var(--espacio-lg);
+  gap: var(--espaciado-lg);
 }
 
 .restablecer__exito {
@@ -170,52 +172,53 @@ async function handleSolicitarNuevo(): Promise<void> {
   justify-content: center;
   width: 80px;
   height: 80px;
-  color: var(--color-exito-texto);
-  background-color: color-mix(in srgb, var(--color-exito) 10%, transparent);
-  border-radius: 50%;
+  color: var(--color-exito);
+  background-color: var(--color-exito-10);
+  border-radius: var(--radio-circulo);
 }
 
 .restablecer__icono-sello {
-  width: 46px;
-  height: 46px;
+  width: var(--icono-xl);
+  height: var(--icono-xl);
 }
 
 .restablecer__exito-titulo {
-  font-size: var(--texto-subtitulo);
-  font-weight: 600;
+  font-size: var(--fuente-titulo-2);
+  font-weight: var(--peso-enfasis);
   color: var(--color-texto);
 }
 
 .restablecer__resumen {
   display: flex;
   flex-direction: column;
-  gap: var(--espacio-sm);
+  gap: var(--espaciado-sm);
   width: 100%;
   padding: 0;
   margin: 0;
-  font-size: var(--texto-secundario);
+  font-size: var(--fuente-secundario);
   color: var(--color-texto);
   list-style: none;
 }
 
 .restablecer__resumen li {
   display: flex;
-  gap: var(--espacio-sm);
+  gap: var(--espaciado-sm);
   align-items: center;
 }
 
 .restablecer__icono-punto {
   flex-shrink: 0;
-  width: 16px;
-  height: 16px;
-  color: var(--color-exito-texto);
+  width: var(--icono-sm);
+  height: var(--icono-sm);
+  color: var(--color-exito);
 }
 
 .restablecer__enlace {
-  font-size: var(--texto-secundario);
+  font-size: var(--fuente-secundario);
   color: var(--color-primario);
   text-align: center;
   text-decoration: none;
+  border-radius: var(--radio-xs);
 }
 
 .restablecer__enlace:hover {
@@ -223,7 +226,7 @@ async function handleSolicitarNuevo(): Promise<void> {
 }
 
 .restablecer__enlace:focus-visible {
-  outline: 2px solid var(--color-primario);
+  outline: var(--contorno-foco);
   outline-offset: 2px;
 }
 </style>

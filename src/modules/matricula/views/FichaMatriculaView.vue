@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { ArrowLeft, CheckCircle2, Lock, Save, Check } from '@lucide/vue';
+import { ArrowLeft, CheckCircle2, FileText, Lock, Save, Check } from '@lucide/vue';
 
 import BaseAlerta from '@/shared/components/feedback/BaseAlerta.vue';
 import BaseLoader from '@/shared/components/feedback/BaseLoader.vue';
@@ -316,10 +316,11 @@ onMounted(cargar);
           </p>
           <ul class="ficha-matricula__lista-archivos">
             <li v-for="doc in formulario.documentosPrevios" :key="doc">
-              📄 {{ limpiarNombreArchivo(doc) }}
+              <FileText class="ficha-matricula__icono-doc" aria-hidden="true" />
+              <span>{{ limpiarNombreArchivo(doc) }}</span>
             </li>
           </ul>
-          <p class="ficha-matricula__nota" style="margin-top: 8px">
+          <p class="ficha-matricula__nota ficha-matricula__nota--margen">
             Si no necesita cambiar sus documentos, puede dejar esta sección sin adjuntar archivos
             nuevos.
           </p>
@@ -379,7 +380,7 @@ onMounted(cargar);
         <template v-else>
           <BaseBoton
             type="button"
-            variante="eliminar"
+            variante="cancelar"
             :deshabilitado="enviando"
             @click="handleCancelar"
           >
@@ -441,29 +442,40 @@ onMounted(cargar);
 .ficha-matricula {
   display: flex;
   flex-direction: column;
-  gap: var(--espacio-lg);
-  max-width: 1040px;
+  gap: var(--espaciado-lg);
+  max-width: var(--ancho-contenido-max);
 }
 
 .ficha-matricula__volver {
   display: inline-flex;
-  gap: var(--espacio-xs);
+  gap: var(--espaciado-xs);
   align-items: center;
   align-self: flex-start;
-  font-size: var(--texto-secundario);
+  font-size: var(--fuente-secundario);
   color: var(--color-primario);
   text-decoration: none;
+  border-radius: var(--radio-xs);
+}
+
+.ficha-matricula__volver:hover {
+  text-decoration: underline;
+}
+
+.ficha-matricula__volver:focus-visible {
+  outline: var(--contorno-foco);
+  outline-offset: 2px;
 }
 
 .ficha-matricula__volver svg {
-  width: 16px;
-  height: 16px;
+  width: var(--icono-sm);
+  height: var(--icono-sm);
 }
 
 .ficha-matricula__titulo {
-  font-size: var(--texto-titulo);
-  font-weight: 700;
-  line-height: 1.3;
+  font-size: var(--fuente-titulo-1);
+  font-weight: var(--peso-fuerte);
+  line-height: var(--interlineado-base);
+  color: var(--color-texto);
 }
 
 .ficha-matricula__subtitulo,
@@ -472,72 +484,100 @@ onMounted(cargar);
 }
 
 .ficha-matricula__nota {
-  font-size: var(--texto-pequeno);
+  font-size: var(--fuente-pequeno);
+}
+
+.ficha-matricula__nota--margen {
+  margin-top: var(--espaciado-sm);
+}
+
+.ficha-matricula__lista-archivos {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espaciado-xs);
+  padding: 0;
+  margin: var(--espaciado-xs) 0 0;
+  list-style: none;
+}
+
+.ficha-matricula__lista-archivos li {
+  display: inline-flex;
+  gap: var(--espaciado-xs);
+  align-items: center;
+  font-size: var(--fuente-secundario);
+  color: var(--color-texto);
+}
+
+.ficha-matricula__icono-doc {
+  flex-shrink: 0;
+  width: var(--icono-sm);
+  height: var(--icono-sm);
+  color: var(--color-primario);
 }
 
 .ficha-matricula__formulario {
   display: flex;
   flex-direction: column;
-  gap: var(--espacio-lg);
+  gap: var(--espaciado-lg);
 }
 
 .ficha-matricula__grilla {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  gap: var(--espacio-lg);
+  gap: var(--espaciado-lg);
 }
 
 .ficha-matricula__insignia {
   display: inline-flex;
-  gap: var(--espacio-xs);
+  gap: var(--espaciado-xs);
   align-items: center;
-  padding: 2px var(--espacio-sm);
-  font-size: var(--texto-pequeno);
-  color: var(--color-texto-secundario);
-  border: 1px solid var(--color-borde);
-  border-radius: 999px;
+  padding: var(--espaciado-xs) var(--espaciado-sm);
+  font-size: var(--fuente-pequeno);
+  color: var(--estado-inactivo-texto);
+  background-color: var(--estado-inactivo-fondo);
+  border-radius: var(--radio-pill);
 }
 
 .ficha-matricula__insignia svg {
-  width: 12px;
-  height: 12px;
+  width: var(--icono-xs);
+  height: var(--icono-xs);
 }
 
 .ficha-matricula__lista {
-  padding-left: var(--espacio-xl);
-  margin-top: var(--espacio-xs);
+  padding-left: var(--espaciado-xl);
+  margin-top: var(--espaciado-xs);
 }
 
 .ficha-matricula__error {
-  font-size: var(--texto-pequeno);
+  font-size: var(--fuente-pequeno);
   color: var(--color-error);
 }
 
 .ficha-matricula__acciones {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--espacio-md);
+  gap: var(--espaciado-sm);
   justify-content: flex-end;
 }
 
 .modal-carga {
-  padding: var(--espacio-lg) 0;
+  padding: var(--espaciado-lg) 0;
 }
 
 .modal-confirmacion-texto {
-  line-height: 1.5;
-  color: var(--color-texto);
+  line-height: var(--interlineado-base);
+  color: var(--color-texto-secundario);
 }
 
 .modal-alerta {
-  margin-top: var(--espacio-md);
+  margin-top: var(--espaciado-md);
 }
 
 .modal-exito-contenido {
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: var(--espacio-md) 0;
+  padding: var(--espaciado-md) 0;
   text-align: center;
 }
 
@@ -545,22 +585,22 @@ onMounted(cargar);
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 52px;
-  height: 52px;
-  margin-bottom: var(--espacio-md);
-  color: var(--color-exito, #16a34a);
-  background-color: color-mix(in srgb, var(--color-exito, #16a34a) 15%, transparent);
-  border-radius: 50%;
+  width: var(--espaciado-5xl);
+  height: var(--espaciado-5xl);
+  margin-bottom: var(--espaciado-md);
+  color: var(--color-exito);
+  background-color: var(--color-exito-15);
+  border-radius: var(--radio-circulo);
 }
 
 .modal-icono-exito svg {
-  width: 30px;
-  height: 30px;
+  width: var(--icono-lg);
+  height: var(--icono-lg);
 }
 
 .modal-exito-texto {
-  font-size: var(--texto-normal);
-  line-height: 1.5;
+  font-size: var(--fuente-cuerpo);
+  line-height: var(--interlineado-base);
   color: var(--color-texto);
 }
 </style>

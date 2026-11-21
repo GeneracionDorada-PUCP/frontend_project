@@ -85,13 +85,17 @@ const idDescripcion = computed(() => {
 .campo-seleccion {
   width: 100%;
   height: var(--alto-control);
-  padding: 0 var(--espacio-md);
-  font-size: var(--texto-normal);
+  padding: 0 var(--espaciado-md);
+  font-family: var(--fuente-base);
+  font-size: var(--fuente-cuerpo);
   color: var(--color-texto);
   cursor: pointer;
   background-color: var(--color-superficie);
-  border: 1px solid var(--color-campo-borde);
-  border-radius: var(--radio);
+  border: 1px solid var(--color-borde-campo);
+  border-radius: var(--radio-sm);
+  transition:
+    border-color var(--transicion-foco) ease-out,
+    box-shadow var(--transicion-foco) ease-out;
 }
 
 .campo-seleccion--vacio {
@@ -101,17 +105,22 @@ const idDescripcion = computed(() => {
 .campo-seleccion:focus {
   outline: none;
   border-color: var(--color-primario);
-  box-shadow: 0 0 0 3px var(--color-primario-suave);
+  box-shadow: var(--anillo-foco);
 }
 
-.campo-seleccion--error,
-.campo-seleccion--error:focus {
+.campo-seleccion--error {
   border-color: var(--color-error);
 }
 
+.campo-seleccion--error:focus {
+  border-color: var(--color-error);
+  box-shadow: 0 0 0 3px var(--color-error-15);
+}
+
 .campo-seleccion:disabled {
-  color: var(--color-texto-deshabilitado);
+  color: var(--color-deshabilitado-texto);
   cursor: not-allowed;
-  background-color: var(--color-campo-deshabilitado);
+  background-color: var(--color-superficie-neutra);
+  border-color: var(--color-borde-campo);
 }
 </style>

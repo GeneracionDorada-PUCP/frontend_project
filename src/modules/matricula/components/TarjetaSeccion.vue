@@ -24,20 +24,21 @@ withDefaults(defineProps<Props>(), { descripcion: undefined, paso: undefined });
 </template>
 
 <style scoped>
+/* 5.3.1 Tarjeta base de sección */
 .tarjeta-seccion {
   display: flex;
   flex-direction: column;
-  gap: var(--espacio-lg);
-  padding: var(--espacio-xl);
+  gap: var(--espaciado-lg);
+  padding: var(--espaciado-2xl);
   background-color: var(--color-superficie);
   border: 1px solid var(--color-borde);
-  border-radius: var(--radio-modal);
-  box-shadow: var(--sombra-tarjeta);
+  border-radius: var(--radio-md);
+  box-shadow: var(--sombra-sm);
 }
 
 .tarjeta-seccion__encabezado {
   display: flex;
-  gap: var(--espacio-md);
+  gap: var(--espaciado-md);
   align-items: flex-start;
 }
 
@@ -46,13 +47,13 @@ withDefaults(defineProps<Props>(), { descripcion: undefined, paso: undefined });
   flex-shrink: 0;
   align-items: center;
   justify-content: center;
-  width: 28px;
-  height: 28px;
-  font-size: var(--texto-secundario);
-  font-weight: 700;
+  width: var(--alto-control-sm);
+  height: var(--alto-control-sm);
+  font-size: var(--fuente-secundario);
+  font-weight: var(--peso-enfasis);
   color: var(--color-texto-inverso);
   background-color: var(--color-primario);
-  border-radius: 50%;
+  border-radius: var(--radio-circulo);
 }
 
 .tarjeta-seccion__textos {
@@ -61,26 +62,26 @@ withDefaults(defineProps<Props>(), { descripcion: undefined, paso: undefined });
 }
 
 .tarjeta-seccion__titulo {
-  font-size: var(--texto-subtitulo);
-  font-weight: 500;
+  font-size: var(--fuente-titulo-3);
+  font-weight: var(--peso-enfasis);
   color: var(--color-texto);
 }
 
 .tarjeta-seccion__descripcion {
-  margin-top: var(--espacio-xs);
-  font-size: var(--texto-secundario);
+  margin-top: var(--espaciado-xs);
+  font-size: var(--fuente-secundario);
   color: var(--color-texto-secundario);
 }
 
 .tarjeta-seccion__acciones {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--espacio-sm);
+  gap: var(--espaciado-sm);
 }
 
 .tarjeta-seccion__cuerpo {
   display: flex;
   flex-direction: column;
-  gap: var(--espacio-lg);
+  gap: var(--espaciado-lg);
 }
 </style>

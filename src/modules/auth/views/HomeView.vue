@@ -59,6 +59,7 @@ async function handleContinuar(): Promise<void> {
 </template>
 
 <style scoped>
+/* 3.6 Marco de pantallas públicas */
 .home {
   display: flex;
   flex-direction: column;
@@ -68,33 +69,31 @@ async function handleContinuar(): Promise<void> {
 
 .home__encabezado {
   display: flex;
-  gap: var(--espacio-md);
+  gap: var(--espaciado-sm);
   align-items: center;
-  padding: var(--espacio-md) var(--espacio-xxl);
+  height: var(--alto-header);
+  padding: 0 var(--espaciado-lg);
   background-color: var(--color-superficie);
   border-bottom: 1px solid var(--color-borde);
 }
 
 .home__marca-icono {
-  display: flex;
+  display: inline-flex;
+  flex-shrink: 0;
   align-items: center;
   justify-content: center;
-  width: 28px;
-  height: 28px;
   color: var(--color-primario);
-  background-color: var(--color-primario-suave);
-  border-radius: var(--radio);
 }
 
 .home__icono-marca {
-  width: 16px;
-  height: 16px;
+  width: var(--icono-lg);
+  height: var(--icono-lg);
 }
 
 .home__marca-nombre {
-  font-size: var(--texto-secundario);
-  font-weight: 700;
-  color: var(--color-texto);
+  font-size: var(--fuente-cuerpo);
+  font-weight: var(--peso-enfasis);
+  color: var(--color-primario);
 }
 
 .home__principal {
@@ -102,25 +101,24 @@ async function handleContinuar(): Promise<void> {
   flex: 1;
   align-items: center;
   justify-content: center;
-  padding: var(--espacio-xxl) var(--espacio-lg);
+  padding: var(--espaciado-2xl) var(--espaciado-lg);
 }
 
 .home__tarjeta {
   position: relative;
   display: flex;
   flex-direction: column;
-  gap: var(--espacio-xl);
+  gap: var(--espaciado-xl);
   width: 100%;
-  max-width: 480px;
-  padding: calc(var(--espacio-xxl) + var(--espacio-md)) var(--espacio-xxl) var(--espacio-xxl);
+  max-width: 440px;
+  padding: var(--espaciado-3xl);
   overflow: hidden;
   background-color: var(--color-superficie);
   border: 1px solid var(--color-borde);
-  border-radius: var(--radio);
-  box-shadow: var(--sombra-tarjeta);
+  border-radius: var(--radio-md);
+  box-shadow: var(--sombra-sm);
 }
 
-/* Franja de color en el borde superior de la tarjeta. */
 .home__tarjeta::before {
   position: absolute;
   top: 0;
@@ -135,7 +133,7 @@ async function handleContinuar(): Promise<void> {
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding-bottom: var(--espacio-xl);
+  padding-bottom: var(--espaciado-xl);
   border-bottom: 1px solid var(--color-borde);
 }
 
@@ -143,29 +141,30 @@ async function handleContinuar(): Promise<void> {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 56px;
-  height: 56px;
-  margin-bottom: var(--espacio-lg);
+  width: var(--espaciado-5xl);
+  height: var(--espaciado-5xl);
+  margin-bottom: var(--espaciado-lg);
   color: var(--color-primario);
-  background-color: var(--color-primario-suave);
-  border-radius: 50%;
+  background-color: var(--color-primario-10);
+  border-radius: var(--radio-circulo);
 }
 
 .home__icono-escudo {
-  width: 32px;
-  height: 32px;
+  width: var(--icono-lg);
+  height: var(--icono-lg);
 }
 
 .home__titulo {
-  font-size: var(--texto-seccion);
-  font-weight: 600;
+  font-size: var(--fuente-titulo-2);
+  font-weight: var(--peso-enfasis);
+  line-height: var(--interlineado-base);
   color: var(--color-texto);
   text-align: center;
 }
 
 .home__lema {
-  margin-top: var(--espacio-xs);
-  font-size: var(--texto-secundario);
+  margin-top: var(--espaciado-xs);
+  font-size: var(--fuente-secundario);
   color: var(--color-texto-secundario);
   text-align: center;
 }
@@ -173,24 +172,26 @@ async function handleContinuar(): Promise<void> {
 .home__bienvenida {
   display: flex;
   flex-direction: column;
-  gap: var(--espacio-sm);
+  gap: var(--espaciado-sm);
   text-align: center;
 }
 
 .home__subtitulo {
-  font-size: var(--texto-subtitulo);
-  font-weight: 600;
+  font-size: var(--fuente-titulo-3);
+  font-weight: var(--peso-enfasis);
   color: var(--color-texto);
 }
 
 .home__descripcion {
-  font-size: var(--texto-secundario);
+  font-size: var(--fuente-secundario);
+  line-height: var(--interlineado-base);
   color: var(--color-texto-secundario);
 }
 
 .home__pie {
-  padding: var(--espacio-lg);
-  font-size: var(--texto-pequeno);
+  padding: var(--espaciado-lg);
+  margin-top: var(--espaciado-2xl);
+  font-size: var(--fuente-pequeno);
   color: var(--color-texto-secundario);
   text-align: center;
   background-color: var(--color-superficie);
@@ -198,12 +199,8 @@ async function handleContinuar(): Promise<void> {
 }
 
 @media (max-width: 767px) {
-  .home__encabezado {
-    padding: var(--espacio-md) var(--espacio-lg);
-  }
-
   .home__tarjeta {
-    padding: calc(var(--espacio-xl) + var(--espacio-md)) var(--espacio-lg) var(--espacio-xl);
+    padding: var(--espaciado-2xl) var(--espaciado-lg);
   }
 }
 </style>

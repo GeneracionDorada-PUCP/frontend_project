@@ -247,7 +247,7 @@ onMounted(cargar);
 
       <div class="inscribir__acciones">
         <BaseBoton
-          variante="eliminar"
+          variante="cancelar"
           :deshabilitado="enviando"
           @click="router.push({ name: 'apoderado-matricula' })"
         >
@@ -265,42 +265,53 @@ onMounted(cargar);
 .inscribir {
   display: flex;
   flex-direction: column;
-  gap: var(--espacio-lg);
-  max-width: 1040px;
+  gap: var(--espaciado-lg);
+  max-width: var(--ancho-contenido-max);
 }
 
 .inscribir__volver {
   display: inline-flex;
-  gap: var(--espacio-xs);
+  gap: var(--espaciado-xs);
   align-items: center;
   align-self: flex-start;
-  font-size: var(--texto-secundario);
+  font-size: var(--fuente-secundario);
   color: var(--color-primario);
   text-decoration: none;
+  border-radius: var(--radio-xs);
+}
+
+.inscribir__volver:hover {
+  text-decoration: underline;
+}
+
+.inscribir__volver:focus-visible {
+  outline: var(--contorno-foco);
+  outline-offset: 2px;
 }
 
 .inscribir__volver svg {
-  width: 16px;
-  height: 16px;
+  width: var(--icono-sm);
+  height: var(--icono-sm);
 }
 
 .inscribir__titulo {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--espacio-md);
+  gap: var(--espaciado-md);
   align-items: center;
-  font-size: var(--texto-titulo);
-  font-weight: 700;
-  line-height: 1.3;
+  font-size: var(--fuente-titulo-1);
+  font-weight: var(--peso-fuerte);
+  line-height: var(--interlineado-base);
+  color: var(--color-texto);
 }
 
 .inscribir__periodo {
-  padding: 2px var(--espacio-sm);
-  font-size: var(--texto-pequeno);
-  font-weight: 500;
+  padding: var(--espaciado-xs) var(--espaciado-sm);
+  font-size: var(--fuente-pequeno);
+  font-weight: var(--peso-enfasis);
   color: var(--color-primario);
-  background-color: var(--color-primario-suave);
-  border-radius: var(--radio);
+  background-color: var(--color-primario-10);
+  border-radius: var(--radio-pill);
 }
 
 .inscribir__subtitulo {
@@ -310,29 +321,29 @@ onMounted(cargar);
 .inscribir__formulario {
   display: flex;
   flex-direction: column;
-  gap: var(--espacio-lg);
+  gap: var(--espaciado-lg);
 }
 
 .inscribir__grilla {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  gap: var(--espacio-lg);
+  gap: var(--espaciado-lg);
 }
 
 .inscribir__lista {
-  padding-left: var(--espacio-xl);
-  margin-top: var(--espacio-xs);
+  padding-left: var(--espaciado-xl);
+  margin-top: var(--espaciado-xs);
 }
 
 .inscribir__error {
-  font-size: var(--texto-pequeno);
+  font-size: var(--fuente-pequeno);
   color: var(--color-error);
 }
 
 .inscribir__acciones {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--espacio-md);
+  gap: var(--espaciado-sm);
   justify-content: flex-end;
 }
 </style>

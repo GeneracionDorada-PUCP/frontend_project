@@ -293,41 +293,42 @@ function handleSeleccionarTarjeta(tarjeta: TarjetaAcceso): void {
 .menu-principal {
   display: flex;
   flex-direction: column;
-  gap: var(--espacio-xl);
-  max-width: 1200px;
+  gap: var(--espaciado-2xl);
+  max-width: var(--ancho-contenido-max);
 }
 
 .menu-principal__encabezado {
   display: flex;
   flex-direction: column;
-  gap: var(--espacio-xs);
+  gap: var(--espaciado-xs);
 }
 
 .menu-principal__titulo {
-  font-size: var(--texto-titulo);
-  font-weight: 700;
-  line-height: 1.3;
+  font-size: var(--fuente-titulo-1);
+  font-weight: var(--peso-fuerte);
+  line-height: var(--interlineado-base);
   color: var(--color-texto);
 }
 
 .menu-principal__subtitulo {
-  font-size: var(--texto-subtitulo);
-  font-weight: 400;
+  font-size: var(--fuente-titulo-3);
+  font-weight: var(--peso-enfasis);
   color: var(--color-texto-secundario);
 }
 
 .menu-principal__seccion {
-  font-size: var(--texto-seccion);
-  font-weight: 700;
+  font-size: var(--fuente-titulo-2);
+  font-weight: var(--peso-enfasis);
+  color: var(--color-texto);
 }
 
 .menu-principal__alerta {
-  margin-bottom: var(--espacio-xs);
+  margin-bottom: var(--espaciado-xs);
 }
 
 .menu-principal__grilla {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-  gap: var(--espacio-lg);
+  gap: var(--espaciado-2xl);
 }
 </style>

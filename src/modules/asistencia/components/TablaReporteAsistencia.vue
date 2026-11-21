@@ -165,25 +165,29 @@ function justificadas(alumno: ResumenAlumno): string {
 
 .tabla-reporte__pastilla {
   --pastilla-color: var(--color-texto-secundario);
+  --pastilla-fondo: var(--color-superficie-neutra);
 
   display: inline-block;
   padding: 2px var(--espacio-md);
   font-size: var(--texto-secundario);
   font-weight: 500;
   color: var(--pastilla-color);
-  background-color: color-mix(in srgb, var(--pastilla-color) 12%, transparent);
+  background-color: var(--pastilla-fondo);
   border-radius: 999px;
 }
 
 .tabla-reporte__pastilla--exito {
   --pastilla-color: var(--color-exito-texto);
+  --pastilla-fondo: var(--color-exito-15);
 }
 
 .tabla-reporte__pastilla--advertencia {
   --pastilla-color: var(--color-advertencia-texto);
+  --pastilla-fondo: var(--color-advertencia-15);
 }
 
 .tabla-reporte__pastilla--error {
   --pastilla-color: var(--color-error);
+  --pastilla-fondo: var(--color-error-15);
 }
 </style>

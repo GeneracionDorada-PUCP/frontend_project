@@ -69,6 +69,7 @@ const tarjetas = computed(() => {
 
 .tarjetas-reporte__tarjeta {
   --tarjeta-color: var(--color-texto-secundario);
+  --tarjeta-fondo: var(--color-superficie-neutra);
 
   display: grid;
   grid-template-areas:
@@ -87,14 +88,17 @@ const tarjetas = computed(() => {
 
 .tarjetas-reporte__tarjeta--inasistencias {
   --tarjeta-color: var(--color-error);
+  --tarjeta-fondo: var(--color-error-15);
 }
 
 .tarjetas-reporte__tarjeta--tardanzas {
   --tarjeta-color: var(--color-advertencia);
+  --tarjeta-fondo: var(--color-advertencia-15);
 }
 
 .tarjetas-reporte__tarjeta--justificadas {
   --tarjeta-color: var(--color-exito);
+  --tarjeta-fondo: var(--color-exito-15);
 }
 
 .tarjetas-reporte__icono {
@@ -105,7 +109,7 @@ const tarjetas = computed(() => {
   width: 40px;
   height: 40px;
   color: var(--tarjeta-color);
-  background-color: color-mix(in srgb, var(--tarjeta-color) 14%, transparent);
+  background-color: var(--tarjeta-fondo);
   border-radius: var(--radio);
 }
 

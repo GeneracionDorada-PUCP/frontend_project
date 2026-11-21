@@ -408,33 +408,6 @@ const totalPaginas = computed(() =>
   listado.value ? Math.max(Math.ceil(listado.value.total / listado.value.tamanoPagina), 1) : 1,
 );
 
-const paginasVisibles = computed<(number | '…')[]>(() => {
-  const total = totalPaginas.value;
-  if (total <= 5) {
-    return Array.from({ length: total }, (_, i) => i + 1);
-  }
-  const actual = pagina.value;
-  const paginas = new Set([1, 2, actual - 1, actual, actual + 1, total]);
-  const ordenadas = [...paginas].filter((p) => p >= 1 && p <= total).sort((a, b) => a - b);
-  const resultado: (number | '…')[] = [];
-  ordenadas.forEach((p, i) => {
-    if (i > 0 && p - (ordenadas[i - 1] ?? p) > 1) {
-      resultado.push('…');
-    }
-    resultado.push(p);
-  });
-  return resultado;
-});
-
-const rango = computed(() => {
-  if (!listado.value || listado.value.total === 0) {
-    return '0';
-  }
-  const inicio = (listado.value.pagina - 1) * listado.value.tamanoPagina + 1;
-  const fin = Math.min(inicio + listado.value.tamanoPagina - 1, listado.value.total);
-  return `${inicio} - ${fin}`;
-});
-
 async function cargarGrados(): Promise<void> {
   if (!anioId.value) {
     return;

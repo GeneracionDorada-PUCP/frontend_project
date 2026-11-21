@@ -196,11 +196,11 @@ function handleMarcar(matriculaId: string, estado: EstadoAsistencia, evento: Eve
 }
 
 .tabla-asistencia__tabla tbody tr.tabla-asistencia__fila--tardanza {
-  background-color: color-mix(in srgb, var(--color-advertencia) 6%, transparent);
+  background-color: var(--asistencia-tardanza-fondo);
 }
 
 .tabla-asistencia__tabla tbody tr.tabla-asistencia__fila--ausente {
-  background-color: color-mix(in srgb, var(--color-error) 6%, transparent);
+  background-color: var(--asistencia-falta-fondo);
 }
 
 .tabla-asistencia__numero {

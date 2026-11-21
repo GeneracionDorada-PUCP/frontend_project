@@ -278,7 +278,7 @@ function handleOrdenar(columna: ColumnaTabla): void {
   text-align: left;
 }
 
-/* 5.1.2 Encabezado de tabla: fondo #F8FAFC, 14 px / 600, SIN UPPERCASE, altura 48 px, padding 16 px */
+/* 5.1.2 Encabezado de tabla: fondo var(--color-fondo), 14 px / 600, SIN UPPERCASE, altura 48 px, padding 16 px */
 .base-tabla :deep(thead th) {
   height: var(--alto-fila);
   padding: 0 var(--espaciado-lg);

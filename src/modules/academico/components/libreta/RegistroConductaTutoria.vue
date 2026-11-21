@@ -5,12 +5,10 @@ import {
   Calendar,
   Check,
   CheckCircle2,
-  Clock,
   GraduationCap,
   Lock,
   Save,
   Search,
-  Users,
   X,
 } from '@lucide/vue';
 
@@ -22,7 +20,6 @@ import { useErrorApi } from '@/shared/composables/useErrorApi';
 import {
   evaluacionTutoriaService,
   type DetalleSeccionTutoria,
-  type EstudianteTutoria,
 } from '../../services/evaluacionTutoriaService';
 
 interface Props {

@@ -68,11 +68,11 @@
   color: var(--color-primario);
 }
 .est-bg {
-  background: color-mix(in srgb, var(--color-info) 12%, transparent);
+  background: var(--color-info-15);
   color: var(--color-info);
 }
 .apod-bg {
-  background: color-mix(in srgb, var(--color-exito) 12%, transparent);
+  background: var(--color-exito-15);
   color: var(--color-exito-texto);
 }
 .datos-persona,

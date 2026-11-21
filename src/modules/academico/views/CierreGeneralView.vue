@@ -37,8 +37,8 @@ type GrupoBloqueoAnual = {
 };
 
 function tipoBloqueoAnual(motivo: string): TipoBloqueoAnual {
-  if (motivo.startsWith('RESULTADO_CALIFICADO_SIN_NIVEL')) return 'SIN_NIVEL';
-  if (motivo.startsWith('COBERTURA_ANUAL_INSUFICIENTE')) return 'COBERTURA';
+  if (motivo.startsWith('RESULTADO_CALIFICADO_SIN_NIVEL')) {return 'SIN_NIVEL';}
+  if (motivo.startsWith('COBERTURA_ANUAL_INSUFICIENTE')) {return 'COBERTURA';}
   return 'OTRO';
 }
 
@@ -81,7 +81,7 @@ const abriendo = ref(false);
 const siguientePeriodo = computed(() => {
   if (cargando.value || cerrando.value || !verificacion.value ||
       anios.value.find(a => a.id === anioId.value)?.estado !== 'ACTIVO' ||
-      periodos.value.some(p => p.estado === 'ABIERTO')) return null;
+      periodos.value.some(p => p.estado === 'ABIERTO')) {return null;}
   const pendiente = [...periodos.value].sort((a, b) => a.orden - b.orden)
     .find(p => p.estado === 'POR_ABRIR');
   return pendiente && periodos.value.every(p => p.orden >= pendiente.orden || p.estado === 'CERRADO')
@@ -92,7 +92,7 @@ const nombreSiguiente = computed(() => siguientePeriodo.value
 
 async function handleAbrir(): Promise<void> {
   const periodo = siguientePeriodo.value;
-  if (!periodo || abriendo.value) return;
+  if (!periodo || abriendo.value) {return;}
   abriendo.value = true;
   limpiarError();
   try {
@@ -154,10 +154,10 @@ const progreso = computed(() => verificacion.value?.resumen.total
   ? Math.round(100 * verificacion.value.resumen.finalizadas / verificacion.value.resumen.total) : 0);
 const mensajePreparacion = computed(() => {
   const dato = verificacion.value;
-  if (!dato) return '';
-  if (dato.estado === 'CERRADO') return 'Periodo cerrado. Los resultados están disponibles para consulta.';
-  if (dato.estado === 'POR_ABRIR') return 'Este bimestre aún no está abierto, así que todavía no se puede cerrar.';
-  if (dato.puedeCerrar) return 'El backend confirma que el Director puede cerrar el bimestre.';
+  if (!dato) {return '';}
+  if (dato.estado === 'CERRADO') {return 'Periodo cerrado. Los resultados están disponibles para consulta.';}
+  if (dato.estado === 'POR_ABRIR') {return 'Este bimestre aún no está abierto, así que todavía no se puede cerrar.';}
+  if (dato.puedeCerrar) {return 'El backend confirma que el Director puede cerrar el bimestre.';}
   const configuracion = dato.asignaciones.filter(f => f.bloquea && f.configuracion === 'INCOMPLETA').length;
   const consolidacion = dato.asignaciones.filter(f => f.bloquea && f.estadoFinalizacion === 'FINALIZADO').length;
   return [
@@ -221,7 +221,7 @@ async function cargarConsolidacionAnual(): Promise<void> {
 }
 
 async function handleConsolidarAnual(): Promise<void> {
-  if (!anioId.value || consolidandoAnual.value || consolidacionAnual.value?.estado !== 'LISTA') return;
+  if (!anioId.value || consolidandoAnual.value || consolidacionAnual.value?.estado !== 'LISTA') {return;}
   consolidandoAnual.value = true;
   limpiarError();
   try {

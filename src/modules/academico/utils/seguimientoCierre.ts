@@ -23,9 +23,9 @@ export function clasificarDetalle(
 }
 
 export function pendienteCurso(fila: FilaCierreGeneral): string {
-  if (fila.configuracion === 'NO_EVALUABLE') return 'No requiere cierre evaluable';
-  if (!fila.bloquea) return 'Sin bloqueos reportados';
-  if (fila.configuracion === 'INCOMPLETA') return 'Completar configuración curricular';
-  if (fila.estadoFinalizacion === 'EN_PROCESO') return 'El docente debe finalizar su curso';
+  if (fila.configuracion === 'NO_EVALUABLE') {return 'No requiere cierre evaluable';}
+  if (!fila.bloquea) {return 'Sin bloqueos reportados';}
+  if (fila.configuracion === 'INCOMPLETA') {return 'Completar configuración curricular';}
+  if (fila.estadoFinalizacion === 'EN_PROCESO') {return 'El docente debe finalizar su curso';}
   return textoLegible(fila.motivo ?? 'Revisar consolidación oficial');
 }

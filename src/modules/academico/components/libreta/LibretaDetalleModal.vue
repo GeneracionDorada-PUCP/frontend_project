@@ -118,7 +118,7 @@ watch(
     const nuevos = new Set<string>();
     const registrarPadres = (nodosNivel: NodoArbolLibreta[]) => {
       for (const n of nodosNivel) {
-        if (!n.esPadre) continue;
+        if (!n.esPadre) {continue;}
         nuevos.add(n.id);
         registrarPadres(
           (n.subunidades ?? []).map((sub) => ({
@@ -174,7 +174,7 @@ const filasArbol = computed<NodoArbolLibreta[]>(() => {
           ? porcentajePeso(nodo.peso, pesosHermanos)
           : nodo.pesoPorcentaje,
     });
-    if (!nodo.esPadre || !expandidos.value.has(nodo.id)) return;
+    if (!nodo.esPadre || !expandidos.value.has(nodo.id)) {return;}
 
     const pesosDirectos = [
       ...(nodo.hijos ?? []).map((hoja) => hoja.pesoComponente),
@@ -216,7 +216,7 @@ const filasArbol = computed<NodoArbolLibreta[]>(() => {
     }
   };
 
-  for (const nodo of elementosArbol.value) agregar(nodo, 0);
+  for (const nodo of elementosArbol.value) {agregar(nodo, 0);}
   return filas;
 });
 </script>

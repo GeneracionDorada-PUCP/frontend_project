@@ -94,10 +94,18 @@ const kpis = computed(() => {
 // Filtrado de la nómina según filtro rápido y grado
 const nominaFiltrada = computed(() => {
   return store.nomina.filter((fila) => {
-    if (gradoFiltro.value && fila.grado !== gradoFiltro.value) return false;
-    if (filtroRapido.value === 'RECUPERACION' && fila.situacion !== 'REQUIERE_RECUPERACION') return false;
-    if (filtroRapido.value === 'PERMANENCIA' && fila.situacion !== 'PERMANECE' && fila.situacion !== 'NO_PROMOVIDO') return false;
-    if (filtroRapido.value === 'PENDIENTES' && fila.situacion !== 'PENDIENTE_VALIDACION') return false;
+    if (gradoFiltro.value && fila.grado !== gradoFiltro.value) {
+      return false;
+    }
+    if (filtroRapido.value === 'RECUPERACION' && fila.situacion !== 'REQUIERE_RECUPERACION') {
+      return false;
+    }
+    if (filtroRapido.value === 'PERMANENCIA' && fila.situacion !== 'PERMANECE' && fila.situacion !== 'NO_PROMOVIDO') {
+      return false;
+    }
+    if (filtroRapido.value === 'PENDIENTES' && fila.situacion !== 'PENDIENTE_VALIDACION') {
+      return false;
+    }
     return true;
   });
 });
@@ -130,7 +138,9 @@ function seleccionarEstudiante(fila: SituacionAcademica) {
 }
 
 async function handleActualizarEstudiante() {
-  if (!seleccion.value) return;
+  if (!seleccion.value) {
+    return;
+  }
   actualizandoEstudiante.value = true;
   try {
     const actualizada = await store.recalcularEstudiante(seleccion.value.matriculaId);
@@ -138,8 +148,8 @@ async function handleActualizarEstudiante() {
     if (areasRequierenAtencion.value === 0) {
       abrirTodasLasAreas();
     }
-  } catch (error) {
-    console.error('Error al actualizar datos del estudiante:', error);
+  } catch {
+    // Si falla la actualización se conserva el estado actual
   } finally {
     actualizandoEstudiante.value = false;
   }
@@ -154,7 +164,9 @@ function toggleArea(areaId: string) {
 }
 
 function abrirTodasLasAreas() {
-  if (!seleccion.value?.detalle?.areas) return;
+  if (!seleccion.value?.detalle?.areas) {
+    return;
+  }
   const nuevas: Record<string, boolean> = {};
   for (const a of seleccion.value.detalle.areas) {
     nuevas[a.areaId] = true;
@@ -167,15 +179,17 @@ function colapsarTodasLasAreas() {
 }
 
 async function ejecutarDecision(decision: 'PROMOVIDO' | 'NO_PROMOVIDO' | 'AUTOMATICO') {
-  if (!seleccion.value) return;
+  if (!seleccion.value) {
+    return;
+  }
   procesandoDecision.value = true;
   try {
     const actualizada = await store.decidirPromocion(seleccion.value.matriculaId, decision);
     seleccion.value = actualizada;
     // Tras determinar la situación, abrir todas las áreas para ver todas las competencias
     abrirTodasLasAreas();
-  } catch (error) {
-    console.error('Error al registrar la decisión de promoción:', error);
+  } catch {
+    // Si falla el registro de decisión se conserva el estado actual
   } finally {
     procesandoDecision.value = false;
   }
@@ -208,12 +222,24 @@ onMounted(async () => {
 // Iconos temáticos según el área curricular
 function iconoArea(nombre: string) {
   const norm = nombre.toLowerCase();
-  if (norm.includes('matem')) return Calculator;
-  if (norm.includes('ciencia') || norm.includes('tecnolog')) return Atom;
-  if (norm.includes('social') || norm.includes('historia')) return Globe;
-  if (norm.includes('personal') || norm.includes('ciudadan') || norm.includes('cívic')) return Users;
-  if (norm.includes('arte') || norm.includes('cultura')) return Palette;
-  if (norm.includes('física') || norm.includes('fisica') || norm.includes('deporte')) return Activity;
+  if (norm.includes('matem')) {
+    return Calculator;
+  }
+  if (norm.includes('ciencia') || norm.includes('tecnolog')) {
+    return Atom;
+  }
+  if (norm.includes('social') || norm.includes('historia')) {
+    return Globe;
+  }
+  if (norm.includes('personal') || norm.includes('ciudadan') || norm.includes('cívic')) {
+    return Users;
+  }
+  if (norm.includes('arte') || norm.includes('cultura')) {
+    return Palette;
+  }
+  if (norm.includes('física') || norm.includes('fisica') || norm.includes('deporte')) {
+    return Activity;
+  }
   return BookOpen;
 }
 
@@ -277,7 +303,9 @@ function descripcionSituacion(estudiante: SituacionAcademica): string {
 
 // Cantidad de áreas que requieren atención (excluyendo áreas exoneradas)
 const areasRequierenAtencion = computed(() => {
-  if (!seleccion.value?.detalle?.areas) return 0;
+  if (!seleccion.value?.detalle?.areas) {
+    return 0;
+  }
   return seleccion.value.detalle.areas.filter((a) => !a.exonerada && a.requiereAtencion).length;
 });
 

@@ -18,13 +18,16 @@ const router = createRouter({
 const MOCK_NOMINA: SituacionAcademica[] = [
   {
     matriculaId: 'm1',
-    estudiante: { id: 'e1', nombre: 'Ana Ruiz García', codigo: 'EST-001', dni: '71234567' },
+    estudiante: { nombre: 'Ana Ruiz García', codigo: 'EST-001', dni: '71234567' },
     grado: '5.º Primaria',
     seccion: 'A',
     anio: 2026,
     situacion: 'PROMOVIDO',
+    politica: { nombre: 'CNEB', version: '2026', fuente: null },
     fechaCalculo: '2026-12-15T10:00:00Z',
     detalle: {
+      regla: 'PROMOVIDO',
+      motivos: [],
       areas: [
         {
           areaId: 'a1',
@@ -39,13 +42,16 @@ const MOCK_NOMINA: SituacionAcademica[] = [
   },
   {
     matriculaId: 'm2',
-    estudiante: { id: 'e2', nombre: 'Carlos Mendoza', codigo: 'EST-002', dni: '72345678' },
+    estudiante: { nombre: 'Carlos Mendoza', codigo: 'EST-002', dni: '72345678' },
     grado: '5.º Primaria',
     seccion: 'A',
     anio: 2026,
     situacion: 'REQUIERE_RECUPERACION',
+    politica: { nombre: 'CNEB', version: '2026', fuente: null },
     fechaCalculo: '2026-12-15T10:00:00Z',
     detalle: {
+      regla: 'REQUIERE_RECUPERACION',
+      motivos: [],
       areas: [
         {
           areaId: 'a2',
@@ -65,10 +71,10 @@ describe('SituacionPromocionView', () => {
     setActivePinia(createPinia());
     vi.resetAllMocks();
     vi.mocked(promocionService.anios).mockResolvedValue([
-      { id: 'a26', anio: 2026, activo: true },
+      { id: 'a26', anio: 2026 },
     ]);
     vi.mocked(promocionService.secciones).mockResolvedValue([
-      { id: 's1', nombre: 'A', grado: { id: 'g5', nombre: '5.º Primaria' } },
+      { id: 's1', nombre: 'A', grado: { nombre: '5.º Primaria' } },
     ]);
     vi.mocked(promocionService.listar).mockResolvedValue(MOCK_NOMINA);
   });
@@ -135,7 +141,7 @@ describe('SituacionPromocionView', () => {
     const filas = wrapper.findAll('.base-tabla tbody tr');
     expect(filas).toHaveLength(2);
 
-    await filas[1].trigger('click');
+    await filas[1]!.trigger('click');
     await flushPromises();
 
     const ficha = wrapper.find('#ficha-promocion');

@@ -74,7 +74,8 @@ async function handleContinuar(): Promise<void> {
   height: var(--alto-header);
   padding: 0 var(--espaciado-lg);
   background-color: var(--color-superficie);
-  border-bottom: 1px solid var(--color-borde);
+  border-bottom: none;
+  box-shadow: var(--sombra-sm);
 }
 
 .home__marca-icono {
@@ -114,7 +115,7 @@ async function handleContinuar(): Promise<void> {
   padding: var(--espaciado-3xl);
   overflow: hidden;
   background-color: var(--color-superficie);
-  border: 1px solid var(--color-borde);
+  border: none;
   border-radius: var(--radio-md);
   box-shadow: var(--sombra-sm);
 }

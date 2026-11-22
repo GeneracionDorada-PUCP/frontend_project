@@ -39,17 +39,25 @@ function handleClick(): void {
   text-align: left;
   cursor: pointer;
   background-color: var(--color-superficie);
-  border: 1px solid var(--color-borde);
+  border: none;
   border-radius: var(--radio-md);
   box-shadow: var(--sombra-sm);
   transition:
-    border-color var(--transicion-hover) ease-out,
-    box-shadow var(--transicion-hover) ease-out;
+    transform var(--transicion-elevacion, 200ms ease-out),
+    box-shadow var(--transicion-elevacion, 200ms ease-out);
 }
 
 .tarjeta-dashboard:hover {
-  border-color: var(--color-primario);
   box-shadow: var(--sombra-md);
+  transform: translateY(var(--desplazamiento-elevacion, -2px));
+}
+
+.tarjeta-dashboard:hover .tarjeta-dashboard__icono-contenedor {
+  background-color: var(--color-primario);
+}
+
+.tarjeta-dashboard:hover .tarjeta-dashboard__icono {
+  color: var(--color-texto-inverso);
 }
 
 .tarjeta-dashboard:focus-visible {

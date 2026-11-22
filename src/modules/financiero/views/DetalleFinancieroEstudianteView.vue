@@ -3,6 +3,9 @@ import { onMounted, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { ArrowLeft, Receipt } from '@lucide/vue';
 
+import BaseCabeceraEntidad from '@/shared/components/data/BaseCabeceraEntidad.vue';
+import BaseCardKPI from '@/shared/components/data/BaseCardKPI.vue';
+import BaseDato from '@/shared/components/data/BaseDato.vue';
 import BaseAlerta from '@/shared/components/feedback/BaseAlerta.vue';
 import BaseLoader from '@/shared/components/feedback/BaseLoader.vue';
 import BaseBoton from '@/shared/components/forms/BaseBoton.vue';
@@ -56,54 +59,46 @@ onMounted(async () => {
       <header class="pagina__encabezado">
         <div>
           <p class="pagina__antetitulo">DETALLE FINANCIERO {{ detalle.anio }}</p>
-          <h1 class="pagina__titulo">{{ detalle.estudiante }}</h1>
-          <p class="pagina__subtitulo">
-            {{ detalle.codigoEstudiante }} · DNI {{ detalle.dni }} · {{ detalle.grado }} — Sección
-            {{ detalle.seccion }}
-          </p>
+          <h1 class="pagina__titulo">Detalle financiero de estudiante</h1>
         </div>
       </header>
 
+      <BaseCabeceraEntidad
+        :nombre="detalle.estudiante"
+        :metadatos="[
+          { texto: detalle.codigoEstudiante },
+          { texto: `DNI ${detalle.dni}` },
+          { texto: `${detalle.grado} — Sección ${detalle.seccion}` },
+        ]"
+      />
+
       <section class="panel">
-        <dl class="datos">
-          <div>
-            <dt>Apoderado principal</dt>
-            <dd>{{ detalle.apoderado ?? '—' }}</dd>
-          </div>
-          <div>
-            <dt>Correo</dt>
-            <dd>{{ detalle.correoApoderado ?? '—' }}</dd>
-          </div>
-          <div>
-            <dt>Teléfono</dt>
-            <dd>{{ detalle.telefonoApoderado ?? '—' }}</dd>
-          </div>
-          <div>
-            <dt>Descuento</dt>
-            <dd>{{ detalle.porcentajeDescuento }} %</dd>
-          </div>
-        </dl>
+        <div class="datos">
+          <BaseDato etiqueta="Apoderado principal" :valor="detalle.apoderado ?? '—'" />
+          <BaseDato etiqueta="Correo" :valor="detalle.correoApoderado ?? '—'" />
+          <BaseDato etiqueta="Teléfono" :valor="detalle.telefonoApoderado ?? '—'" />
+          <BaseDato etiqueta="Descuento" :valor="`${detalle.porcentajeDescuento} %`" />
+        </div>
       </section>
 
       <div class="indicadores">
-        <article class="indicador indicador--exito">
-          <h2 class="indicador__titulo">Pagado</h2>
-          <p class="indicador__valor">{{ formatearSoles(detalle.totales.montoRecaudado) }}</p>
-          <p class="indicador__detalle">{{ detalle.totales.cantidadPagadas }} pagos</p>
-        </article>
-        <article class="indicador indicador--advertencia">
-          <h2 class="indicador__titulo">Pendiente en plazo</h2>
-          <p class="indicador__valor">{{ formatearSoles(detalle.totales.montoPendiente) }}</p>
-          <p class="indicador__detalle">{{ detalle.totales.cantidadPendientes }} por vencer</p>
-        </article>
-        <article class="indicador indicador--error">
-          <h2 class="indicador__titulo">Vencido</h2>
-          <p class="indicador__valor">{{ formatearSoles(detalle.totales.montoVencido) }}</p>
-          <p class="indicador__detalle">
-            Mora {{ formatearSoles(detalle.totales.moraTotal) }} ·
-            {{ detalle.totales.cantidadVencidas }} cuotas
-          </p>
-        </article>
+        <BaseCardKPI
+          etiqueta="Pagado"
+          :valor="formatearSoles(detalle.totales.montoRecaudado)"
+          :pie="`${detalle.totales.cantidadPagadas} pagos`"
+        />
+        <BaseCardKPI
+          etiqueta="Pendiente en plazo"
+          :valor="formatearSoles(detalle.totales.montoPendiente)"
+          tono-icono="advertencia"
+          :pie="`${detalle.totales.cantidadPendientes} por vencer`"
+        />
+        <BaseCardKPI
+          etiqueta="Vencido"
+          :valor="formatearSoles(detalle.totales.montoVencido)"
+          tono-icono="error"
+          :pie="`Mora ${formatearSoles(detalle.totales.moraTotal)} · ${detalle.totales.cantidadVencidas} cuotas`"
+        />
       </div>
 
       <section class="panel" aria-labelledby="titulo-obligaciones">

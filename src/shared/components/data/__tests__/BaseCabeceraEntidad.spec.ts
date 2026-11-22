@@ -42,7 +42,7 @@ describe('BaseCabeceraEntidad', () => {
 
     const items = wrapper.findAll('.base-cabecera-entidad__meta-item');
     expect(items).toHaveLength(2);
-    expect(items[0].text()).toContain('Av. Las Palmeras 123');
+    expect(items[0]!.text()).toContain('Av. Las Palmeras 123');
   });
 
   it('renderiza slot de acciones si se pasa', () => {

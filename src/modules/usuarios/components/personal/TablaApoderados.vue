@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Eye } from '@lucide/vue';
 
+import BaseAvatar from '@/shared/components/data/BaseAvatar.vue';
 import BaseBoton from '@/shared/components/forms/BaseBoton.vue';
 import BaseEstadoVacio from '@/shared/components/feedback/BaseEstadoVacio.vue';
 
@@ -61,9 +62,11 @@ const ACCIONES: AccionMenu[] = [
         <tr v-for="apod in apoderados" :key="apod.id" class="fila-interactiva">
           <td>
             <div class="celda-persona">
-              <div class="avatar-circulo apod-bg">
-                {{ apod.persona.nombres.charAt(0) }}{{ apod.persona.apellidoPaterno.charAt(0) }}
-              </div>
+              <BaseAvatar
+                :nombre="formatearNombre(apod.persona)"
+                :iniciales="`${apod.persona.nombres.charAt(0)}${apod.persona.apellidoPaterno.charAt(0)}`"
+                tamano="md"
+              />
               <div class="datos-persona">
                 <span class="nombre-persona">{{ formatearNombre(apod.persona) }}</span>
                 <span v-if="apod.persona.direccion" class="direccion-persona">{{

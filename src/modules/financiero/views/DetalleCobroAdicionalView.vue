@@ -3,6 +3,9 @@ import { computed, onMounted, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { ArrowLeft, Receipt } from '@lucide/vue';
 
+import BaseAvatar from '@/shared/components/data/BaseAvatar.vue';
+import BaseCardKPI from '@/shared/components/data/BaseCardKPI.vue';
+import BaseDato from '@/shared/components/data/BaseDato.vue';
 import BaseAlerta from '@/shared/components/feedback/BaseAlerta.vue';
 import BaseLoader from '@/shared/components/feedback/BaseLoader.vue';
 import BaseBoton from '@/shared/components/forms/BaseBoton.vue';
@@ -111,48 +114,37 @@ onMounted(async () => {
       </header>
 
       <section class="panel">
-        <dl class="datos">
-          <div>
-            <dt>Monto por alumno</dt>
-            <dd>{{ formatearSoles(cobro.monto) }}</dd>
-          </div>
-          <div>
-            <dt>Periodo de pago</dt>
-            <dd>
-              {{ formatearFecha(cobro.fechaInicioPago) }} al
-              {{ formatearFecha(cobro.fechaLimitePago) }}
-            </dd>
-          </div>
-          <div>
-            <dt>Secciones</dt>
-            <dd>{{ cobro.secciones.map((s) => `${s.grado} ${s.nombre}`).join(', ') }}</dd>
-          </div>
-          <div>
-            <dt>Publicado</dt>
-            <dd>{{ formatearFechaDeInstante(cobro.fechaCreacion) }}</dd>
-          </div>
-        </dl>
+        <div class="datos">
+          <BaseDato etiqueta="Monto por alumno" :valor="formatearSoles(cobro.monto)" />
+          <BaseDato
+            etiqueta="Periodo de pago"
+            :valor="`${formatearFecha(cobro.fechaInicioPago)} al ${formatearFecha(cobro.fechaLimitePago)}`"
+          />
+          <BaseDato
+            etiqueta="Secciones"
+            :valor="cobro.secciones.map((s) => `${s.grado} ${s.nombre}`).join(', ')"
+          />
+          <BaseDato etiqueta="Publicado" :valor="formatearFechaDeInstante(cobro.fechaCreacion)" />
+        </div>
       </section>
 
       <div class="indicadores">
-        <article class="indicador indicador--exito">
-          <h2 class="indicador__titulo">Pagaron</h2>
-          <p class="indicador__valor">{{ cobro.pagados }} de {{ cobro.totalAlumnos }}</p>
-          <p class="indicador__detalle">
-            {{ porcentaje(cobro.pagados, cobro.totalAlumnos) }} % ·
-            {{ formatearSoles(cobro.montoRecaudado) }} recaudado
-          </p>
-        </article>
-        <article class="indicador indicador--advertencia">
-          <h2 class="indicador__titulo">Pendientes</h2>
-          <p class="indicador__valor">{{ cobro.pendientes }}</p>
-          <p class="indicador__detalle">{{ formatearSoles(cobro.montoPorCobrar) }} por cobrar</p>
-        </article>
-        <article class="indicador">
-          <h2 class="indicador__titulo">No participan</h2>
-          <p class="indicador__valor">{{ cobro.noParticipantes }}</p>
-          <p class="indicador__detalle">Venció el plazo sin pago (sin mora)</p>
-        </article>
+        <BaseCardKPI
+          etiqueta="Pagaron"
+          :valor="`${cobro.pagados} de ${cobro.totalAlumnos}`"
+          :pie="`${porcentaje(cobro.pagados, cobro.totalAlumnos)} % · ${formatearSoles(cobro.montoRecaudado)} recaudado`"
+        />
+        <BaseCardKPI
+          etiqueta="Pendientes"
+          :valor="cobro.pendientes"
+          tono-icono="advertencia"
+          :pie="`${formatearSoles(cobro.montoPorCobrar)} por cobrar`"
+        />
+        <BaseCardKPI
+          etiqueta="No participan"
+          :valor="cobro.noParticipantes"
+          pie="Venció el plazo sin pago (sin mora)"
+        />
       </div>
 
       <section class="panel" aria-labelledby="titulo-alumnos">
@@ -190,8 +182,13 @@ onMounted(async () => {
             <tbody>
               <tr v-for="alumno in alumnosFiltrados" :key="alumno.obligacionId">
                 <td>
-                  {{ alumno.estudiante }}
-                  <span class="tabla__secundario">{{ alumno.codigoEstudiante }}</span>
+                  <div class="tabla__persona">
+                    <BaseAvatar :nombre="alumno.estudiante" tamano="md" />
+                    <div>
+                      <span class="tabla__persona-nombre">{{ alumno.estudiante }}</span>
+                      <span class="tabla__secundario">{{ alumno.codigoEstudiante }}</span>
+                    </div>
+                  </div>
                 </td>
                 <td>{{ alumno.grado }} — {{ alumno.seccion }}</td>
                 <td>

@@ -90,8 +90,9 @@ function justificadas(alumno: ResumenAlumno): string {
 .tabla-reporte {
   overflow-x: auto;
   background-color: var(--color-superficie);
-  border: 1px solid var(--color-borde);
-  border-radius: var(--radio);
+  border: none;
+  border-radius: var(--radio-md);
+  box-shadow: var(--sombra-sm);
 }
 
 .tabla-reporte__tabla {
@@ -108,7 +109,7 @@ function justificadas(alumno: ResumenAlumno): string {
   align-items: center;
   justify-content: space-between;
   padding: var(--espacio-lg);
-  border-bottom: 1px solid var(--color-borde);
+  border-bottom: 1px solid var(--color-borde-suave);
 }
 
 .tabla-reporte__titulo {
@@ -125,19 +126,21 @@ function justificadas(alumno: ResumenAlumno): string {
 
 .tabla-reporte__tabla th,
 .tabla-reporte__tabla td {
-  height: var(--alto-fila-tabla);
+  height: var(--alto-fila-persona, 64px);
   padding: var(--espacio-sm) var(--espacio-lg);
   text-align: left;
   vertical-align: middle;
-  border-bottom: 1px solid var(--color-borde);
+  border-bottom: 1px solid var(--color-borde-suave);
 }
 
 .tabla-reporte__tabla th {
+  height: 48px;
   font-size: var(--texto-secundario);
-  font-weight: 700;
+  font-weight: 600;
   color: var(--color-texto-secundario);
   letter-spacing: 0.04em;
-  background-color: var(--color-fondo);
+  background-color: transparent;
+  border-bottom: 1px solid var(--color-borde);
 }
 
 .tabla-reporte__tabla tbody tr:last-child td {

@@ -163,8 +163,9 @@ function handleMarcar(matriculaId: string, estado: EstadoAsistencia, evento: Eve
 .tabla-asistencia {
   overflow-x: auto;
   background-color: var(--color-superficie);
-  border: 1px solid var(--color-borde);
-  border-radius: var(--radio);
+  border: none;
+  border-radius: var(--radio-md);
+  box-shadow: var(--sombra-sm);
 }
 
 .tabla-asistencia__tabla {
@@ -176,19 +177,21 @@ function handleMarcar(matriculaId: string, estado: EstadoAsistencia, evento: Eve
 
 .tabla-asistencia__tabla th,
 .tabla-asistencia__tabla td {
-  height: var(--alto-fila-tabla);
+  height: var(--alto-fila-persona, 64px);
   padding: var(--espacio-sm) var(--espacio-lg);
   text-align: left;
   vertical-align: middle;
-  border-bottom: 1px solid var(--color-borde);
+  border-bottom: 1px solid var(--color-borde-suave);
 }
 
 .tabla-asistencia__tabla th {
+  height: 48px;
   font-size: var(--texto-secundario);
-  font-weight: 700;
+  font-weight: 600;
   color: var(--color-texto-secundario);
   letter-spacing: 0.04em;
-  background-color: var(--color-fondo);
+  background-color: transparent;
+  border-bottom: 1px solid var(--color-borde);
 }
 
 .tabla-asistencia__tabla tbody tr:last-child td {

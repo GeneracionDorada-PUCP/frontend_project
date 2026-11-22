@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Eye } from '@lucide/vue';
 
+import BaseAvatar from '@/shared/components/data/BaseAvatar.vue';
 import BaseBoton from '@/shared/components/forms/BaseBoton.vue';
 import BaseEstadoVacio from '@/shared/components/feedback/BaseEstadoVacio.vue';
 
@@ -51,9 +52,11 @@ const emit = defineEmits<{ verFicha: [estudiante: EstudianteItem] }>();
         <tr v-for="est in estudiantes" :key="est.id" class="fila-interactiva">
           <td>
             <div class="celda-persona">
-              <div class="avatar-circulo est-bg">
-                {{ est.persona.nombres.charAt(0) }}{{ est.persona.apellidoPaterno.charAt(0) }}
-              </div>
+              <BaseAvatar
+                :nombre="formatearNombre(est.persona)"
+                :iniciales="`${est.persona.nombres.charAt(0)}${est.persona.apellidoPaterno.charAt(0)}`"
+                tamano="md"
+              />
               <div class="datos-persona">
                 <span class="nombre-persona">{{ formatearNombre(est.persona) }}</span>
                 <span v-if="est.persona.correo" class="correo-persona">{{

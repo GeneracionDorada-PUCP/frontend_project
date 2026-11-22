@@ -715,8 +715,9 @@ const pestanas = computed<Pestana[]>(() => [
   gap: var(--espacio-xl);
   padding: var(--espacio-xl);
   background: var(--color-superficie);
-  border: 1px solid var(--color-borde);
-  border-radius: var(--radio-modal);
+  border: none;
+  border-radius: var(--radio-md);
+  box-shadow: var(--sombra-sm);
 }
 .filtros-bloques {
   grid-template-columns: minmax(0, 1fr);
@@ -724,14 +725,15 @@ const pestanas = computed<Pestana[]>(() => [
   background: transparent;
   border: 0;
   padding: 0;
+  box-shadow: none;
 }
 .filtros-card {
   min-width: 0;
   padding: var(--espacio-xl);
   background: var(--color-superficie);
-  border: 1px solid var(--color-borde);
-  border-radius: var(--radio-modal);
-  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+  border: none;
+  border-radius: var(--radio-md);
+  box-shadow: var(--sombra-sm);
 }
 .filtros-comunes-controles {
   display: grid;
@@ -805,8 +807,9 @@ const pestanas = computed<Pestana[]>(() => [
 .registros-panel {
   min-width: 0;
   background: var(--color-superficie);
-  border: 1px solid var(--color-borde);
-  border-radius: var(--radio-modal);
+  border: none;
+  border-radius: var(--radio-md);
+  box-shadow: var(--sombra-sm);
   overflow: hidden;
 }
 @media (max-width: 640px) {

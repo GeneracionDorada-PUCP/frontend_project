@@ -3,6 +3,8 @@ import { computed, onMounted, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import { Download, RefreshCw, Search } from '@lucide/vue';
 
+import BaseAvatar from '@/shared/components/data/BaseAvatar.vue';
+import BaseCardKPI from '@/shared/components/data/BaseCardKPI.vue';
 import BaseAlerta from '@/shared/components/feedback/BaseAlerta.vue';
 import BaseLoader from '@/shared/components/feedback/BaseLoader.vue';
 import BaseBoton from '@/shared/components/forms/BaseBoton.vue';
@@ -251,32 +253,28 @@ onMounted(async () => {
 
     <template v-if="reporte">
       <div class="indicadores">
-        <article class="indicador indicador--exito">
-          <h3 class="indicador__titulo">Recaudado</h3>
-          <p class="indicador__valor">{{ formatearSoles(reporte.resumen.montoRecaudado) }}</p>
-          <p class="indicador__detalle">{{ reporte.resumen.cantidadPagadas }} pagos registrados</p>
-        </article>
-        <article class="indicador indicador--advertencia">
-          <h3 class="indicador__titulo">Pendiente en plazo</h3>
-          <p class="indicador__valor">{{ formatearSoles(reporte.resumen.montoPendiente) }}</p>
-          <p class="indicador__detalle">
-            {{ reporte.resumen.cantidadPendientes }} obligaciones por vencer
-          </p>
-        </article>
-        <article class="indicador indicador--error">
-          <h3 class="indicador__titulo">Vencido</h3>
-          <p class="indicador__valor">{{ formatearSoles(reporte.resumen.montoVencido) }}</p>
-          <p class="indicador__detalle">
-            {{ reporte.resumen.cantidadVencidas }} obligaciones vencidas (incluye mora)
-          </p>
-        </article>
-        <article class="indicador">
-          <h3 class="indicador__titulo">Mora</h3>
-          <p class="indicador__valor">{{ formatearSoles(reporte.resumen.moraTotal) }}</p>
-          <p class="indicador__detalle">
-            Total emitido {{ formatearSoles(reporte.resumen.montoEmitido) }}
-          </p>
-        </article>
+        <BaseCardKPI
+          etiqueta="Recaudado"
+          :valor="formatearSoles(reporte.resumen.montoRecaudado)"
+          :pie="`${reporte.resumen.cantidadPagadas} pagos registrados`"
+        />
+        <BaseCardKPI
+          etiqueta="Pendiente en plazo"
+          :valor="formatearSoles(reporte.resumen.montoPendiente)"
+          tono-icono="advertencia"
+          :pie="`${reporte.resumen.cantidadPendientes} obligaciones por vencer`"
+        />
+        <BaseCardKPI
+          etiqueta="Vencido"
+          :valor="formatearSoles(reporte.resumen.montoVencido)"
+          tono-icono="error"
+          :pie="`${reporte.resumen.cantidadVencidas} obligaciones vencidas (incluye mora)`"
+        />
+        <BaseCardKPI
+          etiqueta="Mora"
+          :valor="formatearSoles(reporte.resumen.moraTotal)"
+          :pie="`Total emitido ${formatearSoles(reporte.resumen.montoEmitido)}`"
+        />
       </div>
 
       <section class="panel" aria-labelledby="titulo-por-tipo">
@@ -329,8 +327,13 @@ onMounted(async () => {
             <tbody>
               <tr v-for="fila in reporte.estudiantes" :key="fila.matriculaId">
                 <td>
-                  {{ fila.estudiante }}
-                  <span class="tabla__secundario">{{ fila.codigoEstudiante }}</span>
+                  <div class="tabla__persona">
+                    <BaseAvatar :nombre="fila.estudiante" tamano="md" />
+                    <div>
+                      <span class="tabla__persona-nombre">{{ fila.estudiante }}</span>
+                      <span class="tabla__secundario">{{ fila.codigoEstudiante }}</span>
+                    </div>
+                  </div>
                 </td>
                 <td>{{ fila.grado }} — {{ fila.seccion }}</td>
                 <td class="tabla__numero">{{ formatearSoles(fila.montoRecaudado) }}</td>

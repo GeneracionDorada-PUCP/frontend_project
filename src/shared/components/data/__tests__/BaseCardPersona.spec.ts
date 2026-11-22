@@ -43,7 +43,7 @@ describe('BaseCardPersona', () => {
 
     const items = wrapper.findAll('.base-card-persona__dato-item');
     expect(items).toHaveLength(2);
-    expect(items[0].text()).toContain('lucia@colegio.edu.pe');
+    expect(items[0]!.text()).toContain('lucia@colegio.edu.pe');
   });
 
   it('emite evento click al interactuar si es clicable', async () => {

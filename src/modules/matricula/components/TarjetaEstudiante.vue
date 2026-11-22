@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import BaseCabeceraEntidad from '@/shared/components/data/BaseCabeceraEntidad.vue';
+
 interface Props {
   nombre: string;
   dni: string;
@@ -9,20 +11,14 @@ withDefaults(defineProps<Props>(), { grado: null });
 </script>
 
 <template>
-  <dl class="tarjeta-estudiante">
-    <div>
-      <dt>Estudiante:</dt>
-      <dd>{{ nombre }}</dd>
-    </div>
-    <div>
-      <dt>DNI:</dt>
-      <dd>{{ dni }}</dd>
-    </div>
-    <div v-if="grado">
-      <dt>Grado:</dt>
-      <dd>{{ grado }}</dd>
-    </div>
-  </dl>
+  <BaseCabeceraEntidad
+    class="tarjeta-estudiante"
+    :nombre="nombre"
+    :metadatos="[
+      { texto: `DNI: ${dni}` },
+      ...(grado ? [{ texto: `Grado: ${grado}` }] : []),
+    ]"
+  />
 </template>
 
 <style scoped>

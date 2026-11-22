@@ -359,8 +359,9 @@ onMounted(async () => {
   align-items: start;
   padding: var(--espacio-lg);
   background-color: var(--color-superficie);
-  border: 1px solid var(--color-borde);
-  border-radius: var(--radio);
+  border: none;
+  border-radius: var(--radio-md);
+  box-shadow: var(--sombra-sm);
 }
 
 .justificaciones__acciones {
@@ -389,9 +390,10 @@ onMounted(async () => {
   padding: var(--espacio-lg);
   font-size: var(--texto-normal);
   color: var(--color-texto);
-  background-color: var(--color-superficie);
-  border: 1px solid var(--color-borde);
-  border-radius: var(--radio);
+  background-color: var(--color-primario-5);
+  border: none;
+  border-radius: var(--radio-md);
+  box-shadow: var(--sombra-sm);
 }
 
 .justificaciones__resumen div {
@@ -438,13 +440,14 @@ onMounted(async () => {
 .justificaciones__tabla-contenedor {
   overflow-x: auto;
   background-color: var(--color-superficie);
-  border: 1px solid var(--color-borde);
-  border-radius: var(--radio);
+  border: none;
+  border-radius: var(--radio-md);
+  box-shadow: var(--sombra-sm);
 }
 
 .justificaciones__paginacion {
   padding: var(--espacio-md) var(--espacio-lg);
-  border-top: 1px solid var(--color-borde);
+  border-top: 1px solid var(--color-borde-suave);
 }
 
 .justificaciones__tabla {
@@ -456,17 +459,19 @@ onMounted(async () => {
 
 .justificaciones__tabla th,
 .justificaciones__tabla td {
-  height: var(--alto-fila-tabla);
+  height: var(--alto-fila-persona, 64px);
   padding: var(--espacio-sm) var(--espacio-lg);
   text-align: left;
-  border-bottom: 1px solid var(--color-borde);
+  border-bottom: 1px solid var(--color-borde-suave);
 }
 
 .justificaciones__tabla th {
+  height: 48px;
   font-size: var(--texto-secundario);
-  font-weight: 700;
+  font-weight: 600;
   color: var(--color-texto-secundario);
-  background-color: var(--color-fondo);
+  background-color: transparent;
+  border-bottom: 1px solid var(--color-borde);
 }
 
 .justificaciones__tabla tbody tr:last-child td {

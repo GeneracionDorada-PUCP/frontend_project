@@ -111,7 +111,7 @@
   gap: var(--espaciado-md);
   padding: var(--espaciado-xl);
   background-color: var(--color-superficie);
-  border: 1px solid var(--color-borde);
+  border: none;
   border-radius: var(--radio-md);
   box-shadow: var(--sombra-sm);
 }
@@ -153,21 +153,33 @@
 }
 
 .tabla th {
+  height: 48px;
   padding: var(--espaciado-md) var(--espaciado-lg);
   font-size: var(--fuente-secundario);
   font-weight: var(--peso-enfasis);
   color: var(--color-texto-secundario);
   text-align: left;
   white-space: nowrap;
-  background-color: var(--color-superficie-neutra);
+  background-color: transparent;
   border-bottom: 1px solid var(--color-borde);
 }
 
 .tabla td {
-  min-height: var(--alto-fila);
+  min-height: var(--alto-fila-tabla, 56px);
   padding: var(--espaciado-md) var(--espaciado-lg);
   vertical-align: middle;
-  border-bottom: 1px solid var(--color-borde);
+  border-bottom: 1px solid var(--color-borde-suave);
+}
+
+.tabla__persona {
+  display: flex;
+  align-items: center;
+  gap: var(--espaciado-md);
+}
+
+.tabla__persona-nombre {
+  font-weight: var(--peso-enfasis);
+  color: var(--color-texto);
 }
 
 .tabla__numero {

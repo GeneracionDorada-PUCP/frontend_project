@@ -17,6 +17,8 @@ import {
   Users,
 } from '@lucide/vue';
 
+import BaseCabeceraEntidad from '@/shared/components/data/BaseCabeceraEntidad.vue';
+import BaseDato from '@/shared/components/data/BaseDato.vue';
 import BaseAlerta from '@/shared/components/feedback/BaseAlerta.vue';
 import BaseLoader from '@/shared/components/feedback/BaseLoader.vue';
 import BaseModal from '@/shared/components/overlays/BaseModal.vue';
@@ -302,6 +304,15 @@ onMounted(cargar);
           <Clock aria-hidden="true" /> Recibido: {{ formatearFechaHora(revision.fechaEnvio) }}
         </p>
       </header>
+
+      <BaseCabeceraEntidad
+        :nombre="nombreCompleto(revision.estudiante)"
+        :metadatos="[
+          { texto: `DNI: ${revision.estudiante.dni}` },
+          { texto: `Grado: ${revision.gradoDestino?.nombre ?? '—'}` },
+          ...(revision.apoderadoPrincipal ? [{ texto: `Apoderado: ${revision.apoderadoPrincipal}` }] : []),
+        ]"
+      />
 
       <BaseAlerta
         v-if="revision.estado === 'OBSERVADA'"

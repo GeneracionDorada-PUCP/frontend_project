@@ -15,6 +15,8 @@ import {
 } from '@lucide/vue';
 
 import BaseBadgeEstado from '@/shared/components/data/BaseBadgeEstado.vue';
+import BaseCabeceraEntidad from '@/shared/components/data/BaseCabeceraEntidad.vue';
+import BaseDato from '@/shared/components/data/BaseDato.vue';
 import BaseAlerta from '@/shared/components/feedback/BaseAlerta.vue';
 import BaseLoader from '@/shared/components/feedback/BaseLoader.vue';
 import BaseBoton from '@/shared/components/forms/BaseBoton.vue';
@@ -196,7 +198,17 @@ onMounted(() => {
 
     <BaseLoader v-if="cargando" texto="Cargando datos de su perfil..." />
 
-    <div v-else-if="perfil" class="mi-perfil__grid">
+    <template v-else-if="perfil">
+      <BaseCabeceraEntidad
+        :nombre="`${perfil.nombres} ${apellidosCompletos}`"
+        estado="activo"
+        :metadatos="[
+          { texto: `DNI ${perfil.dni}` },
+          { texto: perfil.correoAcceso },
+        ]"
+      />
+
+      <div class="mi-perfil__grid">
       <!-- SECCIÓN 1: DATOS DE IDENTIDAD Y ACCESO (SOLO LECTURA - TR-H14 / TR-H17 CA2) -->
       <article class="mi-perfil__tarjeta" aria-labelledby="titulo-identidad">
         <header class="mi-perfil__cabecera-tarjeta">
@@ -217,60 +229,48 @@ onMounted(() => {
           </span>
         </header>
 
-        <dl class="mi-perfil__lista-datos">
-          <div class="mi-perfil__campo-lectura">
-            <dt class="mi-perfil__etiqueta">Nombres</dt>
-            <dd class="mi-perfil__valor" data-testid="perfil-nombres">{{ perfil.nombres }}</dd>
-          </div>
+        <div class="mi-perfil__lista-datos">
+          <BaseDato etiqueta="Nombres">
+            <span data-testid="perfil-nombres">{{ perfil.nombres }}</span>
+          </BaseDato>
 
-          <div class="mi-perfil__campo-lectura">
-            <dt class="mi-perfil__etiqueta">Apellidos</dt>
-            <dd class="mi-perfil__valor" data-testid="perfil-apellidos">
-              {{ apellidosCompletos }}
-            </dd>
-          </div>
+          <BaseDato etiqueta="Apellidos">
+            <span data-testid="perfil-apellidos">{{ apellidosCompletos }}</span>
+          </BaseDato>
 
-          <div class="mi-perfil__campo-lectura">
-            <dt class="mi-perfil__etiqueta">DNI / Documento</dt>
-            <dd class="mi-perfil__valor" data-testid="perfil-dni">{{ perfil.dni }}</dd>
-          </div>
+          <BaseDato etiqueta="DNI / Documento">
+            <span data-testid="perfil-dni">{{ perfil.dni }}</span>
+          </BaseDato>
 
-          <div class="mi-perfil__campo-lectura">
-            <dt class="mi-perfil__etiqueta">Fecha de nacimiento</dt>
-            <dd class="mi-perfil__valor" data-testid="perfil-fecha-nacimiento">
-              {{ formatearFecha(perfil.fechaNacimiento) }}
-            </dd>
-          </div>
+          <BaseDato etiqueta="Fecha de nacimiento">
+            <span data-testid="perfil-fecha-nacimiento">{{
+              formatearFecha(perfil.fechaNacimiento)
+            }}</span>
+          </BaseDato>
 
-          <div class="mi-perfil__campo-lectura">
-            <dt class="mi-perfil__etiqueta">Género</dt>
-            <dd class="mi-perfil__valor" data-testid="perfil-genero">
-              {{ perfil.genero || 'No registrado' }}
-            </dd>
-          </div>
+          <BaseDato etiqueta="Género">
+            <span data-testid="perfil-genero">{{ perfil.genero || 'No registrado' }}</span>
+          </BaseDato>
 
-          <div class="mi-perfil__campo-lectura">
-            <dt class="mi-perfil__etiqueta">Correo de acceso</dt>
-            <dd class="mi-perfil__valor" data-testid="perfil-correo-acceso">
-              {{ perfil.correoAcceso }}
-            </dd>
-          </div>
+          <BaseDato etiqueta="Correo de acceso">
+            <span data-testid="perfil-correo-acceso">{{ perfil.correoAcceso }}</span>
+          </BaseDato>
 
           <div class="mi-perfil__campo-lectura mi-perfil__campo-lectura--completo">
-            <dt class="mi-perfil__etiqueta">
+            <span class="mi-perfil__etiqueta">
               <Shield class="mi-perfil__icono-mini" aria-hidden="true" />
               Roles asignados
-            </dt>
-            <dd class="mi-perfil__roles" data-testid="perfil-roles">
+            </span>
+            <div class="mi-perfil__roles" data-testid="perfil-roles">
               <BaseBadgeEstado
                 v-for="rol in perfil.roles"
                 :key="rol"
                 estado="activo"
                 :etiqueta="rol"
               />
-            </dd>
+            </div>
           </div>
-        </dl>
+        </div>
       </article>
 
       <!-- SECCIÓN 2: DATOS DE CONTACTO (EDITABLES - TR-H17) -->
@@ -298,37 +298,19 @@ onMounted(() => {
         </header>
 
         <!-- MODO LECTURA DE CONTACTO -->
-        <dl v-if="!editando" class="mi-perfil__lista-datos mi-perfil__lista-datos--una-columna">
-          <div class="mi-perfil__campo-lectura">
-            <dt class="mi-perfil__etiqueta">
-              <Phone class="mi-perfil__icono-mini" aria-hidden="true" />
-              Teléfono de contacto
-            </dt>
-            <dd class="mi-perfil__valor" data-testid="perfil-telefono">
-              {{ perfil.telefono || 'No registrado' }}
-            </dd>
-          </div>
+        <div v-if="!editando" class="mi-perfil__lista-datos mi-perfil__lista-datos--una-columna">
+          <BaseDato etiqueta="Teléfono de contacto">
+            <span data-testid="perfil-telefono">{{ perfil.telefono || 'No registrado' }}</span>
+          </BaseDato>
 
-          <div class="mi-perfil__campo-lectura">
-            <dt class="mi-perfil__etiqueta">
-              <Mail class="mi-perfil__icono-mini" aria-hidden="true" />
-              Correo personal de contacto
-            </dt>
-            <dd class="mi-perfil__valor" data-testid="perfil-correo-contacto">
-              {{ perfil.correo || 'No registrado' }}
-            </dd>
-          </div>
+          <BaseDato etiqueta="Correo personal de contacto">
+            <span data-testid="perfil-correo-contacto">{{ perfil.correo || 'No registrado' }}</span>
+          </BaseDato>
 
-          <div class="mi-perfil__campo-lectura">
-            <dt class="mi-perfil__etiqueta">
-              <MapPin class="mi-perfil__icono-mini" aria-hidden="true" />
-              Dirección domiciliaria
-            </dt>
-            <dd class="mi-perfil__valor" data-testid="perfil-direccion">
-              {{ perfil.direccion || 'No registrada' }}
-            </dd>
-          </div>
-        </dl>
+          <BaseDato etiqueta="Dirección domiciliaria">
+            <span data-testid="perfil-direccion">{{ perfil.direccion || 'No registrada' }}</span>
+          </BaseDato>
+        </div>
 
         <!-- MODO EDICIÓN DE CONTACTO -->
         <form
@@ -393,7 +375,8 @@ onMounted(() => {
         </form>
       </article>
 
-    </div>
+      </div>
+    </template>
 
     <!-- SECCIÓN 3: SEGURIDAD (CAMBIO DE CONTRASEÑA - TR-H16) -->
     <article
@@ -449,8 +432,9 @@ onMounted(() => {
   gap: var(--espacio-xl);
   padding: var(--espacio-xl);
   background-color: var(--color-superficie);
-  border: 1px solid var(--color-borde);
-  border-radius: var(--radio);
+  border: none;
+  border-radius: var(--radio-md);
+  box-shadow: var(--sombra-sm);
 }
 
 .mi-perfil__cabecera-tarjeta {
@@ -460,7 +444,7 @@ onMounted(() => {
   align-items: flex-start;
   justify-content: space-between;
   padding-bottom: var(--espacio-md);
-  border-bottom: 1px solid var(--color-borde);
+  border-bottom: 1px solid var(--color-borde-suave);
 }
 
 /* La cabecera de la tarjeta de seguridad no lleva cuerpo debajo: sin división ni relleno. */

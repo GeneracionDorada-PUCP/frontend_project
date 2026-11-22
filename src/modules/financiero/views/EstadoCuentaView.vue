@@ -3,6 +3,7 @@ import { computed, onMounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { BookOpen, CalendarDays, ClipboardList, Info } from '@lucide/vue';
 
+import BaseCabeceraEntidad from '@/shared/components/data/BaseCabeceraEntidad.vue';
 import BaseAlerta from '@/shared/components/feedback/BaseAlerta.vue';
 import { useErrorApi } from '@/shared/composables/useErrorApi';
 import TablaCobros from '@/modules/financiero/components/TablaCobros.vue';
@@ -236,26 +237,15 @@ onMounted(async () => {
 
     <template v-else-if="cuenta">
       <!-- Datos del estudiante -->
-      <article class="estado-cuenta__estudiante">
-        <span class="estado-cuenta__avatar" aria-hidden="true">
-          {{ iniciales(cuenta) }}
-        </span>
-
-        <div>
-          <p class="estado-cuenta__nombre">
-            {{ nombreCompleto(cuenta) }}
-
-            <span v-if="ubicacion" class="estado-cuenta__chip">
-              {{ ubicacion }}
-            </span>
-          </p>
-
-          <p class="estado-cuenta__nota">
-            Código de estudiante:
-            {{ cuenta.codigoEstudiante }}
-          </p>
-        </div>
-      </article>
+      <BaseCabeceraEntidad
+        class="estado-cuenta__estudiante"
+        :nombre="nombreCompleto(cuenta)"
+        :iniciales="iniciales(cuenta)"
+        :metadatos="[
+          ...(ubicacion ? [{ texto: ubicacion }] : []),
+          { texto: `Código de estudiante: ${cuenta.codigoEstudiante}` },
+        ]"
+      />
 
       <!-- VISTA: PENSIONES PAGADAS -->
       <template v-if="viendoPensionesPagadas">

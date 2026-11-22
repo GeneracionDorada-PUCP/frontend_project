@@ -272,7 +272,7 @@ const mensajeConsolidacion = computed(() => {
   gap: var(--espaciado-xl);
   padding: var(--espaciado-xl) var(--espaciado-2xl);
   background: var(--color-superficie);
-  border: 1px solid var(--color-borde);
+  border: none;
   border-radius: var(--radio-md);
   box-shadow: var(--sombra-sm);
 }

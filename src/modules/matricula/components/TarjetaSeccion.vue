@@ -31,7 +31,7 @@ withDefaults(defineProps<Props>(), { descripcion: undefined, paso: undefined });
   gap: var(--espaciado-lg);
   padding: var(--espaciado-2xl);
   background-color: var(--color-superficie);
-  border: 1px solid var(--color-borde);
+  border: none;
   border-radius: var(--radio-md);
   box-shadow: var(--sombra-sm);
 }

@@ -2,6 +2,7 @@
 import { computed } from 'vue';
 import { CircleCheck, Clock, UserX } from '@lucide/vue';
 
+import BaseCardKPI from '@/shared/components/data/BaseCardKPI.vue';
 import type { ResumenSeccion } from '@/modules/asistencia/types/Asistencia';
 
 interface Props {
@@ -40,21 +41,25 @@ const tarjetas = computed(() => {
 </script>
 
 <template>
-  <ul class="tarjetas-reporte" aria-label="Resumen del reporte">
-    <li
+  <div class="tarjetas-reporte" aria-label="Resumen del reporte">
+    <BaseCardKPI
       v-for="tarjeta in tarjetas"
       :key="tarjeta.clave"
       class="tarjetas-reporte__tarjeta"
       :class="`tarjetas-reporte__tarjeta--${tarjeta.clave}`"
-    >
-      <span class="tarjetas-reporte__icono">
-        <component :is="tarjeta.icono" aria-hidden="true" />
-      </span>
-      <span class="tarjetas-reporte__etiqueta">{{ tarjeta.etiqueta }}</span>
-      <span class="tarjetas-reporte__valor">{{ tarjeta.valor }}</span>
-      <span class="tarjetas-reporte__detalle">{{ tarjeta.detalle }}</span>
-    </li>
-  </ul>
+      :etiqueta="tarjeta.etiqueta"
+      :valor="tarjeta.valor"
+      :pie="tarjeta.detalle"
+      :icono="tarjeta.icono"
+      :tono-icono="
+        tarjeta.clave === 'inasistencias'
+          ? 'error'
+          : tarjeta.clave === 'tardanzas'
+            ? 'advertencia'
+            : 'primario'
+      "
+    />
+  </div>
 </template>
 
 <style scoped>

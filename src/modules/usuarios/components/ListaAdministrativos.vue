@@ -5,6 +5,7 @@ import { Eye, RefreshCw } from '@lucide/vue';
 import { useRouter } from 'vue-router';
 
 import { useAuthStore } from '@/modules/auth/stores/authStore';
+import BaseAvatar from '@/shared/components/data/BaseAvatar.vue';
 import BasePaginacion from '@/shared/components/data/BasePaginacion.vue';
 import BaseAlerta from '@/shared/components/feedback/BaseAlerta.vue';
 import BaseEstadoVacio from '@/shared/components/feedback/BaseEstadoVacio.vue';
@@ -261,7 +262,12 @@ function alElegirAccion(fila: FilaAdministrativo, clave: string): void {
             <tr v-for="fila in visibles" :key="fila.cuentaId">
               <td>
                 <div class="persona">
-                  <span class="persona__avatar" aria-hidden="true">{{ iniciales(fila) }}</span>
+                  <BaseAvatar
+                    :nombre="nombreCompleto(fila)"
+                    :iniciales="iniciales(fila)"
+                    tamano="md"
+                    class="persona__avatar"
+                  />
                   <div class="persona__datos">
                     <span class="persona__nombre">
                       {{ nombreCompleto(fila) }}
@@ -333,17 +339,18 @@ function alElegirAccion(fila: FilaAdministrativo, clave: string): void {
   min-width: 0;
   overflow: hidden;
   background: var(--color-superficie);
-  border: 1px solid var(--color-borde);
-  border-radius: var(--radio-modal);
+  border: none;
+  border-radius: var(--radio-md);
+  box-shadow: var(--sombra-sm);
 }
 
 .lista-administrativos__filtros {
   min-width: 0;
   padding: var(--espacio-xl);
   background: var(--color-superficie);
-  border: 1px solid var(--color-borde);
-  border-radius: var(--radio-modal);
-  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+  border: none;
+  border-radius: var(--radio-md);
+  box-shadow: var(--sombra-sm);
 }
 
 .lista-administrativos__filtros-titulo {
@@ -382,14 +389,16 @@ th,
 td {
   padding: var(--espacio-lg) var(--espacio-xl);
   vertical-align: middle;
-  border-bottom: 1px solid var(--color-borde);
+  border-bottom: 1px solid var(--color-borde-suave);
 }
 
 th {
   font-weight: 600;
   color: var(--color-texto-secundario);
   white-space: nowrap;
-  background: var(--color-fondo);
+  background: transparent;
+  border-bottom: 1px solid var(--color-borde);
+  height: 48px;
 }
 
 .lista-administrativos__correo {

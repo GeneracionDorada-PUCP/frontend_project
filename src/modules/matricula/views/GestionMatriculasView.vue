@@ -21,6 +21,8 @@ import {
   Users,
 } from '@lucide/vue';
 
+import BaseAvatar from '@/shared/components/data/BaseAvatar.vue';
+import BaseCardKPI from '@/shared/components/data/BaseCardKPI.vue';
 import BaseBoton from '@/shared/components/forms/BaseBoton.vue';
 import BasePaginacion from '@/shared/components/data/BasePaginacion.vue';
 import BaseAlerta from '@/shared/components/feedback/BaseAlerta.vue';
@@ -682,97 +684,68 @@ onMounted(async () => {
     <template v-if="!cargando && resumen">
       <!-- KPIs para AÑO POR ABRIR -->
       <div v-if="esPorAbrir" class="gestion__indicadores gestion__indicadores--cinco">
-        <article class="indicador indicador--neutro">
-          <header>
-            <h2>PEND. CONFIRMACIÓN FICHA</h2>
-            <ClipboardList aria-hidden="true" />
-          </header>
-          <p class="indicador__valor">
-            {{ kpiPendienteConfirmacion }} <span>familias</span>
-          </p>
-          <footer><strong>Acción del apoderado</strong><span>Esperando confirmación</span></footer>
-        </article>
-        <article class="indicador indicador--urgente">
-          <header>
-            <h2>PEND. VALIDACIÓN FICHA</h2>
-            <FilePenLine aria-hidden="true" />
-          </header>
-          <p class="indicador__valor">
-            {{ kpiPendienteValidacionFicha }} <span>por revisar</span>
-          </p>
-          <footer><strong>Acción del encargado</strong><span>Fichas modificadas</span></footer>
-        </article>
-        <article class="indicador indicador--descuento">
-          <header>
-            <h2>PEND. VALIDACIÓN DESCUENTO</h2>
-            <Percent aria-hidden="true" />
-          </header>
-          <p class="indicador__valor">
-            {{ kpiPendienteValidacionDescuento }} <span>estudiantes</span>
-          </p>
-          <footer>
-            <strong>Acción del colegio</strong>
-            <span>Listos para descuento</span>
-          </footer>
-        </article>
-        <article class="indicador indicador--neutro">
-          <header>
-            <h2>PENDIENTE DE PAGO</h2>
-            <CreditCard aria-hidden="true" />
-          </header>
-          <p class="indicador__valor">
-            {{ kpiPendientePago }} <span>órdenes</span>
-          </p>
-          <footer><strong>Acción del apoderado</strong><span>Órdenes emitidas</span></footer>
-        </article>
-        <article class="indicador indicador--final-verde">
-          <header>
-            <h2>MATRICULADOS</h2>
-            <BadgeCheck aria-hidden="true" />
-          </header>
-          <p class="indicador__valor">
-            {{ kpiConfirmada }} <span>completados</span>
-          </p>
-          <footer><strong>Proceso finalizado</strong><span>Constancias emitidas</span></footer>
-        </article>
+        <BaseCardKPI
+          etiqueta="Pend. confirmación ficha"
+          :valor="kpiPendienteConfirmacion"
+          :icono="ClipboardList"
+          pie="Acción del apoderado · Esperando confirmación"
+        />
+        <BaseCardKPI
+          etiqueta="Pend. validación ficha"
+          :valor="kpiPendienteValidacionFicha"
+          :icono="FilePenLine"
+          tono-icono="error"
+          pie="Acción del encargado · Fichas modificadas"
+        />
+        <BaseCardKPI
+          etiqueta="Pend. validación descuento"
+          :valor="kpiPendienteValidacionDescuento"
+          :icono="Percent"
+          tono-icono="advertencia"
+          pie="Acción del colegio · Listos para descuento"
+        />
+        <BaseCardKPI
+          etiqueta="Pendiente de pago"
+          :valor="kpiPendientePago"
+          :icono="CreditCard"
+          pie="Acción del apoderado · Órdenes emitidas"
+        />
+        <BaseCardKPI
+          etiqueta="Matriculados"
+          :valor="kpiConfirmada"
+          :icono="BadgeCheck"
+          pie="Proceso finalizado · Constancias emitidas"
+        />
       </div>
 
       <!-- KPIs operativos para AÑO EN CURSO (ACTIVO) -->
       <div v-else class="gestion__indicadores">
-        <article class="indicador indicador--urgente">
-          <header>
-            <h2>PENDIENTE VALIDACIÓN</h2>
-            <FilePenLine aria-hidden="true" />
-          </header>
-          <p class="indicador__valor">{{ resumen.pendienteValidacion }} <span>por revisar</span></p>
-          <footer><strong>Acción del encargado</strong><span>Urgente</span></footer>
-        </article>
-        <article class="indicador">
-          <header>
-            <h2>PEND. ACTUALIZACIÓN DATOS</h2>
-            <ClipboardList aria-hidden="true" />
-          </header>
-          <p class="indicador__valor">
-            {{ resumen.pendienteActualizacion }} <span>estudiantes</span>
-          </p>
-          <footer><strong>Acción del apoderado</strong><span>Esperando envío</span></footer>
-        </article>
-        <article class="indicador">
-          <header>
-            <h2>PENDIENTE DE PAGO</h2>
-            <CreditCard aria-hidden="true" />
-          </header>
-          <p class="indicador__valor">{{ resumen.pendientePago }} <span>órdenes</span></p>
-          <footer><strong>Acción del apoderado</strong><span>Pasarela de pagos</span></footer>
-        </article>
-        <article class="indicador indicador--final">
-          <header>
-            <h2>MATRICULADOS</h2>
-            <BadgeCheck aria-hidden="true" />
-          </header>
-          <p class="indicador__valor">{{ resumen.matriculados }} <span>completados</span></p>
-          <footer><strong>Proceso finalizado</strong><span>Constancias emitidas</span></footer>
-        </article>
+        <BaseCardKPI
+          etiqueta="Pendiente validación"
+          :valor="resumen.pendienteValidacion"
+          :icono="FilePenLine"
+          tono-icono="error"
+          pie="Acción del encargado · Urgente"
+        />
+        <BaseCardKPI
+          etiqueta="Pend. actualización datos"
+          :valor="resumen.pendienteActualizacion"
+          :icono="ClipboardList"
+          tono-icono="advertencia"
+          pie="Acción del apoderado · Esperando envío"
+        />
+        <BaseCardKPI
+          etiqueta="Pendiente de pago"
+          :valor="resumen.pendientePago"
+          :icono="CreditCard"
+          pie="Acción del apoderado · Pasarela de pagos"
+        />
+        <BaseCardKPI
+          etiqueta="Matriculados"
+          :valor="resumen.matriculados"
+          :icono="BadgeCheck"
+          pie="Proceso finalizado · Constancias emitidas"
+        />
       </div>
 
       <!-- Fichas que esperan la validación del encargado (ACTIVO) -->
@@ -895,7 +868,7 @@ onMounted(async () => {
                 <tr v-for="fila in pendientesVisibles" :key="fila.estudianteId">
                   <td>
                     <span class="tabla__persona">
-                      <span class="tabla__avatar" aria-hidden="true">{{ iniciales(fila) }}</span>
+                      <BaseAvatar :nombre="nombreCompleto(fila)" :iniciales="iniciales(fila)" tamano="md" />
                       {{ nombreCompleto(fila) }}
                     </span>
                   </td>
@@ -1036,7 +1009,7 @@ onMounted(async () => {
                     </td>
                     <td>
                       <span class="tabla__persona">
-                        <span class="tabla__avatar" aria-hidden="true">{{ iniciales(alumno) }}</span>
+                        <BaseAvatar :nombre="nombreCompleto(alumno)" :iniciales="iniciales(alumno)" tamano="md" />
                         {{ nombreCompleto(alumno) }}
                       </span>
                     </td>
@@ -1145,7 +1118,7 @@ onMounted(async () => {
                 <tr v-for="fila in listado?.elementos ?? []" :key="fila.estudianteId">
                   <td>
                     <span class="tabla__persona">
-                      <span class="tabla__avatar" aria-hidden="true">{{ iniciales(fila) }}</span>
+                      <BaseAvatar :nombre="nombreCompleto(fila)" :iniciales="iniciales(fila)" tamano="md" />
                       {{ nombreCompleto(fila) }}
                     </span>
                   </td>
@@ -1620,7 +1593,7 @@ onMounted(async () => {
   flex-direction: column;
   overflow: hidden;
   background-color: var(--color-superficie);
-  border: 1px solid var(--color-borde);
+  border: none;
   border-radius: var(--radio-md);
   box-shadow: var(--sombra-sm);
 }
@@ -1635,7 +1608,7 @@ onMounted(async () => {
   gap: var(--espaciado-md);
   align-items: center;
   padding: var(--espaciado-lg) var(--espaciado-2xl);
-  border-bottom: 1px solid var(--color-borde);
+  border-bottom: 1px solid var(--color-borde-suave);
 }
 
 .panel__titulo {
@@ -1796,15 +1769,21 @@ onMounted(async () => {
   align-items: center;
   height: var(--alto-control);
   padding: 0 var(--espaciado-md);
-  background-color: var(--color-superficie);
+  background-color: var(--color-fondo);
   border: 1px solid var(--color-borde-campo);
   border-radius: var(--radio-sm);
   transition:
+    background-color var(--transicion-foco) ease-out,
     border-color var(--transicion-foco) ease-out,
     box-shadow var(--transicion-foco) ease-out;
 }
 
+.buscador:hover {
+  border-color: var(--color-primario-35);
+}
+
 .buscador:focus-within {
+  background-color: var(--color-superficie);
   border-color: var(--color-primario);
   box-shadow: var(--anillo-foco);
 }
@@ -1850,15 +1829,15 @@ onMounted(async () => {
 }
 
 .tabla th {
-  height: var(--alto-fila);
+  height: 48px;
   padding: 0 var(--espaciado-lg);
   font-size: var(--fuente-secundario);
   font-weight: var(--peso-enfasis);
-  color: var(--color-texto);
+  color: var(--color-texto-secundario);
   text-align: left;
   text-transform: none;
   white-space: nowrap;
-  background-color: var(--color-fondo);
+  background-color: transparent;
   border-bottom: 1px solid var(--color-borde);
 }
 
@@ -1868,7 +1847,7 @@ onMounted(async () => {
 }
 
 .tabla tbody tr:nth-child(even) {
-  background-color: var(--color-fondo);
+  background-color: var(--color-superficie);
 }
 
 .tabla tbody tr:hover {
@@ -1876,11 +1855,11 @@ onMounted(async () => {
 }
 
 .tabla td {
-  height: var(--alto-fila);
+  height: var(--alto-fila-persona, 64px);
   padding: 0 var(--espaciado-lg);
   font-size: var(--fuente-cuerpo);
   color: var(--color-texto);
-  border-bottom: 1px solid var(--color-borde);
+  border-bottom: 1px solid var(--color-borde-suave);
 }
 
 .tabla tbody tr:last-child td {

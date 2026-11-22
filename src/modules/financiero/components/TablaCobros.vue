@@ -128,7 +128,7 @@ const contador = computed(() => {
   max-width: 100%;
   overflow: hidden;
   background-color: var(--color-superficie);
-  border: 1px solid var(--color-borde);
+  border: none;
   border-radius: var(--radio-md);
   box-shadow: var(--sombra-sm);
 }
@@ -194,23 +194,25 @@ td {
   font-size: var(--fuente-secundario);
   text-align: left;
   vertical-align: middle;
-  border-top: 1px solid var(--color-borde);
+  border-top: 1px solid var(--color-borde-suave);
 }
 
 th {
+  height: 48px;
   font-size: var(--fuente-secundario);
   font-weight: var(--peso-enfasis);
   color: var(--color-texto-secundario);
-  background-color: var(--color-superficie-neutra);
+  background-color: transparent;
+  border-bottom: 1px solid var(--color-borde);
 }
 
 tbody tr {
-  height: var(--alto-fila);
+  height: var(--alto-fila-tabla, 56px);
   transition: background-color var(--transicion-hover) ease;
 }
 
 tbody tr:hover {
-  background-color: var(--color-fondo);
+  background-color: var(--color-primario-8);
 }
 
 .tabla-cobros__monto {

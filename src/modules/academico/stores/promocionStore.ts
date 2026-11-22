@@ -8,6 +8,7 @@ export const usePromocionStore = defineStore('promocion', () => {
   const secciones = ref<SeccionPromocion[]>([]);
   const nomina = ref<SituacionAcademica[]>([]);
   const cargando = ref(false);
+  const cargandoDetalle = ref(false);
 
   async function cargarAnios() {
     anios.value = await promocionService.anios();
@@ -23,6 +24,34 @@ export const usePromocionStore = defineStore('promocion', () => {
       nomina.value = await promocionService.listar(anioId, seccionId, busqueda);
     } finally {
       cargando.value = false;
+    }
+  }
+
+  async function consultarDetalle(matriculaId: string): Promise<SituacionAcademica> {
+    cargandoDetalle.value = true;
+    try {
+      const actualizada = await promocionService.consultar(matriculaId);
+      const idx = nomina.value.findIndex((item) => item.matriculaId === matriculaId);
+      if (idx !== -1) {
+        nomina.value[idx] = actualizada;
+      }
+      return actualizada;
+    } finally {
+      cargandoDetalle.value = false;
+    }
+  }
+
+  async function recalcularEstudiante(matriculaId: string): Promise<SituacionAcademica> {
+    cargandoDetalle.value = true;
+    try {
+      const actualizada = await promocionService.calcular(matriculaId);
+      const idx = nomina.value.findIndex((item) => item.matriculaId === matriculaId);
+      if (idx !== -1) {
+        nomina.value[idx] = actualizada;
+      }
+      return actualizada;
+    } finally {
+      cargandoDetalle.value = false;
     }
   }
 
@@ -43,9 +72,12 @@ export const usePromocionStore = defineStore('promocion', () => {
     secciones,
     nomina,
     cargando,
+    cargandoDetalle,
     cargarAnios,
     cargarSecciones,
     cargarNomina,
+    consultarDetalle,
+    recalcularEstudiante,
     decidirPromocion,
   };
 });

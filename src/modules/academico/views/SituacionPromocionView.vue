@@ -14,6 +14,7 @@ import {
   FileText,
   Globe,
   Palette,
+  RefreshCw,
   Search,
   Sparkles,
   Users,
@@ -34,6 +35,7 @@ const seleccion = ref<SituacionAcademica | null>(null);
 const filtroRapido = ref<'TODOS' | 'RECUPERACION' | 'PERMANENCIA' | 'PENDIENTES'>('TODOS');
 const areasAbiertas = ref<Record<string, boolean>>({});
 const procesandoDecision = ref(false);
+const actualizandoEstudiante = ref(false);
 
 // Paginación
 const paginaActual = ref(1);
@@ -113,8 +115,34 @@ async function consultar() {
   paginaActual.value = 1;
   // Mantener el seleccionado si sigue existiendo en la nueva lista, o seleccionar el primero
   const sigueExiste = store.nomina.find((f) => f.matriculaId === seleccion.value?.matriculaId);
-  seleccion.value = sigueExiste ?? store.nomina[0] ?? null;
+  const candidato = sigueExiste ?? store.nomina[0] ?? null;
+  if (candidato) {
+    seleccionarEstudiante(candidato);
+  } else {
+    seleccion.value = null;
+    inicializarAcordeones();
+  }
+}
+
+function seleccionarEstudiante(fila: SituacionAcademica) {
+  seleccion.value = fila;
   inicializarAcordeones();
+}
+
+async function handleActualizarEstudiante() {
+  if (!seleccion.value) return;
+  actualizandoEstudiante.value = true;
+  try {
+    const actualizada = await store.recalcularEstudiante(seleccion.value.matriculaId);
+    seleccion.value = actualizada;
+    if (areasRequierenAtencion.value === 0) {
+      abrirTodasLasAreas();
+    }
+  } catch (error) {
+    console.error('Error al actualizar datos del estudiante:', error);
+  } finally {
+    actualizandoEstudiante.value = false;
+  }
 }
 
 function inicializarAcordeones() {
@@ -171,9 +199,6 @@ watch([seccionId, gradoFiltro], () => {
   consultar();
 });
 
-watch(seleccion, () => {
-  inicializarAcordeones();
-});
 
 onMounted(async () => {
   await store.cargarAnios();
@@ -453,7 +478,7 @@ async function imprimir() {
             <tbody>
               <tr v-for="fila in nominaPaginada" :key="fila.matriculaId"
                 :class="{ 'promocion__fila--seleccionada': fila.matriculaId === seleccion?.matriculaId }"
-                @click="seleccion = fila">
+                @click="seleccionarEstudiante(fila)">
                 <!-- Estudiante -->
                 <td>
                   <strong class="promocion__estudiante-nombre">{{ fila.estudiante.nombre }}</strong>
@@ -490,7 +515,7 @@ async function imprimir() {
                     class="promocion__btn-seleccionado">
                     Seleccionado →
                   </button>
-                  <button v-else type="button" class="promocion__btn-ver-detalle" @click.stop="seleccion = fila">
+                  <button v-else type="button" class="promocion__btn-ver-detalle" @click.stop="seleccionarEstudiante(fila)">
                     Ver detalle >
                   </button>
                 </td>
@@ -532,6 +557,16 @@ async function imprimir() {
             <h3>Detalle de situación académica</h3>
           </div>
           <div class="promocion__detalle-topbar-acciones" data-html2canvas-ignore>
+            <button
+              type="button"
+              class="promocion__btn-actualizar"
+              :disabled="actualizandoEstudiante || procesandoDecision"
+              title="Actualizar notas y situación del estudiante"
+              @click="handleActualizarEstudiante"
+            >
+              <RefreshCw :size="14" :class="{ 'promocion__icono--girando': actualizandoEstudiante }" />
+              <span>{{ actualizandoEstudiante ? 'Actualizando…' : 'Actualizar datos' }}</span>
+            </button>
             <button type="button" class="promocion__btn-cerrar" aria-label="Cerrar detalle" @click="seleccion = null">
               <X :size="16" />
             </button>
@@ -679,8 +714,7 @@ async function imprimir() {
                 <p v-else class="promocion__decision-subtitulo">
                   Situación académica determinada: <strong
                     :class="`promocion__decision-estado--${seleccion.situacion}`">{{
-                      etiquetas[seleccion.situacion].toUpperCase() }}</strong>. Puede volver a decidir o evaluar según
-                  competencias:
+                      etiquetas[seleccion.situacion].toUpperCase() }}</strong>. Puede modificar su decisión:
                 </p>
               </div>
 
@@ -695,11 +729,6 @@ async function imprimir() {
                   :disabled="procesandoDecision" @click="ejecutarDecision('NO_PROMOVIDO')">
                   <X :size="15" />
                   <span>No promover estudiante</span>
-                </button>
-
-                <button type="button" class="promocion__btn-decision promocion__btn-decision--auto"
-                  :disabled="procesandoDecision" @click="ejecutarDecision('AUTOMATICO')">
-                  <span>Evaluar según competencias</span>
                 </button>
               </div>
             </div>
@@ -1248,6 +1277,45 @@ async function imprimir() {
   display: flex;
   align-items: center;
   gap: 8px;
+}
+
+.promocion__btn-actualizar {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  background: #f8fafc;
+  color: #1e3a8a;
+  border: 1px solid #bfdbfe;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.promocion__btn-actualizar:hover:not(:disabled) {
+  background: #eff6ff;
+  border-color: #60a5fa;
+  color: #1d4ed8;
+}
+
+.promocion__btn-actualizar:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.promocion__icono--girando {
+  animation: girar-icono 1s linear infinite;
+}
+
+@keyframes girar-icono {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 .promocion__enlace-continuidad {

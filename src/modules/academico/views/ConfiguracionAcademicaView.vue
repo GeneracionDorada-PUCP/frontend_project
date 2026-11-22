@@ -9,7 +9,7 @@ import StepperAsistente, {
   type PasoAsistente,
 } from '@/modules/academico/components/StepperAsistente.vue';
 import { useConfiguracionAcademicaStore } from '@/modules/academico/stores/configuracionAcademicaStore';
-import PasoComponentes from '@/modules/estructura-escolar/components/PasoComponentes.vue';
+//import PasoComponentes from '@/modules/estructura-escolar/components/PasoComponentes.vue';
 import { opcionesDeAnios } from '@/modules/estructura-escolar/utils/estadoAnio';
 import BaseBadgeEstado from '@/shared/components/data/BaseBadgeEstado.vue';
 import PasoCurricular from '@/modules/estructura-escolar/components/PasoCurricular.vue';

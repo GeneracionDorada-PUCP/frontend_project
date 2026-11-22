@@ -320,21 +320,21 @@ const fechaCalculoFormateada = computed(() => {
   }
 });
 
-async function imprimir() {
-  if (!seleccion.value) { return; }
-  const ficha = document.getElementById('ficha-promocion');
-  if (!ficha) { return; }
-  const { default: html2pdf } = await import('html2pdf.js');
-  await html2pdf()
-    .set({
-      margin: 10,
-      filename: `situacion-academica-${seleccion.value.estudiante.codigo}.pdf`,
-      html2canvas: { scale: 2, useCORS: true },
-      jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
-    })
-    .from(ficha)
-    .save();
-}
+// async function imprimir() {
+//   if (!seleccion.value) { return; }
+//   const ficha = document.getElementById('ficha-promocion');
+//   if (!ficha) { return; }
+//   const { default: html2pdf } = await import('html2pdf.js');
+//   await html2pdf()
+//     .set({
+//       margin: 10,
+//       filename: `situacion-academica-${seleccion.value.estudiante.codigo}.pdf`,
+//       html2canvas: { scale: 2, useCORS: true },
+//       jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
+//     })
+//     .from(ficha)
+//     .save();
+// }
 </script>
 
 <template>
@@ -543,7 +543,8 @@ async function imprimir() {
                     class="promocion__btn-seleccionado">
                     Seleccionado →
                   </button>
-                  <button v-else type="button" class="promocion__btn-ver-detalle" @click.stop="seleccionarEstudiante(fila)">
+                  <button v-else type="button" class="promocion__btn-ver-detalle"
+                    @click.stop="seleccionarEstudiante(fila)">
                     Ver detalle >
                   </button>
                 </td>
@@ -585,13 +586,9 @@ async function imprimir() {
             <h3>Detalle de situación académica</h3>
           </div>
           <div class="promocion__detalle-topbar-acciones" data-html2canvas-ignore>
-            <button
-              type="button"
-              class="promocion__btn-actualizar"
+            <button type="button" class="promocion__btn-actualizar"
               :disabled="actualizandoEstudiante || procesandoDecision"
-              title="Actualizar notas y situación del estudiante"
-              @click="handleActualizarEstudiante"
-            >
+              title="Actualizar notas y situación del estudiante" @click="handleActualizarEstudiante">
               <RefreshCw :size="14" :class="{ 'promocion__icono--girando': actualizandoEstudiante }" />
               <span>{{ actualizandoEstudiante ? 'Actualizando…' : 'Actualizar datos' }}</span>
             </button>
@@ -1341,6 +1338,7 @@ async function imprimir() {
   from {
     transform: rotate(0deg);
   }
+
   to {
     transform: rotate(360deg);
   }

@@ -10,10 +10,10 @@ import { http } from '@/shared/api/http';
 
 vi.mock('@/shared/api/http', () => ({
   http: {
-    get: vi.fn(),
-    post: vi.fn(),
-    patch: vi.fn(),
-    delete: vi.fn(),
+    get: vi.fn<() => Promise<any>>(),
+    post: vi.fn<() => Promise<any>>(),
+    patch: vi.fn<() => Promise<any>>(),
+    delete: vi.fn<() => Promise<any>>(),
   },
 }));
 

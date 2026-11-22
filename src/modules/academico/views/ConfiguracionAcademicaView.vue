@@ -10,7 +10,7 @@ import StepperAsistente, {
   type PasoAsistente,
 } from '@/modules/academico/components/StepperAsistente.vue';
 import { useConfiguracionAcademicaStore } from '@/modules/academico/stores/configuracionAcademicaStore';
-import PasoComponentes from '@/modules/estructura-escolar/components/PasoComponentes.vue';
+import PasoCurricular from '@/modules/estructura-escolar/components/PasoCurricular.vue';
 import BaseAlerta from '@/shared/components/feedback/BaseAlerta.vue';
 import { useErrorApi } from '@/shared/composables/useErrorApi';
 import BaseBoton from '@/shared/components/forms/BaseBoton.vue';
@@ -18,7 +18,7 @@ import BaseBoton from '@/shared/components/forms/BaseBoton.vue';
 const PASOS: PasoAsistente[] = [
   { numero: 1, titulo: 'Evaluación y equivalencias' },
   { numero: 2, titulo: 'Periodos académicos' },
-  { numero: 3, titulo: 'Registro de Cursos' },
+  { numero: 3, titulo: 'Configuración curricular' },
   { numero: 4, titulo: 'Resumen y confirmación' },
 ];
 
@@ -183,7 +183,7 @@ function handleSalir(): void {
         @anterior="irAPaso(1)"
         @siguiente="irAPaso(3)"
       />
-      <PasoComponentes
+      <PasoCurricular
         :anio-escolar-id="store.anioSeleccionado.id"
         :anio="store.anioSeleccionado.anio"
         :solo-lectura="Boolean(store.configuracion?.bloqueado) || estadoAnio === 'CERRADO'"

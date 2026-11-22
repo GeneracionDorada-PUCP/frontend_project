@@ -3,13 +3,21 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { areaCurricularService } from '@/modules/estructura-escolar/services/areaCurricularService';
 import { useAreasCurricularesStore } from '@/modules/estructura-escolar/stores/areasCurricularesStore';
-import type { AreaCurricular } from '@/modules/estructura-escolar/types/AreaCurricular';
+import type { AreaCurricular, Competencia } from '@/modules/estructura-escolar/types/AreaCurricular';
 
 vi.mock('@/modules/estructura-escolar/services/areaCurricularService');
+vi.mock('@/modules/estructura-escolar/services/competenciasService', () => ({
+  competenciasService: {
+    listar: vi.fn<() => Promise<Competencia[]>>().mockResolvedValue([]),
+    crear: vi.fn<() => Promise<Competencia>>(),
+    actualizar: vi.fn<() => Promise<Competencia>>(),
+    eliminar: vi.fn<() => Promise<Competencia>>(),
+  },
+}));
 
 const mockAreas: AreaCurricular[] = [
-  { id: 'uuid-1', nombre: 'Matemática', descripcion: 'Lógica matemática', vigencia: true },
-  { id: 'uuid-2', nombre: 'Comunicación', descripcion: 'Expresión oral y escrita', vigencia: true },
+  { id: 'uuid-1', nombre: 'Matemática', descripcion: 'Lógica matemática', vigencia: true, competencias: [] },
+  { id: 'uuid-2', nombre: 'Comunicación', descripcion: 'Expresión oral y escrita', vigencia: true, competencias: [] },
 ];
 
 describe('useAreasCurricularesStore', () => {

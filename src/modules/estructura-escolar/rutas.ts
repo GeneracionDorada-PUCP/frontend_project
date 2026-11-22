@@ -22,7 +22,7 @@ export const rutaConfiguracionCurricular: RouteRecordRaw = {
   meta: {
     titulo: 'Configuración curricular',
     roles: ['Director'],
-    menu: true,
+    menu: false,
     menuPadre: 'director-administracion',
     menuActivo: 'director-administracion',
   } satisfies MetaRuta,

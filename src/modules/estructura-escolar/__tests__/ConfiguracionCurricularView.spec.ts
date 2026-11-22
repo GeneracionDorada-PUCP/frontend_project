@@ -8,6 +8,14 @@ import { areaCurricularService } from '@/modules/estructura-escolar/services/are
 import type { AreaCurricular } from '@/modules/estructura-escolar/types/AreaCurricular';
 
 vi.mock('@/modules/estructura-escolar/services/areaCurricularService');
+vi.mock('@/modules/estructura-escolar/services/competenciasService', () => ({
+  competenciasService: {
+    listar: vi.fn<() => Promise<any[]>>().mockResolvedValue([]),
+    crear: vi.fn<() => Promise<any>>(),
+    actualizar: vi.fn<() => Promise<any>>(),
+    eliminar: vi.fn<() => Promise<any>>(),
+  },
+}));
 
 const mockAreas: AreaCurricular[] = [
   {
@@ -15,12 +23,14 @@ const mockAreas: AreaCurricular[] = [
     nombre: 'Matemática',
     descripcion: 'Pensamiento matemático',
     vigencia: true,
+    competencias: [],
   },
   {
     id: 'uuid-2',
     nombre: 'Comunicación',
     descripcion: 'Competencias comunicativas',
     vigencia: true,
+    competencias: [],
   },
 ];
 
@@ -151,7 +161,7 @@ describe('ConfiguracionCurricularView', () => {
     // Clic en Eliminar
     const botonEliminar = wrapper
       .findAll('.tabla__enlace--peligro')
-      .find((b) => b.text() === 'Eliminar');
+      .find((b) => b.text().includes('Eliminar'));
     await botonEliminar?.trigger('click');
 
     // Confirmar eliminación

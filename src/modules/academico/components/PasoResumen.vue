@@ -296,7 +296,7 @@ async function handleFinalizar(): Promise<void> {
 
     <div class="acciones">
       <BaseBoton variante="secundario" :icono="ArrowLeft" @click="emit('anterior')">
-        Paso anterior: Cursos
+        Paso anterior: Configuración curricular
       </BaseBoton>
       <BaseBoton
         :icono="Check"

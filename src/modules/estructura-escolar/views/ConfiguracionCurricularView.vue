@@ -119,12 +119,6 @@ function handleSalir(): void {
       </div>
     </header>
 
-    <BaseAlerta tipo="info">
-      Al eliminar un área curricular se aplica un borrado lógico cambiando su vigencia a falso
-      (PATCH). De esta manera el registro se mantiene en la base de datos sin romper la trazabilidad
-      ni los cursos de años anteriores.
-    </BaseAlerta>
-
     <BaseAlerta v-if="mensaje" :tipo="tipoAlerta">{{ mensaje }}</BaseAlerta>
     <BaseAlerta v-if="avisoExito" tipo="exito">{{ avisoExito }}</BaseAlerta>
 

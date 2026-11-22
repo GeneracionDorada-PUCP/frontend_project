@@ -1,6 +1,37 @@
 /**
- * Tipos para la gestión del catálogo de Áreas Curriculares del MINEDU.
+ * Tipos para la gestión del catálogo de Áreas Curriculares y Competencias del MINEDU.
  */
+
+export interface Competencia {
+  id: string;
+  areaCurricularId: string;
+  nombre: string;
+  descripcion?: string | null;
+  ciclo: string;
+  fechaCreacion?: string;
+  fechaModificacion?: string;
+  fechaEliminacion?: string | null;
+}
+
+export interface CreateCompetenciaDto {
+  areaCurricularId: string;
+  nombre: string;
+  descripcion?: string;
+  ciclo: string;
+}
+
+export interface UpdateCompetenciaDto {
+  areaCurricularId?: string;
+  nombre?: string;
+  descripcion?: string;
+  ciclo?: string;
+}
+
+export interface FiltroCompetencia {
+  areaCurricularId?: string;
+  ciclo?: string;
+  buscar?: string;
+}
 
 export interface AreaCurricular {
   id: string;
@@ -10,6 +41,7 @@ export interface AreaCurricular {
   fechaCreacion?: string;
   fechaModificacion?: string;
   fechaEliminacion?: string | null;
+  competencias?: Competencia[];
 }
 
 export interface CreateAreaCurricularDto {

@@ -1,4 +1,4 @@
-# Frontend: Sistema Web de Gestión Integral para un colegio de educación secundaria
+# Frontend: Sistema Web de Gestión Integral para un colegio de educación secundaria 
 
 Aplicación web (SPA) del proyecto del curso 1INF37, equipo «La Generación Dorada». Se comunica con el backend únicamente por la API REST.
 

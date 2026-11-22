@@ -40,6 +40,16 @@
   --color-primario-35: rgba(30, 64, 175, 0.35);
   --color-secundario-10: rgba(30, 58, 138, 0.1);
 
+  /* Anexo v4.1 §2.7: opacidad del 5 % para superficies grandes (se compone sobre superficie) */
+  --color-primario-5: rgba(30, 64, 175, 0.05);
+  --color-exito-5: rgba(21, 128, 61, 0.05);
+  --color-advertencia-5: rgba(217, 119, 6, 0.05);
+  --color-error-5: rgba(185, 28, 28, 0.05);
+  --color-info-5: rgba(3, 105, 161, 0.05);
+
+  /* Anexo v4.1 §2.4: separadores internos (--color-borde al 60 %) */
+  --color-borde-suave: rgba(226, 232, 240, 0.6);
+
   --color-exito-8: rgba(21, 128, 61, 0.08);
   --color-exito-10: rgba(21, 128, 61, 0.1);
   --color-exito-15: rgba(21, 128, 61, 0.15);
@@ -67,6 +77,7 @@
   --color-menu-texto: rgba(255, 255, 255, 0.7);
   --color-menu-hover: rgba(255, 255, 255, 0.1);
   --color-menu-linea: rgba(255, 255, 255, 0.2);
+  --color-menu-activo-borde: rgba(255, 255, 255, 0.12);
   --color-overlay: rgba(0, 0, 0, 0.5);
   --color-overlay-suave: rgba(0, 0, 0, 0.25);
 
@@ -130,6 +141,16 @@
   --alto-control: 40px;
   --alto-control-sm: 32px;
   --alto-fila: 48px;
+  /* Anexo v4.1: filas amplias, avatares y cabecera de entidad */
+  --alto-fila-tabla: 56px;
+  --alto-fila-persona: 64px;
+  --alto-cabecera-entidad: 80px;
+  --avatar-sm: 32px;
+  --avatar-md: 40px;
+  --avatar-lg: 48px;
+  --avatar-xl: 64px;
+  --indicador-menu-ancho: 4px;
+  --indicador-menu-alto: 20px;
 
   --icono-xs: 12px;
   --icono-sm: 16px;
@@ -137,19 +158,24 @@
   --icono-lg: 24px;
   --icono-xl: 40px;
 
-  /* 2.5 Sombras y elevaciones */
+  /*
+   * 2.5 Sombras y elevaciones (Anexo v4.1 §2.3): teñidas con --color-secundario (#1e3a8a)
+   * en tres niveles. Nivel 1 base, Nivel 2 elevada/interactiva, Nivel 3 flotante.
+   */
   --sombra-ninguna: none;
-  --sombra-sm: 0 1px 3px rgba(15, 23, 42, 0.06);
-  --sombra-md: 0 4px 6px rgba(0, 0, 0, 0.1);
-  --sombra-dropdown: 0 8px 24px rgba(15, 23, 42, 0.12);
-  --sombra-sidebar: 6px 0 15px rgba(0, 0, 0, 0.16);
-  --sombra-drawer: -8px 0 24px rgba(15, 23, 42, 0.16);
-  --sombra-modal: 0 20px 40px rgba(15, 23, 42, 0.18);
+  --sombra-sm: 0 2px 8px rgba(30, 58, 138, 0.08);
+  --sombra-md: 0 8px 20px rgba(30, 58, 138, 0.14);
+  --sombra-dropdown: 0 8px 24px rgba(30, 58, 138, 0.16);
+  --sombra-sidebar: 4px 0 16px rgba(30, 58, 138, 0.16);
+  --sombra-drawer: -8px 0 32px rgba(30, 58, 138, 0.2);
+  --sombra-modal: 0 16px 40px rgba(30, 58, 138, 0.2);
+  --sombra-boton-primario: 0 4px 12px rgba(30, 64, 175, 0.3);
+  --sombra-menu-activo: 0 2px 8px rgba(0, 0, 0, 0.24);
 
-  /* 2.6 Radios de borde */
+  /* 2.6 Radios de borde (Anexo v4.1 §2.6): controles 8 px, contenedores 12 px */
   --radio-xs: 4px;
-  --radio-sm: 6px;
-  --radio-md: 8px;
+  --radio-sm: 8px;
+  --radio-md: 12px;
   --radio-pill: 999px;
   --radio-circulo: 50%;
 
@@ -169,6 +195,9 @@
   --transicion-foco: 200ms;
   --transicion-entrada: 300ms;
   --transicion-salida: 200ms;
+  /* Anexo v4.1 §5.2: elevación de tarjetas clicables */
+  --transicion-elevacion: 200ms ease-out;
+  --desplazamiento-elevacion: -2px;
 
   /* 2.9 Accesibilidad y anillo de foco */
   --anillo-foco: 0 0 0 3px var(--color-primario-15);
@@ -205,7 +234,6 @@
   --radio: var(--radio-sm);
   --radio-modal: var(--radio-md);
   --radio-pildora: var(--radio-pill);
-  --alto-fila-tabla: var(--alto-fila);
   --tamano-icono: var(--icono-md);
   --tamano-icono-menu: var(--icono-md);
   --sombra-tarjeta: var(--sombra-sm);

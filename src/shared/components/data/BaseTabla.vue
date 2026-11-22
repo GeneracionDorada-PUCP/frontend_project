@@ -119,7 +119,7 @@ function handleOrdenar(columna: ColumnaTabla): void {
       <slot name="toolbar" />
     </div>
 
-    <!-- 5.1.1 Contenedor de tabla con borde, radio 6 px y scroll horizontal -->
+    <!-- Anexo v4.1 §3.2.1 Contenedor sin borde, con scroll horizontal -->
     <div
       class="base-tabla__contenedor"
       :class="{
@@ -232,26 +232,37 @@ function handleOrdenar(columna: ColumnaTabla): void {
       </table>
     </div>
 
-    <!-- 5.1.7 Paginación fuera del contenedor, margen superior 16 px -->
-    <slot name="paginacion">
-      <BasePaginacion
-        v-if="mostrarPaginacion"
-        :pagina="pagina!"
-        :total="total!"
-        :tamano-pagina="tamanoPagina"
-        :nombre="nombrePaginacion"
-        :etiqueta="etiquetaPaginacion"
-        @update:pagina="emit('update:pagina', $event)"
-      />
-    </slot>
+    <!-- Anexo v4.1 §3.2.1 Paginación dentro de la tarjeta, con separador superior suave -->
+    <div v-if="mostrarPaginacion || slots.paginacion" class="base-tabla__pie">
+      <slot name="paginacion">
+        <BasePaginacion
+          v-if="mostrarPaginacion"
+          :pagina="pagina!"
+          :total="total!"
+          :tamano-pagina="tamanoPagina"
+          :nombre="nombrePaginacion"
+          :etiqueta="etiquetaPaginacion"
+          @update:pagina="emit('update:pagina', $event)"
+        />
+      </slot>
+    </div>
   </div>
 </template>
 
 <style scoped>
+/*
+ * Anexo v4.1 §3.2.1: la tabla vive dentro de una tarjeta base con padding 0
+ * (Nivel 1, radio 12 px), recortada a las esquinas. Barra de herramientas y
+ * paginación quedan dentro de la tarjeta.
+ */
 .base-tabla-envoltorio {
   display: flex;
   flex-direction: column;
   width: 100%;
+  overflow: hidden;
+  background-color: var(--color-superficie);
+  border-radius: var(--radio-md);
+  box-shadow: var(--sombra-sm);
 }
 
 .base-tabla__toolbar {
@@ -260,16 +271,21 @@ function handleOrdenar(columna: ColumnaTabla): void {
   gap: var(--espaciado-md);
   align-items: center;
   justify-content: space-between;
-  margin-bottom: var(--espaciado-lg);
+  padding: var(--espaciado-2xl);
 }
 
 .base-tabla__contenedor {
   width: 100%;
   overflow-x: auto;
   background-color: var(--color-superficie);
-  border: 1px solid var(--color-borde);
-  border-radius: var(--radio-sm);
+  border: none;
+  border-radius: 0;
   box-shadow: var(--sombra-ninguna);
+}
+
+.base-tabla__pie {
+  padding: var(--espaciado-lg) var(--espaciado-2xl);
+  border-top: 1px solid var(--color-borde-suave);
 }
 
 .base-tabla {
@@ -278,25 +294,37 @@ function handleOrdenar(columna: ColumnaTabla): void {
   text-align: left;
 }
 
-/* 5.1.2 Encabezado de tabla: fondo var(--color-fondo), 14 px / 600, SIN UPPERCASE, altura 48 px, padding 16 px */
+/* Anexo v4.1 §3.2.2 Encabezado: sin relleno, 14 px / 600, texto secundario, altura 48 px */
 .base-tabla :deep(thead th) {
   height: var(--alto-fila);
   padding: 0 var(--espaciado-lg);
   font-family: var(--fuente-base);
   font-size: var(--fuente-secundario);
   font-weight: var(--peso-enfasis);
-  color: var(--color-texto);
+  color: var(--color-texto-secundario);
   text-align: left;
   text-transform: none;
   white-space: nowrap;
-  background-color: var(--color-fondo);
+  background-color: transparent;
   border-bottom: 1px solid var(--color-borde);
 }
 
+.base-tabla :deep(thead th:first-child),
+.base-tabla :deep(tbody td:first-child) {
+  padding-left: var(--espaciado-2xl);
+}
+
+.base-tabla :deep(thead th:last-child),
+.base-tabla :deep(tbody td:last-child) {
+  padding-right: var(--espaciado-2xl);
+}
+
+/* Encabezado fijo: fondo de superficie y Nivel 2 solo al estar fijo sobre el contenido */
 .base-tabla__contenedor--fijo :deep(thead th) {
   position: sticky;
   top: 0;
   z-index: var(--capa-sticky);
+  background-color: var(--color-superficie);
 }
 
 .base-tabla__th--ordenable {
@@ -319,16 +347,12 @@ function handleOrdenar(columna: ColumnaTabla): void {
   height: var(--icono-sm);
 }
 
-/* 5.1.3 Filas y celdas: altura mínima 48 px, padding 16 px, texto 16 px / 400, zebra y hover 8 % */
+/* Anexo v4.1 §3.2.3 Filas: altura mínima 56 px, sin cebra, separadores suaves, hover 8 % */
 .base-tabla :deep(tbody tr) {
-  min-height: var(--alto-fila);
-  height: var(--alto-fila);
+  min-height: var(--alto-fila-tabla);
+  height: var(--alto-fila-tabla);
   background-color: var(--color-superficie);
   transition: background-color var(--transicion-hover) ease-out;
-}
-
-.base-tabla :deep(tbody tr:nth-child(even)) {
-  background-color: var(--color-fondo);
 }
 
 .base-tabla :deep(tbody tr:hover:not(.base-tabla__fila-esqueleto)) {
@@ -339,14 +363,18 @@ function handleOrdenar(columna: ColumnaTabla): void {
   background-color: var(--color-primario-10);
 }
 
+.base-tabla :deep(tbody tr.base-tabla__fila--persona) {
+  height: var(--alto-fila-persona);
+}
+
 .base-tabla :deep(tbody td) {
-  height: var(--alto-fila);
+  height: var(--alto-fila-tabla);
   padding: 0 var(--espaciado-lg);
   font-family: var(--fuente-base);
   font-size: var(--fuente-cuerpo);
   font-weight: var(--peso-normal);
   color: var(--color-texto);
-  border-bottom: 1px solid var(--color-borde);
+  border-bottom: 1px solid var(--color-borde-suave);
 }
 
 .base-tabla :deep(tbody tr:last-child td) {
@@ -399,7 +427,7 @@ function handleOrdenar(columna: ColumnaTabla): void {
   display: inline-flex;
   gap: var(--espaciado-xs);
   align-items: center;
-  padding: 0;
+  padding: var(--espaciado-xs) var(--espaciado-sm);
   font-family: var(--fuente-base);
   font-size: var(--fuente-secundario);
   font-weight: var(--peso-normal);
@@ -408,11 +436,11 @@ function handleOrdenar(columna: ColumnaTabla): void {
   cursor: pointer;
   background: none;
   border: none;
-  border-radius: var(--radio-xs);
+  border-radius: var(--radio-sm);
 }
 
 .base-tabla :deep(.base-tabla__accion:hover:not(:disabled)) {
-  text-decoration: underline;
+  background-color: var(--color-primario-8);
 }
 
 .base-tabla :deep(.base-tabla__accion:focus-visible) {
@@ -428,6 +456,11 @@ function handleOrdenar(columna: ColumnaTabla): void {
 .base-tabla :deep(.base-tabla__accion--eliminar),
 .base-tabla :deep(.base-tabla__accion--peligro) {
   color: var(--color-error);
+}
+
+.base-tabla :deep(.base-tabla__accion--eliminar:hover:not(:disabled)),
+.base-tabla :deep(.base-tabla__accion--peligro:hover:not(:disabled)) {
+  background-color: var(--color-error-8);
 }
 
 .base-tabla :deep(.base-tabla__accion svg) {

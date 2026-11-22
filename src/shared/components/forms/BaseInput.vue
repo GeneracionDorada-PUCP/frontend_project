@@ -96,6 +96,7 @@ function handleAlternarVisibilidad(): void {
   position: relative;
 }
 
+/* Anexo v4.1 §3.3.1 Campo «relleno suave»: fondo gris muy claro en reposo, blanco en foco */
 .base-input {
   width: 100%;
   height: var(--alto-control);
@@ -103,10 +104,11 @@ function handleAlternarVisibilidad(): void {
   font-family: var(--fuente-base);
   font-size: var(--fuente-cuerpo);
   color: var(--color-texto);
-  background-color: var(--color-superficie);
+  background-color: var(--color-fondo);
   border: 1px solid var(--color-borde-campo);
   border-radius: var(--radio-sm);
   transition:
+    background-color var(--transicion-foco) ease-out,
     border-color var(--transicion-foco) ease-out,
     box-shadow var(--transicion-foco) ease-out;
 }
@@ -119,17 +121,25 @@ function handleAlternarVisibilidad(): void {
   color: var(--color-placeholder);
 }
 
+.base-input:hover:not(:disabled):not(:focus) {
+  border-color: var(--color-primario-35);
+}
+
 .base-input:focus {
   outline: none;
+  background-color: var(--color-superficie);
   border-color: var(--color-primario);
   box-shadow: var(--anillo-foco);
 }
 
-.base-input--error {
+.base-input--error,
+.base-input--error:hover:not(:disabled):not(:focus) {
+  background-color: var(--color-error-5);
   border-color: var(--color-error);
 }
 
 .base-input--error:focus {
+  background-color: var(--color-error-5);
   border-color: var(--color-error);
   box-shadow: 0 0 0 3px var(--color-error-15);
 }
@@ -138,7 +148,7 @@ function handleAlternarVisibilidad(): void {
   color: var(--color-deshabilitado-texto);
   cursor: not-allowed;
   background-color: var(--color-superficie-neutra);
-  border-color: var(--color-borde-campo);
+  border-color: var(--color-borde);
 }
 
 .base-input:disabled::placeholder {

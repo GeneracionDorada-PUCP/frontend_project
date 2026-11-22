@@ -93,7 +93,10 @@ function handleClick(evento: MouseEvent | KeyboardEvent): void {
   <article
     v-else-if="variante === 'kpi'"
     class="base-card base-card--kpi"
-    :class="{ 'base-card--clicable': clicable }"
+    :class="[
+      { 'base-card--clicable': clicable },
+      tonoIcono !== 'primario' ? `base-card--semantica base-card--semantica-${tonoIcono}` : '',
+    ]"
     :role="clicable ? 'button' : undefined"
     :tabindex="clicable ? 0 : undefined"
     @click="handleClick"
@@ -170,32 +173,42 @@ function handleClick(evento: MouseEvent | KeyboardEvent): void {
 </template>
 
 <style scoped>
-/* 5.3.1 Tarjeta base */
+/* Anexo v4.1 §3.1.1 Tarjeta base: sin borde, sombra Nivel 1, radio de contenedor (12 px) */
 .base-card {
   display: flex;
   flex-direction: column;
   padding: var(--espaciado-2xl);
   background-color: var(--color-superficie);
-  border: 1px solid var(--color-borde);
+  border: none;
   border-radius: var(--radio-md);
   box-shadow: var(--sombra-sm);
   transition:
-    border-color var(--transicion-hover) ease-out,
-    box-shadow var(--transicion-hover) ease-out;
+    box-shadow var(--transicion-elevacion),
+    transform var(--transicion-elevacion);
 }
 
 .base-card--clicable {
   cursor: pointer;
 }
 
-.base-card--clicable:hover {
-  border-color: var(--color-primario);
-  box-shadow: var(--sombra-md);
+/* Solo con puntero: Nivel 2 + elevación de 2 px (sin cambio de layout) */
+@media (hover: hover) {
+  .base-card--clicable:hover {
+    box-shadow: var(--sombra-md);
+    transform: translateY(var(--desplazamiento-elevacion));
+  }
 }
 
 .base-card--clicable:focus-visible {
   outline: var(--contorno-foco);
   outline-offset: 2px;
+  box-shadow: var(--sombra-md);
+}
+
+.base-card--clicable:active {
+  box-shadow: var(--sombra-sm);
+  transform: none;
+  transition-duration: var(--transicion-activo);
 }
 
 .base-card__cabecera {
@@ -209,7 +222,7 @@ function handleClick(evento: MouseEvent | KeyboardEvent): void {
 
 .base-card__cabecera--separador {
   padding-bottom: var(--espaciado-lg);
-  border-bottom: 1px solid var(--color-borde);
+  border-bottom: 1px solid var(--color-borde-suave);
 }
 
 .base-card__cabecera-textos {
@@ -248,7 +261,7 @@ function handleClick(evento: MouseEvent | KeyboardEvent): void {
 .base-card__pie {
   padding-top: var(--espaciado-lg);
   margin-top: var(--espaciado-lg);
-  border-top: 1px solid var(--color-borde);
+  border-top: 1px solid var(--color-borde-suave);
 }
 
 /* 5.3.2 Tarjeta de acceso rápido */
@@ -276,7 +289,7 @@ function handleClick(evento: MouseEvent | KeyboardEvent): void {
   color: var(--color-texto-secundario);
 }
 
-/* Contenedor de icono 40 × 40 px */
+/* Contenedor de icono 40 × 40 px (radio de contenedor 12 px, por token) */
 .base-card__icono-caja {
   display: inline-flex;
   flex-shrink: 0;
@@ -319,10 +332,51 @@ function handleClick(evento: MouseEvent | KeyboardEvent): void {
   height: var(--icono-lg);
 }
 
-/* 5.3.3 Tarjeta KPI / resumen: padding 20 px */
+/* Anexo v4.1 §5.3: en hover el contenedor del icono invierte colores */
+.base-card--acceso .base-card__icono-caja {
+  transition:
+    color var(--transicion-hover) ease-out,
+    background-color var(--transicion-hover) ease-out;
+}
+
+@media (hover: hover) {
+  .base-card--acceso:hover .base-card__icono-caja--acceso {
+    color: var(--color-texto-inverso);
+    background-color: var(--color-primario);
+  }
+}
+
+/* Anexo v4.1 §3.1.2 Tarjeta KPI: padding 24 px */
 .base-card--kpi {
   gap: var(--espaciado-sm);
-  padding: var(--espaciado-xl);
+  padding: var(--espaciado-2xl);
+}
+
+/* KPI semántica: fondo pastel al 5 %; el icono va sobre superficie en el color del estado */
+.base-card--semantica-exito {
+  background-color: var(--color-exito-5);
+}
+
+.base-card--semantica-advertencia {
+  background-color: var(--color-advertencia-5);
+}
+
+.base-card--semantica-error {
+  background-color: var(--color-error-5);
+}
+
+.base-card--semantica-info {
+  background-color: var(--color-info-5);
+}
+
+.base-card--semantica .base-card__icono-caja {
+  background-color: var(--color-superficie);
+}
+
+/* Regla de contraste 2.7: sobre un tinte, las etiquetas y pies usan --color-texto */
+.base-card--semantica .base-card__kpi-etiqueta,
+.base-card--semantica .base-card__kpi-pie {
+  color: var(--color-texto);
 }
 
 .base-card__kpi-fila {
@@ -375,6 +429,10 @@ function handleClick(evento: MouseEvent | KeyboardEvent): void {
 @media (prefers-reduced-motion: reduce) {
   .base-card {
     transition: none;
+  }
+
+  .base-card--clicable:hover {
+    transform: none;
   }
 }
 </style>

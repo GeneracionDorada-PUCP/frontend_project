@@ -64,6 +64,8 @@ withDefaults(defineProps<Props>(), {
   border-radius: var(--radio-sm);
   transition:
     filter var(--transicion-hover) ease-out,
+    box-shadow var(--transicion-hover) ease-out,
+    background-color var(--transicion-hover) ease-out,
     transform var(--transicion-activo) ease-out;
 }
 
@@ -77,7 +79,20 @@ withDefaults(defineProps<Props>(), {
   filter: brightness(0.95);
 }
 
+/* Anexo v4.1 §5.3: primario = brillo + sombra; secundario = fondo tintado (solo con puntero) */
+@media (hover: hover) {
+  .base-boton--primario:hover:not(:disabled) {
+    box-shadow: var(--sombra-boton-primario);
+  }
+
+  .base-boton--secundario:hover:not(:disabled) {
+    background-color: var(--color-primario-5);
+    filter: none;
+  }
+}
+
 .base-boton:active:not(:disabled) {
+  box-shadow: none;
   transform: translateY(1px);
 }
 

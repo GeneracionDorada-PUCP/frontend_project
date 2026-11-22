@@ -467,10 +467,11 @@ onBeforeUnmount(() => {
   color: var(--color-texto);
   text-align: left;
   cursor: pointer;
-  background-color: var(--color-superficie);
+  background-color: var(--color-fondo);
   border: 1px solid var(--color-borde-campo);
   border-radius: var(--radio-sm);
   transition:
+    background-color var(--transicion-foco) ease-out,
     border-color var(--transicion-foco) ease-out,
     box-shadow var(--transicion-foco) ease-out;
 }
@@ -479,19 +480,27 @@ onBeforeUnmount(() => {
   color: var(--color-placeholder);
 }
 
+.base-select__control:hover:not(:disabled):not([aria-expanded='true']) {
+  border-color: var(--color-primario-35);
+}
+
 .base-select__control:focus-visible,
 .base-select__control[aria-expanded='true'] {
   outline: none;
+  background-color: var(--color-superficie);
   border-color: var(--color-primario);
   box-shadow: var(--anillo-foco);
 }
 
-.base-select__control--error {
+.base-select__control--error,
+.base-select__control--error:hover:not(:disabled) {
+  background-color: var(--color-error-5);
   border-color: var(--color-error);
 }
 
 .base-select__control--error:focus-visible,
 .base-select__control--error[aria-expanded='true'] {
+  background-color: var(--color-error-5);
   border-color: var(--color-error);
   box-shadow: 0 0 0 3px var(--color-error-15);
 }
@@ -500,7 +509,7 @@ onBeforeUnmount(() => {
   color: var(--color-deshabilitado-texto);
   cursor: not-allowed;
   background-color: var(--color-superficie-neutra);
-  border-color: var(--color-borde-campo);
+  border-color: var(--color-borde);
 }
 
 .base-select__texto {
@@ -553,7 +562,7 @@ onBeforeUnmount(() => {
   z-index: var(--capa-dropdown);
   min-width: 200px;
   background-color: var(--color-superficie);
-  border: 1px solid var(--color-borde);
+  border: none;
   border-radius: var(--radio-md);
   box-shadow: var(--sombra-dropdown);
 }
@@ -564,7 +573,7 @@ onBeforeUnmount(() => {
   position: relative;
   padding: var(--espaciado-xs);
   margin-bottom: var(--espaciado-xs);
-  border-bottom: 1px solid var(--color-borde);
+  border-bottom: 1px solid var(--color-borde-suave);
 }
 
 .base-select__icono-busqueda {

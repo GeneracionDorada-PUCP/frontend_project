@@ -25,6 +25,9 @@ const OPCIONES_PARA_BUSCADOR = 8;
 /** Separación mínima, en píxeles, entre la lista y el borde de la ventana. */
 const MARGEN_VENTANA = 12;
 
+/** Separación, en píxeles, entre el control y su lista. */
+const ESPACIO_CONTROL = 4;
+
 /** Alto mínimo, en píxeles, que se deja a las opciones cuando la lista se achica para caber. */
 const ALTURA_MINIMA_LISTA = 120;
 
@@ -52,6 +55,9 @@ const lista = ref<HTMLElement | null>(null);
 // cabe completa, se limita su alto para que no salga de la ventana.
 const abreHaciaArriba = ref(false);
 const alturaMaximaLista = ref<number | null>(null);
+// La lista se dibuja con posición fija, anclada al control: así no la recorta el contenedor donde esté el selector
+// (una ventana o una tarjeta con desplazamiento) y se ve completa.
+const anclaje = ref<{ izquierda: number; ancho: number; borde: number } | null>(null);
 const buscador = ref<HTMLInputElement | null>(null);
 
 const idGenerado = useId();
@@ -135,6 +141,7 @@ function ubicarPanel(): void {
     return;
   }
   const rectangulo = control.getBoundingClientRect();
+  anclar(rectangulo);
   const espacioAbajo = window.innerHeight - rectangulo.bottom - MARGEN_VENTANA;
   const espacioArriba = rectangulo.top - MARGEN_VENTANA;
   const alturaPanel = panel.value.offsetHeight;
@@ -143,11 +150,42 @@ function ubicarPanel(): void {
   }
 
   abreHaciaArriba.value = espacioArriba > espacioAbajo;
+  anclar(rectangulo);
   const espacioDisponible = abreHaciaArriba.value ? espacioArriba : espacioAbajo;
   // Lo que ocupa el panel además de las opciones: el buscador y los bordes.
   const alturaFija = alturaPanel - lista.value.offsetHeight;
   alturaMaximaLista.value = Math.max(ALTURA_MINIMA_LISTA, espacioDisponible - alturaFija);
 }
+
+/** Coloca la lista pegada al control, debajo o encima según `abreHaciaArriba`. */
+function anclar(rectangulo: DOMRect = boton.value!.getBoundingClientRect()): void {
+  anclaje.value = {
+    izquierda: rectangulo.left,
+    ancho: rectangulo.width,
+    borde: abreHaciaArriba.value
+      ? window.innerHeight - rectangulo.top + ESPACIO_CONTROL
+      : rectangulo.bottom + ESPACIO_CONTROL,
+  };
+}
+
+/** Si la página o una ventana se desplaza o cambia de tamaño con la lista abierta, la lista sigue al control. */
+function seguirAlControl(): void {
+  if (abierto.value && boton.value) {
+    anclar();
+  }
+}
+
+const estiloPanel = computed(() => {
+  const a = anclaje.value;
+  if (!a) {
+    return undefined;
+  }
+  return {
+    left: `${a.izquierda}px`,
+    width: `${a.ancho}px`,
+    ...(abreHaciaArriba.value ? { bottom: `${a.borde}px` } : { top: `${a.borde}px` }),
+  };
+});
 
 async function abrir(): Promise<void> {
   if (bloqueado.value || abierto.value) {
@@ -173,6 +211,7 @@ function cerrar(devolverFoco = true): void {
     return;
   }
   abierto.value = false;
+  anclaje.value = null;
   consulta.value = '';
   indiceActivo.value = -1;
   if (devolverFoco) {
@@ -290,8 +329,16 @@ watch(bloqueado, (estaBloqueado) => {
   }
 });
 
-onMounted(() => document.addEventListener('pointerdown', handleClicFuera));
-onBeforeUnmount(() => document.removeEventListener('pointerdown', handleClicFuera));
+onMounted(() => {
+  document.addEventListener('pointerdown', handleClicFuera);
+  window.addEventListener('resize', seguirAlControl);
+  window.addEventListener('scroll', seguirAlControl, true);
+});
+onBeforeUnmount(() => {
+  document.removeEventListener('pointerdown', handleClicFuera);
+  window.removeEventListener('resize', seguirAlControl);
+  window.removeEventListener('scroll', seguirAlControl, true);
+});
 </script>
 
 <template>
@@ -344,6 +391,7 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', handleClicFuer
         ref="panel"
         class="base-select__panel"
         :class="{ 'base-select__panel--arriba': abreHaciaArriba }"
+        :style="estiloPanel"
       >
         <div v-if="tieneBuscador" class="base-select__busqueda">
           <Search class="base-select__icono-busqueda" aria-hidden="true" />
@@ -480,10 +528,7 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', handleClicFuer
 }
 
 .base-select__panel {
-  position: absolute;
-  top: calc(100% + var(--espacio-xs));
-  right: 0;
-  left: 0;
+  position: fixed;
   z-index: var(--z-lista);
   background-color: var(--color-superficie);
   border: 1px solid var(--color-borde);
@@ -492,10 +537,6 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', handleClicFuer
 }
 
 /* Sin espacio debajo del selector, la lista se abre por encima. */
-.base-select__panel--arriba {
-  top: auto;
-  bottom: calc(100% + var(--espacio-xs));
-}
 
 .base-select__busqueda {
   position: relative;

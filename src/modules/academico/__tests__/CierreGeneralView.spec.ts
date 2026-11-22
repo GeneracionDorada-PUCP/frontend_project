@@ -8,6 +8,7 @@ import { libretaNotasService } from '../services/libretaNotasService';
 import { periodoAcademicoService } from '../services/periodoAcademicoService';
 import type { FilaCierreGeneral, VerificacionCierreGeneral } from '../types/CierreGeneral';
 import CierreGeneralView from '../views/CierreGeneralView.vue';
+import BaseSelect from '@/shared/components/forms/BaseSelect.vue';
 
 function fila(extra: Partial<FilaCierreGeneral> = {}): FilaCierreGeneral {
   return {
@@ -21,6 +22,7 @@ function fila(extra: Partial<FilaCierreGeneral> = {}): FilaCierreGeneral {
     estadoFinalizacion: 'FINALIZADO',
     bloquea: false,
     motivo: null,
+    detalleBloqueos: [],
     ...extra,
   };
 }
@@ -37,6 +39,7 @@ function verificacion(extra: Partial<VerificacionCierreGeneral> = {}): Verificac
     asignaciones: [fila()],
     resumen: { total: 1, finalizadas: 1, enProceso: 0, noEvaluables: 0, incompletas: 0 },
     ...extra,
+    bloqueosAnuales: extra.bloqueosAnuales ?? [],
   };
 }
 
@@ -59,8 +62,9 @@ async function montar(respuesta: VerificacionCierreGeneral) {
   vi.spyOn(libretaNotasService, 'listarAnios').mockResolvedValue([
     { id: 'anio', anio: 2026, estado: 'ACTIVO' },
   ]);
+  vi.spyOn(libretaNotasService, 'listarSecciones').mockResolvedValue([]);
   vi.spyOn(periodoAcademicoService, 'listarPeriodos').mockResolvedValue([
-    { id: 'p1', anioEscolarId: 'anio', orden: 1, estado: 'ABIERTO', fechaInicio: '', fechaFin: '' },
+    { id: 'p1', anioEscolarId: 'anio', orden: 1, estado: respuesta.estado, fechaInicio: '', fechaFin: '' },
     {
       id: 'p2',
       anioEscolarId: 'anio',
@@ -74,6 +78,7 @@ async function montar(respuesta: VerificacionCierreGeneral) {
   const wrapper = mount(CierreGeneralView, {
     global: {
       stubs: {
+        teleport: true,
         LibretaConsulta: { template: '<div class="libreta-stub" />' },
         BaseModalConfirmacion: {
           props: ['modelValue'],
@@ -93,6 +98,22 @@ function botonCerrar(wrapper: Awaited<ReturnType<typeof montar>>) {
 }
 
 describe('Cierre general del Director', () => {
+  it('ofrece abrir B2 tras cerrar B1 y solicita confirmación', async () => {
+    const abrir = vi.spyOn(cierreGeneralService, 'abrir').mockResolvedValue();
+    const wrapper = await montar(verificacion({ estado: 'CERRADO' }));
+    const boton = wrapper.findAll('button').find(b => b.text().startsWith('Abrir '));
+    expect(boton).toBeDefined();
+    await boton!.trigger('click');
+    expect(abrir).not.toHaveBeenCalled();
+    await wrapper.find('.confirmar-stub').trigger('click');
+    await flushPromises();
+    expect(abrir).toHaveBeenCalledWith('p2');
+  });
+
+  it('no ofrece apertura mientras B1 siga abierto', async () => {
+    const wrapper = await montar(verificacion());
+    expect(wrapper.findAll('button').some(b => b.text().includes('Abrir Bimestre'))).toBe(false);
+  });
   beforeEach(() => setActivePinia(createPinia()));
   afterEach(() => vi.restoreAllMocks());
 
@@ -100,9 +121,75 @@ describe('Cierre general del Director', () => {
     const wrapper = await montar(bloqueada);
 
     expect(wrapper.text()).toContain('Física');
-    expect(wrapper.text()).toContain('El docente aún no finaliza el curso');
+    expect(wrapper.text()).toContain('El docente debe finalizar su curso');
     expect(botonCerrar(wrapper)!.attributes('disabled')).toBeDefined();
-    expect(wrapper.findAll('tbody tr')[0]!.text()).toContain('Física');
+    expect(wrapper.find('[aria-label="Cursos del bimestre"] tbody tr').text()).toContain('Física');
+  });
+
+  it('agrupa las validaciones anuales por causa, area y competencia', async () => {
+    const wrapper = await montar(verificacion({
+      bloqueosAnuales: [
+        {
+          matriculaId: 'mat-1',
+          estudiante: 'Ana Perez',
+          grado: '5to',
+          seccion: 'A',
+          area: 'Matematica',
+          competencia: 'Resuelve problemas de cantidad',
+          bloqueos: ['RESULTADO_CALIFICADO_SIN_NIVEL: periodo 4', 'COBERTURA_ANUAL_INSUFICIENTE'],
+        },
+        {
+          matriculaId: 'mat-2',
+          estudiante: 'Luis Diaz',
+          grado: '5to',
+          seccion: 'A',
+          area: 'Matematica',
+          competencia: 'Resuelve problemas de cantidad',
+          bloqueos: ['RESULTADO_CALIFICADO_SIN_NIVEL: periodo 4'],
+        },
+      ],
+    }));
+
+    expect(wrapper.text()).toContain('Resultado sin nivel de logro');
+    expect(wrapper.text()).toContain('Cobertura anual insuficiente');
+    const kpis = wrapper.findAll('.cierre-general__bloqueo-kpi').map((kpi) => kpi.text());
+    expect(kpis).toContain('2resultados sin nivel');
+    expect(kpis).toContain('1coberturas insuficientes');
+    expect(wrapper.text()).toContain('Ana Perez');
+    expect(wrapper.text()).toContain('Luis Diaz');
+  });
+
+  it('muestra nombres en el detalle sin publicar identificadores en la tabla', async () => {
+    const wrapper = await montar(
+      verificacion({
+        asignaciones: [
+          fila({
+            bloquea: true,
+            estadoFinalizacion: 'EN_PROCESO',
+            motivo: 'El docente aún no finaliza el curso',
+            detalleBloqueos: [
+              {
+                matriculaId: 'mat-1',
+                estudiante: 'Ana Pérez',
+                competenciaId: 'comp-1',
+                competencia: 'Gestiona datos',
+                estado: 'PENDIENTE',
+                entregables: [{ id: 'ent-1', titulo: 'Informe' }],
+              },
+            ],
+          }),
+        ],
+      }),
+    );
+
+    expect(wrapper.text()).not.toContain('mat-1');
+    expect(wrapper.text()).not.toContain('comp-1');
+    await wrapper.find('[aria-label="Cursos del bimestre"] button').trigger('click');
+    await flushPromises();
+    expect(wrapper.text()).toContain('Ana Pérez');
+    expect(wrapper.text()).toContain('Gestiona datos');
+    expect(wrapper.text()).toContain('Informe');
+    expect(wrapper.text()).not.toContain('(ent-1)');
   });
 
   it('cierra el bimestre seleccionado tras confirmar', async () => {
@@ -156,6 +243,41 @@ describe('Cierre general del Director', () => {
     expect(botonCerrar(wrapper)!.attributes('disabled')).toBeUndefined();
   });
 
+  it('filtra la consulta por sección y docente sin habilitar el cierre global', async () => {
+    const wrapper = await montar(verificacion({
+      puedeCerrar: false,
+      asignaciones: [
+        fila({ grado: '5.º', seccion: 'A', docente: 'Ana Torres' }),
+        fila({ asignacionCursoId: 'a2', curso: 'Física', grado: '4.º', seccion: 'A', docente: 'Luis Pérez', estadoFinalizacion: 'EN_PROCESO', bloquea: true }),
+      ],
+    }));
+    const seccion = wrapper.findAllComponents(BaseSelect).find(s => s.props('etiqueta') === 'Sección')!;
+    seccion.vm.$emit('update:modelValue', '5.º · A');
+    await flushPromises();
+    const tablas = wrapper.findAll('[aria-label="Cursos del bimestre"]');
+    expect(tablas).toHaveLength(1);
+    expect(tablas[0]!.text()).toContain('Biología');
+    expect(tablas[0]!.text()).not.toContain('Física');
+    expect(botonCerrar(wrapper)!.attributes('disabled')).toBeDefined();
+    const docente = wrapper.findAllComponents(BaseSelect).find(s => s.props('etiqueta') === 'Docente')!;
+    docente.vm.$emit('update:modelValue', 'Luis Pérez');
+    await flushPromises();
+    expect(wrapper.text()).toContain('No hay asignaciones que coincidan');
+    expect(cierreGeneralService.verificar).toHaveBeenLastCalledWith('p1');
+  });
+
+  it('todas las asignaciones finalizadas no habilitan el cierre si el backend lo deniega', async () => {
+    const wrapper = await montar(verificacion({ puedeCerrar: false, asignaciones: [fila({ bloquea: true })] }));
+    expect(wrapper.text()).toContain('consolidación oficial por revisar');
+    expect(botonCerrar(wrapper)!.attributes('disabled')).toBeDefined();
+  });
+
+  it('habilita cerrar exclusivamente cuando el backend declara el periodo listo', async () => {
+    const wrapper = await montar(verificacion());
+    expect(wrapper.text()).toContain('El backend confirma que el Director puede cerrar');
+    expect(botonCerrar(wrapper)!.attributes('disabled')).toBeUndefined();
+  });
+
   it('un bimestre por abrir no se puede cerrar', async () => {
     const wrapper = await montar(verificacion({ estado: 'POR_ABRIR', puedeCerrar: false }));
 
@@ -166,7 +288,11 @@ describe('Cierre general del Director', () => {
   it('la pestaña Libreta abre la consulta de libretas', async () => {
     const wrapper = await montar(verificacion());
 
-    await wrapper.findAll('.cierre-general__pestana')[1]!.trigger('click');
+    const pestanaLibreta = wrapper
+      .findAll('[role="tab"]')
+      .find((pestana) => pestana.text().includes('Libreta'));
+    expect(pestanaLibreta).toBeDefined();
+    await pestanaLibreta!.trigger('click');
 
     expect(wrapper.find('.libreta-stub').exists()).toBe(true);
   });

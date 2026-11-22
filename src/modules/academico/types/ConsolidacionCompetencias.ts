@@ -14,6 +14,7 @@ export type EstadoValidacionCompetencia =
 export type EstadoCompetenciaBimestre =
   | 'PENDIENTE_VALIDAR'
   | 'VALIDADA'
+  | 'CALCULADA'
   | 'NO_TRABAJADA';
 
 /**
@@ -59,6 +60,8 @@ export interface EstudianteConsolidacionCompetencia {
   modaSugerida: ModaSugerida;
   nivelFinal: NivelLogroCNEB | null;
   estadoValidacion: EstadoValidacionCompetencia;
+  /** Indica si el nivel fue confirmado explícitamente por un docente. */
+  esValidacionManual: boolean;
   observacion: string;
   ultimoDocente: string | null;
   fechaModificacion: string | null;

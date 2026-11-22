@@ -52,7 +52,8 @@ function descripcionClase(celda: CeldaGrilla): string {
   const curso = props.nombreCurso(celda.celda.componenteId);
   const docente = props.nombreDocente(celda.celda.docenteId);
   const parte = celda.partes > 1 ? `, parte ${celda.parte} de ${celda.partes}` : '';
-  return `${etiquetaDia(celda.dia)}: ${curso}, ${docente}, ${celda.celda.alto} h${parte}`;
+  const aula = celda.celda.espacio ? `, ${celda.celda.espacio.nombre}` : '';
+  return `${etiquetaDia(celda.dia)}: ${curso}, ${docente}${aula}, ${celda.celda.alto} h${parte}`;
 }
 
 function handleSeleccionar(celda: CeldaGrilla): void {
@@ -107,6 +108,15 @@ function handleSeleccionar(celda: CeldaGrilla): void {
       >
         <span class="grilla__curso">{{ nombreCurso(celda.celda.componenteId) }}</span>
         <span class="grilla__docente">{{ nombreDocente(celda.celda.docenteId) }}</span>
+        <span
+          class="grilla__aula"
+          :class="{ 'grilla__aula--falta': !celda.celda.espacio }"
+          :title="
+            celda.celda.espacio?.origen === 'PROPIA' ? 'Espacio propio de la clase' : undefined
+          "
+        >
+          {{ celda.celda.espacio?.nombre ?? 'Sin aula' }}
+        </span>
       </button>
 
       <button
@@ -252,5 +262,15 @@ function handleSeleccionar(celda: CeldaGrilla): void {
 .grilla__docente {
   font-size: var(--texto-pequeno);
   color: var(--color-texto-secundario);
+}
+
+.grilla__aula {
+  font-size: var(--texto-pequeno);
+  color: var(--color-texto-secundario);
+}
+
+.grilla__aula--falta {
+  font-style: italic;
+  color: var(--color-advertencia-texto);
 }
 </style>

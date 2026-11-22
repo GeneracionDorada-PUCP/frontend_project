@@ -24,7 +24,6 @@ import BaseCampo from '@/shared/components/forms/BaseCampo.vue';
 import BaseBoton from '@/shared/components/forms/BaseBoton.vue';
 import BaseInput from '@/shared/components/forms/BaseInput.vue';
 import { useErrorApi } from '@/shared/composables/useErrorApi';
-import CampoSeleccion from '@/modules/matricula/components/CampoSeleccion.vue';
 import EtiquetaEstado from '@/modules/matricula/components/EtiquetaEstado.vue';
 import TablaObligaciones from '@/modules/matricula/components/TablaObligaciones.vue';
 import TarjetaSeccion from '@/modules/matricula/components/TarjetaSeccion.vue';
@@ -59,7 +58,6 @@ const cargando = ref(true);
 const procesando = ref(false);
 const exito = ref('');
 const porcentaje = ref('0');
-const seccionId = ref('');
 const editandoDescuento = ref(false);
 const mostrarObservacion = ref(false);
 const observacion = ref('');
@@ -114,18 +112,14 @@ const pensionPrevia = computed(() =>
     : null,
 );
 
-const opcionesSeccion = computed(() =>
-  (revision.value?.seccionesDisponibles ?? []).map((s) => ({
-    valor: s.id,
-    texto: `Sección ${s.nombre} — ${s.vacantes} vacante${s.vacantes === 1 ? '' : 's'} de ${s.aforo}`,
-    deshabilitada: s.vacantes === 0,
-  })),
+const hayVacantesDisponibles = computed(() =>
+  (revision.value?.seccionesDisponibles ?? []).some((s) => s.vacantes > 0),
 );
 
 const puedeAprobar = computed(
   () =>
     pendiente.value &&
-    Boolean(seccionId.value) &&
+    hayVacantesDisponibles.value &&
     !errorPorcentaje.value &&
     revision.value?.tarifas !== null &&
     (revision.value?.impedimentos.length ?? 0) === 0,
@@ -145,7 +139,6 @@ const errorObservacion = computed(() => {
 function aplicarRevision(datos: RevisionSolicitud): void {
   revision.value = datos;
   porcentaje.value = String(datos.porcentajeDescuento);
-  seccionId.value = datos.seccionAsignada?.id ?? datos.seccionSugeridaId ?? '';
 }
 
 async function cargarCobros(): Promise<void> {
@@ -167,7 +160,7 @@ async function cargar(): Promise<void> {
   }
 }
 
-watch([porcentaje, seccionId, observacion], () => {
+watch([porcentaje, observacion], () => {
   limpiarError();
   exito.value = '';
 });
@@ -186,12 +179,11 @@ async function confirmarAprobacion(): Promise<void> {
   try {
     aplicarRevision(
       await matriculaService.aprobar(matriculaId.value, {
-        seccionGradoAnioId: seccionId.value,
         porcentajeDescuento: Number(porcentaje.value),
       }),
     );
     await cargarCobros();
-    exito.value = 'Ficha aprobada. Se emitió la orden de pago y la familia ya la ve en su portal.';
+    exito.value = 'Ficha aprobada. Se asignó la sección con mayor disponibilidad y se emitió la orden de pago.';
     aprobacionCompletada.value = true;
   } catch (error: unknown) {
     manejarError(error);
@@ -355,6 +347,36 @@ onMounted(cargar);
 
           <TarjetaSeccion
             :paso="2"
+            titulo="Asignación de sección"
+            :descripcion="`Aula del ${revision.gradoDestino?.nombre ?? 'grado destino'} en ${revision.anio}`"
+          >
+            <template #acciones><span class="revision__insignia">AUTOMÁTICA</span></template>
+            <div v-if="pendiente" class="revision__seccion">
+              <BaseInput
+                model-value="Asignación automática (sección con mayor cantidad de vacantes libres)"
+                etiqueta="Criterio de asignación"
+                deshabilitado
+              />
+              <p class="revision__nota">
+                Al aprobar la ficha, el sistema asignará automáticamente la sección del
+                {{ revision.gradoDestino?.nombre ?? 'grado destino' }} con mayor disponibilidad de
+                cupos.
+              </p>
+            </div>
+            <BaseInput
+              v-else
+              :model-value="
+                revision.seccionAsignada
+                  ? `${revision.gradoDestino?.nombre ?? ''} — Sección ${revision.seccionAsignada.nombre}`
+                  : 'Sin sección asignada'
+              "
+              etiqueta="Sección asignada"
+              deshabilitado
+            />
+          </TarjetaSeccion>
+
+          <TarjetaSeccion
+            :paso="3"
             titulo="Datos complementarios"
             descripcion="Revisión y cotejo de cambios enviados por la familia"
           >
@@ -443,7 +465,7 @@ onMounted(cargar);
 
           <TarjetaSeccion
             v-if="revision.documentos.length > 0"
-            :paso="3"
+            :paso="4"
             titulo="Documentos del estudiante"
             descripcion="Adjuntados por la familia en PDF"
           >
@@ -543,14 +565,10 @@ onMounted(cargar);
                 }}
                 cuotas)
               </p>
-              <CampoSeleccion
-                v-model="seccionId"
-                etiqueta="Sección asignada"
-                obligatorio
-                placeholder="Seleccione la sección"
-                :opciones="opcionesSeccion"
-                :deshabilitado="!pendiente"
-              />
+              <p v-if="pendiente && !hayVacantesDisponibles" class="orden__aviso">
+                <Info aria-hidden="true" />
+                No quedan vacantes disponibles en las secciones de este grado.
+              </p>
               <div v-if="revision.tarifas" class="orden__fecha">
                 <span>
                   Fecha límite de pago
@@ -562,8 +580,8 @@ onMounted(cargar);
               </div>
               <p class="orden__info">
                 <Info aria-hidden="true" />
-                Al confirmar, se generará la orden de pago oficial y la familia la verá en su portal
-                para pagarla.
+                Al confirmar, se asignará automáticamente la sección con mayor disponibilidad y se
+                generará la orden de pago oficial.
               </p>
             </template>
 
@@ -1331,5 +1349,25 @@ onMounted(cargar);
   .orden {
     position: static;
   }
+}
+.revision__seccion {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-sm);
+  max-width: 480px;
+}
+
+.orden__aviso {
+  display: flex;
+  gap: var(--espacio-xs);
+  align-items: flex-start;
+  font-size: var(--texto-pequeno);
+  color: var(--color-advertencia);
+}
+
+.orden__aviso svg {
+  flex-shrink: 0;
+  width: 16px;
+  height: 16px;
 }
 </style>

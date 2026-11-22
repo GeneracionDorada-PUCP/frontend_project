@@ -35,6 +35,9 @@ export interface SeccionGradoAnio {
   gradoId: string;
   anioEscolarId: string;
   tutorDocenteId?: string | null;
+  /** Espacio (aula) base de la sección. */
+  espacioId?: string | null;
+  espacio?: { id: string; nombre: string; capacidad: number } | null;
   grado?: Grado;
   docente?: {
     id: string;
@@ -50,9 +53,10 @@ export interface CrearSeccionDto {
   gradoId: string;
   anioEscolarId: string;
   tutorDocenteId?: string | null;
+  espacioId?: string | null;
 }
 
 /** El servicio backend actual solo aplica nombre, aforo y tutor al editar. */
 export type EditarSeccionDto = Partial<
-  Pick<CrearSeccionDto, 'nombre' | 'aforo' | 'tutorDocenteId'>
+  Pick<CrearSeccionDto, 'nombre' | 'aforo' | 'tutorDocenteId' | 'espacioId'>
 >;

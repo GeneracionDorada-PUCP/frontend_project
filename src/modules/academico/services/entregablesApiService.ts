@@ -8,6 +8,7 @@ import type {
 } from '../types/Entregable';
 import type {
   AsignacionDocenteApiDto,
+  AdvertenciasCoberturaMinimaApiDto,
   CompetenciaApiDto,
   EntregableApiDto,
   EstadoEntregableApi,
@@ -143,5 +144,16 @@ export const entregablesApiService = {
       areaCurricularId: dto.areaCurricularId,
       ciclo: dto.ciclo,
     }));
+  },
+
+  async obtenerAdvertenciasCoberturaMinima(
+    asignacionCursoId: string,
+    periodoAcademicoId: string,
+  ): Promise<AdvertenciasCoberturaMinimaApiDto> {
+    const { data } = await http.get<AdvertenciasCoberturaMinimaApiDto>(
+      '/entregable/advertencias-cobertura-minima',
+      { params: { asignacionCursoId, periodoAcademicoId } },
+    );
+    return data;
   },
 };

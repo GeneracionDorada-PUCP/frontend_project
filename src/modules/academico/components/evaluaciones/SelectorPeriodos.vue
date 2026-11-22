@@ -2,7 +2,7 @@
 import { computed } from 'vue';
 
 import type { PeriodoAcademicoApiDto } from '../../types/EntregablesApi';
-import { nombreModalidad } from '../../utils/periodosEtiquetas';
+import { etiquetaEstadoPeriodo, nombreModalidad } from '../../utils/periodosEtiquetas';
 
 interface Props {
   periodos: Pick<PeriodoAcademicoApiDto, 'id' | 'orden' | 'estado'>[];
@@ -32,6 +32,12 @@ const modalidad = computed(() => nombreModalidad(props.periodos.length));
       >
         <span class="selector-periodos__titulo">{{ modalidad }}</span>
         <span class="selector-periodos__orden">{{ periodo.orden }}</span>
+        <span
+          class="selector-periodos__estado"
+          :class="`selector-periodos__estado--${periodo.estado.toLowerCase()}`"
+        >
+          {{ etiquetaEstadoPeriodo(periodo.estado) }}
+        </span>
       </button>
     </div>
   </nav>
@@ -79,4 +85,14 @@ const modalidad = computed(() => nombreModalidad(props.periodos.length));
   font-weight: 700;
   line-height: 1.2;
 }
+.selector-periodos__estado {
+  margin-top: 2px;
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1.1;
+}
+.selector-periodos__estado--abierto { color: #15803d; }
+.selector-periodos__estado--cerrado { color: #64748b; }
+.selector-periodos__estado--por_abrir { color: #b45309; }
+.selector-periodos__tab--activo .selector-periodos__estado { color: inherit; opacity: 0.9; }
 </style>

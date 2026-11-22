@@ -3,9 +3,10 @@ import { createPinia, setActivePinia } from 'pinia';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import LibretaConsulta from '../components/libreta/LibretaConsulta.vue';
+import LibretaDetalleModal from '../components/libreta/LibretaDetalleModal.vue';
 import LibretaEstudiante from '../components/libreta/LibretaEstudiante.vue';
 import { libretaNotasService } from '../services/libretaNotasService';
-import type { EstudianteLibreta, HojaLibreta, LibretaNotas } from '../types/LibretaNotas';
+import type { EstudianteLibreta, HojaLibreta, LibretaNotas, UnidadLibreta } from '../types/LibretaNotas';
 
 const pdf = vi.hoisted(() => {
   const encadenado: Record<'set' | 'from' | 'save', ReturnType<typeof vi.fn>> = {
@@ -517,6 +518,54 @@ describe('Libreta del estudiante', () => {
     expect(wrapper.find('.selector-periodos').exists()).toBe(false);
   });
 
+  it('muestra la jerarquía completa del modal de entregables, incluyendo nietos', () => {
+    const hoja = hojaLibreta({ id: 'hoja-nivel-3', titulo: 'Hoja nivel 3' });
+    const unidades: UnidadLibreta[] = [
+      {
+        id: 'padre-nivel-1',
+        titulo: 'Padre nivel 1',
+        pesoComponente: 100,
+        resultado: '18.00',
+        hojas: [],
+        subunidades: [
+          {
+            id: 'padre-nivel-2',
+            titulo: 'Padre nivel 2',
+            pesoComponente: 100,
+            resultado: '18.00',
+            hojas: [],
+            subunidades: [
+              {
+                id: 'padre-nivel-3',
+                titulo: 'Padre nivel 3',
+                pesoComponente: 100,
+                resultado: '18.00',
+                hojas: [hoja],
+                subunidades: [],
+              },
+            ],
+          },
+        ],
+      },
+    ];
+
+    const wrapper = mount(LibretaDetalleModal, {
+      props: {
+        modelValue: true,
+        titulo: 'Biología — III Bimestre',
+        descripcion: 'Detalle de entregables',
+        unidades,
+      },
+      global: { stubs: { Teleport: true } },
+    });
+
+    expect(wrapper.text()).toContain('Padre nivel 1');
+    expect(wrapper.text()).toContain('Padre nivel 2');
+    expect(wrapper.text()).toContain('Padre nivel 3');
+    expect(wrapper.text()).toContain('Hoja nivel 3');
+    expect(wrapper.findAll('.arbol-fila--padre')).toHaveLength(3);
+  });
+
   it('agrupa las competencias por área curricular en la tabla oficial y permite consultar su detalle por bimestre', async () => {
     const wrapper = montarLibreta();
 
@@ -560,6 +609,7 @@ describe('Consulta de libretas', () => {
   beforeEach(() => {
     setActivePinia(createPinia());
     vi.spyOn(libretaNotasService, 'consultar').mockResolvedValue(libreta);
+    vi.spyOn(libretaNotasService, 'listarSecciones').mockResolvedValue([]);
     vi.spyOn(libretaNotasService, 'listarAnios').mockResolvedValue([
       { id: 'anio', anio: 2026, estado: 'ACTIVO' },
     ]);
@@ -581,7 +631,7 @@ describe('Consulta de libretas', () => {
     const wrapper = montar();
     await flushPromises();
 
-    expect(listar).toHaveBeenCalledWith('anio', undefined);
+    expect(listar).toHaveBeenCalledWith('anio', undefined, undefined);
     expect(wrapper.text()).toContain('Ramírez Torres, Diego');
   });
 
@@ -621,7 +671,7 @@ describe('Consulta de libretas', () => {
     await flushPromises();
 
     expect(libretaNotasService.listarAnios).not.toHaveBeenCalled();
-    expect(listar).toHaveBeenCalledWith('anio', 'a1');
+    expect(listar).toHaveBeenCalledWith('anio', 'a1', undefined);
   });
 
   it('muestra el rechazo del servidor sin inventar datos', async () => {

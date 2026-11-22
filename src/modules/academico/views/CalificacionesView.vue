@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
+import { useRoute } from 'vue-router';
 
 import BaseAlerta from '@/shared/components/feedback/BaseAlerta.vue';
 import BaseEstadoVacio from '@/shared/components/feedback/BaseEstadoVacio.vue';
@@ -21,10 +22,12 @@ import { etiquetaPeriodo } from '../utils/periodosEtiquetas';
  * notas y a la libreta de cada curso. El cierre del curso se habilita desde su tarjeta.
  */
 const store = useEvaluacionesNotasStore();
+const route = useRoute();
 const toast = useToast();
 const { mensaje, tipoAlerta, manejarError, limpiarError } = useErrorApi();
 const filtro = ref('');
 const cursoAbierto = ref<ResumenCursoNotas | null>(null);
+const pestanaInicial = ref<'registro' | 'competencias'>('registro');
 const cursoACerrar = ref<ResumenCursoNotas | null>(null);
 const confirmacionAbierta = ref(false);
 const finalizando = ref(false);
@@ -37,6 +40,7 @@ const cursosFiltrados = computed(() => {
       `${curso.curso} ${curso.grado} ${curso.seccion}`.toLocaleLowerCase().includes(termino),
   );
 });
+const estadosCompetenciasSeguros = computed(() => store.estadosCompetencias ?? {});
 const opcionesAnios = computed(() =>
   store.anios.map((anio) => ({ valor: anio.id, etiqueta: String(anio.anio) })),
 );
@@ -81,12 +85,42 @@ function handleCambiarPeriodo(valor: string | number | null): void {
 
 function handleVolverDelCurso(): void {
   cursoAbierto.value = null;
-  void ejecutar(() => store.cargarCursos());
+  pestanaInicial.value = 'registro';
+  void ejecutar(() => store.cargarCursos(true));
 }
 
 function handlePedirCierre(curso: ResumenCursoNotas): void {
   cursoACerrar.value = curso;
   confirmacionAbierta.value = true;
+}
+
+function handleAbrirCompetencias(curso: ResumenCursoNotas): void {
+  pestanaInicial.value = 'competencias';
+  cursoAbierto.value = curso;
+}
+
+async function abrirCursoDesdeRuta(): Promise<void> {
+  const asignacionCursoId =
+    typeof route.query.asignacionCursoId === 'string' ? route.query.asignacionCursoId : null;
+  if (!asignacionCursoId) {
+    return;
+  }
+
+  const anioId = typeof route.query.anioId === 'string' ? route.query.anioId : null;
+  const periodoId = typeof route.query.periodoId === 'string' ? route.query.periodoId : null;
+  if (anioId && anioId !== store.anioId) {
+    await store.seleccionarAnio(anioId);
+  }
+  if (periodoId && periodoId !== store.periodoId) {
+    await store.seleccionarPeriodo(periodoId);
+  }
+
+  const curso = store.cursos.find((item) => item.asignacionCursoId === asignacionCursoId);
+  if (!curso) {
+    return;
+  }
+  pestanaInicial.value = route.query.tab === 'competencias' ? 'competencias' : 'registro';
+  cursoAbierto.value = curso;
 }
 
 async function handleConfirmarCierre(): Promise<void> {
@@ -100,18 +134,23 @@ async function handleConfirmarCierre(): Promise<void> {
     await finalizacionCursoService.finalizar(curso.asignacionCursoId, curso.periodoAcademicoId);
     toast.exito(`${curso.curso} quedó cerrado para el ${nombrePeriodoCierre.value}.`);
     confirmacionAbierta.value = false;
-    await store.cargarCursos();
+    await store.cargarCursos(true);
   } catch (error) {
     // Algo cambió desde la validación: se informa y se actualizan las tarjetas.
     confirmacionAbierta.value = false;
     manejarError(error);
-    await store.cargarCursos().catch(() => undefined);
+    await store.cargarCursos(true).catch(() => undefined);
   } finally {
     finalizando.value = false;
   }
 }
 
-onMounted(() => void ejecutar(() => store.inicializar()));
+onMounted(() =>
+  void ejecutar(async () => {
+    await store.inicializar();
+    await abrirCursoDesdeRuta();
+  }),
+);
 </script>
 
 <template>
@@ -137,6 +176,7 @@ onMounted(() => void ejecutar(() => store.inicializar()));
     <CursoNotasDetalle
       v-if="cursoAbierto"
       :curso-inicial="cursoAbierto"
+      :pestana-inicial="pestanaInicial"
       :periodos="store.periodos"
       :anio-activo="anioActivo"
       @volver="handleVolverDelCurso"
@@ -172,7 +212,7 @@ onMounted(() => void ejecutar(() => store.inicializar()));
         </div>
       </div>
 
-      <div v-if="store.cargando && !store.cursos.length" class="evaluaciones__vacio" role="status">
+      <div v-if="store.cargando" class="evaluaciones__vacio" role="status">
         Cargando cursos asignados…
       </div>
       <div v-else class="evaluaciones__lista">
@@ -181,7 +221,9 @@ onMounted(() => void ejecutar(() => store.inicializar()));
           :key="curso.asignacionCursoId"
           :curso="curso"
           :validacion="store.validaciones[curso.asignacionCursoId]"
+          :estado-competencias="estadosCompetenciasSeguros[curso.asignacionCursoId]"
           @abrir="cursoAbierto = curso"
+          @abrir-competencias="handleAbrirCompetencias(curso)"
           @cerrar="handlePedirCierre(curso)"
         />
         <BaseEstadoVacio

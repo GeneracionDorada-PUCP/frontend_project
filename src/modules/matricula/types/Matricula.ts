@@ -14,14 +14,27 @@ export type TipoPago = 'MATRICULA' | 'PENSION' | 'COBRO_ADICIONAL';
 export type Parentesco =
   'MADRE' | 'PADRE' | 'TUTOR_LEGAL' | 'ABUELO_A' | 'HERMANO_A' | 'TIO_A' | 'OTRO';
 
-/** Etapa del proceso de matrícula de un estudiante. */
+/** Etapa del proceso de matrícula de un estudiante (compatibilidad con estado clásico). */
 export type EstadoProceso =
   | 'SIN_INICIAR'
   | 'OBSERVADA'
   | 'PENDIENTE_VALIDACION'
   | 'PENDIENTE_PAGO'
   | 'MATRICULADO'
-  | 'ANULADA';
+  | 'ANULADA'
+  | 'RETIRADO'
+  | 'CONFIRMADA';
+
+/** Etapa de continuidad calculada por el backend para el año por abrir. */
+export type EtapaContinuidad =
+  | 'PENDIENTE_CONFIRMACION_FICHA'
+  | 'PENDIENTE_VALIDACION_FICHA'
+  | 'PENDIENTE_VALIDACION_DESCUENTO'
+  | 'PENDIENTE_PAGO';
+
+/** Resultado de promoción del año de origen que registra el módulo Académico (AC-H27). */
+export type ResultadoPromocion =
+  'PROMOVIDO' | 'REQUIERE_RECUPERACION' | 'PERMANECE' | 'PENDIENTE_VALIDACION' | 'NO_PROMOVIDO';
 
 /** Continuidad (AD-H01) o estudiante nuevo (AD-H02). */
 export type TipoSolicitud = 'CONTINUIDAD' | 'ADMISION';
@@ -53,6 +66,8 @@ export interface FilaProceso {
   dni: string;
   tipo: TipoSolicitud;
   estado: EstadoProceso;
+  etapaContinuidad?: EtapaContinuidad | null;
+  etapa_continuidad?: EtapaContinuidad | null;
   matriculaId: string | null;
   fechaEnvio: string | null;
   gradoDestino: Referencia | null;
@@ -61,9 +76,71 @@ export interface FilaProceso {
   seccionActual: string | null;
   porcentajeDescuento: number;
   ordenPago: OrdenPago | null;
+  /** Resultado de promoción del año anterior (AC-H27); null si Académico aún no lo registra. */
+  resultadoPromocion: ResultadoPromocion | null;
+  /** Motivo académico por el que todavía no puede continuar. */
+  bloqueoAcademico: string | null;
+  fechaRetiro: string | null;
+  motivoRetiro: string | null;
+}
+
+/** Resultado de registrar o revertir el retiro de un estudiante. */
+export interface ResultadoRetiro {
+  matriculaId: string;
+  estado: EstadoProceso;
+  fechaRetiro: string | null;
+  motivoRetiro: string | null;
+  obligacionesAfectadas: number;
+  deudaPendiente: number;
+  matriculasSiguientesAnuladas: number;
+}
+
+/** Matrícula por continuidad iniciada por el administrador (AD-H01). */
+export interface ContinuidadIniciada {
+  matriculaId: string;
+  estudianteId: string;
+  gradoDestino: string;
+  repite: boolean;
 }
 
 // ---------- Portal del apoderado ----------
+
+/** Próximo pago que el apoderado puede realizar. */
+export interface ProximoPago {
+  obligacionId: string;
+  concepto: string;
+  fechaLimitePago: string;
+  monto: number;
+}
+
+/** Resumen de un hijo en el panel principal del apoderado (AD-H07). */
+export interface ResumenHijo {
+  estudianteId: string;
+  codigoEstudiante: string;
+  nombres: string;
+  apellidoPaterno: string;
+  apellidoMaterno: string | null;
+  anio: number | null;
+  anioEscolarId: string | null;
+  grado: string | null;
+  seccion: string | null;
+  tutor: string | null;
+  estadoMatricula: EstadoProceso | null;
+  anioSiguiente: number | null;
+  estadoMatriculaSiguiente: EstadoProceso | null;
+  cantidadPendientes: number;
+  montoPendiente: number;
+  cantidadVencidas: number;
+  montoVencido: number;
+  actividadesPendientes: number;
+  proximoPago: ProximoPago | null;
+}
+
+/** Panel principal del apoderado: periodo activo y resumen de cada hijo. */
+export interface ResumenApoderado {
+  anioActivo: number | null;
+  hijos: ResumenHijo[];
+}
 
 export interface RepresentadoMatricula extends FilaProceso {
   parentesco: Parentesco;
@@ -118,6 +195,10 @@ export interface FormularioFicha {
   exoneracionEducacionFisicaVigente: boolean;
   documentosRequeridos: boolean;
   observacion: string | null;
+  matriculaId?: string;
+  id?: string;
+  etapaContinuidad?: EtapaContinuidad | null;
+  etapa_continuidad?: EtapaContinuidad | null;
   /** PDF adjuntados en un envío anterior (corrección de una ficha observada) */
   documentosPrevios?: string[];
   gradoActual?: Referencia | null;
@@ -171,6 +252,11 @@ export interface ResumenProceso {
   pendienteActualizacion: number;
   pendientePago: number;
   matriculados: number;
+  retirados: number;
+  pendienteConfirmacionFicha?: number;
+  pendienteValidacionFicha?: number;
+  pendienteValidacionDescuento?: number;
+  pendientePagoOConfirmada?: number;
 }
 
 export interface ListadoProceso {
@@ -184,7 +270,10 @@ export interface FiltroListado {
   anioEscolarId?: string;
   buscar?: string;
   gradoId?: string;
+  seccionGradoAnioId?: string;
   estado?: EstadoProceso | '';
+  origen?: 'CONTINUIDAD' | 'ADMISION' | '';
+  etapaContinuidad?: EtapaContinuidad | '';
   pagina?: number;
   tamanoPagina?: number;
 }

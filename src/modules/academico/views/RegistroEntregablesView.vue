@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import { storeToRefs } from 'pinia';
-import { useRoute } from 'vue-router';
+import { useRoute, useRouter } from 'vue-router';
 import { useErrorApi } from '@/shared/composables/useErrorApi';
 import { useAuthStore } from '@/modules/auth/stores/authStore';
 import {
@@ -27,6 +27,7 @@ import PageHeader from '@/shared/components/layout/PageHeader.vue';
 import BaseInput from '@/shared/components/forms/BaseInput.vue';
 import BaseAlerta from '@/shared/components/feedback/BaseAlerta.vue';
 import BaseEstadoVacio from '@/shared/components/feedback/BaseEstadoVacio.vue';
+import { etiquetaEstadoPeriodo } from '../utils/periodosEtiquetas';
 import EntregableResumenPonderaciones from '../components/entregables/EntregableResumenPonderaciones.vue';
 import EntregableConfirmacion from '../components/entregables/EntregableConfirmacion.vue';
 import EntregableDetalle from '../components/entregables/EntregableDetalle.vue';
@@ -64,6 +65,7 @@ import type {
 } from '../types/Entregable';
 
 const route = useRoute();
+const router = useRouter();
 const authStore = useAuthStore();
 const entregablesStore = useEntregablesStore();
 
@@ -96,6 +98,7 @@ const periodosAnio = ref<PeriodoAcademicoApiDto[]>([]);
 const periodosOrdenados = computed(() => [...periodosAnio.value].sort((a, b) => a.orden - b.orden));
 const periodoSeleccionadoId = ref<string>('');
 const competencias = ref<CompetenciaCurso[]>([]);
+const advertenciasCobertura = ref<string[]>([]);
 const competenciasMap = computed(() => {
   const mapa: Record<string, string> = {};
   for (const c of competencias.value) {
@@ -164,6 +167,23 @@ const cursoSeleccionado = computed(() => {
       : 'Sin periodo disponible',
   };
 });
+
+function abrirConsolidacionCompetencias(): void {
+  const curso = cursoSeleccionado.value;
+  const periodo = periodoSeleccionado.value;
+  if (!curso || !periodo) {
+    return;
+  }
+  void router.push({
+    name: 'docente-entregables',
+    query: {
+      anioId: curso.anioEscolarId,
+      periodoId: periodo.id,
+      asignacionCursoId: curso.id,
+      tab: 'competencias',
+    },
+  });
+}
 
 const estadoPeriodo = computed(
   () => entregablesStore.estadoPeriodoVigente ?? periodoSeleccionado.value?.estado ?? null,
@@ -657,11 +677,17 @@ watch(
       const queryPeriodoId =
         typeof route.query.periodoId === 'string' ? route.query.periodoId : null;
       const periodoValido = periodosAnio.value.some((p) => p.id === queryPeriodoId);
-      const periodoUno = periodosAnio.value.find((p) => p.orden === 1);
+      // Al entrar desde Mis cursos se muestra el periodo actualmente activo. Si no
+      // existe un periodo abierto, conservamos un fallback determinista por orden.
+      const periodoActivo = periodosAnio.value.find((p) => p.estado === 'ABIERTO');
+      const ultimoCerrado = [...periodosAnio.value]
+        .filter((p) => p.estado === 'CERRADO')
+        .sort((a, b) => b.orden - a.orden)[0];
+      const primerPeriodo = [...periodosAnio.value].sort((a, b) => a.orden - b.orden)[0];
       const periodoIdInicial =
         periodoValido && queryPeriodoId
           ? queryPeriodoId
-          : (periodoUno?.id ?? periodosAnio.value[0]?.id ?? '');
+          : (periodoActivo?.id ?? ultimoCerrado?.id ?? primerPeriodo?.id ?? '');
 
       periodoSeleccionadoId.value = periodoIdInicial;
 
@@ -688,6 +714,15 @@ watch(
       }
       cursoFinalizadoEnPeriodo.value = finalizado;
       contextoPeriodo.value = contexto;
+      try {
+        const advertencias = await entregablesService.obtenerAdvertenciasCoberturaMinima(
+          curso.id,
+          contexto.periodo.id,
+        );
+        advertenciasCobertura.value = advertencias.advertencias.map((item) => item.mensaje);
+      } catch {
+        advertenciasCobertura.value = [];
+      }
     } catch (error) {
       if (vigente) {
         if (error instanceof ErrorContextoPeriodo) {
@@ -737,6 +772,15 @@ async function handleSeleccionarPeriodo(idPeriodo: string): Promise<void> {
     }
     cursoFinalizadoEnPeriodo.value = finalizado;
     contextoPeriodo.value = contexto;
+    try {
+      const advertencias = await entregablesService.obtenerAdvertenciasCoberturaMinima(
+        curso.id,
+        contexto.periodo.id,
+      );
+      advertenciasCobertura.value = advertencias.advertencias.map((item) => item.mensaje);
+    } catch {
+      advertenciasCobertura.value = [];
+    }
   } catch (error) {
     if (error instanceof ErrorContextoPeriodo) {
       errorContexto.value = error.message;
@@ -909,6 +953,12 @@ async function handleConfirmarGuardar(): Promise<void> {
           >
             <span class="selector-bimestres__titulo">Bimestre</span>
             <span class="selector-bimestres__orden">{{ periodo.orden }}</span>
+            <span
+              class="selector-bimestres__estado"
+              :class="`selector-bimestres__estado--${periodo.estado.toLowerCase()}`"
+            >
+              {{ etiquetaEstadoPeriodo(periodo.estado) }}
+            </span>
           </button>
         </div>
       </nav>
@@ -1007,6 +1057,9 @@ async function handleConfirmarGuardar(): Promise<void> {
       <BaseAlerta v-if="errorResumen" tipo="error"
         >No se pudo consultar el resumen: {{ errorResumen }}</BaseAlerta
       >
+      <BaseAlerta v-for="advertencia in advertenciasCobertura" :key="advertencia" tipo="advertencia">
+        {{ advertencia }} Puedes crear el entregable y registrar notas; esta advertencia es preventiva.
+      </BaseAlerta>
       <EntregableResumenPonderaciones v-if="resumen" :resumen="resumen">
         <template #acciones>
           <div class="acciones-distribucion">
@@ -1131,6 +1184,9 @@ async function handleConfirmarGuardar(): Promise<void> {
             evaluado contribuye a la consolidación de la competencia.
           </p>
         </div>
+        <BaseBoton :icono="ChartColumn" variante="secundario" @click="abrirConsolidacionCompetencias">
+          Abrir consolidación
+        </BaseBoton>
       </div>
 
       <div v-if="!competencias.length" class="academico-panel">
@@ -1433,7 +1489,7 @@ async function handleConfirmarGuardar(): Promise<void> {
   align-items: center;
   justify-content: center;
   min-width: 82px;
-  height: 44px;
+  min-height: 56px;
   padding: 2px 12px;
   border-radius: 6px;
   border: none;
@@ -1464,10 +1520,21 @@ async function handleConfirmarGuardar(): Promise<void> {
   line-height: 1.2;
   color: #475569;
 }
+.selector-bimestres__estado {
+  margin-top: 2px;
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1.1;
+  color: #64748b;
+}
+.selector-bimestres__estado--abierto { color: #15803d; }
+.selector-bimestres__estado--cerrado { color: #64748b; }
+.selector-bimestres__estado--por_abrir { color: #b45309; }
 .selector-bimestres__tab--activo .selector-bimestres__titulo,
 .selector-bimestres__tab--activo .selector-bimestres__orden {
   color: #ffffff;
 }
+.selector-bimestres__tab--activo .selector-bimestres__estado { color: #dbeafe; }
 .curso-contexto {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(240px, 320px);

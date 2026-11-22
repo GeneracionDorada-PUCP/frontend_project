@@ -47,6 +47,7 @@ describe('DrawerDetalleCompetenciaEstudiante (AC-H11)', () => {
     },
     nivelFinal: null,
     estadoValidacion: 'EMPATE_CRITICO',
+    esValidacionManual: false,
     observacion: '',
     ultimoDocente: null,
     fechaModificacion: null,

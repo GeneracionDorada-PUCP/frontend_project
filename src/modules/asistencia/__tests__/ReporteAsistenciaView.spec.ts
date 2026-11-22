@@ -117,6 +117,11 @@ async function montar(respuesta: ReporteDeAsistencia | Promise<ReporteDeAsistenc
         name: 'tutor-asistencia-reporte',
         component: ReporteAsistenciaView,
       },
+      {
+        path: '/tutor/asistencia/justificaciones',
+        name: 'tutor-asistencia-justificaciones',
+        component: { template: '<div />' },
+      },
     ],
   });
   await router.push({ name: 'tutor-asistencia-reporte' });
@@ -217,7 +222,10 @@ describe('ReporteAsistenciaView: encabezado y filtros', () => {
 
     expect(asistenciaService.obtenerReporte).toHaveBeenLastCalledWith('p2');
     expect(wrapper.text()).toContain('Cargando reporte…');
-    expect(wrapper.find('[aria-busy="true"]').exists()).toBe(true);
+    expect(wrapper.find('.base-loader--normal').exists()).toBe(true);
+    expect(wrapper.find('.base-loader--compacto').exists()).toBe(false);
+    expect(wrapper.find('.reporte__contenido').exists()).toBe(false);
+    expect(wrapper.findComponent(BaseSelect).exists()).toBe(true);
     pendiente.resolver(reporte({ periodo: PERIODOS[1]! }));
     await flushPromises();
     expect(wrapper.text()).not.toContain('Cargando reporte…');
@@ -354,7 +362,7 @@ describe('ReporteAsistenciaView: tarjetas y tabla', () => {
     expect(filas(wrapper)).toHaveLength(3);
     expect(wrapper.text()).toContain('Mostrando 3 estudiantes');
     const primera = filas(wrapper)[0]!.text();
-    expect(primera).toContain('Paterno1 Materno1, Nombre1');
+    expect(primera).toContain('Nombre1 Paterno1 Materno1');
     expect(primera).toContain('12345671');
     expect(primera).toContain('88.9%');
     expect(primera).toContain('1/3');

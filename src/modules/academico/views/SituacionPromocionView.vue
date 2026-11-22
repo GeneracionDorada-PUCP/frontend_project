@@ -55,7 +55,7 @@ const gradosDisponibles = computed(() => {
 
 // Secciones filtradas por el grado seleccionado (si hay filtro de grado)
 const seccionesFiltradas = computed(() => {
-  if (!gradoFiltro.value) return store.secciones;
+  if (!gradoFiltro.value) { return store.secciones; }
   return store.secciones.filter((s) => s.grado.nombre === gradoFiltro.value);
 });
 
@@ -108,7 +108,7 @@ const nominaPaginada = computed(() => {
 });
 
 async function consultar() {
-  if (!anioId.value) return;
+  if (!anioId.value) { return; }
   await store.cargarNomina(anioId.value, seccionId.value || undefined, busqueda.value || undefined);
   paginaActual.value = 1;
   // Mantener el seleccionado si sigue existiendo en la nueva lista, o seleccionar el primero
@@ -258,7 +258,7 @@ const areasRequierenAtencion = computed(() => {
 
 // Formateo de fecha para el pie de ficha
 const fechaCalculoFormateada = computed(() => {
-  if (!seleccion.value?.fechaCalculo) return '15/12/2026';
+  if (!seleccion.value?.fechaCalculo) { return '15/12/2026'; }
   try {
     const d = new Date(seleccion.value.fechaCalculo);
     return d.toLocaleDateString('es-PE', { day: '2-digit', month: '2-digit', year: 'numeric' });
@@ -266,16 +266,30 @@ const fechaCalculoFormateada = computed(() => {
     return '15/12/2026';
   }
 });
+
+async function imprimir() {
+  if (!seleccion.value) { return; }
+  const ficha = document.getElementById('ficha-promocion');
+  if (!ficha) { return; }
+  const { default: html2pdf } = await import('html2pdf.js');
+  await html2pdf()
+    .set({
+      margin: 10,
+      filename: `situacion-academica-${seleccion.value.estudiante.codigo}.pdf`,
+      html2canvas: { scale: 2, useCORS: true },
+      jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
+    })
+    .from(ficha)
+    .save();
+}
 </script>
 
 <template>
   <section class="academico-pagina promocion">
     <!-- Header de la página -->
-    <PageHeader
-      titulo="Situación académica y promoción"
+    <PageHeader titulo="Situación académica y promoción"
       subtitulo="Consulta los resultados anuales y la situación académica de los estudiantes"
-      :migas="[{ etiqueta: 'Académico' }, { etiqueta: 'Situación académica y promoción' }]"
-    />
+      :migas="[{ etiqueta: 'Académico' }, { etiqueta: 'Situación académica y promoción' }]" />
 
     <!-- Barra de Filtros -->
     <div class="academico-panel promocion__filtros-card">
@@ -307,12 +321,8 @@ const fechaCalculoFormateada = computed(() => {
         <!-- Buscador -->
         <div class="promocion__buscador">
           <Search :size="17" class="promocion__buscador-icono" />
-          <input
-            v-model="busqueda"
-            aria-label="Buscar estudiante"
-            placeholder="Buscar por estudiante, apellido o código"
-            @keyup.enter="consultar"
-          />
+          <input v-model="busqueda" aria-label="Buscar estudiante"
+            placeholder="Buscar por estudiante, apellido o código" @keyup.enter="consultar" />
         </div>
       </div>
 
@@ -327,11 +337,8 @@ const fechaCalculoFormateada = computed(() => {
     <!-- Tarjetas de Resumen KPI -->
     <div class="promocion__kpi-grid">
       <!-- Promovidos -->
-      <article
-        class="promocion__kpi-card"
-        :class="{ 'promocion__kpi-card--seleccionado': filtroRapido === 'TODOS' }"
-        @click="cambiarFiltroRapido('TODOS')"
-      >
+      <article class="promocion__kpi-card" :class="{ 'promocion__kpi-card--seleccionado': filtroRapido === 'TODOS' }"
+        @click="cambiarFiltroRapido('TODOS')">
         <div class="promocion__kpi-icono promocion__kpi-icono--promovido">
           <Check :size="18" :stroke-width="3" />
         </div>
@@ -346,11 +353,9 @@ const fechaCalculoFormateada = computed(() => {
       </article>
 
       <!-- Requieren recuperación -->
-      <article
-        class="promocion__kpi-card promocion__kpi-card--alerta"
+      <article class="promocion__kpi-card promocion__kpi-card--alerta"
         :class="{ 'promocion__kpi-card--seleccionado': filtroRapido === 'RECUPERACION' }"
-        @click="cambiarFiltroRapido('RECUPERACION')"
-      >
+        @click="cambiarFiltroRapido('RECUPERACION')">
         <div class="promocion__kpi-icono promocion__kpi-icono--recuperacion">
           <AlertCircle :size="18" />
         </div>
@@ -365,11 +370,9 @@ const fechaCalculoFormateada = computed(() => {
       </article>
 
       <!-- Permanecen en el grado -->
-      <article
-        class="promocion__kpi-card"
+      <article class="promocion__kpi-card"
         :class="{ 'promocion__kpi-card--seleccionado': filtroRapido === 'PERMANENCIA' }"
-        @click="cambiarFiltroRapido('PERMANENCIA')"
-      >
+        @click="cambiarFiltroRapido('PERMANENCIA')">
         <div class="promocion__kpi-icono promocion__kpi-icono--permanece">
           <XCircle :size="18" />
         </div>
@@ -384,11 +387,9 @@ const fechaCalculoFormateada = computed(() => {
       </article>
 
       <!-- Pendientes de validación -->
-      <article
-        class="promocion__kpi-card"
+      <article class="promocion__kpi-card"
         :class="{ 'promocion__kpi-card--seleccionado': filtroRapido === 'PENDIENTES' }"
-        @click="cambiarFiltroRapido('PENDIENTES')"
-      >
+        @click="cambiarFiltroRapido('PENDIENTES')">
         <div class="promocion__kpi-icono promocion__kpi-icono--pendiente">
           <FileText :size="18" />
         </div>
@@ -416,25 +417,19 @@ const fechaCalculoFormateada = computed(() => {
           <!-- Filtros rápidos de nómina -->
           <div class="promocion__filtros-rapidos">
             <span class="promocion__filtros-rapidos-label">Filtro:</span>
-            <button
-              type="button"
+            <button type="button"
               :class="['promocion__pill-filtro', { 'promocion__pill-filtro--activo': filtroRapido === 'TODOS' }]"
-              @click="cambiarFiltroRapido('TODOS')"
-            >
+              @click="cambiarFiltroRapido('TODOS')">
               Todos ({{ totalEstudiantes }})
             </button>
-            <button
-              type="button"
+            <button type="button"
               :class="['promocion__pill-filtro', { 'promocion__pill-filtro--activo': filtroRapido === 'RECUPERACION' }]"
-              @click="cambiarFiltroRapido('RECUPERACION')"
-            >
+              @click="cambiarFiltroRapido('RECUPERACION')">
               Recuperación ({{ kpis.recuperacion.cantidad }})
             </button>
-            <button
-              type="button"
+            <button type="button"
               :class="['promocion__pill-filtro', { 'promocion__pill-filtro--activo': filtroRapido === 'PERMANENCIA' }]"
-              @click="cambiarFiltroRapido('PERMANENCIA')"
-            >
+              @click="cambiarFiltroRapido('PERMANENCIA')">
               Permanencia ({{ kpis.permanece.cantidad }})
             </button>
           </div>
@@ -456,12 +451,9 @@ const fechaCalculoFormateada = computed(() => {
               </tr>
             </thead>
             <tbody>
-              <tr
-                v-for="fila in nominaPaginada"
-                :key="fila.matriculaId"
+              <tr v-for="fila in nominaPaginada" :key="fila.matriculaId"
                 :class="{ 'promocion__fila--seleccionada': fila.matriculaId === seleccion?.matriculaId }"
-                @click="seleccion = fila"
-              >
+                @click="seleccion = fila">
                 <!-- Estudiante -->
                 <td>
                   <strong class="promocion__estudiante-nombre">{{ fila.estudiante.nombre }}</strong>
@@ -481,7 +473,8 @@ const fechaCalculoFormateada = computed(() => {
 
                 <!-- Estado Cálculo -->
                 <td>
-                  <span v-if="fila.situacion !== 'PENDIENTE_VALIDACION'" class="promocion__estado-calculo promocion__estado-calculo--completo">
+                  <span v-if="fila.situacion !== 'PENDIENTE_VALIDACION'"
+                    class="promocion__estado-calculo promocion__estado-calculo--completo">
                     <CheckCircle2 :size="15" />
                     <span>Completo</span>
                   </span>
@@ -493,19 +486,11 @@ const fechaCalculoFormateada = computed(() => {
 
                 <!-- Acción -->
                 <td class="promocion__td-accion">
-                  <button
-                    v-if="fila.matriculaId === seleccion?.matriculaId"
-                    type="button"
-                    class="promocion__btn-seleccionado"
-                  >
+                  <button v-if="fila.matriculaId === seleccion?.matriculaId" type="button"
+                    class="promocion__btn-seleccionado">
                     Seleccionado →
                   </button>
-                  <button
-                    v-else
-                    type="button"
-                    class="promocion__btn-ver-detalle"
-                    @click.stop="seleccion = fila"
-                  >
+                  <button v-else type="button" class="promocion__btn-ver-detalle" @click.stop="seleccion = fila">
                     Ver detalle >
                   </button>
                 </td>
@@ -520,29 +505,16 @@ const fechaCalculoFormateada = computed(() => {
             Mostrando {{ nominaPaginada.length }} de {{ nominaFiltrada.length }} estudiantes
           </span>
           <div class="promocion__paginacion-controles">
-            <button
-              type="button"
-              class="promocion__pag-btn"
-              :disabled="paginaActual <= 1"
-              @click="paginaActual--"
-            >
+            <button type="button" class="promocion__pag-btn" :disabled="paginaActual <= 1" @click="paginaActual--">
               Anterior
             </button>
-            <button
-              v-for="pag in totalPaginas"
-              :key="pag"
-              type="button"
+            <button v-for="pag in totalPaginas" :key="pag" type="button"
               :class="['promocion__pag-btn', 'promocion__pag-num', { 'promocion__pag-btn--activo': pag === paginaActual }]"
-              @click="paginaActual = pag"
-            >
+              @click="paginaActual = pag">
               {{ pag }}
             </button>
-            <button
-              type="button"
-              class="promocion__pag-btn"
-              :disabled="paginaActual >= totalPaginas"
-              @click="paginaActual++"
-            >
+            <button type="button" class="promocion__pag-btn" :disabled="paginaActual >= totalPaginas"
+              @click="paginaActual++">
               Siguiente
             </button>
           </div>
@@ -591,6 +563,14 @@ const fechaCalculoFormateada = computed(() => {
           <p class="promocion__banner-descripcion">
             {{ descripcionSituacion(seleccion) }}
           </p>
+          <!-- AD-H01: la matrícula por continuidad usa este resultado (siguiente grado o el mismo) -->
+          <RouterLink v-if="seleccion.situacion === 'PROMOVIDO' || seleccion.situacion === 'PERMANECE'"
+            class="promocion__enlace-continuidad" data-html2canvas-ignore :to="{
+              name: 'admin-matricula',
+              query: { buscar: seleccion.estudiante.codigo, anio: String(seleccion.anio + 1) },
+            }">
+            Gestionar matrícula por continuidad →
+          </RouterLink>
         </div>
 
         <!-- Sección de Resultados Anuales por Área -->
@@ -598,10 +578,8 @@ const fechaCalculoFormateada = computed(() => {
           <div class="promocion__areas-header">
             <div class="promocion__areas-header-izq">
               <span class="promocion__areas-titulo">RESULTADOS ANUALES POR ÁREA</span>
-              <span
-                v-if="areasRequierenAtencion > 0"
-                class="promocion__badge-atencion promocion__badge-atencion--alerta"
-              >
+              <span v-if="areasRequierenAtencion > 0"
+                class="promocion__badge-atencion promocion__badge-atencion--alerta">
                 {{ areasRequierenAtencion }} requieren atención
               </span>
               <span v-else class="promocion__badge-atencion promocion__badge-atencion--ok">
@@ -609,11 +587,8 @@ const fechaCalculoFormateada = computed(() => {
               </span>
             </div>
             <div class="promocion__areas-header-der">
-              <button
-                type="button"
-                class="promocion__btn-toggle-areas"
-                @click="Object.keys(areasAbiertas).length > 0 ? colapsarTodasLasAreas() : abrirTodasLasAreas()"
-              >
+              <button type="button" class="promocion__btn-toggle-areas"
+                @click="Object.keys(areasAbiertas).length > 0 ? colapsarTodasLasAreas() : abrirTodasLasAreas()">
                 {{ Object.keys(areasAbiertas).length > 0 ? 'Colapsar todas' : 'Ver todas las competencias' }}
               </button>
             </div>
@@ -621,11 +596,7 @@ const fechaCalculoFormateada = computed(() => {
 
           <!-- Acordeones/Droppers de cada Curso / Área Curricular -->
           <div class="promocion__lista-areas">
-            <div
-              v-for="area in seleccion.detalle.areas"
-              :key="area.areaId"
-              class="promocion__acordeon-curso"
-            >
+            <div v-for="area in seleccion.detalle.areas" :key="area.areaId" class="promocion__acordeon-curso">
               <!-- Cabecera del Curso (Toggle compacto) -->
               <div class="promocion__curso-header" @click="toggleArea(area.areaId)">
                 <div class="promocion__curso-info-grupo">
@@ -641,77 +612,50 @@ const fechaCalculoFormateada = computed(() => {
                 <div class="promocion__curso-estado-grupo">
                   <span
                     v-if="area.exonerada || (area.competencias.length > 0 && area.competencias.every((c) => c.nivel === 'EXONERADO'))"
-                    class="promocion__badge-curso promocion__badge-curso--exonerado"
-                  >
+                    class="promocion__badge-curso promocion__badge-curso--exonerado">
                     Exonerada
                   </span>
-                  <span
-                    v-else-if="area.requiereAtencion"
-                    class="promocion__badge-curso promocion__badge-curso--atencion"
-                  >
+                  <span v-else-if="area.requiereAtencion"
+                    class="promocion__badge-curso promocion__badge-curso--atencion">
                     Requiere atención
                   </span>
-                  <span
-                    v-else
-                    class="promocion__badge-curso promocion__badge-curso--ok"
-                  >
+                  <span v-else class="promocion__badge-curso promocion__badge-curso--ok">
                     Sin observaciones
                   </span>
-                  <component
-                    :is="areasAbiertas[area.areaId] ? ChevronUp : ChevronDown"
-                    :size="16"
-                    class="promocion__curso-chevron"
-                  />
+                  <component :is="areasAbiertas[area.areaId] ? ChevronUp : ChevronDown" :size="16"
+                    class="promocion__curso-chevron" />
                 </div>
               </div>
 
               <!-- Lista de Competencias del Curso (cuando está desplegado) -->
               <div v-if="areasAbiertas[area.areaId]" class="promocion__curso-cuerpo">
-                <div
-                  v-for="competencia in area.competencias"
-                  :key="competencia.competenciaId"
-                  class="promocion__competencia-fila"
-                >
+                <div v-for="competencia in area.competencias" :key="competencia.competenciaId"
+                  class="promocion__competencia-fila">
                   <span class="promocion__competencia-nombre">
                     {{ competencia.competencia }}
                   </span>
 
                   <!-- BADGE / PILL de Nivel (o FALTA si no tiene nota) -->
                   <div class="promocion__competencia-pill-wrapper">
-                    <span
-                      v-if="competencia.nivel === 'EXONERADO'"
-                      class="promocion__pill-nivel promocion__pill-nivel--exonerado"
-                    >
+                    <span v-if="competencia.nivel === 'EXONERADO'"
+                      class="promocion__pill-nivel promocion__pill-nivel--exonerado">
                       EXONERADO
                     </span>
-                    <span
-                      v-else-if="!competencia.nivel || competencia.nivel === 'FALTA'"
-                      class="promocion__pill-nivel promocion__pill-nivel--falta"
-                    >
+                    <span v-else-if="!competencia.nivel || competencia.nivel === 'FALTA'"
+                      class="promocion__pill-nivel promocion__pill-nivel--falta">
                       FALTA
                     </span>
-                    <span
-                      v-else-if="competencia.nivel === 'A'"
-                      class="promocion__pill-nivel promocion__pill-nivel--a"
-                    >
+                    <span v-else-if="competencia.nivel === 'A'" class="promocion__pill-nivel promocion__pill-nivel--a">
                       Nivel A
                     </span>
-                    <span
-                      v-else-if="competencia.nivel === 'B'"
-                      class="promocion__pill-nivel promocion__pill-nivel--b"
-                    >
+                    <span v-else-if="competencia.nivel === 'B'" class="promocion__pill-nivel promocion__pill-nivel--b">
                       Nivel B
                     </span>
-                    <span
-                      v-else-if="competencia.nivel === 'C'"
-                      class="promocion__pill-nivel promocion__pill-nivel--c"
-                    >
+                    <span v-else-if="competencia.nivel === 'C'" class="promocion__pill-nivel promocion__pill-nivel--c">
                       Nivel C
                     </span>
-                    <span
-                      v-else-if="competencia.nivel === 'AD'"
-                      class="promocion__pill-nivel promocion__pill-nivel--ad"
-                    >
+                    <span v-else-if="competencia.nivel === 'AD'"
+                      class="promocion__pill-nivel promocion__pill-nivel--ad">
                       Nivel AD
                     </span>
                   </div>
@@ -729,40 +673,32 @@ const fechaCalculoFormateada = computed(() => {
                   <h4 class="promocion__decision-titulo">Decisión de situación académica</h4>
                 </div>
                 <p v-if="seleccion.situacion === 'PENDIENTE_VALIDACION'" class="promocion__decision-subtitulo">
-                  El estudiante no tiene requerimientos de atención pendientes. Como director, determine si el estudiante pasa de año o no según sus competencias evaluadas:
+                  El estudiante no tiene requerimientos de atención pendientes. Como director, determine si el
+                  estudiante pasa de año o no según sus competencias evaluadas:
                 </p>
                 <p v-else class="promocion__decision-subtitulo">
-                  Situación académica determinada: <strong :class="`promocion__decision-estado--${seleccion.situacion}`">{{ etiquetas[seleccion.situacion].toUpperCase() }}</strong>. Puede volver a decidir o evaluar según competencias:
+                  Situación académica determinada: <strong
+                    :class="`promocion__decision-estado--${seleccion.situacion}`">{{
+                      etiquetas[seleccion.situacion].toUpperCase() }}</strong>. Puede volver a decidir o evaluar según
+                  competencias:
                 </p>
               </div>
 
               <div class="promocion__decision-botones">
-                <button
-                  type="button"
-                  class="promocion__btn-decision promocion__btn-decision--promover"
-                  :disabled="procesandoDecision"
-                  @click="ejecutarDecision('PROMOVIDO')"
-                >
+                <button type="button" class="promocion__btn-decision promocion__btn-decision--promover"
+                  :disabled="procesandoDecision" @click="ejecutarDecision('PROMOVIDO')">
                   <Check :size="15" />
                   <span>Promover estudiante (Pasa de año)</span>
                 </button>
 
-                <button
-                  type="button"
-                  class="promocion__btn-decision promocion__btn-decision--no-promover"
-                  :disabled="procesandoDecision"
-                  @click="ejecutarDecision('NO_PROMOVIDO')"
-                >
+                <button type="button" class="promocion__btn-decision promocion__btn-decision--no-promover"
+                  :disabled="procesandoDecision" @click="ejecutarDecision('NO_PROMOVIDO')">
                   <X :size="15" />
                   <span>No promover estudiante</span>
                 </button>
 
-                <button
-                  type="button"
-                  class="promocion__btn-decision promocion__btn-decision--auto"
-                  :disabled="procesandoDecision"
-                  @click="ejecutarDecision('AUTOMATICO')"
-                >
+                <button type="button" class="promocion__btn-decision promocion__btn-decision--auto"
+                  :disabled="procesandoDecision" @click="ejecutarDecision('AUTOMATICO')">
                   <span>Evaluar según competencias</span>
                 </button>
               </div>
@@ -771,7 +707,9 @@ const fechaCalculoFormateada = computed(() => {
 
           <div v-else class="promocion__bloque-aviso-atencion">
             <AlertCircle :size="16" />
-            <span>El estudiante presenta {{ areasRequierenAtencion }} área(s) con requerimientos de atención pendientes. La dirección podrá determinar su situación académica una vez completadas las calificaciones faltantes.</span>
+            <span>El estudiante presenta {{ areasRequierenAtencion }} área(s) con requerimientos de atención pendientes.
+              La dirección podrá determinar su situación académica una vez completadas las calificaciones
+              faltantes.</span>
           </div>
         </div>
 
@@ -779,7 +717,8 @@ const fechaCalculoFormateada = computed(() => {
         <div class="promocion__ficha-pie">
           <span class="promocion__ficha-pie-datos">
             Fecha de cálculo: {{ fechaCalculoFormateada }} · Estado cálculo:
-            <strong :class="['promocion__pie-estado', seleccion.situacion !== 'PENDIENTE_VALIDACION' ? 'promocion__pie-estado--completo' : 'promocion__pie-estado--pendiente']">
+            <strong
+              :class="['promocion__pie-estado', seleccion.situacion !== 'PENDIENTE_VALIDACION' ? 'promocion__pie-estado--completo' : 'promocion__pie-estado--pendiente']">
               {{ seleccion.situacion !== 'PENDIENTE_VALIDACION' ? 'Completo' : 'Pendiente' }}
             </strong>
           </span>
@@ -1311,6 +1250,35 @@ const fechaCalculoFormateada = computed(() => {
   gap: 8px;
 }
 
+.promocion__enlace-continuidad {
+  display: inline-block;
+  margin-top: var(--espacio-sm);
+  font-size: var(--texto-pequeno);
+  font-weight: 600;
+  color: var(--color-primario);
+  text-decoration: underline;
+}
+
+.promocion__btn-imprimir {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 6px;
+  background: white;
+  border: 1px solid #cbd5e1;
+  font-size: 12px;
+  font-weight: 600;
+  color: #334155;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.promocion__btn-imprimir:hover {
+  background: #f8fafc;
+  border-color: #94a3b8;
+}
+
 .promocion__btn-cerrar {
   display: flex;
   align-items: center;
@@ -1828,9 +1796,11 @@ const fechaCalculoFormateada = computed(() => {
   .promocion__cuerpo-grid {
     grid-template-columns: 1fr;
   }
+
   .promocion__filtros-fila {
     grid-template-columns: repeat(2, 1fr);
   }
+
   .promocion__kpi-grid {
     grid-template-columns: repeat(2, 1fr);
   }
@@ -1840,6 +1810,7 @@ const fechaCalculoFormateada = computed(() => {
   .promocion__filtros-fila {
     grid-template-columns: 1fr;
   }
+
   .promocion__kpi-grid {
     grid-template-columns: 1fr;
   }

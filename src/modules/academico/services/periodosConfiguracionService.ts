@@ -17,7 +17,13 @@ async function guardar(
 ): Promise<PeriodoAcademico[]> {
   const { data } = await http.put<PeriodoAcademico[]>(
     `/periodo-academico/configuracion/${anioEscolarId}`,
-    { periodos },
+    {
+      periodos: periodos.map(({ orden, fechaInicio, fechaFin }) => ({
+        orden,
+        fechaInicio,
+        fechaFin,
+      })),
+    },
   );
   return data;
 }

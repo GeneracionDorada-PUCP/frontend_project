@@ -15,6 +15,8 @@ import { OPCIONES_GRUPO_SANGUINEO } from '@/modules/matricula/utils/validaciones
 
 interface Props {
   errores?: ErroresFicha;
+  /** Bloquea todos los campos en modo solo lectura (continuidad antes de pulsar "Modificar"). */
+  deshabilitado?: boolean;
   /** El colegio ya verificó el grupo sanguíneo: la familia no lo cambia. */
   grupoSanguineoVerificado?: boolean;
   /** Nombre del certificado médico enviado antes (ficha observada). */
@@ -27,6 +29,7 @@ interface Props {
 
 const props = withDefaults(defineProps<Props>(), {
   errores: () => ({}),
+  deshabilitado: false,
   grupoSanguineoVerificado: false,
   certificadoPrevio: null,
   exoneracionFisicaVigente: false,
@@ -49,172 +52,190 @@ const pideCertificado = computed(
   <TarjetaSeccion
     :paso="paso"
     titulo="Datos complementarios"
-    descripcion="Campos marcados con * son obligatorios"
+    :descripcion="
+      deshabilitado
+        ? 'Revisa la información registrada. Pulsa «Quiero modificar algún dato» si necesitas actualizar algo.'
+        : 'Campos marcados con * son obligatorios'
+    "
   >
-    <div class="formulario-ficha__grilla formulario-ficha__grilla--2">
-      <BaseInput
-        v-model="valores.domicilioFamiliar"
-        etiqueta="Domicilio familiar"
-        obligatorio
-        maxlength="200"
-        autocomplete="street-address"
-        ayuda="Dirección de residencia habitual del estudiante"
-        :error="errores.domicilioFamiliar"
-      />
-      <BaseInput
-        v-model="valores.telefonoContacto"
-        tipo="tel"
-        etiqueta="Teléfono principal de contacto"
-        obligatorio
-        maxlength="9"
-        inputmode="numeric"
-        pattern="^\d{9}$"
-        ayuda="Ingrese exactamente 9 dígitos numéricos"
-        :error="errores.telefonoContacto"
-      />
-    </div>
-
-    <section class="formulario-ficha__bloque" aria-labelledby="titulo-emergencia">
-      <h3 id="titulo-emergencia" class="formulario-ficha__subtitulo">
-        <Users aria-hidden="true" /> Contacto de emergencia
-      </h3>
-      <div class="formulario-ficha__grilla formulario-ficha__grilla--4">
+    <fieldset :disabled="deshabilitado" class="formulario-ficha__fieldset">
+      <div class="formulario-ficha__grilla formulario-ficha__grilla--2">
         <BaseInput
-          v-model="valores.emergenciaNombre"
-          etiqueta="Nombre completo"
+          v-model="valores.domicilioFamiliar"
+          etiqueta="Domicilio familiar"
           obligatorio
-          maxlength="150"
-          :error="errores.emergenciaNombre"
-        />
-        <CampoSeleccion
-          v-model="valores.emergenciaParentesco"
-          etiqueta="Parentesco"
-          obligatorio
-          placeholder="Seleccione"
-          :opciones="OPCIONES_PARENTESCO"
-          :error="errores.emergenciaParentesco"
+          maxlength="200"
+          autocomplete="street-address"
+          ayuda="Dirección de residencia habitual del estudiante"
+          :error="errores.domicilioFamiliar"
         />
         <BaseInput
-          v-model="valores.emergenciaDni"
-          etiqueta="DNI"
-          obligatorio
-          maxlength="8"
-          inputmode="numeric"
-          :error="errores.emergenciaDni"
-        />
-        <BaseInput
-          v-model="valores.emergenciaTelefono"
+          v-model="valores.telefonoContacto"
           tipo="tel"
-          etiqueta="Teléfono de emergencia"
+          etiqueta="Teléfono principal de contacto"
           obligatorio
           maxlength="9"
           inputmode="numeric"
           pattern="^\d{9}$"
           ayuda="Ingrese exactamente 9 dígitos numéricos"
-          :error="errores.emergenciaTelefono"
+          :error="errores.telefonoContacto"
         />
       </div>
-    </section>
 
-    <section class="formulario-ficha__bloque" aria-labelledby="titulo-salud">
-      <h3 id="titulo-salud" class="formulario-ficha__subtitulo">
-        <HeartPulse aria-hidden="true" /> Salud
-      </h3>
-      <div class="formulario-ficha__grilla formulario-ficha__grilla--3">
-        <BaseInput
-          v-model="valores.tallaCm"
-          etiqueta="Talla (cm)"
-          inputmode="decimal"
-          ayuda="Estatura actual aproximada"
-          :error="errores.tallaCm"
-        />
-        <BaseInput
-          v-model="valores.pesoKg"
-          etiqueta="Peso (kg)"
-          inputmode="decimal"
-          ayuda="Peso corporal registrado"
-          :error="errores.pesoKg"
-        />
-        <CampoSeleccion
-          v-model="valores.grupoSanguineo"
-          etiqueta="Grupo sanguíneo"
-          placeholder="Seleccione grupo sanguíneo"
-          :opciones="OPCIONES_GRUPO_SANGUINEO"
-          :deshabilitado="grupoSanguineoVerificado"
-          :error="errores.grupoSanguineo"
-        />
-        <BaseInput
-          v-model="valores.alergias"
-          etiqueta="Alergias a fármacos o alimentos"
-          placeholder="Ninguna reportada"
-          maxlength="500"
-          ayuda="Indicar medicamentos o alimentos"
-          :error="errores.alergias"
-        />
-        <BaseInput
-          v-model="valores.condicionesMedicas"
-          etiqueta="Condiciones médicas preexistentes"
-          placeholder="Ninguna reportada"
-          maxlength="500"
-          ayuda="Diagnósticos clínicos relevantes"
-          :error="errores.condicionesMedicas"
-        />
-        <BaseInput
-          v-model="valores.seguroMedico"
-          etiqueta="Seguro médico / Entidad aseguradora"
-          placeholder="EsSalud, SIS, EPS..."
-          maxlength="100"
-          ayuda="Entidad o póliza vigente"
-          :error="errores.seguroMedico"
-        />
-      </div>
-    </section>
-
-    <section class="formulario-ficha__bloque" aria-labelledby="titulo-exoneraciones">
-      <h3 id="titulo-exoneraciones" class="formulario-ficha__subtitulo">
-        <Scale aria-hidden="true" /> Exoneraciones
-      </h3>
-      <div class="formulario-ficha__grilla formulario-ficha__grilla--2">
-        <label class="formulario-ficha__opcion">
-          <input v-model="valores.exoneracionReligion" type="checkbox" />
-          <span>
-            <strong>Exoneración de Educación Religiosa</strong>
-            <span class="formulario-ficha__nota">Basta con la solicitud de la familia</span>
-          </span>
-        </label>
-        <div class="formulario-ficha__opcion formulario-ficha__opcion--bloque">
-          <label class="formulario-ficha__opcion-fila">
-            <input v-model="valores.exoneracionEducacionFisica" type="checkbox" />
-            <span>
-              <strong>Exoneración de Educación Física</strong>
-              <span class="formulario-ficha__nota">
-                {{
-                  exoneracionFisicaVigente
-                    ? 'Exoneración vigente, aprobada por el colegio'
-                    : 'Requiere certificado médico emitido por especialista'
-                }}
-              </span>
-            </span>
-          </label>
-          <CampoArchivoPdf
-            v-if="pideCertificado"
-            v-model="certificado"
-            titulo="Certificado médico (.pdf)"
-            :archivo-previo="certificadoPrevio"
-            :error="errores.certificado"
+      <section class="formulario-ficha__bloque" aria-labelledby="titulo-emergencia">
+        <h3 id="titulo-emergencia" class="formulario-ficha__subtitulo">
+          <Users aria-hidden="true" /> Contacto de emergencia
+        </h3>
+        <div class="formulario-ficha__grilla formulario-ficha__grilla--4">
+          <BaseInput
+            v-model="valores.emergenciaNombre"
+            etiqueta="Nombre completo"
+            obligatorio
+            maxlength="150"
+            :error="errores.emergenciaNombre"
+          />
+          <CampoSeleccion
+            v-model="valores.emergenciaParentesco"
+            etiqueta="Parentesco"
+            obligatorio
+            placeholder="Seleccione"
+            :opciones="OPCIONES_PARENTESCO"
+            :deshabilitado="deshabilitado"
+            :error="errores.emergenciaParentesco"
+          />
+          <BaseInput
+            v-model="valores.emergenciaDni"
+            etiqueta="DNI"
+            obligatorio
+            maxlength="8"
+            inputmode="numeric"
+            :error="errores.emergenciaDni"
+          />
+          <BaseInput
+            v-model="valores.emergenciaTelefono"
+            tipo="tel"
+            etiqueta="Teléfono de emergencia"
+            obligatorio
+            maxlength="9"
+            inputmode="numeric"
+            pattern="^\d{9}$"
+            ayuda="Ingrese exactamente 9 dígitos numéricos"
+            :error="errores.emergenciaTelefono"
           />
         </div>
-      </div>
-    </section>
+      </section>
 
-    <p class="formulario-ficha__aviso">
-      <House aria-hidden="true" />
-      Los cambios se aplican a la ficha del estudiante cuando el colegio aprueba la solicitud.
-    </p>
+      <section class="formulario-ficha__bloque" aria-labelledby="titulo-salud">
+        <h3 id="titulo-salud" class="formulario-ficha__subtitulo">
+          <HeartPulse aria-hidden="true" /> Salud
+        </h3>
+        <div class="formulario-ficha__grilla formulario-ficha__grilla--3">
+          <BaseInput
+            v-model="valores.tallaCm"
+            etiqueta="Talla (cm)"
+            inputmode="decimal"
+            ayuda="Estatura actual aproximada"
+            :error="errores.tallaCm"
+          />
+          <BaseInput
+            v-model="valores.pesoKg"
+            etiqueta="Peso (kg)"
+            inputmode="decimal"
+            ayuda="Peso corporal registrado"
+            :error="errores.pesoKg"
+          />
+          <CampoSeleccion
+            v-model="valores.grupoSanguineo"
+            etiqueta="Grupo sanguíneo"
+            placeholder="Seleccione grupo sanguíneo"
+            :opciones="OPCIONES_GRUPO_SANGUINEO"
+            :deshabilitado="deshabilitado || grupoSanguineoVerificado"
+            :error="errores.grupoSanguineo"
+          />
+          <BaseInput
+            v-model="valores.alergias"
+            etiqueta="Alergias a fármacos o alimentos"
+            placeholder="Ninguna reportada"
+            maxlength="500"
+            ayuda="Indicar medicamentos o alimentos"
+            :error="errores.alergias"
+          />
+          <BaseInput
+            v-model="valores.condicionesMedicas"
+            etiqueta="Condiciones médicas preexistentes"
+            placeholder="Ninguna reportada"
+            maxlength="500"
+            ayuda="Diagnósticos clínicos relevantes"
+            :error="errores.condicionesMedicas"
+          />
+          <BaseInput
+            v-model="valores.seguroMedico"
+            etiqueta="Seguro médico / Entidad aseguradora"
+            placeholder="EsSalud, SIS, EPS..."
+            maxlength="100"
+            ayuda="Entidad o póliza vigente"
+            :error="errores.seguroMedico"
+          />
+        </div>
+      </section>
+
+      <section class="formulario-ficha__bloque" aria-labelledby="titulo-exoneraciones">
+        <h3 id="titulo-exoneraciones" class="formulario-ficha__subtitulo">
+          <Scale aria-hidden="true" /> Exoneraciones
+        </h3>
+        <div class="formulario-ficha__grilla formulario-ficha__grilla--2">
+          <label class="formulario-ficha__opcion">
+            <input v-model="valores.exoneracionReligion" type="checkbox" />
+            <span>
+              <strong>Exoneración de Educación Religiosa</strong>
+              <span class="formulario-ficha__nota">Basta con la solicitud de la familia</span>
+            </span>
+          </label>
+          <div class="formulario-ficha__opcion formulario-ficha__opcion--bloque">
+            <label class="formulario-ficha__opcion-fila">
+              <input v-model="valores.exoneracionEducacionFisica" type="checkbox" />
+              <span>
+                <strong>Exoneración de Educación Física</strong>
+                <span class="formulario-ficha__nota">
+                  {{
+                    exoneracionFisicaVigente
+                      ? 'Exoneración vigente, aprobada por el colegio'
+                      : 'Requiere certificado médico emitido por especialista'
+                  }}
+                </span>
+              </span>
+            </label>
+            <CampoArchivoPdf
+              v-if="pideCertificado"
+              v-model="certificado"
+              titulo="Certificado médico (.pdf)"
+              :archivo-previo="certificadoPrevio"
+              :error="errores.certificado"
+            />
+          </div>
+        </div>
+      </section>
+
+      <p class="formulario-ficha__aviso">
+        <House aria-hidden="true" />
+        Los cambios se aplican a la ficha del estudiante cuando el colegio aprueba la solicitud.
+      </p>
+    </fieldset>
   </TarjetaSeccion>
 </template>
 
 <style scoped>
+.formulario-ficha__fieldset {
+  display: contents;
+  padding: 0;
+  margin: 0;
+  border: none;
+}
+
+.formulario-ficha__fieldset:disabled {
+  opacity: 0.85;
+}
+
 .formulario-ficha__grilla {
   display: grid;
   gap: var(--espacio-lg);

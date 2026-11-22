@@ -29,25 +29,41 @@ const datos = ref<MatriculaFamilia | null>(null);
 const cargando = ref(true);
 const seleccionadoId = ref('');
 
+const esEgresado = (r?: RepresentadoMatricula | null): boolean =>
+  Boolean(r?.motivoNoDisponible?.includes('Culminó la secundaria'));
+
 const opciones = computed<OpcionRepresentado[]>(() =>
   (datos.value?.representados ?? []).map((r) => ({
     id: r.estudianteId,
     nombres: r.nombres,
     apellidoPaterno: r.apellidoPaterno,
     apellidoMaterno: r.apellidoMaterno,
-    detalle: ETIQUETA_ESTADO_PROCESO[r.estado],
+    detalle: esEgresado(r) ? 'Egresado' : ETIQUETA_ESTADO_PROCESO[r.estado],
   })),
 );
 
-const representado = computed<RepresentadoMatricula | null>(
-  () => datos.value?.representados.find((r) => r.estudianteId === seleccionadoId.value) ?? null,
+const representado = computed<
+  (RepresentadoMatricula & { anio?: number; anioEscolarId?: string }) | null
+>(
+  () =>
+    (datos.value?.representados.find((r) => r.estudianteId === seleccionadoId.value) as
+      | (RepresentadoMatricula & { anio?: number; anioEscolarId?: string })
+      | undefined) ?? null,
 );
 
-const grado = computed(
-  () =>
+const representadoEgresado = computed(() => esEgresado(representado.value));
+
+const anioMostrado = computed(() => representado.value?.anio ?? datos.value?.anio ?? '');
+
+const grado = computed(() => {
+  if (representadoEgresado.value && representado.value?.gradoActual) {
+    return `${representado.value.gradoActual.nombre} (culminado satisfactoriamente)`;
+  }
+  return (
     representado.value?.gradoDestino?.nombre ??
-    (representado.value?.gradoActual ? `${representado.value.gradoActual.nombre} (actual)` : null),
-);
+    (representado.value?.gradoActual ? `${representado.value.gradoActual.nombre} (actual)` : null)
+  );
+});
 
 async function cargar(): Promise<void> {
   limpiarError();
@@ -64,7 +80,6 @@ async function cargar(): Promise<void> {
   }
 }
 
-// Recuerda el hijo elegido en la URL para volver a él al recargar o al regresar
 watch(seleccionadoId, (id) => {
   if (id && route.query.estudiante !== id) {
     router.replace({ query: { ...route.query, estudiante: id } });
@@ -73,9 +88,11 @@ watch(seleccionadoId, (id) => {
 
 function handleIniciar(): void {
   if (representado.value) {
+    const anioDestinoId = representado.value.anioEscolarId ?? datos.value?.anioEscolarId;
     router.push({
       name: 'apoderado-matricula-ficha',
       params: { estudianteId: representado.value.estudianteId },
+      query: anioDestinoId ? { anioEscolarId: anioDestinoId } : undefined,
     });
   }
 }
@@ -100,15 +117,24 @@ onMounted(cargar);
       <SelectorRepresentado v-model="seleccionadoId" :opciones="opciones" etiqueta="Hijo(a)" />
     </div>
 
-    <h1 class="matricula-familia__titulo">MATRÍCULA {{ datos?.anio ?? '' }}</h1>
+   <h1 class="matricula-familia__titulo">
+      <template v-if="representadoEgresado">
+        EL ESTUDIANTE HA EGRESADO
+      </template>
+      <template v-else-if="representado?.estado === 'RETIRADO'">
+        ALUMNO RETIRADO<template v-if="representado.fechaRetiro"> ({{ new Date(representado.fechaRetiro).getFullYear() }})</template>
+      </template>
+      <template v-else>
+        MATRÍCULA {{ anioMostrado }}
+      </template>
+    </h1>
 
     <BaseAlerta v-if="mensaje" :tipo="tipoAlerta">{{ mensaje }}</BaseAlerta>
     <BaseLoader v-if="cargando" />
 
     <template v-else-if="datos">
       <BaseAlerta v-if="datos.representados.length === 0" tipo="info">
-        Aún no tiene estudiantes vinculados a su cuenta. Si su hijo ingresa por primera vez al
-        colegio, inscríbalo con el botón de abajo.
+        No hay matrícula vigente.
       </BaseAlerta>
 
       <div v-if="representado" class="matricula-familia__contenido">
@@ -128,6 +154,15 @@ onMounted(cargar);
               INICIAR MATRÍCULA
             </BaseBoton>
           </template>
+          <BaseAlerta
+            v-else-if="representadoEgresado"
+            tipo="exito"
+            :titulo="`Año ${Number(anioMostrado) - 1} culminado — Egresado`"
+          >
+            Obtuvo la condición de egresado en {{ representado.gradoActual?.nombre ?? '5to de Secundaria' }}
+            en el año {{ Number(anioMostrado) - 1 }}. Ha concluido su etapa de secundaria
+            satisfactoriamente. No existe un proceso de matrícula pendiente.
+          </BaseAlerta>
           <BaseAlerta v-else tipo="advertencia" titulo="No es posible iniciar la matrícula">
             {{ representado.motivoNoDisponible }}
             <ul v-if="representado.impedimentos.length" class="matricula-familia__lista">
@@ -161,19 +196,26 @@ onMounted(cargar);
           </BaseBoton>
         </template>
 
-        <!-- Ficha enviada: espera la validación del encargado -->
+        <!-- Ficha enviada o confirmada sin cambios -->
         <div
           v-else-if="representado.estado === 'PENDIENTE_VALIDACION'"
           class="matricula-familia__espera"
         >
           <p class="matricula-familia__chip">
             <CircleCheck aria-hidden="true" />
-            Actualización de datos completada
-            <span>· {{ formatearFechaHora(representado.fechaEnvio) }}</span>
+            {{
+              representado.etapaContinuidad === 'PENDIENTE_VALIDACION_DESCUENTO'
+                ? 'Ficha de datos confirmada sin modificaciones'
+                : 'Ficha de datos enviada con éxito'
+            }}
+            <span v-if="representado.fechaEnvio">· {{ formatearFechaHora(representado.fechaEnvio) }}</span>
           </p>
           <p>
-            La ficha de datos actualizada está en proceso de revisión. Se le comunicará cuando sea
-            aprobada.
+            {{
+              representado.etapaContinuidad === 'PENDIENTE_VALIDACION_DESCUENTO'
+                ? 'Su ficha quedó conforme. El colegio habilitará su orden de pago a la brevedad.'
+                : 'La ficha de datos actualizada está en proceso de revisión. Se le comunicará cuando sea aprobada.'
+            }}
           </p>
         </div>
 
@@ -217,7 +259,7 @@ onMounted(cargar);
 
         <!-- Matrícula pagada -->
         <template v-else-if="representado.estado === 'MATRICULADO'">
-          <BaseAlerta tipo="exito" :titulo="`¡Matrícula ${datos.anio} completada con éxito!`">
+          <BaseAlerta tipo="exito" :titulo="`¡Matrícula ${anioMostrado} completada con éxito!`">
             {{ representado.nombres }} está matriculado(a) en {{ representado.gradoDestino?.nombre
             }}<template v-if="representado.seccion">
               , sección {{ representado.seccion.nombre }}</template
@@ -233,6 +275,22 @@ onMounted(cargar);
             Ver comprobante
           </BaseBoton>
         </template>
+
+        <!-- Estudiante retirado -->
+        <BaseAlerta
+          v-else-if="representado.estado === 'RETIRADO'"
+          tipo="advertencia"
+          titulo="Estudiante retirado del colegio"
+        >
+          El estudiante figura como retirado
+          <template v-if="representado.fechaRetiro">
+            desde el {{ formatearFecha(representado.fechaRetiro) }}
+          </template>
+          <template v-if="representado.motivoRetiro">
+            (MOTIVO: {{ representado.motivoRetiro }})
+          </template>.
+          Puede seguir consultando sus constancias de notas y pagos en las demás secciones del portal.
+        </BaseAlerta>
 
         <BaseAlerta v-else tipo="error">La matrícula de este estudiante fue anulada.</BaseAlerta>
       </div>
@@ -357,21 +415,5 @@ onMounted(cargar);
 .matricula-familia__orden-total dd {
   font-weight: 700;
   color: var(--color-texto);
-}
-
-.matricula-familia__admision {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--espacio-lg);
-  align-items: center;
-  justify-content: space-between;
-  padding: var(--espacio-lg) var(--espacio-xl);
-  border: 1px dashed var(--color-campo-borde);
-  border-radius: var(--radio-modal);
-}
-
-.matricula-familia__admision-titulo {
-  font-size: var(--texto-normal);
-  font-weight: 500;
 }
 </style>

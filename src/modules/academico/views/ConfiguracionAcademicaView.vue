@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { LogIn } from '@lucide/vue';
 
 import PasoEvaluacion from '@/modules/academico/components/PasoEvaluacion.vue';
 import PasoResumen from '@/modules/academico/components/PasoResumen.vue';
@@ -11,14 +10,21 @@ import StepperAsistente, {
 } from '@/modules/academico/components/StepperAsistente.vue';
 import { useConfiguracionAcademicaStore } from '@/modules/academico/stores/configuracionAcademicaStore';
 import PasoComponentes from '@/modules/estructura-escolar/components/PasoComponentes.vue';
+import { opcionesDeAnios } from '@/modules/estructura-escolar/utils/estadoAnio';
+import BaseBadgeEstado from '@/shared/components/data/BaseBadgeEstado.vue';
+import PasoCurricular from '@/modules/estructura-escolar/components/PasoCurricular.vue';
 import BaseAlerta from '@/shared/components/feedback/BaseAlerta.vue';
+import BaseLoader from '@/shared/components/feedback/BaseLoader.vue';
+import BaseSelect from '@/shared/components/forms/BaseSelect.vue';
+import BotonVolver from '@/shared/components/layout/BotonVolver.vue';
+import type { OpcionSelect, ValorSelect } from '@/shared/components/forms/tipos';
 import { useErrorApi } from '@/shared/composables/useErrorApi';
-import BaseBoton from '@/shared/components/forms/BaseBoton.vue';
+import { useToast } from '@/shared/composables/useToast';
 
 const PASOS: PasoAsistente[] = [
   { numero: 1, titulo: 'Evaluación y equivalencias' },
   { numero: 2, titulo: 'Periodos académicos' },
-  { numero: 3, titulo: 'Registro de Cursos' },
+  { numero: 3, titulo: 'Configuración curricular' },
   { numero: 4, titulo: 'Resumen y confirmación' },
 ];
 
@@ -26,12 +32,12 @@ const route = useRoute();
 const router = useRouter();
 const store = useConfiguracionAcademicaStore();
 const { mensaje, tipoAlerta, manejarError, limpiarError } = useErrorApi();
+const toast = useToast();
 
 const pasoActual = ref(1);
-const cambiosGuardados = ref(false);
 const inicializado = ref(false);
 
-const anio = computed(() => store.anioSeleccionado?.anio);
+const opcionesAnio = computed<OpcionSelect[]>(() => opcionesDeAnios(store.anios));
 const estadoAnio = computed(() => store.anioSeleccionado?.activo);
 
 onMounted(async () => {
@@ -50,10 +56,12 @@ onMounted(async () => {
   }
 });
 
-async function handleCambiarAnio(evento: Event): Promise<void> {
-  const id = (evento.target as HTMLSelectElement).value;
+async function handleCambiarAnio(valor: ValorSelect): Promise<void> {
+  if (typeof valor !== 'string' || valor === store.anioSeleccionadoId) {
+    return;
+  }
+  const id = valor;
   limpiarError();
-  cambiosGuardados.value = false;
   try {
     await store.seleccionarAnio(id);
     pasoActual.value = 1;
@@ -88,8 +96,13 @@ function irAPaso(numero: number): void {
   pasoActual.value = numero;
 }
 
-function handleSalir(): void {
-  router.push({ name: 'inicio' });
+/** Vuelve al panel de configuración del Director. */
+function handleVolver(): void {
+  void router.push({ name: 'director-administracion' });
+}
+
+function handleFinalizado(): void {
+  toast.exito('Cambios guardados.');
 }
 </script>
 
@@ -98,11 +111,9 @@ function handleSalir(): void {
     <header class="configuracion__cabecera">
       <div>
         <h1 class="configuracion__titulo">
-          Configuración académica<template v-if="anio"> — Año {{ anio }}</template>
-          <span v-if="store.configuracion?.bloqueado" class="insignia insignia--bloqueado"
-            >Solo lectura</span
-          >
-          <span v-else-if="estadoAnio === 'POR_ABRIR'" class="insignia">Edición en curso</span>
+          Configuración académica
+          <BaseBadgeEstado v-if="store.configuracion?.bloqueado" estado="inactivo" etiqueta="Solo lectura" />
+          <BaseBadgeEstado v-else-if="estadoAnio === 'POR_ABRIR'" estado="pendiente" etiqueta="Edición en curso" />
         </h1>
         <p class="configuracion__subtitulo">
           Configura el sistema de calificación institucional, la tabla de equivalencias y la
@@ -111,56 +122,18 @@ function handleSalir(): void {
       </div>
 
       <div class="configuracion__acciones">
-        <label v-if="store.anios.length" class="selector">
-          <span class="selector__etiqueta">Año escolar</span>
-          <select
-            class="selector__control"
-            :value="store.anioSeleccionadoId ?? ''"
-            :disabled="store.cargando || store.guardando"
-            @change="handleCambiarAnio"
-          >
-            <option v-if="!store.anioSeleccionadoId" value="" disabled>Seleccione un año</option>
-            <option v-for="item in store.anios" :key="item.id" :value="item.id">
-              {{ item.anio }}
-            </option>
-          </select>
-        </label>
-        <span v-if="cambiosGuardados" class="guardado">
-          <svg
-            xmlns="http://www.w3.org/2000/svg"
-            width="20"
-            height="20"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            class="lucide lucide-check preview-icon"
-          >
-            <path d="M20 6 9 17l-5-5" />
-          </svg>
-          Cambios guardados
-        </span>
-        <BaseBoton
-          variante="secundario"
-          :icono="LogIn"
-          posicion-icono="izquierda"
-          @click="handleSalir"
-        >
-          Salir
-        </BaseBoton>
+        <BaseSelect v-if="store.anios.length" :model-value="store.anioSeleccionadoId" :opciones="opcionesAnio"
+          etiqueta="Año escolar" placeholder="Seleccione un año" :deshabilitado="store.cargando || store.guardando"
+          @update:model-value="handleCambiarAnio" />
+        <BotonVolver :destino="{ name: 'director-administracion' }" texto="Volver a Configuración" />
       </div>
     </header>
 
     <BaseAlerta v-if="mensaje" :tipo="tipoAlerta">{{ mensaje }}</BaseAlerta>
 
-    <p v-if="store.cargando" class="estado" role="status">Cargando configuración…</p>
+    <BaseLoader v-if="store.cargando" texto="Cargando configuración…" />
 
-    <BaseAlerta
-      v-else-if="store.anios.length && !store.anioSeleccionado && !mensaje"
-      tipo="advertencia"
-    >
+    <BaseAlerta v-else-if="store.anios.length && !store.anioSeleccionado && !mensaje" tipo="advertencia">
       El año escolar seleccionado no está disponible. Seleccione un año de la lista para continuar.
     </BaseAlerta>
     <BaseAlerta v-else-if="!store.anioSeleccionado && !mensaje" tipo="advertencia">
@@ -171,33 +144,19 @@ function handleSalir(): void {
     <template v-else-if="store.anioSeleccionado">
       <StepperAsistente :pasos="PASOS" :paso-actual="pasoActual" @ir-a-paso="irAPaso" />
 
-      <PasoEvaluacion v-if="pasoActual === 1" @cancelar="handleSalir" @siguiente="irAPaso(2)" />
-      <PasoPeriodosAcademicos
-        v-else-if="pasoActual === 2"
-        :anio-escolar-id="store.anioSeleccionado.id"
+      <PasoEvaluacion v-if="pasoActual === 1" @cancelar="handleVolver" @siguiente="irAPaso(2)" />
+      <PasoPeriodosAcademicos v-else-if="pasoActual === 2" :anio-escolar-id="store.anioSeleccionado.id"
         :anio="store.anioSeleccionado.anio"
         :fecha-inicio="store.anioSeleccionado.fechaInicio ?? `${store.anioSeleccionado.anio}-03-01`"
         :fecha-fin="store.anioSeleccionado.fechaFin ?? `${store.anioSeleccionado.anio}-12-20`"
         :modalidad="store.anioSeleccionado.numPeriodos ?? 'BIMESTRE'"
-        :solo-lectura="Boolean(store.configuracion?.bloqueado) || estadoAnio === 'CERRADO'"
-        @anterior="irAPaso(1)"
-        @siguiente="irAPaso(3)"
-      />
-      <PasoComponentes
-        :anio-escolar-id="store.anioSeleccionado.id"
-        :anio="store.anioSeleccionado.anio"
-        :solo-lectura="Boolean(store.configuracion?.bloqueado) || estadoAnio === 'CERRADO'"
-        v-else-if="pasoActual === 3"
-        @anterior="irAPaso(2)"
-        @siguiente="irAPaso(4)"
-      />
-      <PasoResumen
-        v-else
-        :anio-escolar-id="store.anioSeleccionado.id"
-        @anterior="irAPaso(3)"
-        @editar-paso="irAPaso"
-        @finalizado="cambiosGuardados = true"
-      />
+        :solo-lectura="Boolean(store.configuracion?.bloqueado) || estadoAnio === 'CERRADO'" @anterior="irAPaso(1)"
+        @siguiente="irAPaso(3)" />
+      <PasoCurricular :anio-escolar-id="store.anioSeleccionado.id" :anio="store.anioSeleccionado.anio"
+        :solo-lectura="Boolean(store.configuracion?.bloqueado) || estadoAnio === 'CERRADO'" v-else-if="pasoActual === 3"
+        @anterior="irAPaso(2)" @siguiente="irAPaso(4)" />
+      <PasoResumen v-else :anio-escolar-id="store.anioSeleccionado.id" @anterior="irAPaso(3)" @editar-paso="irAPaso"
+        @finalizado="handleFinalizado" />
     </template>
   </div>
 </template>
@@ -237,74 +196,9 @@ function handleSalir(): void {
 .configuracion__acciones {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
+  /* El botón se alinea con el control del selector, no con su etiqueta. */
+  align-items: flex-end;
   gap: var(--espacio-md);
-}
-
-.insignia {
-  padding: 2px 10px;
-  border-radius: 999px;
-  background: #fef3c7;
-  color: #b45309;
-  font-size: var(--texto-pequeno);
-  font-weight: 600;
-}
-
-.insignia--bloqueado {
-  background: var(--color-deshabilitado);
-  color: var(--color-texto-secundario);
-}
-
-.selector {
-  display: flex;
-  align-items: center;
-  gap: var(--espacio-sm);
-  font-size: var(--texto-secundario);
-}
-
-.selector__etiqueta {
-  color: var(--color-texto-secundario);
-}
-
-.selector__control {
-  height: 36px;
-  padding: 0 var(--espacio-sm);
-  border: 1px solid var(--color-campo-borde);
-  border-radius: var(--radio);
-  background: var(--color-superficie);
-  font-family: inherit;
-}
-
-.guardado {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 6px 12px;
-  border: 1px solid var(--color-exito);
-  border-radius: var(--radio);
-  color: #047857;
-  background-color: rgba(167, 243, 208, 0.3);
-  font-size: var(--texto-secundario);
-  white-space: nowrap;
-}
-
-.guardado__icono {
-  width: 16px;
-  height: 16px;
-}
-
-.salir {
-  height: 36px;
-  padding: 0 var(--espacio-md);
-  border: 1px solid var(--color-borde);
-  border-radius: var(--radio);
-  background: var(--color-superficie);
-  font-family: inherit;
-  cursor: pointer;
-}
-
-.estado {
-  color: var(--color-texto-secundario);
 }
 
 @media (max-width: 900px) {

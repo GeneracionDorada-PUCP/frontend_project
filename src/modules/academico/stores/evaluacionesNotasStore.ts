@@ -2,12 +2,14 @@ import { defineStore } from 'pinia';
 import { computed, ref } from 'vue';
 
 import { entregablesApiService } from '../services/entregablesApiService';
+import { consolidacionNotasService } from '../services/consolidacionNotasService';
 import { evaluacionesNotasService } from '../services/evaluacionesNotasService';
 import { finalizacionCursoService } from '../services/finalizacionCursoService';
 import { periodoAcademicoService } from '../services/periodoAcademicoService';
 import type { PeriodoAcademicoApiDto } from '../types/EntregablesApi';
 import type {
   AnioDocente,
+  EstadoCompetenciasTarjeta,
   ResumenCursoNotas,
   ValidacionPorCurso,
 } from '../types/EvaluacionesNotas';
@@ -43,8 +45,10 @@ export function filtrarAniosEvaluaciones(
 function periodoInicial(periodos: PeriodoAcademicoApiDto[]): PeriodoAcademicoApiDto | undefined {
   return (
     periodos.find((periodo) => periodo.estado === 'ABIERTO') ??
-    [...periodos].reverse().find((periodo) => periodo.estado === 'CERRADO') ??
-    periodos[0]
+    periodos
+      .filter((periodo) => periodo.estado === 'CERRADO')
+      .sort((a, b) => b.orden - a.orden)[0] ??
+    [...periodos].sort((a, b) => a.orden - b.orden)[0]
   );
 }
 
@@ -59,6 +63,7 @@ export const useEvaluacionesNotasStore = defineStore('evaluacionesNotas', () => 
   const periodoId = ref('');
   const cursos = ref<ResumenCursoNotas[]>([]);
   const validaciones = ref<ValidacionPorCurso>({});
+  const estadosCompetencias = ref<Record<string, EstadoCompetenciasTarjeta>>({});
   const cargando = ref(false);
   let version = 0;
 
@@ -116,11 +121,12 @@ export const useEvaluacionesNotasStore = defineStore('evaluacionesNotas', () => 
   }
 
   /** Vuelve a consultar el avance y la validación de A4 de los cursos completos. */
-  async function cargarCursos(): Promise<void> {
+  async function cargarCursos(_forzar = false): Promise<void> {
     const actual = ++version;
     if (!anioId.value || !periodoId.value) {
       cursos.value = [];
       validaciones.value = {};
+      estadosCompetencias.value = {};
       return;
     }
     cargando.value = true;
@@ -132,16 +138,72 @@ export const useEvaluacionesNotasStore = defineStore('evaluacionesNotas', () => 
       // Se esperan las validaciones antes de publicar los cursos para evitar que la tarjeta
       // aparezca primero como "Faltan requisitos" y cambie sola a "Listo para cerrar".
       const nuevasValidaciones = await validarCompletos(resumenes);
+      const nuevosEstadosCompetencias = await cargarEstadosCompetencias(resumenes);
       if (actual !== version) {
         return;
       }
       cursos.value = resumenes;
       validaciones.value = nuevasValidaciones;
+      estadosCompetencias.value = nuevosEstadosCompetencias;
     } finally {
       if (actual === version) {
         cargando.value = false;
       }
     }
+  }
+
+  async function cargarEstadosCompetencias(
+    resumenes: ResumenCursoNotas[],
+  ): Promise<Record<string, EstadoCompetenciasTarjeta>> {
+    const finalizados = resumenes.filter(
+      (curso) => curso.estadoFinalizacion === 'FINALIZADO' && curso.periodoEstado === 'ABIERTO',
+    );
+    const entradas = await Promise.all(
+      finalizados.map(async (curso) => {
+        try {
+          const vistaPrevia = await consolidacionNotasService.previsualizar({
+            asignacionCursoId: curso.asignacionCursoId,
+            periodoAcademicoId: curso.periodoAcademicoId,
+          });
+          // Un resultado NO_TRABAJADA solo deja constancia de que la competencia no se
+          // trabajó en este bimestre; no requiere una fase colegiada ni un botón adicional.
+          const sinCompetenciasEvaluables =
+            vistaPrevia.resultados.length === 0 ||
+            vistaPrevia.resultados.every((resultado) => resultado.estado === 'NO_TRABAJADA');
+          const pendientesContenido = (vistaPrevia.cursosArea ?? [])
+            .filter((item) => item.estadoContenido !== 'FINALIZADO')
+            .map((item) => ({ nombre: item.nombre, docente: item.docente ?? null }));
+          let consolidacionFinalizada = false;
+          if (vistaPrevia.contenidoAreaCompleto && !sinCompetenciasEvaluables) {
+            const persistida = await consolidacionNotasService.consultar({
+              asignacionCursoId: curso.asignacionCursoId,
+              periodoAcademicoId: curso.periodoAcademicoId,
+            });
+            consolidacionFinalizada = persistida.consolidacionConfirmada === true && persistida.completo;
+          }
+          return [
+            curso.asignacionCursoId,
+            {
+              contenidoAreaCompleto: vistaPrevia.contenidoAreaCompleto ?? false,
+              pendientesContenido,
+              consolidacionFinalizada,
+              sinCompetenciasEvaluables,
+            },
+          ] as const;
+        } catch {
+          return [
+            curso.asignacionCursoId,
+            {
+              contenidoAreaCompleto: false,
+              pendientesContenido: [],
+              consolidacionFinalizada: false,
+              sinCompetenciasEvaluables: false,
+            },
+          ] as const;
+        }
+      }),
+    );
+    return Object.fromEntries(entradas);
   }
 
   async function validarCompletos(resumenes: ResumenCursoNotas[]): Promise<ValidacionPorCurso> {
@@ -170,6 +232,7 @@ export const useEvaluacionesNotasStore = defineStore('evaluacionesNotas', () => 
     periodoId,
     cursos,
     validaciones,
+    estadosCompetencias,
     cargando,
     anioSeleccionado,
     periodoSeleccionado,

@@ -101,6 +101,18 @@ describe('Resolución única por año y configuración real', () => {
 });
 
 describe('AC09, AC10 y Notas en el mismo periodo', () => {
+  it('selecciona el periodo ABIERTO al entrar desde Mis cursos', async () => {
+    api.periodos[0]!.estado = 'CERRADO';
+    api.periodos.push({ ...api.periodos[0]!, id: 'periodo-2', orden: 2, estado: 'ABIERTO' });
+
+    const ac09 = await abrirAc09();
+
+    expect(ac09.wrapper.get('#periodo-entregables').text()).toContain('Periodo 2');
+    expect(ac09.store.entregables.every((item) => item.periodoAcademicoId === 'periodo-2')).toBe(
+      true,
+    );
+  });
+
   it('muestran Periodo 1 sin selector y aíslan entregables de otros periodos y cursos', async () => {
     api.periodos.push({ ...api.periodos[0]!, id: 'periodo-4', orden: 4, estado: 'CERRADO' });
     api.registros.push(
@@ -124,7 +136,7 @@ describe('AC09, AC10 y Notas en el mismo periodo', () => {
     expect(ac09.store.entregables.map((e) => e.id)).toEqual(['otro-curso']);
   });
 
-  it('con Periodo 1 cerrado y 4 abierto mantiene consulta y bloquea todas las escrituras', async () => {
+  it('selecciona el Periodo 4 abierto cuando el Periodo 1 está cerrado', async () => {
     api.periodos[0]!.estado = 'CERRADO';
     api.periodos.push({ ...api.periodos[0]!, id: 'periodo-4', orden: 4, estado: 'ABIERTO' });
     api.registros.push(
@@ -133,27 +145,11 @@ describe('AC09, AC10 y Notas en el mismo periodo', () => {
       registro('no-mezclar', 'HABILITADO', 'periodo-4'),
     );
     const ac09 = await abrirAc09();
-    expect(ac09.wrapper.text()).toContain('Periodo 1 cerrado');
-    expect(
-      ac09.wrapper
-        .findAll('button')
-        .find((b) => b.text() === 'Crear entregable')!
-        .attributes('disabled'),
-    ).toBeDefined();
-    expect(
-      ac09.wrapper.findAll('button').some((b) => b.text() === 'Editar' || b.text() === 'Eliminar'),
-    ).toBe(false);
-    expect(
-      await ac09.store.editar('borrador', {
-        nombre: 'Cambio',
-        descripcion: 'Cambio',
-        fechaLimite: null,
-      }),
-    ).toBe(false);
-    expect(await ac09.store.eliminar('borrador')).toBe(false);
-    expect(api.post).not.toHaveBeenCalled();
-    expect(api.patch).not.toHaveBeenCalled();
-    expect(api.eliminar).not.toHaveBeenCalled();
+    expect(ac09.wrapper.text()).toContain('Periodo 4 · Abierto');
+    expect(ac09.store.entregables.map((e) => e.id)).toEqual(['no-mezclar']);
+    expect(api.get).toHaveBeenCalledWith('/entregable', {
+      params: { asignacionCursoId: 'asignacion-a', periodoAcademicoId: 'periodo-4' },
+    });
   });
 
   it('conserva los registros de todos los estados al recargar el contexto compartido', async () => {

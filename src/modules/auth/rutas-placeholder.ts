@@ -3,7 +3,6 @@ import {
   BookOpen,
   Calendar,
   ClipboardCheck,
-  CreditCard,
   FileSignature,
   KeyRound,
   UserCheck,
@@ -24,9 +23,8 @@ const VistaEnConstruccion = () => import('@/shared/views/VistaEnConstruccion.vue
  */
 export const rutasPlaceholder: RouteRecordRaw[] = [
   // --- Módulos Director ---
-  // Menú del Director: Inicio, Mis cursos, Evaluaciones/Notas, Asistencia, Personal Administrativo
-  // y Administración. Personal Administrativo vive en `modules/usuarios/rutas.ts` y Administración
-  // en `modules/academico/rutas.ts` (configuración académica).
+  // Menú del Director: Inicio, Mis cursos, Académico (Evaluaciones/Notas y Situación y promoción),
+  // Asistencia y Configuración. Académico y Configuración viven en `modules/academico/rutas.ts`.
   {
     path: '/director/mis-cursos',
     name: 'director-mis-cursos',
@@ -65,20 +63,8 @@ export const rutasPlaceholder: RouteRecordRaw[] = [
       menu: false,
     } satisfies MetaRuta,
   },
-  // Matrícula (admin-matricula) vive en `modules/matricula/rutas.ts`.
-  {
-    path: '/admin/pagos',
-    name: 'admin-pagos',
-    component: VistaEnConstruccion,
-    meta: {
-      titulo: 'Pagos',
-      icono: CreditCard,
-      roles: ['Director', 'Administrador'],
-      menuRoles: ['Administrador'],
-      menu: true,
-      orden: 4,
-    } satisfies MetaRuta,
-  },
+  // Matrícula (admin-matricula) vive en `modules/matricula/rutas.ts` y Pagos (admin-pagos) en
+  // `modules/financiero/rutas.ts`.
   {
     path: '/admin/credenciales-apoderado',
     name: 'admin-credenciales-apoderado',

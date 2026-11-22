@@ -146,3 +146,27 @@ describe('DetalleClaseDocente', () => {
     expect(wrapper.emitted('cerrar')).toHaveLength(1);
   });
 });
+
+describe('DetalleClaseDocente: aula', () => {
+  it('muestra el aula de la clase y de dónde viene', () => {
+    montar({ aula: { nombre: 'Laboratorio de Ciencias', origen: 'PROPIA' } });
+
+    const bloque = panel()?.querySelector('.detalle__seccion')?.textContent ?? '';
+    expect(bloque).toContain('Laboratorio de Ciencias');
+    expect(bloque).toContain('Espacio propio de la clase');
+  });
+
+  it('con el aula base lo dice', () => {
+    montar({ aula: { nombre: 'Aula 101', origen: 'AULA_BASE' } });
+
+    expect(panel()?.querySelector('.detalle__seccion')?.textContent).toContain(
+      'Aula base de la sección',
+    );
+  });
+
+  it('sin aula no inventa una', () => {
+    montar();
+
+    expect(panel()?.querySelector('.detalle__seccion')?.textContent).not.toContain('Aula base');
+  });
+});

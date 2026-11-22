@@ -114,3 +114,20 @@ export interface PeriodoAcademicoApiDto {
   fechaFin: string;
   fechaCierre?: string | null;
 }
+
+export interface AdvertenciaCoberturaCompetenciaApiDto {
+  competenciaId: string;
+  competenciaNombre: string;
+  estudiantesAfectados: number;
+  totalEstudiantes: number;
+  periodosConResultadoMinimo: number;
+  periodosFaltantes: number;
+  mensaje: string;
+}
+
+export interface AdvertenciasCoberturaMinimaApiDto {
+  aplica: boolean;
+  periodoOrden: number;
+  totalPeriodos: number;
+  advertencias: AdvertenciaCoberturaCompetenciaApiDto[];
+}

@@ -1,9 +1,11 @@
 import { mount, flushPromises } from '@vue/test-utils';
+import { createPinia, setActivePinia } from 'pinia';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import ModalAsignarTutoria from '../components/ModalAsignarTutoria.vue';
 import ModalAsignarCursos from '../components/ModalAsignarCursos.vue';
 import { usuariosService } from '../services/usuariosService';
 import type { DocenteItem } from '../types/usuarios';
+import { useNotificacionesStore } from '@/shared/stores/useNotificacionesStore';
 
 vi.mock('../services/usuariosService', () => ({
   usuariosService: {
@@ -32,6 +34,8 @@ describe('ModalAsignarTutoria - Liberar tutoría', () => {
   };
 
   beforeEach(() => {
+    // Las ventanas piden años y cursos al store de catálogos, que necesita un Pinia activo.
+    setActivePinia(createPinia());
     vi.clearAllMocks();
     vi.mocked(usuariosService.listarAniosEscolares).mockResolvedValue([
       { id: 'anio-2026', anio: 2026, activo: 'ACTIVO' },
@@ -94,6 +98,8 @@ describe('ModalAsignarCursos - Asignación de 0 y múltiples cursos', () => {
   };
 
   beforeEach(() => {
+    // Las ventanas piden años y cursos al store de catálogos, que necesita un Pinia activo.
+    setActivePinia(createPinia());
     vi.clearAllMocks();
     vi.mocked(usuariosService.listarAniosEscolares).mockResolvedValue([
       { id: 'anio-2026', anio: 2026, activo: 'ACTIVO' },
@@ -179,5 +185,85 @@ describe('ModalAsignarCursos - Asignación de 0 y múltiples cursos', () => {
     expect(usuariosService.actualizarDocente).toHaveBeenCalledWith('doc-uuid-1', {
       componentesCurricularesIds: ['curso-1', 'curso-2'],
     });
+  });
+});
+
+describe('Avisos de éxito al guardar desde las ventanas del docente', () => {
+  const docente: DocenteItem = {
+    id: 'doc-1',
+    codigoDocente: 'DOC-001',
+    fechaIngreso: '2024-01-01',
+    activo: true,
+    persona: { id: 'per-1', nombres: 'María', apellidoPaterno: 'García', dni: '12345678' },
+  };
+  const avisos = () => useNotificacionesStore().cola.map((a) => [a.tipo, a.mensaje]);
+
+  beforeEach(() => {
+    setActivePinia(createPinia());
+    vi.clearAllMocks();
+    vi.mocked(usuariosService.listarAniosEscolares).mockResolvedValue([
+      { id: 'anio-2026', anio: 2026, activo: 'ACTIVO' },
+    ]);
+    vi.mocked(usuariosService.listarSeccionesDisponiblesTutoria).mockResolvedValue([]);
+  });
+
+  it('guardar los cursos avisa que se actualizaron los cursos del docente', async () => {
+    vi.mocked(usuariosService.actualizarDocente).mockResolvedValue(docente);
+    const wrapper = mount(ModalAsignarCursos, {
+      props: { abierto: true, docente },
+      global: { stubs: { teleport: true } },
+    });
+    await flushPromises();
+
+    await wrapper
+      .findAll('button')
+      .find((b) => b.text().includes('Guardar Asignaciones'))!
+      .trigger('click');
+    await flushPromises();
+
+    expect(avisos()).toEqual([['exito', 'Cursos de María García actualizados.']]);
+  });
+
+  it('si falla guardar los cursos no hay aviso de éxito', async () => {
+    vi.mocked(usuariosService.actualizarDocente).mockRejectedValue(new Error('x'));
+    const wrapper = mount(ModalAsignarCursos, {
+      props: { abierto: true, docente },
+      global: { stubs: { teleport: true } },
+    });
+    await flushPromises();
+
+    await wrapper
+      .findAll('button')
+      .find((b) => b.text().includes('Guardar Asignaciones'))!
+      .trigger('click');
+    await flushPromises();
+
+    expect(avisos()).toEqual([]);
+  });
+
+  it('liberar la tutoría avisa que se quitó la tutoría del docente', async () => {
+    vi.mocked(usuariosService.obtenerTutoriasDocente).mockResolvedValue([
+      {
+        seccionId: 'seccion-1',
+        seccionNombre: 'Sección B',
+        aforo: 28,
+        grado: { id: 'grado-1', nombre: '1ro Secundaria' },
+        anioEscolar: { id: 'anio-2026', anio: 2026, estado: 'ACTIVO' },
+      },
+    ]);
+    vi.mocked(usuariosService.asignarTutorSeccion).mockResolvedValue({});
+    const wrapper = mount(ModalAsignarTutoria, {
+      props: { abierto: true, docente },
+      global: { stubs: { teleport: true } },
+    });
+    await flushPromises();
+
+    await wrapper
+      .findAll('button')
+      .find((b) => b.text().includes('Liberar Tutoría'))!
+      .trigger('click');
+    await flushPromises();
+
+    expect(avisos()).toEqual([['exito', 'Se quitó la tutoría de María García.']]);
   });
 });

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { ArrowLeft, CheckCircle2, Lock, Save } from '@lucide/vue';
+import { ArrowLeft, CheckCircle2, Lock, Save, Check } from '@lucide/vue';
 
 import BaseAlerta from '@/shared/components/feedback/BaseAlerta.vue';
 import BaseLoader from '@/shared/components/feedback/BaseLoader.vue';
@@ -29,8 +29,14 @@ const router = useRouter();
 const { mensaje, detalles, tipoAlerta, manejarError, limpiarError } = useErrorApi();
 
 const estudianteId = computed(() => String(route.params.estudianteId));
+const anioEscolarIdQuery = computed(() =>
+  typeof route.query.anioEscolarId === 'string' && route.query.anioEscolarId
+    ? route.query.anioEscolarId
+    : undefined,
+);
 
 const formulario = ref<Formulario | null>(null);
+const anioEscolarIdResuelto = ref<string | undefined>(undefined);
 const valores = ref<ValoresFicha>(aValoresFicha(null));
 const certificado = ref<File | null>(null);
 const documentos = ref<File[]>([]);
@@ -40,9 +46,32 @@ const enviando = ref(false);
 const intentoEnvio = ref(false);
 const mostrarModalConfirmacion = ref(false);
 const envioCompletado = ref(false);
+const modoEdicionContinuidad = ref(false);
+const confirmandoSinCambios = ref(false);
+const exitoTextoModal = ref('');
+
+const etapaContinuidadActual = computed(() => {
+  return (
+    formulario.value?.etapaContinuidad ??
+    formulario.value?.etapa_continuidad ??
+    null
+  );
+});
 
 const esAdmision = computed(() => formulario.value?.tipo === 'ADMISION');
 const esCorreccion = computed(() => Boolean(formulario.value?.observacion));
+
+const esPendienteConfirmacionFicha = computed(() => {
+  if (!formulario.value || esAdmision.value || esCorreccion.value) {
+    return false;
+  }
+  const etapa = etapaContinuidadActual.value;
+  return !etapa || etapa === 'PENDIENTE_CONFIRMACION_FICHA' || (etapa as string) === 'SIN_INICIAR';
+});
+
+const esSoloLecturaContinuidad = computed(
+  () => esPendienteConfirmacionFicha.value && !modoEdicionContinuidad.value,
+);
 
 const errores = computed<ErroresFicha>(() => {
   if (!intentoEnvio.value || !formulario.value) {
@@ -55,6 +84,7 @@ const errores = computed<ErroresFicha>(() => {
     !esCorreccion.value;
   return validarFicha(valores.value, exigeCertificado);
 });
+
 const errorGrado = computed(() => {
   const tieneGrado = Boolean(
     gradoId.value ||
@@ -82,7 +112,20 @@ async function cargar(): Promise<void> {
   limpiarError();
   cargando.value = true;
   try {
-    formulario.value = await portalApoderadoService.obtenerFormulario(estudianteId.value);
+    let targetAnioId = anioEscolarIdQuery.value;
+    if (!targetAnioId) {
+      const matFamilia = await portalApoderadoService.obtenerMatricula();
+      const rep = matFamilia.representados.find((r) => r.estudianteId === estudianteId.value) as
+        | (typeof matFamilia.representados[number] & { anioEscolarId?: string })
+        | undefined;
+      targetAnioId = rep?.anioEscolarId ?? matFamilia.anioEscolarId;
+    }
+    anioEscolarIdResuelto.value = targetAnioId;
+
+    formulario.value = await portalApoderadoService.obtenerFormulario(
+      estudianteId.value,
+      targetAnioId,
+    );
     valores.value = aValoresFicha(formulario.value.valores);
     gradoId.value = formulario.value.gradoDestino?.id ?? '';
   } catch (error: unknown) {
@@ -92,7 +135,6 @@ async function cargar(): Promise<void> {
   }
 }
 
-// Mientras la familia corrige, los mensajes se actualizan; el error del servidor se limpia
 watch([valores, certificado, documentos, gradoId], () => limpiarError(), { deep: true });
 
 async function handleEnviar(): Promise<void> {
@@ -120,10 +162,13 @@ async function confirmarEnvio(): Promise<void> {
       {
         ficha: aDatosFicha(valores.value),
         gradoId: idGradoAEnviar,
+        anioEscolarId: anioEscolarIdResuelto.value,
       },
       { certificado: certificado.value, documentos: documentos.value },
     );
 
+    exitoTextoModal.value =
+      'La ficha de datos ha sido enviada a revisión institucional correctamente. Redirigiendo al portal...';
     envioCompletado.value = true;
     setTimeout(() => {
       mostrarModalConfirmacion.value = false;
@@ -134,6 +179,42 @@ async function confirmarEnvio(): Promise<void> {
   } finally {
     enviando.value = false;
   }
+}
+
+async function handleConfirmarSinCambios(): Promise<void> {
+  confirmandoSinCambios.value = true;
+  limpiarError();
+  try {
+    let matriculaId = formulario.value?.matriculaId ?? formulario.value?.id;
+    if (!matriculaId) {
+      const matFamilia = await portalApoderadoService.obtenerMatricula(
+        anioEscolarIdResuelto.value,
+      );
+      const rep = matFamilia.representados.find((r) => r.estudianteId === estudianteId.value);
+      matriculaId = rep?.matriculaId ?? undefined;
+    }
+    if (!matriculaId) {
+      throw new Error('No se encontró la matrícula vigente del estudiante.');
+    }
+
+    await portalApoderadoService.confirmarFichaSinCambios(matriculaId);
+    exitoTextoModal.value =
+      '¡Datos confirmados sin modificaciones! La ficha quedó conforme y no requiere validación manual.';
+    envioCompletado.value = true;
+    mostrarModalConfirmacion.value = true;
+    setTimeout(() => {
+      mostrarModalConfirmacion.value = false;
+      router.push({ name: 'apoderado-matricula', query: { estudiante: estudianteId.value } });
+    }, 1500);
+  } catch (error: unknown) {
+    manejarError(error);
+  } finally {
+    confirmandoSinCambios.value = false;
+  }
+}
+
+function handleHabilitarEdicion(): void {
+  modoEdicionContinuidad.value = true;
 }
 
 function limpiarNombreArchivo(nombre: string): string {
@@ -226,7 +307,6 @@ onMounted(cargar);
         titulo="Documentos del estudiante"
         descripcion="DNI, partida de nacimiento y certificado de estudios del colegio de procedencia, en PDF"
       >
-        <!-- Lista de documentos subidos anteriormente si existen -->
         <div
           v-if="formulario.documentosPrevios?.length"
           class="ficha-matricula__documentos-previos"
@@ -256,6 +336,7 @@ onMounted(cargar);
         v-model="valores"
         v-model:certificado="certificado"
         :paso="esAdmision ? 3 : 2"
+        :deshabilitado="esSoloLecturaContinuidad"
         :errores="errores"
         :grupo-sanguineo-verificado="formulario.grupoSanguineoVerificado"
         :exoneracion-fisica-vigente="formulario.exoneracionEducacionFisicaVigente"
@@ -266,13 +347,48 @@ onMounted(cargar);
         Revise los campos marcados en rojo antes de enviar.
       </BaseAlerta>
 
+      <div v-if="esSoloLecturaContinuidad" class="via-rapida-banner">
+        <BaseAlerta tipo="info">
+          Los datos del estudiante han sido prellenados con la información del periodo anterior.
+          Si los datos siguen siendo los mismos, puede confirmar directamente sin esperar validación.
+        </BaseAlerta>
+      </div>
+
       <div class="ficha-matricula__acciones">
-        <BaseBoton variante="eliminar" :deshabilitado="enviando" @click="handleCancelar">
-          Cancelar
-        </BaseBoton>
-        <BaseBoton tipo="submit" :icono="Save" :cargando="enviando">
-          Confirmar Datos y Enviar a Revisión
-        </BaseBoton>
+        <!-- Modo solo lectura inicial (Continuidad sin cambios aún) -->
+        <template v-if="esSoloLecturaContinuidad">
+          <BaseBoton
+            type="button"
+            variante="secundario"
+            :deshabilitado="confirmandoSinCambios"
+            @click="handleHabilitarEdicion"
+          >
+            Quiero modificar algún dato
+          </BaseBoton>
+          <BaseBoton
+            type="button"
+            :icono="Check"
+            :cargando="confirmandoSinCambios"
+            @click="handleConfirmarSinCambios"
+          >
+            Está todo conforme, mantener la ficha de datos
+          </BaseBoton>
+        </template>
+
+        <!-- Modo edición habilitado (o Admisión / Observada): muestra Cancelar y Enviar a revisión -->
+        <template v-else>
+          <BaseBoton
+            type="button"
+            variante="eliminar"
+            :deshabilitado="enviando"
+            @click="handleCancelar"
+          >
+            Cancelar
+          </BaseBoton>
+          <BaseBoton type="submit" :icono="Save" :cargando="enviando">
+            Confirmar Datos y Enviar a Revisión
+          </BaseBoton>
+        </template>
       </div>
     </form>
   </section>
@@ -295,8 +411,10 @@ onMounted(cargar);
         <CheckCircle2 aria-hidden="true" />
       </div>
       <p class="modal-exito-texto">
-        La ficha de datos ha sido enviada a revisión institucional correctamente. Redirigiendo al
-        portal...
+        {{
+          exitoTextoModal ||
+          'La ficha de datos ha sido enviada a revisión institucional correctamente. Redirigiendo al portal...'
+        }}
       </p>
     </div>
 

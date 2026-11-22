@@ -154,14 +154,14 @@ function handleCambioNivel(est: EstudianteConsolidacionCompetencia, nivel: Nivel
       </div>
 
       <div class="kpi-card kpi-card--exito">
-        <small class="kpi-card__label">Validados y Listos</small>
+        <small class="kpi-card__label">Listos para cierre</small>
         <strong class="kpi-card__value">
           {{ resumen.validados }} de {{ resumen.total }}
           <span class="kpi-card__pct">
             ({{ resumen.total ? Math.round((resumen.validados * 100) / resumen.total) : 0 }}%)
           </span>
         </strong>
-        <span class="kpi-card__sub">Con nivel final definido</span>
+        <span class="kpi-card__sub">Con nivel final definido, automático o manual</span>
       </div>
 
       <div
@@ -211,7 +211,7 @@ function handleCambioNivel(est: EstudianteConsolidacionCompetencia, nivel: Nivel
           :class="{ 'matriz-comp__filtro-btn--activo': filtroEstado === 'VALIDADOS' }"
           @click="filtroEstado = 'VALIDADOS'"
         >
-          Validados ({{ resumen.validados }})
+          Listos ({{ resumen.validados }})
         </button>
         <button
           type="button"
@@ -366,11 +366,19 @@ function handleCambioNivel(est: EstudianteConsolidacionCompetencia, nivel: Nivel
             <!-- Estado de Validación -->
             <td class="matriz-comp__col-estado">
               <span
-                v-if="est.estadoValidacion === 'VALIDADO'"
-                class="badge-estado badge-estado--val"
+                v-if="est.estadoValidacion === 'VALIDADO' && est.esValidacionManual"
+                class="badge-estado badge-estado--auto"
               >
                 <CheckCircle2 :size="12" aria-hidden="true" />
                 Validado
+              </span>
+              <span
+                v-else-if="est.estadoValidacion === 'VALIDADO'"
+                class="badge-estado badge-estado--val"
+                title="Nivel calculado automáticamente a partir de las evidencias"
+              >
+                <CheckCircle2 :size="12" aria-hidden="true" />
+                Calculado automáticamente
               </span>
               <span
                 v-else-if="est.estadoValidacion === 'EMPATE_CRITICO'"
@@ -877,6 +885,10 @@ function handleCambioNivel(est: EstudianteConsolidacionCompetencia, nivel: Nivel
 .badge-estado--val {
   background: #dcfce7;
   color: #15803d;
+}
+.badge-estado--auto {
+  background: #e0f2fe;
+  color: #0369a1;
 }
 .badge-estado--empate {
   background: #ffedd5;

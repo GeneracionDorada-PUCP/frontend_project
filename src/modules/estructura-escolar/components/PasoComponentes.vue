@@ -110,6 +110,7 @@ async function handleEliminar(componente: ComponenteCurricular): Promise<void> {
       v-if="!soloLectura"
       ref="formularioRef"
       :areas="store.areas"
+      :grados="store.grados"
       :componentes="store.componentes"
       :codigos-reservados="store.codigosReservados"
       :componente="enEdicion"

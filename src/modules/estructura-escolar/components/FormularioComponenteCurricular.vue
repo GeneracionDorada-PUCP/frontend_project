@@ -6,7 +6,7 @@ import type {
   ComponenteCurricular,
   ComponenteCurricularFormularioDto,
 } from '@/modules/estructura-escolar/types/ComponenteCurricular';
-import type { AreaCurricular } from '@/modules/estructura-escolar/types/EstructuraEscolar';
+import type { AreaCurricular, Grado } from '@/modules/estructura-escolar/types/EstructuraEscolar';
 import BaseBoton from '@/shared/components/forms/BaseBoton.vue';
 import BaseCampo from '@/shared/components/forms/BaseCampo.vue';
 import BaseInput from '@/shared/components/forms/BaseInput.vue';
@@ -14,13 +14,18 @@ import BaseInput from '@/shared/components/forms/BaseInput.vue';
 interface Props {
   areas: AreaCurricular[];
   componentes: ComponenteCurricular[];
+  grados?: Grado[];
   codigosReservados?: string[];
   /** Componente que se edita; si es `null`, el formulario registra uno nuevo. */
   componente?: ComponenteCurricular | null;
   guardando?: boolean;
 }
 
-const props = withDefaults(defineProps<Props>(), { componente: null, guardando: false });
+const props = withDefaults(defineProps<Props>(), {
+  grados: () => [],
+  componente: null,
+  guardando: false,
+});
 
 const emit = defineEmits<{
   guardar: [dto: ComponenteCurricularFormularioDto];
@@ -35,12 +40,16 @@ const PATRON_CODIGO = /^[A-Za-z0-9_-]+$/;
 const idArea = useId();
 const idHoras = useId();
 const idDescripcion = useId();
+const idGrados = useId();
 
 const nombre = ref('');
 const codigo = ref('');
 const descripcion = ref('');
 const areaCurricularId = ref('');
 const horasSemanas = ref('');
+const gradoIds = ref<string[]>([]);
+const busquedaGrado = ref('');
+const listaGradosAbierta = ref(false);
 const intentoGuardar = ref(false);
 
 const esEdicion = computed(() => props.componente !== null);
@@ -51,6 +60,9 @@ function limpiar(): void {
   descripcion.value = '';
   areaCurricularId.value = '';
   horasSemanas.value = '';
+  gradoIds.value = [];
+  busquedaGrado.value = '';
+  listaGradosAbierta.value = false;
   intentoGuardar.value = false;
 }
 
@@ -67,6 +79,8 @@ watch(
     descripcion.value = componente.descripcion ?? '';
     areaCurricularId.value = componente.areaCurricularId ?? '';
     horasSemanas.value = componente.horasSemanas?.toString() ?? '';
+    gradoIds.value = componente.grados.map((grado) => grado.id);
+    busquedaGrado.value = '';
     intentoGuardar.value = false;
   },
   { immediate: true },
@@ -126,14 +140,73 @@ const errorHoras = computed(() => {
   return horas < 1 ? 'Las horas semanales deben ser mayores a 0' : '';
 });
 
+const errorGrados = computed(() =>
+  gradoIds.value.length === 0 ? 'Seleccione al menos un grado' : '',
+);
+
+const areasVigentes = computed(() =>
+  props.areas.filter(
+    (area) =>
+      area.vigencia === true ||
+      (esEdicion.value && area.id === props.componente?.areaCurricularId),
+  ),
+);
+
+const gradosFiltrados = computed(() => {
+  const consulta = busquedaGrado.value.trim().toLocaleLowerCase('es');
+  return props.grados.filter(
+    (grado) =>
+      !gradoIds.value.includes(grado.id) &&
+      (consulta === '' || grado.nombre.toLocaleLowerCase('es').includes(consulta)),
+  );
+});
+
+function agregarGrado(gradoId: string): void {
+  if (!gradoIds.value.includes(gradoId)) {
+    gradoIds.value.push(gradoId);
+  }
+  busquedaGrado.value = '';
+  listaGradosAbierta.value = false;
+}
+
+function quitarGrado(gradoId: string): void {
+  gradoIds.value = gradoIds.value.filter((id) => id !== gradoId);
+}
+
+function manejarTeclaGrado(evento: KeyboardEvent): void {
+  if (evento.key === 'Escape') {
+    listaGradosAbierta.value = false;
+  } else if (evento.key === 'Enter' && gradosFiltrados.value[0]) {
+    evento.preventDefault();
+    agregarGrado(gradosFiltrados.value[0].id);
+  } else if (evento.key === 'Backspace' && busquedaGrado.value === '') {
+    const ultimoId = gradoIds.value[gradoIds.value.length - 1];
+    if (ultimoId) {
+      quitarGrado(ultimoId);
+    }
+  }
+}
+
+function cerrarListaGrados(): void {
+  window.setTimeout(() => {
+    listaGradosAbierta.value = false;
+  }, 120);
+}
+
 function handleGuardar(): void {
   intentoGuardar.value = true;
-  if (errorNombre.value !== '' || errorCodigo.value !== '' || errorHoras.value !== '') {
+  if (
+    errorNombre.value !== '' ||
+    errorCodigo.value !== '' ||
+    errorHoras.value !== '' ||
+    errorGrados.value !== ''
+  ) {
     return;
   }
   emit('guardar', {
     nombre: nombre.value.trim(),
     codigo: codigo.value.trim(),
+    gradoIds: [...gradoIds.value],
     descripcion: descripcion.value.trim() || null,
     horasSemanas: Number(horasSemanas.value),
     // Sin área: se envía null para que, al editar, también se quite el área anterior.
@@ -196,7 +269,7 @@ defineExpose({ limpiar });
       >
         <select :id="idArea" v-model="areaCurricularId" class="formulario__select">
           <option value="">Sin área curricular</option>
-          <option v-for="area in areas" :key="area.id" :value="area.id">{{ area.nombre }}</option>
+          <option v-for="area in areasVigentes" :key="area.id" :value="area.id">{{ area.nombre }}</option>
         </select>
       </BaseCampo>
 
@@ -221,6 +294,74 @@ defineExpose({ limpiar });
         />
       </BaseCampo>
     </div>
+
+    <BaseCampo
+      :id-control="idGrados"
+      etiqueta="Grados en los que se ofrece el curso"
+      obligatorio
+      ayuda="Busca y selecciona uno o más grados. Cada selección aparecerá como una etiqueta."
+      :error="intentoGuardar ? errorGrados : undefined"
+    >
+      <div class="grados-selector">
+        <div class="grados-selector__control" @click="listaGradosAbierta = true">
+          <span
+            v-for="grado in grados.filter((item) => gradoIds.includes(item.id))"
+            :key="grado.id"
+            class="grados-selector__chip"
+          >
+            {{ grado.nombre }}
+            <button
+              type="button"
+              class="grados-selector__quitar"
+              :aria-label="`Quitar ${grado.nombre}`"
+              @click.stop="quitarGrado(grado.id)"
+            >
+              ×
+            </button>
+          </span>
+          <input
+            :id="idGrados"
+            v-model="busquedaGrado"
+            class="grados-selector__busqueda"
+            type="text"
+            role="combobox"
+            aria-autocomplete="list"
+            :aria-expanded="listaGradosAbierta"
+            :aria-controls="`${idGrados}-opciones`"
+            :aria-invalid="intentoGuardar && errorGrados !== ''"
+            placeholder="Buscar grados..."
+            autocomplete="off"
+            @focus="listaGradosAbierta = true"
+            @keydown="manejarTeclaGrado"
+            @blur="cerrarListaGrados"
+          />
+        </div>
+        <ul
+          v-if="listaGradosAbierta && gradosFiltrados.length"
+          :id="`${idGrados}-opciones`"
+          class="grados-selector__opciones"
+          role="listbox"
+          aria-multiselectable="true"
+        >
+          <li v-for="grado in gradosFiltrados" :key="grado.id" role="presentation">
+            <button
+              type="button"
+              role="option"
+              aria-selected="false"
+              class="grados-selector__opcion"
+              @mousedown.prevent="agregarGrado(grado.id)"
+            >
+              {{ grado.nombre }}
+            </button>
+          </li>
+        </ul>
+        <p v-else-if="listaGradosAbierta" class="grados-selector__sin-resultados">
+          {{
+            busquedaGrado ? 'No se encontraron grados.' : 'Todos los grados ya están seleccionados.'
+          }}
+        </p>
+      </div>
+    </BaseCampo>
 
     <BaseCampo :id-control="idDescripcion" etiqueta="Descripción" ayuda="Opcional.">
       <textarea
@@ -298,6 +439,101 @@ defineExpose({ limpiar });
   outline: none;
   border-color: var(--color-primario);
   box-shadow: 0 0 0 3px var(--color-primario-suave);
+}
+
+.grados-selector {
+  position: relative;
+  max-width: 640px;
+}
+
+.grados-selector__control {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--espacio-xs);
+  min-height: var(--alto-control);
+  padding: var(--espacio-xs) var(--espacio-sm);
+  border: 1px solid var(--color-campo-borde);
+  border-radius: var(--radio);
+  background: var(--color-superficie);
+}
+
+.grados-selector__control:focus-within {
+  border-color: var(--color-primario);
+  box-shadow: 0 0 0 3px var(--color-primario-suave);
+}
+
+.grados-selector__chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--espacio-xs);
+  padding: 3px var(--espacio-sm);
+  border-radius: 999px;
+  color: var(--color-primario);
+  background: var(--color-primario-suave);
+  font-size: var(--texto-pequeno);
+}
+
+.grados-selector__quitar {
+  padding: 0;
+  border: 0;
+  color: inherit;
+  background: transparent;
+  font: inherit;
+  cursor: pointer;
+}
+
+.grados-selector__busqueda {
+  flex: 1 1 160px;
+  min-width: 140px;
+  height: 32px;
+  padding: 0 var(--espacio-xs);
+  border: 0;
+  outline: 0;
+  color: var(--color-texto);
+  background: transparent;
+  font: inherit;
+}
+
+.grados-selector__opciones {
+  position: absolute;
+  z-index: 5;
+  top: calc(100% + 4px);
+  right: 0;
+  left: 0;
+  max-height: 220px;
+  margin: 0;
+  padding: var(--espacio-xs);
+  overflow-y: auto;
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio);
+  background: var(--color-superficie);
+  box-shadow: var(--sombra-md);
+  list-style: none;
+}
+
+.grados-selector__opcion {
+  width: 100%;
+  padding: var(--espacio-sm) var(--espacio-md);
+  border: 0;
+  border-radius: var(--radio-sm);
+  color: var(--color-texto);
+  background: transparent;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.grados-selector__opcion:hover,
+.grados-selector__opcion:focus-visible {
+  background: var(--color-primario-suave);
+}
+
+.grados-selector__sin-resultados {
+  margin: 0;
+  padding: var(--espacio-sm);
+  color: var(--color-texto-secundario);
+  font-size: var(--texto-pequeno);
 }
 
 .formulario__descripcion {

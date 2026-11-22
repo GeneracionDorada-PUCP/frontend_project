@@ -1,4 +1,9 @@
-import type { EstadoProceso, Parentesco, TipoSolicitud } from '@/modules/matricula/types/Matricula';
+import type {
+  EstadoProceso,
+  Parentesco,
+  ResultadoPromocion,
+  TipoSolicitud,
+} from '@/modules/matricula/types/Matricula';
 import type { EstadoCobro } from '@/modules/financiero/types/Pago';
 
 const FORMATO_SOLES = new Intl.NumberFormat('es-PE', {
@@ -112,7 +117,26 @@ export const ETIQUETA_ESTADO_PROCESO: Record<EstadoProceso, string> = {
   PENDIENTE_VALIDACION: 'Pendiente de validación',
   PENDIENTE_PAGO: 'Pendiente de pago',
   MATRICULADO: 'Matriculado',
+  CONFIRMADA: 'Confirmada',
   ANULADA: 'Anulada',
+  RETIRADO: 'Retirado',
+};
+
+export const ETIQUETA_ETAPA_CONTINUIDAD: Record<string, string> = {
+  PENDIENTE_CONFIRMACION_FICHA: 'Pend. Confirmación Ficha',
+  PENDIENTE_VALIDACION_FICHA: 'Pend. Validación Ficha',
+  PENDIENTE_VALIDACION_DESCUENTO: 'Pend. Validación Descuento',
+  PENDIENTE_PAGO: 'Pendiente de pago',
+  CONFIRMADA: 'Confirmada',
+};
+
+/** Texto del resultado de promoción que registra Académico (AC-H27). */
+export const ETIQUETA_RESULTADO_PROMOCION: Record<ResultadoPromocion, string> = {
+  PROMOVIDO: 'Promovido',
+  REQUIERE_RECUPERACION: 'Requiere recuperación',
+  PERMANECE: 'Permanece en el grado',
+  PENDIENTE_VALIDACION: 'Resultado por validar',
+  NO_PROMOVIDO: 'Permanece en el grado',
 };
 
 export const ETIQUETA_ESTADO_COBRO: Record<EstadoCobro, string> = {

@@ -22,6 +22,10 @@ import {
 } from '@lucide/vue';
 import PageHeader from '@/shared/components/layout/PageHeader.vue';
 import BaseBoton from '@/shared/components/forms/BaseBoton.vue';
+import BaseCard from '@/shared/components/data/BaseCard.vue';
+import BaseCardKPI from '@/shared/components/data/BaseCardKPI.vue';
+import BaseTabla from '@/shared/components/data/BaseTabla.vue';
+import BaseAvatar from '@/shared/components/data/BaseAvatar.vue';
 import { usePromocionStore } from '../stores/promocionStore';
 import type { AreaPromocion, SituacionAcademica, SituacionPromocion } from '../types/Promocion';
 
@@ -293,233 +297,178 @@ async function imprimir() {
       </div>
     </div>
 
-    <!-- Tarjetas de Resumen KPI -->
+    <!-- Tarjetas de Resumen KPI con BaseCardKPI -->
     <div class="promocion__kpi-grid">
       <!-- Promovidos -->
-      <article
+      <BaseCardKPI
+        etiqueta="Promovidos"
+        :valor="kpis.promovidos.cantidad"
+        :pie="`(${kpis.promovidos.porcentaje}%)`"
+        :icono="Check"
+        clicable
         class="promocion__kpi-card"
         :class="{ 'promocion__kpi-card--seleccionado': filtroRapido === 'TODOS' }"
         @click="cambiarFiltroRapido('TODOS')"
-      >
-        <div class="promocion__kpi-icono promocion__kpi-icono--promovido">
-          <Check :size="18" :stroke-width="3" />
-        </div>
-        <div class="promocion__kpi-info">
-          <span class="promocion__kpi-label">PROMOVIDOS</span>
-          <strong class="promocion__kpi-valor">
-            {{ kpis.promovidos.cantidad }}
-            <span class="promocion__kpi-porcentaje">({{ kpis.promovidos.porcentaje }}%)</span>
-          </strong>
-        </div>
-        <ChevronRight :size="18" class="promocion__kpi-flecha" />
-      </article>
+      />
 
-      <!-- Requieren recuperación -->
-      <article
+      <!-- Requieren recuperación (Semántica: advertencia) -->
+      <BaseCardKPI
+        etiqueta="Requieren recuperación"
+        :valor="kpis.recuperacion.cantidad"
+        :pie="`(${kpis.recuperacion.porcentaje}%)`"
+        :icono="AlertCircle"
+        tono-icono="advertencia"
+        clicable
         class="promocion__kpi-card promocion__kpi-card--alerta"
         :class="{ 'promocion__kpi-card--seleccionado': filtroRapido === 'RECUPERACION' }"
         @click="cambiarFiltroRapido('RECUPERACION')"
-      >
-        <div class="promocion__kpi-icono promocion__kpi-icono--recuperacion">
-          <AlertCircle :size="18" />
-        </div>
-        <div class="promocion__kpi-info">
-          <span class="promocion__kpi-label">REQUIEREN RECUPERACIÓN</span>
-          <strong class="promocion__kpi-valor">
-            {{ kpis.recuperacion.cantidad }}
-            <span class="promocion__kpi-porcentaje">({{ kpis.recuperacion.porcentaje }}%)</span>
-          </strong>
-        </div>
-        <ChevronRight :size="18" class="promocion__kpi-flecha" />
-      </article>
+      />
 
-      <!-- Permanecen en el grado -->
-      <article
+      <!-- Permanecen en el grado (Semántica: error) -->
+      <BaseCardKPI
+        etiqueta="Permanecen en el grado"
+        :valor="kpis.permanece.cantidad"
+        :pie="`(${kpis.permanece.porcentaje}%)`"
+        :icono="XCircle"
+        tono-icono="error"
+        clicable
         class="promocion__kpi-card"
         :class="{ 'promocion__kpi-card--seleccionado': filtroRapido === 'PERMANENCIA' }"
         @click="cambiarFiltroRapido('PERMANENCIA')"
-      >
-        <div class="promocion__kpi-icono promocion__kpi-icono--permanece">
-          <XCircle :size="18" />
-        </div>
-        <div class="promocion__kpi-info">
-          <span class="promocion__kpi-label">PERMANECEN EN EL GRADO</span>
-          <strong class="promocion__kpi-valor">
-            {{ kpis.permanece.cantidad }}
-            <span class="promocion__kpi-porcentaje">({{ kpis.permanece.porcentaje }}%)</span>
-          </strong>
-        </div>
-        <ChevronRight :size="18" class="promocion__kpi-flecha" />
-      </article>
+      />
 
-      <!-- Pendientes de validación -->
-      <article
+      <!-- Pendientes de validación (Estándar: primario) -->
+      <BaseCardKPI
+        etiqueta="Pendientes de validación"
+        :valor="kpis.pendientes.cantidad"
+        :pie="`(${kpis.pendientes.porcentaje}%)`"
+        :icono="FileText"
+        tono-icono="primario"
+        clicable
         class="promocion__kpi-card"
         :class="{ 'promocion__kpi-card--seleccionado': filtroRapido === 'PENDIENTES' }"
         @click="cambiarFiltroRapido('PENDIENTES')"
-      >
-        <div class="promocion__kpi-icono promocion__kpi-icono--pendiente">
-          <FileText :size="18" />
-        </div>
-        <div class="promocion__kpi-info">
-          <span class="promocion__kpi-label">PENDIENTES DE VALIDACIÓN</span>
-          <strong class="promocion__kpi-valor">
-            {{ kpis.pendientes.cantidad }}
-            <span class="promocion__kpi-porcentaje">({{ kpis.pendientes.porcentaje }}%)</span>
-          </strong>
-        </div>
-        <ChevronRight :size="18" class="promocion__kpi-flecha" />
-      </article>
+      />
     </div>
 
     <!-- Contenido Principal: Nómina a la izquierda, Detalle a la derecha -->
     <div class="promocion__cuerpo-grid">
-      <!-- PANEL IZQUIERDO: Nómina de Matrícula -->
-      <div class="academico-panel promocion__panel-nomina">
-        <div class="promocion__nomina-header">
-          <div class="promocion__nomina-titulo-grupo">
-            <h2>Nómina de matricula</h2>
-            <span class="promocion__badge-contador">{{ totalEstudiantes }} estudiantes</span>
-          </div>
+      <!-- PANEL IZQUIERDO: Nómina de Matrícula con BaseTabla -->
+      <BaseTabla
+        class="promocion__panel-nomina"
+        :columnas="[
+          { clave: 'estudiante', titulo: 'ESTUDIANTE' },
+          { clave: 'codigo', titulo: 'CÓDIGO MATRÍCULA' },
+          { clave: 'situacion', titulo: 'SITUACIÓN ACADÉMICA' },
+          { clave: 'estadoCalculo', titulo: 'ESTADO CÁLCULO' },
+          { clave: 'accion', titulo: 'ACCIÓN', alineacion: 'derecha' },
+        ]"
+        :datos="nominaPaginada"
+        :cargando="store.cargando"
+        clave-fila="matriculaId"
+        :pagina="paginaActual"
+        :total="nominaFiltrada.length"
+        :tamano-pagina="elementosPorPagina"
+        @update:pagina="(p) => (paginaActual = p)"
+      >
+        <template #toolbar>
+          <div class="promocion__nomina-header">
+            <div class="promocion__nomina-titulo-grupo">
+              <h2>Nómina de matrícula</h2>
+              <span class="promocion__badge-contador">{{ totalEstudiantes }} estudiantes</span>
+            </div>
 
-          <!-- Filtros rápidos de nómina -->
-          <div class="promocion__filtros-rapidos">
-            <span class="promocion__filtros-rapidos-label">Filtro:</span>
-            <button
-              type="button"
-              :class="['promocion__pill-filtro', { 'promocion__pill-filtro--activo': filtroRapido === 'TODOS' }]"
-              @click="cambiarFiltroRapido('TODOS')"
-            >
-              Todos ({{ totalEstudiantes }})
-            </button>
-            <button
-              type="button"
-              :class="['promocion__pill-filtro', { 'promocion__pill-filtro--activo': filtroRapido === 'RECUPERACION' }]"
-              @click="cambiarFiltroRapido('RECUPERACION')"
-            >
-              Recuperación ({{ kpis.recuperacion.cantidad }})
-            </button>
-            <button
-              type="button"
-              :class="['promocion__pill-filtro', { 'promocion__pill-filtro--activo': filtroRapido === 'PERMANENCIA' }]"
-              @click="cambiarFiltroRapido('PERMANENCIA')"
-            >
-              Permanencia ({{ kpis.permanece.cantidad }})
-            </button>
-          </div>
-        </div>
-
-        <p v-if="store.cargando" class="promocion__cargando-texto">
-          Determinando situaciones académicas…
-        </p>
-
-        <div v-else class="promocion__tabla-wrapper">
-          <table class="promocion__tabla">
-            <thead>
-              <tr>
-                <th>ESTUDIANTE</th>
-                <th>CÓDIGO MATRÍCULA</th>
-                <th>SITUACIÓN ACADÉMICA</th>
-                <th>ESTADO CÁLCULO</th>
-                <th class="promocion__th-accion">ACCIÓN</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr
-                v-for="fila in nominaPaginada"
-                :key="fila.matriculaId"
-                :class="{ 'promocion__fila--seleccionada': fila.matriculaId === seleccion?.matriculaId }"
-                @click="seleccion = fila"
+            <!-- Filtros rápidos de nómina -->
+            <div class="promocion__filtros-rapidos">
+              <span class="promocion__filtros-rapidos-label">Filtro:</span>
+              <button
+                type="button"
+                :class="['promocion__pill-filtro', { 'promocion__pill-filtro--activo': filtroRapido === 'TODOS' }]"
+                @click="cambiarFiltroRapido('TODOS')"
               >
-                <!-- Estudiante -->
-                <td>
-                  <strong class="promocion__estudiante-nombre">{{ fila.estudiante.nombre }}</strong>
-                  <small class="promocion__estudiante-grado">{{ fila.grado }} - {{ fila.seccion }}</small>
-                </td>
-
-                <!-- Código -->
-                <td class="promocion__codigo-celda">{{ fila.estudiante.codigo }}</td>
-
-                <!-- Situación -->
-                <td>
-                  <span :class="['promocion__badge-situacion', `promocion__badge-situacion--${fila.situacion}`]">
-                    <span class="promocion__badge-dot"></span>
-                    {{ etiquetas[fila.situacion] }}
-                  </span>
-                </td>
-
-                <!-- Estado Cálculo -->
-                <td>
-                  <span v-if="fila.situacion !== 'PENDIENTE_VALIDACION'" class="promocion__estado-calculo promocion__estado-calculo--completo">
-                    <CheckCircle2 :size="15" />
-                    <span>Completo</span>
-                  </span>
-                  <span v-else class="promocion__estado-calculo promocion__estado-calculo--pendiente">
-                    <AlertCircle :size="15" />
-                    <span>Pendiente</span>
-                  </span>
-                </td>
-
-                <!-- Acción -->
-                <td class="promocion__td-accion">
-                  <button
-                    v-if="fila.matriculaId === seleccion?.matriculaId"
-                    type="button"
-                    class="promocion__btn-seleccionado"
-                  >
-                    Seleccionado →
-                  </button>
-                  <button
-                    v-else
-                    type="button"
-                    class="promocion__btn-ver-detalle"
-                    @click.stop="seleccion = fila"
-                  >
-                    Ver detalle >
-                  </button>
-                </td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-
-        <!-- Paginación -->
-        <div class="promocion__paginacion">
-          <span class="promocion__paginacion-resumen">
-            Mostrando {{ nominaPaginada.length }} de {{ nominaFiltrada.length }} estudiantes
-          </span>
-          <div class="promocion__paginacion-controles">
-            <button
-              type="button"
-              class="promocion__pag-btn"
-              :disabled="paginaActual <= 1"
-              @click="paginaActual--"
-            >
-              Anterior
-            </button>
-            <button
-              v-for="pag in totalPaginas"
-              :key="pag"
-              type="button"
-              :class="['promocion__pag-btn', 'promocion__pag-num', { 'promocion__pag-btn--activo': pag === paginaActual }]"
-              @click="paginaActual = pag"
-            >
-              {{ pag }}
-            </button>
-            <button
-              type="button"
-              class="promocion__pag-btn"
-              :disabled="paginaActual >= totalPaginas"
-              @click="paginaActual++"
-            >
-              Siguiente
-            </button>
+                Todos ({{ totalEstudiantes }})
+              </button>
+              <button
+                type="button"
+                :class="['promocion__pill-filtro', { 'promocion__pill-filtro--activo': filtroRapido === 'RECUPERACION' }]"
+                @click="cambiarFiltroRapido('RECUPERACION')"
+              >
+                Recuperación ({{ kpis.recuperacion.cantidad }})
+              </button>
+              <button
+                type="button"
+                :class="['promocion__pill-filtro', { 'promocion__pill-filtro--activo': filtroRapido === 'PERMANENCIA' }]"
+                @click="cambiarFiltroRapido('PERMANENCIA')"
+              >
+                Permanencia ({{ kpis.permanece.cantidad }})
+              </button>
+            </div>
           </div>
-        </div>
-      </div>
+        </template>
+
+        <template #row="{ fila }">
+          <tr
+            :class="{ 'promocion__fila--seleccionada': (fila as any).matriculaId === seleccion?.matriculaId }"
+            @click="seleccion = fila as any"
+          >
+            <!-- Estudiante: Avatar 40px + Nombre + Grado/Sección -->
+            <td>
+              <div class="promocion__estudiante-celda">
+                <BaseAvatar :nombre="(fila as any).estudiante.nombre" tamano="md" />
+                <div class="promocion__estudiante-datos">
+                  <strong class="promocion__estudiante-nombre">{{ (fila as any).estudiante.nombre }}</strong>
+                  <small class="promocion__estudiante-grado">{{ (fila as any).grado }} - {{ (fila as any).seccion }}</small>
+                </div>
+              </div>
+            </td>
+
+            <!-- Código -->
+            <td class="promocion__codigo-celda">{{ (fila as any).estudiante.codigo }}</td>
+
+            <!-- Situación -->
+            <td>
+              <span :class="['promocion__badge-situacion', `promocion__badge-situacion--${(fila as any).situacion}`]">
+                <span class="promocion__badge-dot"></span>
+                {{ etiquetas[(fila as any).situacion as SituacionPromocion] }}
+              </span>
+            </td>
+
+            <!-- Estado Cálculo -->
+            <td>
+              <span v-if="(fila as any).situacion !== 'PENDIENTE_VALIDACION'" class="promocion__estado-calculo promocion__estado-calculo--completo">
+                <CheckCircle2 :size="15" />
+                <span>Completo</span>
+              </span>
+              <span v-else class="promocion__estado-calculo promocion__estado-calculo--pendiente">
+                <AlertCircle :size="15" />
+                <span>Pendiente</span>
+              </span>
+            </td>
+
+            <!-- Acción -->
+            <td class="promocion__td-accion">
+              <button
+                v-if="(fila as any).matriculaId === seleccion?.matriculaId"
+                type="button"
+                class="promocion__btn-seleccionado"
+              >
+                Seleccionado →
+              </button>
+              <button
+                v-else
+                type="button"
+                class="promocion__btn-ver-detalle"
+                @click.stop="seleccion = fila as any"
+              >
+                Ver detalle >
+              </button>
+            </td>
+          </tr>
+        </template>
+      </BaseTabla>
 
       <!-- PANEL DERECHO: Detalle de Situación Académica -->
-      <aside v-if="seleccion" id="ficha-promocion" class="academico-panel promocion__panel-detalle">
+      <BaseCard v-if="seleccion" id="ficha-promocion" class="promocion__panel-detalle promocion__panel-detalle--tintado">
         <!-- Barra superior del detalle -->
         <div class="promocion__detalle-topbar">
           <div class="promocion__detalle-topbar-titulo">
@@ -697,7 +646,7 @@ async function imprimir() {
             </strong>
           </span>
         </div>
-      </aside>
+      </BaseCard>
     </div>
   </section>
 </template>
@@ -733,17 +682,26 @@ async function imprimir() {
 .promocion__select {
   height: 40px;
   padding: 0 12px;
-  background: var(--color-superficie);
-  border: 1px solid var(--color-borde);
+  background-color: var(--color-fondo);
+  border: 1px solid var(--color-borde-campo);
   border-radius: var(--radio-sm);
   font-size: var(--fuente-secundario);
   color: var(--color-texto);
   cursor: pointer;
+  transition:
+    background-color var(--transicion-foco),
+    border-color var(--transicion-foco);
+}
+
+.promocion__select:hover {
+  border-color: var(--color-primario-35);
 }
 
 .promocion__select:focus {
   outline: none;
+  background-color: var(--color-superficie);
   border-color: var(--color-primario);
+  box-shadow: var(--anillo-foco);
 }
 
 .promocion__buscador {
@@ -752,12 +710,20 @@ async function imprimir() {
   gap: 8px;
   height: 40px;
   padding: 0 12px;
-  background: var(--color-superficie);
-  border: 1px solid var(--color-borde);
+  background-color: var(--color-fondo);
+  border: 1px solid var(--color-borde-campo);
   border-radius: var(--radio-sm);
+  transition:
+    background-color var(--transicion-foco),
+    border-color var(--transicion-foco);
+}
+
+.promocion__buscador:hover {
+  border-color: var(--color-primario-35);
 }
 
 .promocion__buscador:focus-within {
+  background-color: var(--color-superficie);
   border-color: var(--color-primario);
   box-shadow: var(--anillo-foco);
 }
@@ -799,32 +765,11 @@ async function imprimir() {
 .promocion__kpi-grid {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
-  gap: 14px;
-}
-
-.promocion__kpi-card {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  padding: 14px 18px;
-  background: var(--color-superficie);
-  border: 1px solid var(--color-borde);
-  border-radius: var(--radio-md);
-  cursor: pointer;
-  transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
-}
-
-.promocion__kpi-card:hover {
-  transform: translateY(-1px);
-  box-shadow: var(--sombra-sm);
-}
-
-.promocion__kpi-card--alerta {
-  border-color: var(--color-advertencia-35);
+  gap: var(--espaciado-xl);
 }
 
 .promocion__kpi-card--seleccionado {
-  box-shadow: 0 0 0 2px var(--color-primario);
+  box-shadow: 0 0 0 2px var(--color-primario) !important;
 }
 
 .promocion__kpi-icono {
@@ -900,7 +845,19 @@ async function imprimir() {
    Panel Izquierdo: Nómina de Matrícula
    ========================================================================== */
 .promocion__panel-nomina {
-  padding: 20px;
+  /* Envoltorio provisto por BaseTabla */
+}
+
+.promocion__estudiante-celda {
+  display: flex;
+  align-items: center;
+  gap: var(--espaciado-md);
+}
+
+.promocion__estudiante-datos {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
 }
 
 .promocion__nomina-header {
@@ -1174,11 +1131,17 @@ async function imprimir() {
    Panel Derecho: Detalle de Situación Académica
    ========================================================================== */
 .promocion__panel-detalle {
-  padding: 20px;
   display: flex;
   flex-direction: column;
   gap: 14px;
-  border: 1px solid var(--color-borde);
+}
+
+.promocion__panel-detalle--tintado {
+  background-color: var(--color-primario-5) !important;
+  border: none !important;
+  box-shadow: var(--sombra-sm) !important;
+  border-radius: var(--radio-md);
+  padding: var(--espaciado-xl);
 }
 
 .promocion__detalle-topbar {

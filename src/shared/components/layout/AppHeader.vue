@@ -83,7 +83,8 @@ function handleCerrarSesion(): void {
   height: var(--alto-header);
   padding: 0 var(--espaciado-lg);
   background-color: var(--color-superficie);
-  border-bottom: 1px solid var(--color-borde);
+  border-bottom: none;
+  box-shadow: var(--sombra-sm);
 }
 
 .app-header__menu {

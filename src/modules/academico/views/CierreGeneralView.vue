@@ -60,6 +60,7 @@ function textoBloqueoAnual(tipo: TipoBloqueoAnual): Pick<GrupoBloqueoAnual, 'tit
 
 const toast = useToast();
 const { mensaje, tipoAlerta, manejarError, limpiarError } = useErrorApi();
+const mensajeBloqueado = ref('');
 const PESTANAS: Pestana[] = [
   { valor: 'cierre', etiqueta: 'Cierre general', icono: ShieldCheck },
   { valor: 'libreta', etiqueta: 'Libreta', icono: BookOpen },
@@ -242,6 +243,7 @@ async function handleCerrar(): Promise<void> {
   }
   cerrando.value = true;
   limpiarError();
+  mensajeBloqueado.value = '';
   try {
     const ordenCierre = verificacion.value?.orden;
     verificacion.value = await cierreGeneralService.cerrar(periodoId.value);
@@ -257,6 +259,8 @@ async function handleCerrar(): Promise<void> {
     manejarError(error);
     // Si algo cambió desde la verificación, se muestran los faltantes actualizados.
     if (obtenerCodigoError(error) === 'CIERRE_GENERAL_BLOQUEADO') {
+      const errorData = error as { response?: { data?: { message?: string } } };
+      mensajeBloqueado.value = errorData.response?.data?.message ?? '';
       verificacion.value = obtenerDetalleError(error) as VerificacionCierreGeneral;
     }
   } finally {
@@ -320,6 +324,7 @@ onMounted(async () => {
 
     <template v-else>
       <BaseAlerta v-if="mensaje" :tipo="tipoAlerta">{{ mensaje }}</BaseAlerta>
+      <BaseAlerta v-if="mensajeBloqueado" tipo="advertencia">{{ mensajeBloqueado }}</BaseAlerta>
 
       <div class="cierre-general__filtros academico-panel">
         <div class="cierre-general__anio">

@@ -141,6 +141,9 @@ function handleSalir(): void {
         @editar="handleEditar"
         @eliminar="handleEliminar"
       />
+      <p class="configuracion__nota-eliminar">
+        La acción «Eliminar» aplica un borrado lógico: cambia la vigencia del área a falso para conservar la trazabilidad histórica.
+      </p>
     </template>
   </div>
 </template>

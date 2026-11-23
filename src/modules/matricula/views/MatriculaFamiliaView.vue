@@ -47,8 +47,7 @@ const representado = computed<
 >(
   () =>
     (datos.value?.representados.find((r) => r.estudianteId === seleccionadoId.value) as
-      | (RepresentadoMatricula & { anio?: number; anioEscolarId?: string })
-      | undefined) ?? null,
+      (RepresentadoMatricula & { anio?: number; anioEscolarId?: string }) | undefined) ?? null,
 );
 
 const representadoEgresado = computed(() => esEgresado(representado.value));
@@ -117,16 +116,14 @@ onMounted(cargar);
       <SelectorRepresentado v-model="seleccionadoId" :opciones="opciones" etiqueta="Hijo(a)" />
     </div>
 
-   <h1 class="matricula-familia__titulo">
-      <template v-if="representadoEgresado">
-        EL ESTUDIANTE HA EGRESADO
-      </template>
+    <h1 class="matricula-familia__titulo">
+      <template v-if="representadoEgresado"> EL ESTUDIANTE HA EGRESADO </template>
       <template v-else-if="representado?.estado === 'RETIRADO'">
-        ALUMNO RETIRADO<template v-if="representado.fechaRetiro"> ({{ new Date(representado.fechaRetiro).getFullYear() }})</template>
+        ALUMNO RETIRADO<template v-if="representado.fechaRetiro">
+          ({{ new Date(representado.fechaRetiro).getFullYear() }})</template
+        >
       </template>
-      <template v-else>
-        MATRÍCULA {{ anioMostrado }}
-      </template>
+      <template v-else> MATRÍCULA {{ anioMostrado }} </template>
     </h1>
 
     <BaseAlerta v-if="mensaje" :tipo="tipoAlerta">{{ mensaje }}</BaseAlerta>
@@ -159,9 +156,10 @@ onMounted(cargar);
             tipo="exito"
             :titulo="`Año ${Number(anioMostrado) - 1} culminado — Egresado`"
           >
-            Obtuvo la condición de egresado en {{ representado.gradoActual?.nombre ?? '5to de Secundaria' }}
-            en el año {{ Number(anioMostrado) - 1 }}. Ha concluido su etapa de secundaria
-            satisfactoriamente. No existe un proceso de matrícula pendiente.
+            Obtuvo la condición de egresado en
+            {{ representado.gradoActual?.nombre ?? '5to de Secundaria' }} en el año
+            {{ Number(anioMostrado) - 1 }}. Ha concluido su etapa de secundaria satisfactoriamente.
+            No existe un proceso de matrícula pendiente.
           </BaseAlerta>
           <BaseAlerta v-else tipo="advertencia" titulo="No es posible iniciar la matrícula">
             {{ representado.motivoNoDisponible }}
@@ -208,7 +206,9 @@ onMounted(cargar);
                 ? 'Ficha de datos confirmada sin modificaciones'
                 : 'Ficha de datos enviada con éxito'
             }}
-            <span v-if="representado.fechaEnvio">· {{ formatearFechaHora(representado.fechaEnvio) }}</span>
+            <span v-if="representado.fechaEnvio"
+              >· {{ formatearFechaHora(representado.fechaEnvio) }}</span
+            >
           </p>
           <p>
             {{
@@ -234,6 +234,10 @@ onMounted(cargar);
                 <div v-if="representado.ordenPago.descuento > 0">
                   <dt>Descuento ({{ representado.porcentajeDescuento }} %)</dt>
                   <dd>- {{ formatearSoles(representado.ordenPago.descuento) }}</dd>
+                </div>
+                <div v-if="representado.motivoDescuento">
+                  <dt>Motivo del descuento</dt>
+                  <dd>{{ representado.motivoDescuento }}</dd>
                 </div>
                 <div class="matricula-familia__orden-total">
                   <dt>Total a pagar</dt>
@@ -287,9 +291,9 @@ onMounted(cargar);
             desde el {{ formatearFecha(representado.fechaRetiro) }}
           </template>
           <template v-if="representado.motivoRetiro">
-            (MOTIVO: {{ representado.motivoRetiro }})
-          </template>.
-          Puede seguir consultando sus constancias de notas y pagos en las demás secciones del portal.
+            (MOTIVO: {{ representado.motivoRetiro }}) </template
+          >. Puede seguir consultando sus constancias de notas y pagos en las demás secciones del
+          portal.
         </BaseAlerta>
 
         <BaseAlerta v-else tipo="error">La matrícula de este estudiante fue anulada.</BaseAlerta>

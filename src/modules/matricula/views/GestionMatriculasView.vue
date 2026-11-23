@@ -38,6 +38,10 @@ import CampoSeleccion, {
 } from '@/modules/matricula/components/CampoSeleccion.vue';
 import EtiquetaEstado from '@/modules/matricula/components/EtiquetaEstado.vue';
 import { matriculaService } from '@/modules/matricula/services/matriculaService';
+import {
+  MOTIVO_DESCUENTO_MAXIMO,
+  validarMotivoDescuento,
+} from '@/modules/matricula/utils/validacionesMatricula';
 import { useMatriculaStore } from '@/modules/matricula/stores/matriculaStore';
 import type {
   EstadoProceso,
@@ -95,7 +99,6 @@ const fechaRetiro = ref('');
 const motivoRetiro = ref('');
 const intentoRetiro = ref(false);
 
-
 // Pop-up modal central de confirmación de descuentos y órdenes de pago
 const mostrarPopupExito = ref(false);
 const tituloPopupExito = ref('');
@@ -139,19 +142,23 @@ const mensajeContinuidad = computed(() => {
   );
 });
 
-
 const anioId = computed(() => store.anioSeleccionadoId ?? undefined);
 
-const anioSeleccionadoObj = computed(() =>
-  store.anios.find((a) => a.anioEscolarId === store.anioSeleccionadoId) ?? store.anioSeleccionado,
+const anioSeleccionadoObj = computed(
+  () =>
+    store.anios.find((a) => a.anioEscolarId === store.anioSeleccionadoId) ?? store.anioSeleccionado,
 );
 
 const esPorAbrir = computed(() => anioSeleccionadoObj.value?.estado === 'POR_ABRIR');
 const esActivo = computed(() => anioSeleccionadoObj.value?.estado === 'ACTIVO');
 
 const etiquetaAnio = computed(() => {
-  if (esPorAbrir.value) { return 'AÑO POR ABRIR'; }
-  if (esActivo.value) { return 'AÑO EN CURSO'; }
+  if (esPorAbrir.value) {
+    return 'AÑO POR ABRIR';
+  }
+  if (esActivo.value) {
+    return 'AÑO EN CURSO';
+  }
   return '';
 });
 
@@ -230,8 +237,17 @@ const itemsEdicionDescuento = ref<
     grado: string;
     porcentajeAnterior: number;
     porcentaje: number;
+    motivo: string;
   }>
 >([]);
+const intentoGuardarDescuentos = ref(false);
+
+/** Error del motivo de cada alumno; solo se muestra después de intentar guardar. */
+function errorMotivoItem(item: { porcentaje: number; motivo: string }): string | undefined {
+  return intentoGuardarDescuentos.value
+    ? validarMotivoDescuento(Number(item.porcentaje) || 0, item.motivo)
+    : undefined;
+}
 const mostrarConfirmarAprobarDescuentos = ref(false);
 
 const alumnosDescuentos = computed(() => {
@@ -250,7 +266,9 @@ const alumnosDescuentos = computed(() => {
 
   return alumnosDescuentosRaw.value.filter((a) => {
     const etapaDirecta = a.etapaContinuidad ?? a.etapa_continuidad;
-    if (etapaDirecta === 'PENDIENTE_VALIDACION_DESCUENTO') { return true; }
+    if (etapaDirecta === 'PENDIENTE_VALIDACION_DESCUENTO') {
+      return true;
+    }
     const etapaListado =
       (a.dni && mapaEtapaListado.get(a.dni)) ||
       (a.matriculaId && mapaEtapaListado.get(a.matriculaId));
@@ -297,7 +315,9 @@ function toggleSeleccionarTodos(): void {
 }
 
 function toggleSeleccionAlumno(matriculaId: string | null): void {
-  if (!matriculaId) { return; }
+  if (!matriculaId) {
+    return;
+  }
   const idx = seleccionadosDescuentos.value.indexOf(matriculaId);
   if (idx >= 0) {
     seleccionadosDescuentos.value.splice(idx, 1);
@@ -334,11 +354,17 @@ function abrirModalModificarDescuentos(): void {
     grado: a.gradoDestino?.nombre ?? '—',
     porcentajeAnterior: a.porcentajeDescuento ?? 0,
     porcentaje: a.porcentajeDescuento ?? 0,
+    motivo: a.motivoDescuento ?? '',
   }));
+  intentoGuardarDescuentos.value = false;
   mostrarModalEdicionDescuento.value = true;
 }
 
 async function handleGuardarDescuentosMasivos(): Promise<void> {
+  intentoGuardarDescuentos.value = true;
+  if (itemsEdicionDescuento.value.some((i) => errorMotivoItem(i))) {
+    return;
+  }
   procesandoDescuentos.value = true;
   limpiarError();
   try {
@@ -346,6 +372,7 @@ async function handleGuardarDescuentosMasivos(): Promise<void> {
       itemsEdicionDescuento.value.map((i) => ({
         matricula_id: i.matriculaId,
         porcentaje_descuento: Number(i.porcentaje) || 0,
+        motivoDescuento: i.motivo.trim() || undefined,
       })),
     );
     mostrarModalEdicionDescuento.value = false;
@@ -607,14 +634,15 @@ async function handleConfirmarRetiro(): Promise<void> {
   }
 }
 
-
 function gradoYSeccion(fila: FilaProceso): string {
   const grado = fila.gradoDestino?.nombre ?? '—';
   return fila.seccion ? `${grado} · Sección ${fila.seccion.nombre}` : grado;
 }
 
 function porcentajeOcupacion(s: SeccionVacantes): number {
-  if (s.aforo <= 0){ return 0; }
+  if (s.aforo <= 0) {
+    return 0;
+  }
   return Math.min(Math.round((s.matriculados / s.aforo) * 100), 100);
 }
 
@@ -649,14 +677,20 @@ onMounted(async () => {
           <span
             v-if="etiquetaAnio"
             class="gestion__etiqueta-anio"
-            :class="esPorAbrir ? 'gestion__etiqueta-anio--por-abrir' : 'gestion__etiqueta-anio--activo'"
+            :class="
+              esPorAbrir ? 'gestion__etiqueta-anio--por-abrir' : 'gestion__etiqueta-anio--activo'
+            "
           >
             {{ etiquetaAnio }}
           </span>
         </h1>
       </div>
       <div class="gestion__cabecera-derecha">
-        <BaseBoton v-if="!esPorAbrir" :icono="UserPlus" @click="router.push({ name: 'admin-matricula-nuevo' })">
+        <BaseBoton
+          v-if="!esPorAbrir"
+          :icono="UserPlus"
+          @click="router.push({ name: 'admin-matricula-nuevo' })"
+        >
           + Inscribir Estudiante
         </BaseBoton>
         <CampoSeleccion
@@ -810,7 +844,9 @@ onMounted(async () => {
           </table>
         </div>
         <footer v-if="pendientes.length > PENDIENTES_VISIBLES" class="panel__pie">
-          <span>Mostrando {{ pendientesVisibles.length }} de {{ pendientes.length }} solicitudes</span>
+          <span
+            >Mostrando {{ pendientesVisibles.length }} de {{ pendientes.length }} solicitudes</span
+          >
           <button
             type="button"
             class="panel__enlace"
@@ -836,7 +872,10 @@ onMounted(async () => {
               :aria-expanded="desplegadoValidacionFicha"
               aria-label="Alternar visibilidad de Pendiente de Validación"
             >
-              <component :is="desplegadoValidacionFicha ? ChevronUp : ChevronDown" aria-hidden="true" />
+              <component
+                :is="desplegadoValidacionFicha ? ChevronUp : ChevronDown"
+                aria-hidden="true"
+              />
             </button>
             <h2 id="titulo-pendientes-pa" class="panel__titulo panel__titulo--urgente">
               PENDIENTE DE VALIDACIÓN
@@ -901,7 +940,10 @@ onMounted(async () => {
             v-show="desplegadoValidacionFicha && pendientes.length > PENDIENTES_VISIBLES"
             class="panel__pie"
           >
-            <span>Mostrando {{ pendientesVisibles.length }} de {{ pendientes.length }} solicitudes</span>
+            <span
+              >Mostrando {{ pendientesVisibles.length }} de
+              {{ pendientes.length }} solicitudes</span
+            >
             <button
               type="button"
               class="panel__enlace"
@@ -925,7 +967,10 @@ onMounted(async () => {
               :aria-expanded="desplegadoValidacionDescuento"
               aria-label="Alternar visibilidad de Validación de Descuentos"
             >
-              <component :is="desplegadoValidacionDescuento ? ChevronUp : ChevronDown" aria-hidden="true" />
+              <component
+                :is="desplegadoValidacionDescuento ? ChevronUp : ChevronDown"
+                aria-hidden="true"
+              />
             </button>
             <h2 id="titulo-descuentos-pa" class="panel__titulo panel__titulo--descuento">
               VALIDACIÓN DE DESCUENTOS
@@ -1017,6 +1062,9 @@ onMounted(async () => {
                     <td>{{ alumno.gradoDestino?.nombre ?? '—' }}</td>
                     <td>
                       <strong>{{ alumno.porcentajeDescuento ?? 0 }} %</strong>
+                      <span v-if="alumno.motivoDescuento" class="tabla__secundario">
+                        {{ alumno.motivoDescuento }}
+                      </span>
                     </td>
                   </tr>
                   <tr v-if="alumnosDescuentosFiltrados.length === 0">
@@ -1243,8 +1291,6 @@ onMounted(async () => {
       @confirmar="handleConfirmarContinuidad"
     />
 
-
-
     <BaseModal
       v-model="mostrarRetiro"
       titulo="Registrar retiro del estudiante"
@@ -1361,6 +1407,16 @@ onMounted(async () => {
                 />
                 <span class="edicion-descuentos__sufijo">%</span>
               </div>
+              <BaseInput
+                v-if="(Number(item.porcentaje) || 0) > 0"
+                v-model="item.motivo"
+                etiqueta="Motivo del descuento"
+                obligatorio
+                placeholder="Ej.: Hermano en el colegio"
+                :maxlength="MOTIVO_DESCUENTO_MAXIMO"
+                :deshabilitado="procesandoDescuentos"
+                :error="errorMotivoItem(item)"
+              />
             </div>
           </div>
         </div>
@@ -1664,7 +1720,10 @@ onMounted(async () => {
 }
 
 .panel__filtros--cuatro {
-  grid-template-columns: minmax(220px, 2fr) minmax(160px, 1fr) minmax(170px, 1fr) minmax(160px, 1fr);
+  grid-template-columns: minmax(220px, 2fr) minmax(160px, 1fr) minmax(170px, 1fr) minmax(
+      160px,
+      1fr
+    );
 }
 
 .monitor-aforo {
@@ -2285,15 +2344,33 @@ onMounted(async () => {
   animation: dots-bounce 1.2s infinite ease-in-out;
 }
 
-.tabla__dots span:nth-child(1) { animation-delay: 0s; }
-.tabla__dots span:nth-child(2) { animation-delay: 0.2s; }
-.tabla__dots span:nth-child(3) { animation-delay: 0.4s; }
-.tabla__dots span:nth-child(4) { animation-delay: 0.6s; }
-.tabla__dots span:nth-child(5) { animation-delay: 0.8s; }
+.tabla__dots span:nth-child(1) {
+  animation-delay: 0s;
+}
+.tabla__dots span:nth-child(2) {
+  animation-delay: 0.2s;
+}
+.tabla__dots span:nth-child(3) {
+  animation-delay: 0.4s;
+}
+.tabla__dots span:nth-child(4) {
+  animation-delay: 0.6s;
+}
+.tabla__dots span:nth-child(5) {
+  animation-delay: 0.8s;
+}
 
 @keyframes dots-bounce {
-  0%, 80%, 100% { opacity: 0.3; transform: translateY(0); }
-  40% { opacity: 1; transform: translateY(-6px); }
+  0%,
+  80%,
+  100% {
+    opacity: 0.3;
+    transform: translateY(0);
+  }
+  40% {
+    opacity: 1;
+    transform: translateY(-6px);
+  }
 }
 
 .popup-exito {
@@ -2336,4 +2413,3 @@ onMounted(async () => {
   color: var(--color-texto-secundario);
 }
 </style>
-

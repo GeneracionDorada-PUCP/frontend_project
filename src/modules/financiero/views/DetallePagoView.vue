@@ -151,6 +151,10 @@ onMounted(async () => {
             <dt>Descuento ({{ cobro.porcentajeDescuento }} %)</dt>
             <dd>- {{ formatearSoles(cobro.descuento) }}</dd>
           </div>
+          <div v-if="cobro.descuento > 0 && cobro.motivoDescuento">
+            <dt>Motivo del descuento</dt>
+            <dd>{{ cobro.motivoDescuento }}</dd>
+          </div>
           <div v-if="cobro.mora > 0" class="detalle-pago__mora">
             <dt>Mora</dt>
             <dd>{{ formatearSoles(cobro.mora) }}</dd>

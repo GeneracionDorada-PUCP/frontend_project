@@ -11,12 +11,14 @@ interface Props {
   roles: readonly string[];
   usuarioNombre: string;
   usuarioRol: string;
+  /** Roles entre los que se puede elegir; vacío si la cuenta tiene uno solo. */
+  rolesDisponibles?: readonly string[];
   anioEscolar?: string;
 }
 
-defineProps<Props>();
+withDefaults(defineProps<Props>(), { rolesDisponibles: () => [], anioEscolar: undefined });
 
-const emit = defineEmits<{ cerrarSesion: [] }>();
+const emit = defineEmits<{ cerrarSesion: []; cambiarRol: [rol: string] }>();
 
 const menuAbierto = ref(false);
 
@@ -48,8 +50,10 @@ function handleCerrarSesion(): void {
       <AppHeader
         :usuario-nombre="usuarioNombre"
         :usuario-rol="usuarioRol"
+        :roles-disponibles="rolesDisponibles"
         :anio-escolar="anioEscolar"
         @abrir-menu="handleAbrirMenu"
+        @cambiar-rol="(rol: string) => emit('cambiarRol', rol)"
         @cerrar-sesion="handleCerrarSesion"
       />
       <main class="app-layout__contenido">

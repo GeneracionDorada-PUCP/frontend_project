@@ -244,6 +244,9 @@ onMounted(async () => {
         :metadatos="[
           ...(ubicacion ? [{ texto: ubicacion }] : []),
           { texto: `Código de estudiante: ${cuenta.codigoEstudiante}` },
+          ...(cuenta.porcentajeDescuento > 0
+            ? [{ texto: `Descuento: ${cuenta.porcentajeDescuento} %${cuenta.motivoDescuento ? ` · ${cuenta.motivoDescuento}` : ''}` }]
+            : []),
         ]"
       />
 

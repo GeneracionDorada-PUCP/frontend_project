@@ -74,6 +74,12 @@ function montar(): VueWrapper {
   });
 }
 
+/** Abre la pantalla como «Registrar estudiante» (botón propio de la pestaña Estudiantes). */
+function montarEstudiante(): VueWrapper {
+  consulta.rol = 'Estudiante';
+  return montar();
+}
+
 function boton(wrapper: VueWrapper, texto: string): ReturnType<VueWrapper['find']> {
   return wrapper.findAll('button').find((b) => b.text().includes(texto))!;
 }
@@ -127,7 +133,6 @@ describe('RegistrarPersonaView', () => {
       'Administrador',
       'Docente',
       'Apoderado',
-      'Estudiante',
     ]);
     expect(wrapper.text()).not.toContain('Cursos que puede enseñar');
   });
@@ -398,67 +403,26 @@ describe('RegistrarPersonaView · rol Estudiante y vínculos', () => {
     vi.mocked(usuariosService.listarCursos).mockResolvedValue(CURSOS);
   });
 
-  const deshabilitada = (wrapper: VueWrapper, rol: string): boolean =>
-    (casilla(wrapper, rol).element as HTMLInputElement).disabled;
-
-  it('CA-30: al marcar Estudiante se deshabilitan los otros cuatro roles y al desmarcarlo se liberan', async () => {
+  it('CA-30: «Registrar persona» ya no ofrece el rol Estudiante', () => {
     const wrapper = montar();
 
-    await casilla(wrapper, 'Estudiante').setValue(true);
-
-    for (const rol of ['Director', 'Administrador', 'Docente', 'Apoderado']) {
-      expect(deshabilitada(wrapper, rol)).toBe(true);
-    }
-    expect(deshabilitada(wrapper, 'Estudiante')).toBe(false);
-
-    await casilla(wrapper, 'Estudiante').setValue(false);
-    expect(deshabilitada(wrapper, 'Director')).toBe(false);
+    expect(casilla(wrapper, 'Estudiante').exists()).toBe(false);
+    expect(wrapper.find('h1').text()).toBe('Registrar persona');
   });
 
-  it('CA-30: al marcar cualquier otro rol se deshabilita Estudiante', async () => {
-    const wrapper = montar();
+  it('CA-30: el alta de estudiante no pide roles ni cuenta: Contacto y Apoderados', () => {
+    const wrapper = montarEstudiante();
+    const titulos = wrapper.findAll('legend').map((l) => l.text());
 
-    await casilla(wrapper, 'Docente').setValue(true);
-
-    expect(deshabilitada(wrapper, 'Estudiante')).toBe(true);
-    expect(deshabilitada(wrapper, 'Director')).toBe(false);
-  });
-
-  it('CA-30: con Estudiante la sección de acceso pasa a Contacto, sin cuenta ni correo obligatorio', async () => {
-    const wrapper = montar();
-    await casilla(wrapper, 'Estudiante').setValue(true);
-
-    expect(wrapper.text()).toContain('3. Contacto');
-    expect(wrapper.text()).not.toContain('3. Acceso al sistema');
+    expect(wrapper.find('h1').text()).toBe('Registrar estudiante');
+    expect(titulos).toEqual(['1. Datos personales', '2. Contacto', '3. Apoderados del estudiante']);
     expect(wrapper.text()).toContain('Un estudiante no tiene cuenta de acceso');
     expect(wrapper.text()).toContain('Correo de contacto (opcional)');
-    expect(wrapper.text()).toContain('4. Apoderados del estudiante');
     expect(boton(wrapper, 'Registrar estudiante')).toBeDefined();
-    expect(wrapper.text()).not.toContain('4. Cursos que puede enseñar');
-  });
-
-  it('CA-30: los roles se eligen antes del acceso, porque de ellos depende qué correo se pide', async () => {
-    const wrapper = montar();
-    const titulos = (): string[] => wrapper.findAll('legend').map((l) => l.text());
-
-    expect(titulos()).toEqual(['1. Datos personales', '2. Roles', '3. Acceso al sistema']);
-
-    await casilla(wrapper, 'Estudiante').setValue(true);
-    expect(titulos().slice(0, 3)).toEqual(['1. Datos personales', '2. Roles', '3. Contacto']);
-  });
-
-  it('CA-30: abrir con ?rol=Estudiante deja el rol marcado desde el inicio', () => {
-    consulta.rol = 'Estudiante';
-
-    const wrapper = montar();
-
-    expect((casilla(wrapper, 'Estudiante').element as HTMLInputElement).checked).toBe(true);
-    expect(wrapper.text()).toContain('4. Apoderados del estudiante');
   });
 
   it('CA-25: registrar un estudiante sin apoderados no llama al servidor y avisa', async () => {
-    const wrapper = montar();
-    await casilla(wrapper, 'Estudiante').setValue(true);
+    const wrapper = montarEstudiante();
 
     await registrar(wrapper, { correo: '' });
 
@@ -467,8 +431,7 @@ describe('RegistrarPersonaView · rol Estudiante y vínculos', () => {
   });
 
   it('CA-25: registra al estudiante con sus apoderados, sin correo de acceso, y confirma', async () => {
-    const wrapper = montar();
-    await casilla(wrapper, 'Estudiante').setValue(true);
+    const wrapper = montarEstudiante();
     wrapper.findComponent(VinculosPersona).vm.$emit('update:vinculos', [elegido('apo-1')]);
     await flushPromises();
 
@@ -502,8 +465,7 @@ describe('RegistrarPersonaView · rol Estudiante y vínculos', () => {
       apoderadosNuevos: [{ apoderadoId: 'apo-n', correoAcceso: 'luis@familia.pe' }],
       cuentasPendientes: ['luis@familia.pe'],
     });
-    const wrapper = montar();
-    await casilla(wrapper, 'Estudiante').setValue(true);
+    const wrapper = montarEstudiante();
     wrapper.findComponent(VinculosPersona).vm.$emit('update:vinculos', [elegido('apo-1')]);
     await flushPromises();
 
@@ -517,8 +479,7 @@ describe('RegistrarPersonaView · rol Estudiante y vínculos', () => {
     vi.mocked(usuariosService.registrarEstudiante).mockRejectedValue(
       errorHttp(409, { message: 'Ya existe una persona registrada con el DNI 12345678' }),
     );
-    const wrapper = montar();
-    await casilla(wrapper, 'Estudiante').setValue(true);
+    const wrapper = montarEstudiante();
     wrapper.findComponent(VinculosPersona).vm.$emit('update:vinculos', [elegido('apo-1')]);
     await flushPromises();
 

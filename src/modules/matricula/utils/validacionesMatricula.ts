@@ -365,6 +365,29 @@ export function validarPorcentaje(valor: string): string | undefined {
   return undefined;
 }
 
+/** Largo del motivo del descuento; coincide con matricula.motivo_descuento del backend. */
+export const MOTIVO_DESCUENTO_MINIMO = 5;
+export const MOTIVO_DESCUENTO_MAXIMO = 250;
+
+/**
+ * El motivo es obligatorio cuando hay descuento: el apoderado debe saber por qué se le aplica.
+ *
+ * @param porcentaje porcentaje de descuento elegido
+ * @param motivo texto escrito por el encargado
+ */
+export function validarMotivoDescuento(porcentaje: number, motivo: string): string | undefined {
+  if (!(porcentaje > 0)) {
+    return undefined;
+  }
+  const texto = motivo.trim();
+  if (texto.length < MOTIVO_DESCUENTO_MINIMO) {
+    return `Indique el motivo del descuento (al menos ${MOTIVO_DESCUENTO_MINIMO} caracteres).`;
+  }
+  return texto.length > MOTIVO_DESCUENTO_MAXIMO
+    ? `El motivo no debe superar los ${MOTIVO_DESCUENTO_MAXIMO} caracteres.`
+    : undefined;
+}
+
 /** Valida un archivo antes de subirlo: solo PDF y hasta 5 MB. */
 export function validarArchivoPdf(archivo: File): string | undefined {
   const esPdf = archivo.type === 'application/pdf' || archivo.name.toLowerCase().endsWith('.pdf');

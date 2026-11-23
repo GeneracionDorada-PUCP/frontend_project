@@ -23,7 +23,7 @@ npm run dev
 
 El archivo `.env` no se sube al repositorio; solo se versiona `.env.example`.
 
-## Variables de entorno
+## Variables de entorno 
 
 | Variable       | Uso                                            |
 | -------------- | ---------------------------------------------- |

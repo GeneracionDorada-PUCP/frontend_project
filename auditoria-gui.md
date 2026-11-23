@@ -1,0 +1,2232 @@
+# Auditoría GUI — Estándar v4.0 + Anexo v4.1
+
+Generado: 2026-11-23 · Archivos escaneados: 564 · Solo lectura.
+
+| Severidad | Hallazgos |
+|---|---|
+| error (viola regla explícita) | 312 |
+| warn (revisar) | 832 |
+| info (decisión / revisión manual) | 675 |
+
+Hallazgos de tokens: 1 · Variables usadas sin definir: 11 · Tokens del estándar ausentes en tokens.css: 19 · Tokens definidos sin uso: 17
+
+## 1. Tokens vs. documentos
+
+| Severidad | Tipo | Token | Detalle |
+|---|---|---|---|
+| error | token-faltante | `--indicador-menu` | esperado 4px 20px |
+
+### Tokens que citan los documentos y no existen en tokens.css (19)
+
+- `--asistencia-falta`
+- `--asistencia-justificado`
+- `--asistencia-presente`
+- `--asistencia-tardanza`
+- `--bp-lg`
+- `--bp-md`
+- `--bp-sm`
+- `--bp-xl`
+- `--estado-activo`
+- `--estado-inactivo`
+- `--estado-moroso`
+- `--estado-pagado`
+- `--estado-pendiente`
+- `--indicador-menu`
+- `--logro-a`
+- `--logro-ad`
+- `--logro-b`
+- `--logro-c`
+- `--logro-exonerado`
+
+### Variables usadas con var() que no están definidas (11)
+
+- `--color-texto-invertido` → src/modules/usuarios/components/ModalAsignarCursos.vue:374, src/modules/usuarios/components/ModalAsignarTutoria.vue:432
+- `--espacio-2` → src/modules/usuarios/components/ModalAsignarCursos.vue:500, src/modules/usuarios/components/ModalAsignarCursos.vue:501, src/modules/usuarios/components/ModalAsignarCursos.vue:519 … (4 usos)
+- `--espacio-3` → src/modules/usuarios/components/ModalAsignarCursos.vue:501, src/modules/usuarios/components/ModalAsignarCursos.vue:552
+- `--espacio-4` → src/modules/usuarios/components/ModalAsignarCursos.vue:516
+- `--espacio-8` → src/modules/usuarios/components/ModalAsignarCursos.vue:516
+- `--fuente-tamano-base` → src/modules/usuarios/components/ModalAsignarTutoria.vue:512
+- `--fuente-tamano-sm` → src/modules/usuarios/components/ModalAsignarCursos.vue:598, src/modules/usuarios/components/ModalAsignarTutoria.vue:571, src/modules/usuarios/components/ModalAsignarTutoria.vue:598 … (4 usos)
+- `--fuente-tamano-xs` → src/modules/usuarios/components/ModalAsignarCursos.vue:475, src/modules/usuarios/components/ModalAsignarCursos.vue:494, src/modules/usuarios/components/ModalAsignarCursos.vue:505 … (7 usos)
+- `--interlineado-encabezados` → src/shared/components/data/BaseCabeceraEntidad.vue:153, src/shared/components/data/BaseCardPersona.vue:211
+- `--radio-full` → src/modules/usuarios/components/ModalAsignarTutoria.vue:669, src/modules/usuarios/components/ModalAsignarTutoria.vue:685
+- `--radio-lg` → src/modules/usuarios/components/ModalAsignarTutoria.vue:473
+
+### Tokens definidos que nadie usa (17)
+
+`--asistencia-falta-texto` · `--asistencia-justificado-fondo` · `--asistencia-justificado-texto` · `--asistencia-presente-fondo` · `--asistencia-presente-texto` · `--asistencia-tardanza-texto` · `--capa-base` · `--color-deshabilitado` · `--color-menu-activo` · `--color-neutro-boton` · `--espacio-contenido` · `--estado-moroso-fondo` · `--estado-moroso-texto` · `--sombra-toast` · `--tamano-icono-menu` · `--z-lista` · `--z-toast`
+
+## 2. Hallazgos por regla
+
+| Regla | Sev. | Hallazgos | Referencia |
+|---|---|---|---|
+| `font-weight-literal` | error | 171 | v4.0 §8.1.2 |
+| `motion-literal` | error | 61 | v4.0 §8.1.3 / §2.8 |
+| `uppercase` | error | 24 | v4.0 §2.3.3 (2) |
+| `color-literal` | error | 20 | v4.0 §8.1.1 |
+| `shadow-literal` | error | 15 | v4.0 §8.1.3 / v4.1 §2.3 |
+| `font-family-literal` | error | 9 | v4.0 §2.3 |
+| `zindex-literal` | error | 6 | v4.0 §8.1.3 |
+| `emoji` | error | 3 | v4.0 §1.2 (5) / §8.5 |
+| `radius-literal` | error | 3 | v4.0 §8.1.3 / v4.1 §2.6 |
+| `native-element` | warn | 291 | v4.0 §8.2 |
+| `spacing-off-scale` | warn | 265 | v4.0 §2.4 |
+| `height-literal` | warn | 109 | v4.0 §8.1.3 |
+| `important` | warn | 100 | buena práctica |
+| `accent-border` | warn | 62 | v4.1 §2.4 / §1.2 (7) |
+| `transform-hover` | warn | 5 | v4.1 §5.1 / §5.4 |
+| `border-1px` | info | 503 | v4.1 §2.4 / §7 |
+| `line-height` | info | 70 | solo existe --interlineado-base |
+| `deep-override` | info | 46 | v4.0 §8.2 |
+| `inline-style` | info | 40 | v4.0 §8.1 |
+| `color-literal-script` | info | 9 | excepción documentada (paletaAzules) |
+| `letter-spacing` | info | 7 | sin definir en el estándar |
+
+## 3. Hallazgos error/warn por módulo
+
+| Módulo | Hallazgos |
+|---|---|
+| academico | 658 |
+| usuarios | 157 |
+| financiero | 108 |
+| matricula | 62 |
+| shared | 48 |
+| horarios | 42 |
+| estructura-escolar | 32 |
+| asistencia | 29 |
+| auth | 8 |
+
+## 4. Detalle (archivo:línea)
+
+### `font-weight-literal` — font-weight literal (171)
+
+- **src/modules/academico/components/LibretaOficialCurso.vue** (43)
+  - L1996: `font-weight: 500;`
+  - L2012: `font-weight: 600;`
+  - L2034: `font-weight: 600;`
+  - L2071: `font-weight: 700;`
+  - L2111: `font-weight: 700;`
+  - L2127: `font-weight: 600;`
+  - L2185: `font-weight: 700;`
+  - L2199: `font-weight: 700;`
+  - … 35 más
+- **src/modules/academico/views/RegistroEntregablesView.vue** (16)
+  - L1513: `font-weight: 500;`
+  - L1519: `font-weight: 700;`
+  - L1526: `font-weight: 600;`
+  - L1580: `font-weight: 700;`
+  - L1596: `font-weight: 600;`
+  - L1612: `font-weight: 600;`
+  - L1640: `font-weight: 500;`
+  - L1653: `font-weight: 600;`
+  - … 8 más
+- **src/modules/academico/views/SituacionPromocionView.vue** (24)
+  - L813: `font-weight: 700;`
+  - L819: `font-weight: 700;`
+  - L825: `font-weight: 500;`
+  - L880: `font-weight: 700;`
+  - L892: `font-weight: 600;`
+  - L911: `font-weight: 500;`
+  - L948: `font-weight: 700;`
+  - L972: `font-weight: 600;`
+  - … 16 más
+- **src/modules/asistencia/components/CampoSeccion.vue** (1)
+  - L32: `font-weight: 500;`
+- **src/modules/asistencia/components/TablaAsistencia.vue** (2)
+  - L190: `font-weight: 600;`
+  - L300: `font-weight: 500;`
+- **src/modules/asistencia/components/TablaReporteAsistencia.vue** (4)
+  - L118: `font-weight: 700;`
+  - L123: `font-weight: 400;`
+  - L139: `font-weight: 600;`
+  - L176: `font-weight: 500;`
+- **src/modules/asistencia/components/TarjetasResumenAsistencia.vue** (2)
+  - L142: `font-weight: 700;`
+  - L151: `font-weight: 500;`
+- **src/modules/asistencia/components/TarjetasResumenReporte.vue** (1)
+  - L135: `font-weight: 700;`
+- **src/modules/asistencia/views/JustificacionesView.vue** (1)
+  - L471: `font-weight: 600;`
+- **src/modules/estructura-escolar/components/FormularioSeccion.vue** (1)
+  - L276: `font-weight: 600;`
+- **src/modules/estructura-escolar/components/PasoComponentes.vue** (1)
+  - L192: `font-weight: 400;`
+- **src/modules/estructura-escolar/components/TablaComponentesCurriculares.vue** (2)
+  - L145: `font-weight: 700;`
+  - L165: `font-weight: 600;`
+- **src/modules/estructura-escolar/views/ConfiguracionEspaciosView.vue** (2)
+  - L448: `font-weight: 500;`
+  - L472: `font-weight: 700;`
+- **src/modules/estructura-escolar/views/ConfiguracionSeccionesView.vue** (1)
+  - L570: `font-weight: 600;`
+- **src/modules/horarios/components/BaseDrawer.vue** (1)
+  - L135: `font-weight: 700;`
+- **src/modules/horarios/components/DetalleClaseDocente.vue** (4)
+  - L183: `font-weight: 500;`
+  - L199: `font-weight: 700;`
+  - L226: `font-weight: 700;`
+  - L232: `font-weight: 500;`
+- **src/modules/horarios/components/GrillaHorario.vue** (2)
+  - L164: `font-weight: 700;`
+  - L257: `font-weight: 700;`
+- **src/modules/horarios/components/PanelClase.vue** (2)
+  - L767: `font-weight: 700;`
+  - L843: `font-weight: 500;`
+- **src/modules/horarios/views/ArmadoHorarioView.vue** (3)
+  - L354: `font-weight: 600;`
+  - L401: `font-weight: 700;`
+  - L427: `font-weight: 700;`
+- **src/modules/horarios/views/ConfiguracionHorarioView.vue** (1)
+  - L487: `font-weight: 600;`
+- **src/modules/horarios/views/SeccionesHorarioView.vue** (1)
+  - L392: `font-weight: 600;`
+- **src/modules/usuarios/components/ListaAdministrativos.vue** (5)
+  - L359: `font-weight: 700;`
+  - L396: `font-weight: 600;`
+  - L433: `font-weight: 700;`
+  - L445: `font-weight: 600;`
+  - L452: `font-weight: 500;`
+- **src/modules/usuarios/components/ModalAsignarCursos.vue** (5)
+  - L388: `font-weight: 600;`
+  - L405: `font-weight: 600;`
+  - L476: `font-weight: 500;`
+  - L592: `font-weight: 600;`
+  - L599: `font-weight: 600;`
+- **src/modules/usuarios/components/ModalAsignarTutoria.vue** (6)
+  - L447: `font-weight: 600;`
+  - L506: `font-weight: 600;`
+  - L513: `font-weight: 700;`
+  - L572: `font-weight: 600;`
+  - L714: `font-weight: 600;`
+  - L720: `font-weight: 600;`
+- **src/modules/usuarios/components/ModalDetallePersona.vue** (8)
+  - L609: `font-weight: 700;`
+  - L622: `font-weight: 700;`
+  - L668: `font-weight: 600;`
+  - L715: `font-weight: 600;`
+  - L725: `font-weight: 500;`
+  - L767: `font-weight: 600;`
+  - L814: `font-weight: 600;`
+  - L838: `font-weight: 600;`
+- **src/modules/usuarios/components/ModalFichaAdministrativo.vue** (6)
+  - L183: `font-weight: 700;`
+  - L199: `font-weight: 700;`
+  - L208: `font-weight: 500;`
+  - L239: `font-weight: 600;`
+  - L258: `font-weight: 600;`
+  - L270: `font-weight: 500;`
+- **src/modules/usuarios/components/ModalGestionarRoles.vue** (3)
+  - L399: `font-weight: 700;`
+  - L412: `font-weight: 700;`
+  - L539: `font-weight: 700;`
+- **src/modules/usuarios/components/PastillasRol.vue** (1)
+  - L57: `font-weight: 600;`
+- **src/modules/usuarios/components/personal/tablaPersonal.css** (3)
+  - L37: `font-weight: 600;`
+  - L66: `font-weight: 700;`
+  - L93: `font-weight: 600;`
+- **src/modules/usuarios/components/SeleccionCursos.vue** (1)
+  - L68: `font-weight: 700;`
+- **src/modules/usuarios/components/VinculoRenglon.vue** (5)
+  - L375: `font-weight: 600;`
+  - L396: `font-weight: 600;`
+  - L407: `font-weight: 500;`
+  - L533: `font-weight: 500;`
+  - L547: `font-weight: 400;`
+- **src/modules/usuarios/views/EditarPersonaView.vue** (2)
+  - L483: `font-weight: 700;`
+  - L525: `font-weight: 700;`
+- **src/modules/usuarios/views/MiPerfilView.vue** (4)
+  - L473: `font-weight: 600;`
+  - L489: `font-weight: 500;`
+  - L530: `font-weight: 500;`
+  - L537: `font-weight: 600;`
+- **src/modules/usuarios/views/PersonalAdministrativoView.vue** (1)
+  - L776: `font-weight: 700;`
+- **src/modules/usuarios/views/RegistrarPersonaView.vue** (3)
+  - L585: `font-weight: 700;`
+  - L627: `font-weight: 700;`
+  - L711: `font-weight: 700;`
+- **src/shared/dev/ComponentesDemoView.vue** (1)
+  - L288: `font-weight: 500;`
+- **src/shared/views/VistaEnConstruccion.vue** (2)
+  - L57: `font-weight: 700;`
+  - L64: `font-weight: 400;`
+
+### `motion-literal` — duración de transition/animation literal (usar --transicion-*) (61)
+
+- **src/modules/academico/components/DesgloseNodoItem.vue** (3)
+  - L136: `transition: background-color 0.15s ease-in-out;`
+  - L158: `transition: transform 0.2s ease;`
+  - L221: `transition: all 0.15s ease-in-out;`
+- **src/modules/academico/components/evaluaciones/ConsolidacionCompetenciasColegiada.vue** (1)
+  - L811: `animation: girar 1s linear infinite;`
+- **src/modules/academico/components/evaluaciones/ModalCalculoCurso.vue** (1)
+  - L808: `animation: girar 0.8s linear infinite;`
+- **src/modules/academico/components/evaluaciones/ModalCalculoPadre.vue** (1)
+  - L799: `animation: girar 0.8s linear infinite;`
+- **src/modules/academico/components/libreta/LibretaDetalleModal.vue** (3)
+  - L504: `transition: background 0.12s ease;`
+  - L552: `transition: all 0.15s ease;`
+  - L775: `transition: all 0.15s ease;`
+- **src/modules/academico/components/libreta/LibretaEstudiante.vue** (2)
+  - L1346: `transition: all 0.15s ease;`
+  - L1685: `transition: background 0.15s ease;`
+- **src/modules/academico/components/libreta/RegistroConductaTutoria.vue** (3)
+  - L886: `transition: all 0.15s ease;`
+  - L933: `transition: border-color 0.15s ease, box-shadow 0.15s ease;`
+  - L967: `transition: background 0.15s;`
+- **src/modules/academico/components/LibretaOficialCurso.vue** (4)
+  - L1965: `animation: girar 1s linear infinite;`
+  - L2002: `transition: all 0.15s ease-in-out;`
+  - L2154: `transition: all 0.15s ease-in-out;`
+  - L2711: `transition: all 0.15s ease-in-out;`
+- **src/modules/academico/views/RegistroEntregablesView.vue** (8)
+  - L1498: `transition: all 0.15s ease-in-out;`
+  - L1644: `transition: color 0.15s ease-in-out;`
+  - L1685: `transition: border-color 0.15s ease-in-out;`
+  - L1696: `transition: background-color 0.15s ease-in-out;`
+  - L1758: `transition: background-color 0.15s ease-in-out;`
+  - L1827: `transition: border-color 0.15s ease-in-out;`
+  - L1917: `transition: background-color 0.15s ease-in-out;`
+  - L1971: `transition: all 0.15s ease-in-out;`
+- **src/modules/academico/views/SituacionPromocionView.vue** (4)
+  - L916: `transition: all 0.15s ease;`
+  - L1075: `transition: color 0.15s ease;`
+  - L1204: `transition: all 0.15s ease;`
+  - L1367: `transition: border-color 0.15s ease;`
+- **src/modules/asistencia/views/JustificacionesView.vue** (2)
+  - L425: `animation: justificaciones-giro 1s linear infinite;`
+  - L436: `animation-duration: 3s;`
+- **src/modules/financiero/views/ConfiguracionFinancieraView.vue** (1)
+  - L648: `animation: giro 1s linear infinite;`
+- **src/modules/financiero/views/ResultadoPagoView.vue** (1)
+  - L326: `animation: resultado-pago-girar 0.8s linear infinite;`
+- **src/modules/horarios/components/BaseDrawer.vue** (1)
+  - L100: `animation: drawer-entrada 200ms ease-out;`
+- **src/modules/horarios/views/ArmadoHorarioView.vue** (2)
+  - L376: `animation: armado-giro 1s linear infinite;`
+  - L387: `animation-duration: 3s;`
+- **src/modules/horarios/views/SeccionesHorarioView.vue** (2)
+  - L346: `animation: secciones-giro 1s linear infinite;`
+  - L357: `animation-duration: 3s;`
+- **src/modules/matricula/views/GestionMatriculasView.vue** (7)
+  - L2068: `animation: spin 800ms linear infinite;`
+  - L2285: `animation: dots-bounce 1.2s infinite ease-in-out;`
+  - L2288: `.tabla__dots span:nth-child(1) { animation-delay: 0s; }`
+  - L2289: `.tabla__dots span:nth-child(2) { animation-delay: 0.2s; }`
+  - L2290: `.tabla__dots span:nth-child(3) { animation-delay: 0.4s; }`
+  - L2291: `.tabla__dots span:nth-child(4) { animation-delay: 0.6s; }`
+  - L2292: `.tabla__dots span:nth-child(5) { animation-delay: 0.8s; }`
+- **src/modules/usuarios/components/MenuAccionesPersona.vue** (1)
+  - L299: `animation: menu-acciones-giro 1s linear infinite;`
+- **src/modules/usuarios/components/ModalAsignarCursos.vue** (3)
+  - L480: `transition: opacity 0.15s ease;`
+  - L523: `animation: spin 1s linear infinite;`
+  - L560: `transition: all 0.2s ease;`
+- **src/modules/usuarios/components/ModalAsignarTutoria.vue** (4)
+  - L602: `animation: spin 1s linear infinite;`
+  - L641: `transition: all 0.2s ease;`
+  - L675: `transition: all 0.15s ease;`
+  - L687: `transition: background 0.15s ease;`
+- **src/shared/components/feedback/BaseLoader.vue** (2)
+  - L41: `animation: base-loader-giro 800ms linear infinite;`
+  - L101: `animation-duration: 2.4s;`
+- **src/shared/components/feedback/BaseSkeleton.vue** (1)
+  - L94: `animation: base-skeleton-pulso 1.5s ease-in-out infinite;`
+- **src/shared/components/forms/BaseBoton.vue** (2)
+  - L154: `animation: base-boton-giro 1s linear infinite;`
+  - L169: `animation-duration: 3s;`
+- **src/shared/components/forms/BaseSelect.vue** (2)
+  - L540: `animation: base-select-giro 1s linear infinite;`
+  - L556: `animation-duration: 3s;`
+
+### `uppercase` — text-transform: uppercase fuera de badges (24)
+
+- **src/modules/academico/components/entregables/EntregablePonderaciones.vue** (1)
+  - L326: `text-transform: uppercase;`
+- **src/modules/academico/components/evaluaciones/ArbolEntregablesNotas.vue** (2)
+  - L601: `text-transform: uppercase;`
+  - L657: `text-transform: uppercase;`
+- **src/modules/academico/components/evaluaciones/CoberturaCompetenciasPanel.vue** (1)
+  - L219: `text-transform: uppercase;`
+- **src/modules/academico/components/evaluaciones/CompetenciasListaTarjetas.vue** (1)
+  - L495: `text-transform: uppercase;`
+- **src/modules/academico/components/evaluaciones/CursoNotasDetalle.vue** (1)
+  - L582: `text-transform: uppercase;`
+- **src/modules/academico/components/evaluaciones/DrawerDetalleCompetenciaEstudiante.vue** (2)
+  - L528: `text-transform: uppercase;`
+  - L691: `text-transform: uppercase;`
+- **src/modules/academico/components/evaluaciones/MatrizConsolidacionCompetencia.vue** (3)
+  - L722: `text-transform: uppercase;`
+  - L805: `text-transform: uppercase;`
+  - L884: `text-transform: uppercase;`
+- **src/modules/academico/components/evaluaciones/ModalCalculoCurso.vue** (2)
+  - L880: `text-transform: uppercase;`
+  - L995: `text-transform: uppercase;`
+- **src/modules/academico/components/evaluaciones/ModalCalculoPadre.vue** (2)
+  - L871: `text-transform: uppercase;`
+  - L963: `text-transform: uppercase;`
+- **src/modules/academico/components/evaluaciones/RegistroNotasEntregable.vue** (1)
+  - L771: `text-transform: uppercase;`
+- **src/modules/academico/components/evaluaciones/TarjetaCursoNotas.vue** (1)
+  - L308: `text-transform: uppercase;`
+- **src/modules/academico/components/libreta/LibretaCelda.vue** (2)
+  - L33: `text-transform: uppercase;`
+  - L45: `text-transform: uppercase;`
+- **src/modules/academico/components/libreta/LibretaEstudiante.vue** (1)
+  - L1534: `text-transform: uppercase;`
+- **src/modules/academico/components/libreta/LibretaNomina.vue** (1)
+  - L206: `text-transform: uppercase;`
+- **src/modules/financiero/components/ComprobanteDigital.vue** (1)
+  - L191: `text-transform: uppercase;`
+- **src/modules/financiero/components/TarjetaAnioEscolar.vue** (1)
+  - L1040: `text-transform: uppercase;`
+- **src/modules/financiero/styles/pagosAdmin.css** (1)
+  - L249: `text-transform: uppercase;`
+
+### `color-literal` — Color literal (#hex, rgb(), hsl() o nombre de color) fuera de tokens.css (20)
+
+- **src/modules/usuarios/components/ModalAsignarCursos.vue** (7)
+  - L362: `background: rgba(30, 64, 175, 0.05);`
+  - L409: `background: var(--color-exito-15, rgba(34, 197, 94, 0.15));`
+  - L414: `background: var(--color-error-15, rgba(239, 68, 68, 0.15));`
+  - L502: `background: rgba(37, 99, 235, 0.05);`
+  - L503: `border: 1px solid rgba(37, 99, 235, 0.15);`
+  - L574: `box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);`
+  - L578: `background: rgba(37, 99, 235, 0.04);`
+- **src/modules/usuarios/components/ModalAsignarTutoria.vue** (6)
+  - L420: `background: rgba(147, 51, 234, 0.05);`
+  - L471: `background: rgba(34, 197, 94, 0.08);`
+  - L472: `border: 1px solid rgba(34, 197, 94, 0.3);`
+  - L657: `background: rgba(37, 99, 235, 0.02);`
+  - L662: `background: rgba(37, 99, 235, 0.05);`
+  - L663: `box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.08);`
+- **src/modules/usuarios/components/ModalGestionarRoles.vue** (2)
+  - L487: `background: rgba(21, 128, 61, 0.12);`
+  - L492: `background: rgba(217, 119, 6, 0.14);`
+- **src/shared/components/layout/AppSidebar.vue** (3)
+  - L247: `border-left-color: var(--color-texto-inverso, #ffffff);`
+  - L288: `background-color: var(--color-texto-inverso, #ffffff);`
+  - L326: `background-color: var(--color-texto-inverso, #ffffff);`
+- **src/shared/views/NoAutorizadoView.vue** (1)
+  - L45: `box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);`
+- **src/shared/views/NoEncontradoView.vue** (1)
+  - L45: `box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);`
+
+### `shadow-literal` — box-shadow literal (solo tokens --sombra-*) (15)
+
+- **src/modules/academico/views/SituacionPromocionView.vue** (1)
+  - L772: `box-shadow: 0 0 0 2px var(--color-primario) !important;`
+- **src/modules/asistencia/components/TablaAsistencia.vue** (1)
+  - L257: `box-shadow: 0 0 0 3px var(--color-primario-suave);`
+- **src/modules/estructura-escolar/components/FormularioComponenteCurricular.vue** (3)
+  - L433: `box-shadow: 0 0 0 3px var(--color-primario-suave);`
+  - L455: `box-shadow: 0 0 0 3px var(--color-primario-suave);`
+  - L546: `box-shadow: 0 0 0 3px var(--color-primario-suave);`
+- **src/modules/horarios/components/GrillaHorario.vue** (1)
+  - L252: `box-shadow: 0 0 0 2px var(--clase-color);`
+- **src/modules/matricula/components/CampoFecha.vue** (1)
+  - L222: `box-shadow: 0 0 0 3px var(--color-error-15);`
+- **src/modules/matricula/components/CampoSeleccion.vue** (1)
+  - L117: `box-shadow: 0 0 0 3px var(--color-error-15);`
+- **src/modules/usuarios/components/ModalAsignarCursos.vue** (1)
+  - L574: `box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);`
+- **src/modules/usuarios/components/ModalAsignarTutoria.vue** (1)
+  - L663: `box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.08);`
+- **src/shared/components/data/BaseCabeceraEntidad.vue** (1)
+  - L123: `box-shadow: 0 0 0 4px var(--color-superficie);`
+- **src/shared/components/forms/BaseInput.vue** (1)
+  - L144: `box-shadow: 0 0 0 3px var(--color-error-15);`
+- **src/shared/components/forms/BaseSelect.vue** (1)
+  - L505: `box-shadow: 0 0 0 3px var(--color-error-15);`
+- **src/shared/views/NoAutorizadoView.vue** (1)
+  - L45: `box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);`
+- **src/shared/views/NoEncontradoView.vue** (1)
+  - L45: `box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);`
+
+### `font-family-literal` — font-family fuera de var(--fuente-base) (9)
+
+- **src/modules/academico/components/entregables/EntregableResumenPonderaciones.vue** (1)
+  - L345: `font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;`
+- **src/modules/academico/components/evaluaciones/ArbolEntregablesNotas.vue** (1)
+  - L541: `font-family: monospace;`
+- **src/modules/academico/components/evaluaciones/ModalCalculoCurso.vue** (2)
+  - L714: `font-family: monospace;`
+  - L1096: `font-family: monospace;`
+- **src/modules/academico/components/evaluaciones/ModalCalculoPadre.vue** (2)
+  - L693: `font-family: monospace;`
+  - L1064: `font-family: monospace;`
+- **src/modules/academico/components/evaluaciones/RegistroNotasEntregable.vue** (1)
+  - L714: `font-family: monospace;`
+- **src/modules/academico/components/LibretaOficialCurso.vue** (2)
+  - L2960: `font-family:`
+  - L3151: `font-family: monospace;`
+
+### `zindex-literal` — z-index literal (usar --capa-*) (6)
+
+- **src/modules/academico/components/entregables/EntregableResumenPonderaciones.vue** (1)
+  - L313: `z-index: 1;`
+- **src/modules/estructura-escolar/components/FormularioComponenteCurricular.vue** (1)
+  - L492: `z-index: 5;`
+- **src/modules/financiero/components/ModalCrearAnioEscolar.vue** (1)
+  - L941: `z-index: 1;`
+- **src/modules/usuarios/components/MenuAccionesPersona.vue** (1)
+  - L255: `z-index: 1000;`
+- **src/shared/components/data/BaseCabeceraEntidad.vue** (1)
+  - L118: `z-index: 1;`
+- **src/shared/components/layout/AppLayout.vue** (1)
+  - L118: `z-index: calc(var(--capa-sidebar) - 1);`
+
+### `emoji` — Emojis en la interfaz (3)
+
+- **src/modules/academico/components/entregables/EntregableFormulario.vue** (1)
+  - L289: `<span class="icono-aviso" aria-hidden="true">ℹ️</span>`
+- **src/modules/usuarios/components/personal/TablaApoderados.vue** (2)
+  - L84: `📞 {{ apod.persona.telefono }}`
+  - L87: `✉️ {{ apod.persona.correo }}`
+
+### `radius-literal` — border-radius literal (solo se permiten tokens, 0 y 50%) (3)
+
+- **src/modules/academico/views/RegistroEntregablesView.vue** (1)
+  - L1664: `border-radius: 2px 2px 0 0;`
+- **src/modules/asistencia/components/TablaReporteAsistencia.vue** (1)
+  - L179: `border-radius: 999px;`
+- **src/modules/estructura-escolar/components/FormularioComponenteCurricular.vue** (1)
+  - L463: `border-radius: 999px;`
+
+### `native-element` — Elemento nativo (<button>, <table>, <select>, <input>, <textarea>, <dialog>) fuera de src/shared/components (291)
+
+- **src/modules/academico/components/entregables/EntregableArbol.vue** (1)
+  - L201: `<button`
+- **src/modules/academico/components/entregables/EntregableConfirmacion.vue** (2)
+  - L70: `<dialog`
+  - L83: `<button`
+- **src/modules/academico/components/entregables/EntregableDetalle.vue** (3)
+  - L87: `<dialog`
+  - L109: `<button`
+  - L176: `<table aria-label="Hijos directos" class="tabla-hijos">`
+- **src/modules/academico/components/entregables/EntregableEliminarConfirmacion.vue** (2)
+  - L41: `<dialog`
+  - L54: `<button`
+- **src/modules/academico/components/entregables/EntregableFormulario.vue** (7)
+  - L155: `<dialog`
+  - L176: `<button`
+  - L217: `<input`
+  - L235: `<textarea`
+  - L249: `<input id="entregable-fecha" v-model="fechaLimite" type="date" :disabled="guardando" />`
+  - L255: `<input`
+  - L314: `<select`
+- **src/modules/academico/components/entregables/EntregablePonderaciones.vue** (3)
+  - L85: `<dialog`
+  - L99: `<button`
+  - L122: `<table>`
+- **src/modules/academico/components/entregables/EntregablePublicarConfirmacion.vue** (1)
+  - L140: `<button type="button" :disabled="guardando" @click="navegar(nodo)">`
+- **src/modules/academico/components/entregables/EntregableResumenPonderaciones.vue** (1)
+  - L76: `<button`
+- **src/modules/academico/components/entregables/EntregableRuta.vue** (1)
+  - L26: `<button v-else-if="navegable" type="button" @click="emit('navegar', item)">`
+- **src/modules/academico/components/evaluaciones/ArbolEntregablesNotas.vue** (3)
+  - L168: `<table class="arbol-entregables__tabla" aria-label="Árbol de entregables del bimestre">`
+  - L189: `<button`
+  - L260: `<button`
+- **src/modules/academico/components/evaluaciones/CoberturaCompetenciasPanel.vue** (1)
+  - L63: `<button`
+- **src/modules/academico/components/evaluaciones/CursoNotasDetalle.vue** (3)
+  - L321: `<button`
+  - L331: `<button`
+  - L341: `<button`
+- **src/modules/academico/components/evaluaciones/DrawerDetalleCompetenciaEstudiante.vue** (3)
+  - L139: `<button`
+  - L267: `<button`
+  - L304: `<textarea`
+- **src/modules/academico/components/evaluaciones/MatrizConsolidacionCompetencia.vue** (9)
+  - L125: `<button`
+  - L192: `<button`
+  - L200: `<button`
+  - L208: `<button`
+  - L216: `<button`
+  - L225: `<button`
+  - L237: `<input`
+  - L249: `<table class="matriz-comp__tabla" aria-label="Matriz de estudiantes y notas de competencia">`
+  - … 1 más
+- **src/modules/academico/components/evaluaciones/ModalCalculoCurso.vue** (3)
+  - L355: `<button`
+  - L387: `<table class="calculo-curso__tabla" aria-label="Consolidación de notas del curso por estudiante">`
+  - L508: `<button`
+- **src/modules/academico/components/evaluaciones/ModalCalculoPadre.vue** (3)
+  - L333: `<button`
+  - L365: `<table class="calculo-padre__tabla" aria-label="Consolidación de notas por estudiante">`
+  - L474: `<button`
+- **src/modules/academico/components/evaluaciones/ModalRevisionContenidos.vue** (1)
+  - L196: `<table class="revision-contenidos__tabla">`
+- **src/modules/academico/components/evaluaciones/RegistroNotasEntregable.vue** (5)
+  - L384: `<button`
+  - L399: `<table>`
+  - L429: `<input`
+  - L449: `<select`
+  - L472: `<button`
+- **src/modules/academico/components/evaluaciones/SeguimientoCierrePanel.vue** (2)
+  - L39: `<table aria-label="Resumen por sección">`
+  - L51: `<table aria-label="Cursos del bimestre">`
+- **src/modules/academico/components/evaluaciones/SelectorPeriodos.vue** (1)
+  - L20: `<button`
+- **src/modules/academico/components/libreta/LibretaDetalleModal.vue** (1)
+  - L255: `<button`
+- **src/modules/academico/components/libreta/LibretaDocumento.vue** (5)
+  - L80: `<table>`
+  - L105: `<table>`
+  - L126: `<table class="documento__tabla-asistencia">`
+  - L151: `<table class="documento__tabla-comportamiento">`
+  - L174: `<table class="documento__tabla-apreciaciones">`
+- **src/modules/academico/components/libreta/LibretaEstudiante.vue** (10)
+  - L521: `<button`
+  - L530: `<button`
+  - L603: `<table>`
+  - L626: `<button`
+  - L673: `<select v-model="cursoSeleccionadoCurva" aria-label="Seleccionar curso para la curva">`
+  - L829: `<table>`
+  - L871: `<button`
+  - L936: `<table>`
+  - … 2 más
+- **src/modules/academico/components/libreta/LibretaNomina.vue** (2)
+  - L54: `<input`
+  - L69: `<table>`
+- **src/modules/academico/components/libreta/LibretaUnidadAcordion.vue** (1)
+  - L44: `<button`
+- **src/modules/academico/components/libreta/RegistroConductaTutoria.vue** (7)
+  - L320: `<button type="button" class="registro__volver" @click="handleVolver">`
+  - L460: `<button`
+  - L477: `<input`
+  - L483: `<button`
+  - L506: `<table>`
+  - L539: `<select`
+  - L555: `<textarea`
+- **src/modules/academico/components/LibretaOficialCurso.vue** (10)
+  - L935: `<button`
+  - L948: `<button`
+  - L1013: `<input`
+  - L1039: `<table class="libreta-tabla">`
+  - L1111: `<button`
+  - L1120: `<button`
+  - L1185: `<table class="libreta-tabla libreta-tabla--acta">`
+  - L1455: `<table class="libreta-oficial__tabla">`
+  - … 2 más
+- **src/modules/academico/components/PasoEvaluacion.vue** (4)
+  - L164: `<input`
+  - L182: `<input`
+  - L240: `<table v-else class="niveles">`
+  - L281: `<button v-if="!bloqueado" type="button" class="enlace" @click="restablecerSugeridos">`
+- **src/modules/academico/components/PasoPeriodosAcademicos.vue** (4)
+  - L130: `<table>`
+  - L144: `<input`
+  - L152: `<input`
+  - L167: `<button`
+- **src/modules/academico/components/PasoResumen.vue** (5)
+  - L172: `<button type="button" class="tarjeta__editar" @click="emit('editarPaso', 1)">`
+  - L203: `<table v-if="esCuantitativo" class="mini">`
+  - L224: `<button type="button" class="tarjeta__editar" @click="emit('editarPaso', 3)">`
+  - L238: `<table class="mini">`
+  - L259: `<table>`
+- **src/modules/academico/components/ResultadosConsolidacionPanel.vue** (1)
+  - L154: `<table class="consolidacion-tabla">`
+- **src/modules/academico/components/StepperAsistente.vue** (1)
+  - L26: `<button`
+- **src/modules/academico/components/TablaEquivalencias.vue** (3)
+  - L27: `<table class="tabla-equivalencias__tabla">`
+  - L50: `<input`
+  - L63: `<input`
+- **src/modules/academico/views/RegistroEntregablesView.vue** (5)
+  - L941: `<button`
+  - L1012: `<button`
+  - L1025: `<button`
+  - L1226: `<button`
+  - L1306: `<button`
+- **src/modules/academico/views/SituacionPromocionView.vue** (10)
+  - L257: `<select v-model="anioId" aria-label="Año escolar" class="promocion__select">`
+  - L265: `<select v-model="gradoFiltro" aria-label="Grado" class="promocion__select">`
+  - L273: `<select v-model="seccionId" aria-label="Sección" class="promocion__select">`
+  - L283: `<input`
+  - L384: `<button`
+  - L391: `<button`
+  - L398: `<button`
+  - L450: `<button`
+  - … 2 más
+- **src/modules/asistencia/components/TablaAsistencia.vue** (3)
+  - L81: `<table class="tabla-asistencia__tabla" aria-label="Asistencia de la sección">`
+  - L122: `<input`
+  - L142: `<textarea`
+- **src/modules/asistencia/components/TablaReporteAsistencia.vue** (1)
+  - L44: `<table class="tabla-reporte__tabla" :aria-labelledby="idTitulo">`
+- **src/modules/asistencia/views/JustificacionesView.vue** (1)
+  - L255: `<table class="justificaciones__tabla">`
+- **src/modules/auth/components/TarjetaDashboard.vue** (1)
+  - L20: `<button type="button" class="tarjeta-dashboard" @click="handleClick">`
+- **src/modules/auth/views/PrimerAccesoView.vue** (1)
+  - L76: `<button`
+- **src/modules/auth/views/RecuperarContrasenaView.vue** (1)
+  - L65: `<button type="button" class="recuperar__enlace" @click="handleSolicitarOtro">`
+- **src/modules/estructura-escolar/components/FormularioComponenteCurricular.vue** (6)
+  - L262: `<select :id="idArea" v-model="areaCurricularId" class="formulario__select">`
+  - L275: `<input`
+  - L305: `<button`
+  - L314: `<input`
+  - L339: `<button`
+  - L359: `<textarea`
+- **src/modules/estructura-escolar/components/FormularioEspacio.vue** (1)
+  - L184: `<textarea`
+- **src/modules/estructura-escolar/components/TablaComponentesCurriculares.vue** (5)
+  - L48: `<table class="tabla__tabla">`
+  - L92: `<button`
+  - L100: `<button type="button" class="tabla__enlace" @click="handleCancelarConfirmacion">`
+  - L105: `<button`
+  - L113: `<button`
+- **src/modules/estructura-escolar/views/ConfiguracionEspaciosView.vue** (1)
+  - L272: `<table class="espacios__tabla" aria-label="Espacios del colegio">`
+- **src/modules/estructura-escolar/views/ConfiguracionSeccionesView.vue** (3)
+  - L351: `<table class="secciones-tabla" aria-label="Grados y secciones del año escolar">`
+  - L363: `<button`
+  - L401: `<table`
+- **src/modules/financiero/components/ComprobanteDigital.vue** (1)
+  - L92: `<table class="comprobante__desglose">`
+- **src/modules/financiero/components/ModalCrearAnioEscolar.vue** (14)
+  - L375: `<button type="button" class="modal-crear__cerrar" aria-label="Cerrar" @click="cerrar">`
+  - L393: `<input`
+  - L431: `<select id="crear-modalidad" v-model="numPeriodos">`
+  - L449: `<input`
+  - L469: `<input`
+  - L486: `<input`
+  - L507: `<input v-model="aplicaMora" type="checkbox" />`
+  - L516: `<input`
+  - … 6 más
+- **src/modules/financiero/components/PanelCobrosAdicionales.vue** (2)
+  - L96: `<table>`
+  - L150: `<button type="button" class="boton-tabla" @click.stop="handleVer(cobro)">`
+- **src/modules/financiero/components/PanelReportePagos.vue** (3)
+  - L283: `<table>`
+  - L314: `<table>`
+  - L357: `<button`
+- **src/modules/financiero/components/SeleccionAlumnosCobroAdicional.vue** (12)
+  - L272: `<input`
+  - L295: `<input`
+  - L319: `<input`
+  - L326: `<button`
+  - L351: `<input`
+  - L374: `<button`
+  - L428: `<button`
+  - L459: `<button type="button" aria-label="Cerrar" @click="cerrarModal">`
+  - … 4 más
+- **src/modules/financiero/components/TablaCobros.vue** (4)
+  - L60: `<table>`
+  - L87: `<button`
+  - L96: `<button`
+  - L118: `<button type="button" class="tabla-cobros__ver-mas" @click="expandida = !expandida">`
+- **src/modules/financiero/components/TarjetaAnioEscolar.vue** (19)
+  - L476: `<button`
+  - L507: `<button`
+  - L522: `<button`
+  - L603: `<input`
+  - L624: `<input`
+  - L646: `<input`
+  - L660: `<select`
+  - L692: `<input`
+  - … 11 más
+- **src/modules/financiero/views/ConfiguracionFinancieraView.vue** (9)
+  - L236: `<button`
+  - L262: `<button type="button" class="alerta-global__cerrar" @click="mensajeGlobalExito = ''">`
+  - L269: `<button type="button" class="alerta-global__cerrar" @click="mensajeGlobalError = ''">`
+  - L308: `<button`
+  - L337: `<button`
+  - L351: `<button`
+  - L371: `<select`
+  - L408: `<button`
+  - … 1 más
+- **src/modules/financiero/views/DetalleCobroAdicionalView.vue** (2)
+  - L160: `<button`
+  - L172: `<table>`
+- **src/modules/financiero/views/DetalleFinancieroEstudianteView.vue** (1)
+  - L107: `<table>`
+- **src/modules/financiero/views/EstadoCuentaView.vue** (3)
+  - L206: `<select :value="anioEscolarId" @change="handleCambiarPeriodo">`
+  - L253: `<button type="button" class="estado-cuenta__historial-boton" @click="volverAEstadoCuenta">`
+  - L320: `<button type="button" class="estado-cuenta__historial-boton" @click="irAPensionesPagadas">`
+- **src/modules/financiero/views/NuevoCobroAdicionalView.vue** (1)
+  - L328: `<textarea`
+- **src/modules/financiero/views/ResultadoPagoView.vue** (1)
+  - L176: `<button`
+- **src/modules/horarios/components/BaseDrawer.vue** (1)
+  - L63: `<button type="button" class="drawer__cerrar" aria-label="Cerrar panel" @click="descartar">`
+- **src/modules/horarios/components/GrillaHorario.vue** (2)
+  - L99: `<button`
+  - L122: `<button`
+- **src/modules/horarios/views/ConfiguracionHorarioView.vue** (1)
+  - L334: `<table>`
+- **src/modules/horarios/views/SeccionesHorarioView.vue** (1)
+  - L261: `<table class="secciones__tabla">`
+- **src/modules/matricula/components/CampoArchivoPdf.vue** (2)
+  - L59: `<button`
+  - L72: `<input`
+- **src/modules/matricula/components/CampoFecha.vue** (3)
+  - L140: `<input`
+  - L156: `<button`
+  - L166: `<input`
+- **src/modules/matricula/components/CampoSeleccion.vue** (1)
+  - L57: `<select`
+- **src/modules/matricula/components/CargaDocumentos.vue** (2)
+  - L68: `<input`
+  - L84: `<button`
+- **src/modules/matricula/components/FormularioFicha.vue** (2)
+  - L188: `<input v-model="valores.exoneracionReligion" type="checkbox" />`
+  - L196: `<input v-model="valores.exoneracionEducacionFisica" type="checkbox" />`
+- **src/modules/matricula/components/SelectorRepresentado.vue** (1)
+  - L52: `<select :id="idControl" v-model="seleccionado" class="selector-representado__select">`
+- **src/modules/matricula/components/TablaObligaciones.vue** (1)
+  - L15: `<table>`
+- **src/modules/matricula/views/GestionMatriculasView.vue** (21)
+  - L769: `<table>`
+  - L797: `<button`
+  - L814: `<button`
+  - L833: `<button`
+  - L857: `<table>`
+  - L885: `<button`
+  - L905: `<button`
+  - L922: `<button`
+  - … 13 más
+- **src/modules/matricula/views/InscribirEstudianteAdminView.vue** (3)
+  - L264: `<input type="radio" v-model="modoApoderado" value="CREAR" name="modoApoderado" />`
+  - L275: `<input type="radio" v-model="modoApoderado" value="EXISTENTE" name="modoApoderado" />`
+  - L353: `<input`
+- **src/modules/matricula/views/RevisionFichaView.vue** (6)
+  - L454: `<button`
+  - L460: `<button`
+  - L497: `<button type="button" @click="handleVerDocumento(documento)">`
+  - L500: `<button`
+  - L551: `<input`
+  - L699: `<textarea`
+- **src/modules/usuarios/components/ListaAdministrativos.vue** (1)
+  - L251: `<table aria-label="Personal administrativo">`
+- **src/modules/usuarios/components/MenuAccionesPersona.vue** (5)
+  - L133: `<button`
+  - L154: `<button`
+  - L166: `<button`
+  - L178: `<button`
+  - L193: `<button`
+- **src/modules/usuarios/components/ModalAsignarCursos.vue** (3)
+  - L263: `<button`
+  - L272: `<button`
+  - L306: `<input`
+- **src/modules/usuarios/components/ModalAsignarTutoria.vue** (1)
+  - L355: `<input`
+- **src/modules/usuarios/components/ModalGestionarRoles.vue** (1)
+  - L266: `<input`
+- **src/modules/usuarios/components/personal/TablaApoderados.vue** (1)
+  - L50: `<table class="tabla-moderna" aria-label="Apoderados">`
+- **src/modules/usuarios/components/personal/TablaDocentes.vue** (1)
+  - L67: `<table class="tabla-moderna" aria-label="Docentes">`
+- **src/modules/usuarios/components/personal/TablaEstudiantes.vue** (1)
+  - L40: `<table class="tabla-moderna" aria-label="Estudiantes">`
+- **src/modules/usuarios/components/SeleccionCursos.vue** (1)
+  - L37: `<button`
+- **src/modules/usuarios/components/VinculoRenglon.vue** (7)
+  - L129: `<button`
+  - L139: `<button`
+  - L151: `<button`
+  - L168: `<button`
+  - L195: `<button type="button" class="resultado" @click="elegir(encontrado)">`
+  - L312: `<input`
+  - L322: `<input`
+- **src/modules/usuarios/views/EditarPersonaView.vue** (1)
+  - L396: `<input v-model="formulario.activo" type="checkbox" :disabled="guardando" />`
+- **src/modules/usuarios/views/RegistrarPersonaView.vue** (1)
+  - L454: `<input`
+
+### `spacing-off-scale` — padding/margin/gap fuera de la escala 0·4·8·12·16·20·24·32·40·48 (265)
+
+- **src/modules/academico/components/DesgloseNodoItem.vue** (1)
+  - L174: `padding: 2px var(--espacio-sm);`
+- **src/modules/academico/components/entregables/EntregableArbol.vue** (1)
+  - L353: `margin: -1px;`
+- **src/modules/academico/components/entregables/EntregableResumenPonderaciones.vue** (2)
+  - L233: `gap: 2px;`
+  - L377: `margin-top: 1px;`
+- **src/modules/academico/components/entregables/EntregableTarjeta.vue** (1)
+  - L215: `margin-top: 2px;`
+- **src/modules/academico/components/entregables/PonderacionDistribucion.vue** (1)
+  - L197: `margin-top: 2px;`
+- **src/modules/academico/components/evaluaciones/ArbolEntregablesNotas.vue** (1)
+  - L567: `gap: 2px;`
+- **src/modules/academico/components/evaluaciones/CoberturaCompetenciasPanel.vue** (2)
+  - L201: `margin-top: 2px;`
+  - L207: `margin: 2px 0 0;`
+- **src/modules/academico/components/evaluaciones/ConfirmarCierreCursoModal.vue** (1)
+  - L210: `margin-top: 2px;`
+- **src/modules/academico/components/evaluaciones/CursoNotasDetalle.vue** (4)
+  - L690: `margin: 2px 0 0;`
+  - L751: `margin: 2px 0 0;`
+  - L758: `gap: 2px;`
+  - L816: `margin-top: 2px;`
+- **src/modules/academico/components/evaluaciones/DrawerDetalleCompetenciaEstudiante.vue** (3)
+  - L398: `padding: 2px var(--espaciado-xs);`
+  - L466: `margin-top: 2px;`
+  - L687: `padding: 2px var(--espaciado-xs);`
+- **src/modules/academico/components/evaluaciones/MatrizConsolidacionCompetencia.vue** (2)
+  - L473: `padding: 2px var(--espaciado-sm);`
+  - L756: `padding: 2px var(--espaciado-sm);`
+- **src/modules/academico/components/evaluaciones/ModalCalculoCurso.vue** (5)
+  - L650: `margin-top: 2px;`
+  - L900: `gap: 2px;`
+  - L922: `padding: 1px var(--espaciado-xs);`
+  - L954: `padding: 2px var(--espaciado-xs);`
+  - L1110: `padding: 2px var(--espaciado-sm);`
+- **src/modules/academico/components/evaluaciones/ModalCalculoPadre.vue** (4)
+  - L629: `margin-top: 2px;`
+  - L891: `gap: 2px;`
+  - L922: `padding: 2px var(--espaciado-xs);`
+  - L1078: `padding: 2px var(--espaciado-sm);`
+- **src/modules/academico/components/evaluaciones/ModalFinalizarCompetencias.vue** (3)
+  - L200: `margin-top: 2px;`
+  - L226: `margin-top: 2px;`
+  - L253: `margin-top: 2px;`
+- **src/modules/academico/components/evaluaciones/ModalRevisionContenidos.vue** (3)
+  - L290: `margin: 2px 0 0;`
+  - L361: `margin: 2px 0 0;`
+  - L378: `margin: 2px 0 0;`
+- **src/modules/academico/components/evaluaciones/RegistroNotasEntregable.vue** (3)
+  - L628: `margin: 2px 0 0;`
+  - L656: `margin: 2px 0 0;`
+  - L742: `gap: 2px;`
+- **src/modules/academico/components/evaluaciones/SelectorPeriodos.vue** (1)
+  - L90: `margin-top: 2px;`
+- **src/modules/academico/components/libreta/LibretaConsulta.vue** (1)
+  - L234: `margin-bottom: 2px;`
+- **src/modules/academico/components/libreta/LibretaDetalleModal.vue** (16)
+  - L455: `gap: 6px;`
+  - L456: `padding: 4px 10px;`
+  - L477: `padding: 10px 14px;`
+  - L502: `padding: 10px 14px;`
+  - L569: `margin-right: 2px;`
+  - L595: `gap: 2px;`
+  - L629: `gap: 2px;`
+  - L649: `gap: 5px;`
+  - … 8 más
+- **src/modules/academico/components/libreta/LibretaEstudiante.vue** (20)
+  - L1151: `margin: 2px 0 0;`
+  - L1198: `margin: 2px 0 0;`
+  - L1257: `margin-top: 1px;`
+  - L1328: `padding: 4px 6px;`
+  - L1337: `padding: 4px 10px;`
+  - L1364: `padding: 2px 6px;`
+  - L1435: `margin-top: 3px;`
+  - L1449: `margin: -1px;`
+  - … 12 más
+- **src/modules/academico/components/libreta/LibretaUnidadAcordion.vue** (2)
+  - L213: `padding: 2px var(--espaciado-sm);`
+  - L282: `gap: 3px;`
+- **src/modules/academico/components/libreta/RegistroConductaTutoria.vue** (7)
+  - L662: `padding: 10px 14px;`
+  - L706: `gap: 6px;`
+  - L878: `padding: 6px 14px;`
+  - L906: `padding: 0 6px;`
+  - L987: `padding: 10px 12px;`
+  - L1050: `padding: 6px 8px;`
+  - L1064: `padding: 6px 8px;`
+- **src/modules/academico/components/LibretaOficialCurso.vue** (58)
+  - L1981: `margin-bottom: 0.35rem;`
+  - L1982: `padding: 0.2rem;`
+  - L1994: `padding: 0.625rem 1rem;`
+  - L2022: `margin-bottom: 1.35rem;`
+  - L2029: `gap: 0.375rem;`
+  - L2030: `padding: 0.15rem 0.5rem;`
+  - L2036: `margin-bottom: 0.2rem;`
+  - L2046: `margin: 0.35rem 0 0 0;`
+  - … 50 más
+- **src/modules/academico/components/PasoEvaluacion.vue** (2)
+  - L441: `padding: calc(var(--espacio-lg) - 1px);`
+  - L472: `padding: 2px 10px;`
+- **src/modules/academico/components/PasoPeriodosAcademicos.vue** (2)
+  - L250: `padding: 10px 14px;`
+  - L263: `padding: 6px 8px;`
+- **src/modules/academico/components/PasoResumen.vue** (2)
+  - L354: `padding: 10px 14px;`
+  - L416: `margin-top: 10px;`
+- **src/modules/academico/components/ResultadosConsolidacionPanel.vue** (2)
+  - L265: `gap: 2px;`
+  - L295: `padding: 12px 14px;`
+- **src/modules/academico/views/CierreGeneralView.vue** (1)
+  - L629: `margin: 2px 0 0;`
+- **src/modules/academico/views/ConfiguracionAcademicaView.vue** (1)
+  - L204: `padding: 10px 30px;`
+- **src/modules/academico/views/CursosAsignadosView.vue** (1)
+  - L295: `margin-bottom: 6px;`
+- **src/modules/academico/views/RegistroEntregablesView.vue** (20)
+  - L1493: `padding: 2px 12px;`
+  - L1524: `margin-top: 2px;`
+  - L1573: `padding: 24px 28px;`
+  - L1583: `margin: 0 0 10px 0;`
+  - L1603: `gap: 6px;`
+  - L1609: `padding: 3px 10px;`
+  - L1627: `gap: 28px;`
+  - L1728: `gap: 2px;`
+  - … 12 más
+- **src/modules/academico/views/SituacionPromocionView.vue** (37)
+  - L662: `gap: 18px;`
+  - L754: `padding-top: 10px;`
+  - L860: `gap: 2px;`
+  - L875: `gap: 10px;`
+  - L887: `padding: 3px 8px;`
+  - L898: `gap: 6px;`
+  - L904: `margin-right: 2px;`
+  - L908: `padding: 4px 10px;`
+  - … 29 más
+- **src/modules/asistencia/components/TablaReporteAsistencia.vue** (1)
+  - L174: `padding: 2px var(--espacio-md);`
+- **src/modules/asistencia/views/JustificacionesView.vue** (1)
+  - L487: `margin-top: 3px;`
+- **src/modules/estructura-escolar/components/FormularioComponenteCurricular.vue** (1)
+  - L462: `padding: 3px var(--espacio-sm);`
+- **src/modules/financiero/components/ComprobanteDigital.vue** (2)
+  - L205: `margin-bottom: 2px;`
+  - L280: `margin-top: 2px;`
+- **src/modules/financiero/components/ModalCrearAnioEscolar.vue** (2)
+  - L796: `margin: -10px 0 var(--espaciado-lg);`
+  - L860: `margin-left: 2px;`
+- **src/modules/financiero/components/TarjetaAnioEscolar.vue** (3)
+  - L1149: `margin-top: 2px;`
+  - L1156: `margin-bottom: 2px;`
+  - L1275: `margin-left: 2px;`
+- **src/modules/financiero/styles/pagosAdmin.css** (1)
+  - L358: `margin: -1px;`
+- **src/modules/financiero/views/DetallePagoView.vue** (1)
+  - L329: `margin-top: 2px;`
+- **src/modules/financiero/views/EstadoCuentaView.vue** (1)
+  - L462: `margin-top: 2px;`
+- **src/modules/financiero/views/RealizarPagoView.vue** (1)
+  - L340: `padding: 2px var(--espaciado-sm);`
+- **src/modules/horarios/components/DetalleClaseDocente.vue** (1)
+  - L181: `padding: 2px var(--espacio-sm);`
+- **src/modules/horarios/components/PanelClase.vue** (2)
+  - L777: `padding: 2px var(--espacio-sm);`
+  - L831: `margin-top: 2px;`
+- **src/modules/horarios/views/ConfiguracionHorarioView.vue** (2)
+  - L432: `gap: 3px;`
+  - L482: `padding: 3px 10px;`
+- **src/modules/matricula/components/FormularioFicha.vue** (1)
+  - L305: `margin-top: 2px;`
+- **src/modules/usuarios/components/ListaAdministrativos.vue** (1)
+  - L449: `padding: 1px var(--espacio-sm);`
+- **src/modules/usuarios/components/ModalAsignarCursos.vue** (5)
+  - L402: `padding: 2px 8px;`
+  - L426: `row-gap: 18px;`
+  - L568: `margin-top: 2px;`
+  - L585: `gap: 2px;`
+  - L609: `margin-top: 3px;`
+- **src/modules/usuarios/components/ModalAsignarTutoria.vue** (6)
+  - L440: `gap: 2px;`
+  - L501: `gap: 2px;`
+  - L538: `margin-top: 2px;`
+  - L622: `padding: 2px;`
+  - L697: `gap: 2px;`
+  - L711: `padding: 2px 8px;`
+- **src/modules/usuarios/components/ModalDetallePersona.vue** (3)
+  - L642: `padding: 2px 8px;`
+  - L706: `gap: 2px;`
+  - L815: `padding: 2px 6px;`
+- **src/modules/usuarios/components/ModalFichaAdministrativo.vue** (2)
+  - L205: `padding: 1px var(--espacio-sm);`
+  - L253: `gap: 2px;`
+- **src/modules/usuarios/components/ModalGestionarRoles.vue** (3)
+  - L457: `margin-top: 2px;`
+  - L514: `margin-top: 3px;`
+  - L564: `margin-top: 2px;`
+- **src/modules/usuarios/components/PastillasRol.vue** (1)
+  - L55: `padding: 1px 8px;`
+- **src/modules/usuarios/components/VinculoRenglon.vue** (1)
+  - L452: `gap: 2px;`
+- **src/modules/usuarios/views/MiPerfilView.vue** (1)
+  - L466: `margin-top: 2px;`
+- **src/modules/usuarios/views/RegistrarPersonaView.vue** (1)
+  - L699: `margin-top: 2px;`
+- **src/shared/components/data/BaseCabeceraEntidad.vue** (1)
+  - L129: `padding: 44px var(--espaciado-xl) var(--espaciado-xl);`
+- **src/shared/components/data/BaseCardPersona.vue** (1)
+  - L198: `gap: 2px;`
+- **src/shared/components/feedback/BaseAlerta.vue** (1)
+  - L93: `padding: 10px var(--espaciado-md);`
+- **src/shared/components/forms/BaseCheckbox.vue** (1)
+  - L79: `margin: -1px;`
+- **src/shared/components/forms/BaseDropzone.vue** (1)
+  - L239: `margin: -1px;`
+- **src/shared/components/forms/BaseRadio.vue** (1)
+  - L81: `margin: -1px;`
+- **src/shared/components/forms/BaseRadioCard.vue** (1)
+  - L115: `margin: -1px;`
+- **src/shared/components/forms/BaseToggle.vue** (1)
+  - L68: `padding: 2px;`
+- **src/shared/components/layout/AppHeader.vue** (1)
+  - L114: `padding: 3px 6px;`
+- **src/shared/components/layout/BasePestanas.vue** (1)
+  - L128: `margin-bottom: -1px;`
+- **src/shared/components/layout/PageHeader.vue** (1)
+  - L137: `margin-top: -6px;`
+
+### `height-literal` — height / min-height literal en px o rem (debería ser token --alto-*) (109)
+
+- **src/modules/academico/components/entregables/EntregableArbol.vue** (1)
+  - L286: `height: 18px;`
+- **src/modules/academico/components/entregables/EntregableFormulario.vue** (1)
+  - L380: `min-height: 120px;`
+- **src/modules/academico/components/evaluaciones/ArbolEntregablesNotas.vue** (1)
+  - L699: `height: 6px;`
+- **src/modules/academico/components/evaluaciones/CompetenciasListaTarjetas.vue** (1)
+  - L541: `height: 6px;`
+- **src/modules/academico/components/evaluaciones/CursoNotasDetalle.vue** (1)
+  - L775: `height: 6px;`
+- **src/modules/academico/components/evaluaciones/TarjetaCursoNotas.vue** (1)
+  - L373: `height: 7px;`
+- **src/modules/academico/components/libreta/LibretaDetalleModal.vue** (3)
+  - L544: `height: 24px;`
+  - L577: `height: 30px;`
+  - L788: `height: 32px;`
+- **src/modules/academico/components/libreta/LibretaEstudiante.vue** (3)
+  - L1132: `height: 60px;`
+  - L1302: `height: 26px;`
+  - L1386: `min-height: 28px;`
+- **src/modules/academico/components/libreta/RegistroConductaTutoria.vue** (8)
+  - L666: `height: 64px;`
+  - L674: `height: 40px;`
+  - L719: `height: 42px;`
+  - L747: `height: 8px;`
+  - L775: `height: 38px;`
+  - L905: `height: 20px;`
+  - L960: `height: 20px;`
+  - L1028: `height: 32px;`
+- **src/modules/academico/components/LibretaOficialCurso.vue** (6)
+  - L2242: `height: 40px;`
+  - L2256: `height: 56px;`
+  - L2329: `height: 28px;`
+  - L2772: `height: 36px;`
+  - L2984: `height: 44px;`
+  - L3289: `height: 32px;`
+- **src/modules/academico/components/PasoEvaluacion.vue** (1)
+  - L545: `height: 16px;`
+- **src/modules/academico/components/PasoResumen.vue** (1)
+  - L402: `height: 14px;`
+- **src/modules/academico/components/StepperAsistente.vue** (2)
+  - L90: `height: 28px;`
+  - L110: `height: 16px;`
+- **src/modules/academico/components/TablaEquivalencias.vue** (2)
+  - L161: `height: 36px;`
+  - L208: `height: 14px;`
+- **src/modules/academico/styles/academico.css** (1)
+  - L88: `min-height: 140px;`
+- **src/modules/academico/views/AdministracionView.vue** (2)
+  - L304: `min-height: 180px;`
+  - L322: `height: 32px;`
+- **src/modules/academico/views/RegistroEntregablesView.vue** (5)
+  - L1492: `min-height: 56px;`
+  - L1662: `height: 3px;`
+  - L1712: `height: 48px;`
+  - L1748: `height: 32px;`
+  - L1843: `height: 36px;`
+- **src/modules/academico/views/SituacionPromocionView.vue** (8)
+  - L683: `height: 40px;`
+  - L711: `height: 40px;`
+  - L780: `height: 36px;`
+  - L1003: `height: 6px;`
+  - L1164: `height: 26px;`
+  - L1217: `height: 28px;`
+  - L1307: `height: 7px;`
+  - L1395: `height: 28px;`
+- **src/modules/asistencia/components/TablaAsistencia.vue** (2)
+  - L188: `height: 48px;`
+  - L310: `height: 16px;`
+- **src/modules/asistencia/components/TablaReporteAsistencia.vue** (1)
+  - L137: `height: 48px;`
+- **src/modules/asistencia/components/TarjetasResumenAsistencia.vue** (1)
+  - L122: `height: 40px;`
+- **src/modules/asistencia/components/TarjetasResumenReporte.vue** (1)
+  - L115: `height: 40px;`
+- **src/modules/asistencia/views/JustificacionesView.vue** (2)
+  - L423: `height: 40px;`
+  - L469: `height: 48px;`
+- **src/modules/auth/components/MarcoAuth.vue** (1)
+  - L106: `height: 6px;`
+- **src/modules/auth/views/HomeView.vue** (1)
+  - L128: `height: 6px;`
+- **src/modules/auth/views/PrimerAccesoView.vue** (1)
+  - L121: `height: 6px;`
+- **src/modules/auth/views/RestablecerContrasenaView.vue** (1)
+  - L174: `height: 80px;`
+- **src/modules/estructura-escolar/components/FormularioComponenteCurricular.vue** (2)
+  - L481: `height: 32px;`
+  - L533: `min-height: 88px;`
+- **src/modules/estructura-escolar/views/ConfiguracionEspaciosView.vue** (1)
+  - L436: `height: 48px;`
+- **src/modules/financiero/components/TablaCobros.vue** (1)
+  - L201: `height: 48px;`
+- **src/modules/financiero/styles/pagosAdmin.css** (2)
+  - L156: `height: 48px;`
+  - L282: `height: 6px;`
+- **src/modules/horarios/components/BaseDrawer.vue** (1)
+  - L152: `height: 16px;`
+- **src/modules/horarios/components/DetalleClaseDocente.vue** (1)
+  - L248: `height: 14px;`
+- **src/modules/horarios/components/GrillaHorario.vue** (1)
+  - L184: `min-height: 28px;`
+- **src/modules/horarios/components/PanelClase.vue** (2)
+  - L773: `height: 16px;`
+  - L830: `height: 14px;`
+- **src/modules/horarios/views/ArmadoHorarioView.vue** (1)
+  - L374: `height: 40px;`
+- **src/modules/horarios/views/ConfiguracionHorarioView.vue** (1)
+  - L443: `height: 18px;`
+- **src/modules/horarios/views/SeccionesHorarioView.vue** (2)
+  - L344: `height: 40px;`
+  - L390: `height: 48px;`
+- **src/modules/matricula/views/GestionMatriculasView.vue** (3)
+  - L1746: `height: 4px;`
+  - L1832: `height: 48px;`
+  - L1975: `min-height: 96px;`
+- **src/modules/matricula/views/RevisionFichaView.vue** (1)
+  - L1277: `min-height: 96px;`
+- **src/modules/usuarios/components/ListaAdministrativos.vue** (1)
+  - L401: `height: 48px;`
+- **src/modules/usuarios/components/MenuAccionesPersona.vue** (2)
+  - L233: `height: 36px;`
+  - L249: `height: 16px;`
+- **src/modules/usuarios/components/ModalAsignarCursos.vue** (2)
+  - L372: `height: 44px;`
+  - L566: `height: 1.1rem;`
+- **src/modules/usuarios/components/ModalAsignarTutoria.vue** (5)
+  - L430: `height: 44px;`
+  - L645: `min-height: 72px;`
+  - L650: `height: 1.1rem;`
+  - L668: `height: 20px;`
+  - L684: `height: 10px;`
+- **src/modules/usuarios/components/ModalDetallePersona.vue** (1)
+  - L601: `height: 54px;`
+- **src/modules/usuarios/components/ModalFichaAdministrativo.vue** (1)
+  - L181: `height: 54px;`
+- **src/modules/usuarios/components/ModalGestionarRoles.vue** (4)
+  - L397: `height: 40px;`
+  - L456: `height: 18px;`
+  - L513: `height: 16px;`
+  - L563: `height: 12px;`
+- **src/modules/usuarios/components/personal/tablaPersonal.css** (1)
+  - L39: `height: 48px;`
+- **src/modules/usuarios/components/SeleccionCursos.vue** (1)
+  - L107: `height: 14px;`
+- **src/modules/usuarios/views/EditarPersonaView.vue** (3)
+  - L478: `height: 16px;`
+  - L509: `height: 14px;`
+  - L559: `height: 18px;`
+- **src/modules/usuarios/views/MiPerfilView.vue** (2)
+  - L465: `height: 24px;`
+  - L498: `height: 14px;`
+- **src/modules/usuarios/views/RegistrarPersonaView.vue** (3)
+  - L580: `height: 16px;`
+  - L611: `height: 14px;`
+  - L698: `height: 18px;`
+- **src/shared/components/forms/BaseDropzone.vue** (1)
+  - L336: `height: 4px;`
+- **src/shared/components/forms/BaseRadio.vue** (1)
+  - L107: `height: 10px;`
+- **src/shared/components/forms/BaseRadioCard.vue** (1)
+  - L158: `height: 10px;`
+- **src/shared/components/layout/AppSidebar.vue** (2)
+  - L184: `min-height: 40px;`
+  - L255: `min-height: 40px;`
+
+### `important` — !important (suele ocultar un override de un componente base) (100)
+
+- **src/modules/academico/components/evaluaciones/DrawerDetalleCompetenciaEstudiante.vue** (2)
+  - L664: `border-color: var(--color-primario) !important;`
+  - L665: `background: var(--color-primario-8) !important;`
+- **src/modules/academico/components/evaluaciones/MatrizConsolidacionCompetencia.vue** (2)
+  - L847: `background: var(--color-primario) !important;`
+  - L848: `color: var(--color-texto-inverso) !important;`
+- **src/modules/academico/components/evaluaciones/ModalCalculoCurso.vue** (2)
+  - L1059: `padding: var(--espaciado-xs) var(--espaciado-md) !important;`
+  - L1061: `border-bottom: 2px solid var(--color-borde) !important;`
+- **src/modules/academico/components/evaluaciones/ModalCalculoPadre.vue** (2)
+  - L1027: `padding: var(--espaciado-xs) var(--espaciado-md) !important;`
+  - L1029: `border-bottom: 2px solid var(--color-borde) !important;`
+- **src/modules/academico/components/evaluaciones/TarjetaCursoNotas.vue** (8)
+  - L413: `background-color: var(--color-exito) !important;`
+  - L414: `border-color: var(--color-exito) !important;`
+  - L415: `color: var(--color-texto-inverso) !important;`
+  - L422: `background-color: var(--color-deshabilitado-fondo) !important;`
+  - L423: `border-color: var(--color-deshabilitado-fondo) !important;`
+  - L424: `color: var(--color-deshabilitado-texto) !important;`
+  - L425: `cursor: not-allowed !important;`
+  - L426: `box-shadow: none !important;`
+- **src/modules/academico/components/LibretaOficialCurso.vue** (65)
+  - L2947: `display: none !important;`
+  - L2951: `display: block !important;`
+  - L2955: `width: 100% !important;`
+  - L2956: `margin: 0 !important;`
+  - L2957: `padding: 12mm 16mm !important;`
+  - L2958: `background: var(--color-superficie) !important;`
+  - L2959: `color: var(--color-texto) !important;`
+  - L2961: `-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif !important;`
+  - … 57 más
+- **src/modules/academico/components/ResultadosConsolidacionPanel.vue** (2)
+  - L314: `color: var(--color-texto-secundario) !important;`
+  - L315: `font-size: var(--fuente-pequeno) !important;`
+- **src/modules/academico/views/AdministracionView.vue** (2)
+  - L286: `color: var(--color-primario) !important;`
+  - L292: `color: var(--color-texto) !important;`
+- **src/modules/academico/views/CierreGeneralView.vue** (1)
+  - L574: `margin: 0 0 var(--espacio-md) !important;`
+- **src/modules/academico/views/SituacionPromocionView.vue** (5)
+  - L772: `box-shadow: 0 0 0 2px var(--color-primario) !important;`
+  - L955: `text-align: right !important;`
+  - L1140: `background-color: var(--color-primario-5) !important;`
+  - L1141: `border: none !important;`
+  - L1142: `box-shadow: var(--sombra-sm) !important;`
+- **src/modules/auth/components/RequisitosContrasena.vue** (1)
+  - L109: `color: var(--color-texto) !important;`
+- **src/modules/financiero/views/ComprobantePagoView.vue** (1)
+  - L66: `display: none !important;`
+- **src/modules/financiero/views/ResultadoPagoView.vue** (1)
+  - L297: `display: none !important;`
+- **src/modules/matricula/views/GestionMatriculasView.vue** (3)
+  - L1907: `padding: var(--espaciado-2xl) !important;`
+  - L2038: `background-color: var(--color-primario-10) !important;`
+  - L2269: `padding: var(--espaciado-2xl) !important;`
+- **src/shared/components/data/BaseTabla.vue** (3)
+  - L336: `color: var(--color-primario) !important;`
+  - L414: `padding: 0 !important;`
+  - L415: `background-color: var(--color-superficie) !important;`
+
+### `accent-border` — Borde de 2 px o más (acentos decorativos). Válido solo en avisos compactos (4 px izquierdo) y sidebar (62)
+
+- **src/modules/academico/components/DesgloseNodoItem.vue** (2)
+  - L119: `border-left: 3px solid var(--color-info);`
+  - L124: `border-left: 3px solid var(--color-primario);`
+- **src/modules/academico/components/entregables/EntregableArbol.vue** (2)
+  - L287: `border-left: 2px dashed var(--color-borde-campo);`
+  - L288: `border-bottom: 2px dashed var(--color-borde-campo);`
+- **src/modules/academico/components/entregables/EntregablePublicarConfirmacion.vue** (1)
+  - L212: `border-left: 4px solid var(--color-advertencia);`
+- **src/modules/academico/components/entregables/EntregableResumenPonderaciones.vue** (2)
+  - L279: `border-right: 2px solid var(--color-superficie);`
+  - L323: `border-left: 4px solid var(--color-primario);`
+- **src/modules/academico/components/entregables/EntregableTarjeta.vue** (1)
+  - L161: `border-left: 3px solid var(--color-primario);`
+- **src/modules/academico/components/entregables/PonderacionDistribucion.vue** (2)
+  - L193: `border-left: 3px solid var(--color-borde-campo);`
+  - L230: `border-left: 2px dashed var(--color-borde-campo);`
+- **src/modules/academico/components/evaluaciones/ConfirmarCierreCursoModal.vue** (1)
+  - L202: `border-left: 4px solid var(--color-advertencia);`
+- **src/modules/academico/components/evaluaciones/CursoNotasDetalle.vue** (1)
+  - L633: `border-bottom: 2px solid transparent;`
+- **src/modules/academico/components/evaluaciones/DrawerDetalleCompetenciaEstudiante.vue** (2)
+  - L458: `border-left: 4px solid var(--color-advertencia);`
+  - L751: `border-left: 4px solid var(--color-error);`
+- **src/modules/academico/components/evaluaciones/MatrizConsolidacionCompetencia.vue** (2)
+  - L542: `border-left: 4px solid var(--color-exito);`
+  - L545: `border-left: 4px solid var(--color-advertencia);`
+- **src/modules/academico/components/evaluaciones/ModalCalculoCurso.vue** (4)
+  - L641: `border-left: 4px solid var(--color-info);`
+  - L805: `border: 2px solid var(--color-borde-campo);`
+  - L1061: `border-bottom: 2px solid var(--color-borde) !important;`
+  - L1071: `border-left: 3px solid var(--color-primario);`
+- **src/modules/academico/components/evaluaciones/ModalCalculoPadre.vue** (4)
+  - L620: `border-left: 4px solid var(--color-info);`
+  - L796: `border: 2px solid var(--color-borde-campo);`
+  - L1029: `border-bottom: 2px solid var(--color-borde) !important;`
+  - L1039: `border-left: 3px solid var(--color-primario);`
+- **src/modules/academico/components/evaluaciones/ModalFinalizarCompetencias.vue** (2)
+  - L193: `border-left: 4px solid var(--color-error);`
+  - L219: `border-left: 4px solid var(--color-advertencia);`
+- **src/modules/academico/components/evaluaciones/ModalRevisionContenidos.vue** (2)
+  - L354: `border-left: 4px solid var(--color-advertencia);`
+  - L372: `border-left: 4px solid var(--color-exito);`
+- **src/modules/academico/components/evaluaciones/RegistroNotasEntregable.vue** (3)
+  - L547: `border-left: 4px solid var(--color-exito);`
+  - L553: `border-left: 4px solid var(--color-advertencia);`
+  - L679: `border-bottom: 2px solid transparent;`
+- **src/modules/academico/components/libreta/LibretaDocumento.vue** (1)
+  - L240: `border-bottom: 3px solid var(--color-primario);`
+- **src/modules/academico/components/libreta/LibretaEstudiante.vue** (2)
+  - L1406: `border-right: 2px solid var(--color-borde);`
+  - L1407: `border-bottom: 2px solid var(--color-borde);`
+- **src/modules/academico/components/libreta/LibretaUnidadAcordion.vue** (1)
+  - L150: `border-left: 4px solid var(--color-primario);`
+- **src/modules/academico/components/LibretaOficialCurso.vue** (1)
+  - L2971: `border-bottom: 2px solid var(--color-secundario);`
+- **src/modules/academico/components/PasoEvaluacion.vue** (1)
+  - L440: `border: 2px solid var(--color-primario);`
+- **src/modules/academico/views/CierreGeneralView.vue** (1)
+  - L542: `border-left: 4px solid var(--color-advertencia);`
+- **src/modules/financiero/components/ComprobanteDigital.vue** (1)
+  - L139: `border-top: 4px solid var(--color-secundario);`
+- **src/modules/financiero/components/ModalCrearAnioEscolar.vue** (1)
+  - L766: `border-left: 4px solid var(--color-error);`
+- **src/modules/financiero/components/TarjetaAnioEscolar.vue** (2)
+  - L1177: `border-left: 4px solid var(--color-exito);`
+  - L1184: `border-left: 4px solid var(--color-error);`
+- **src/modules/financiero/styles/pagosAdmin.css** (2)
+  - L74: `border-top: 4px solid var(--color-primario);`
+  - L312: `border-bottom: 2px solid transparent;`
+- **src/modules/financiero/views/ConfiguracionFinancieraView.vue** (2)
+  - L603: `border-left: 4px solid var(--color-exito);`
+  - L610: `border-left: 4px solid var(--color-error);`
+- **src/modules/financiero/views/DetallePagoView.vue** (1)
+  - L321: `border-left: 4px solid var(--color-primario);`
+- **src/modules/financiero/views/EstadoCuentaView.vue** (2)
+  - L411: `border-left: 4px solid var(--color-primario);`
+  - L454: `border-left: 4px solid var(--color-info);`
+- **src/modules/financiero/views/ResultadoPagoView.vue** (2)
+  - L251: `border: 8px solid var(--color-exito-15);`
+  - L323: `border: 4px solid var(--color-borde);`
+- **src/modules/horarios/components/DetalleClaseDocente.vue** (1)
+  - L220: `border-left: 3px solid var(--color-primario);`
+- **src/modules/horarios/components/GrillaHorario.vue** (1)
+  - L247: `border-left: 4px solid var(--clase-color);`
+- **src/modules/matricula/components/CargaDocumentos.vue** (1)
+  - L119: `border: 2px dashed var(--color-borde-campo);`
+- **src/modules/matricula/views/GestionMatriculasView.vue** (1)
+  - L1527: `border-bottom: 3px solid var(--indicador-color);`
+- **src/modules/usuarios/components/ModalAsignarTutoria.vue** (2)
+  - L528: `border-left: 3px solid var(--color-primario);`
+  - L670: `border: 2px solid var(--color-borde);`
+- **src/shared/components/feedback/BaseAlerta.vue** (1)
+  - L97: `border-left: 4px solid var(--alerta-color);`
+- **src/shared/components/feedback/BaseToast.vue** (1)
+  - L117: `border-left: 4px solid var(--toast-color);`
+- **src/shared/components/forms/BaseDropzone.vue** (1)
+  - L256: `border: 2px dashed var(--color-borde-campo);`
+- **src/shared/components/layout/AppSidebar.vue** (1)
+  - L242: `border-left: 2px solid var(--color-menu-linea);`
+- **src/shared/components/layout/BasePestanas.vue** (1)
+  - L138: `border-bottom: 2px solid transparent;`
+
+### `transform-hover` — translate > 2 px o scale > 1 (elevación máxima 2 px, sin escalados) (5)
+
+- **src/modules/financiero/views/ConfiguracionFinancieraView.vue** (1)
+  - L580: `transform: translateY(-4px);`
+- **src/modules/horarios/components/BaseDrawer.vue** (1)
+  - L109: `transform: translateX(32px);`
+- **src/modules/matricula/views/GestionMatriculasView.vue** (1)
+  - L2296: `40% { opacity: 1; transform: translateY(-6px); }`
+- **src/shared/components/feedback/ContenedorToasts.vue** (1)
+  - L55: `transform: translateX(24px);`
+- **src/shared/components/forms/BaseToggle.vue** (1)
+  - L99: `transform: translateX(16px);`
+
+### `border-1px` — Borde de 1 px: revisar que NO esté en tarjeta, tabla, header o bloque interno (v4.1 los quiere sin borde) (503)
+
+- **src/modules/academico/components/DesgloseNodoItem.vue** (6)
+  - L109: `border: 1px solid var(--color-borde);`
+  - L173: `border: 1px solid var(--color-primario-35);`
+  - L205: `border-top: 1px solid var(--color-borde);`
+  - L219: `border: 1px solid var(--color-borde);`
+  - L291: `border: 1px solid var(--color-primario-35);`
+  - L304: `border: 1px solid var(--color-borde-campo);`
+- **src/modules/academico/components/entregables/EntregableArbol.vue** (2)
+  - L314: `border: 1px solid var(--color-borde);`
+  - L331: `border: 1px solid var(--color-borde-campo);`
+- **src/modules/academico/components/entregables/EntregableDetalle.vue** (4)
+  - L302: `border-bottom: 1px solid var(--color-borde);`
+  - L313: `border: 1px solid var(--color-borde);`
+  - L326: `border-bottom: 1px solid var(--color-borde);`
+  - L385: `border-bottom: 1px solid var(--color-borde);`
+- **src/modules/academico/components/entregables/EntregableFormulario.vue** (2)
+  - L369: `border: 1px solid var(--color-borde-campo);`
+  - L417: `border: 1px solid var(--color-exito-35);`
+- **src/modules/academico/components/entregables/EntregablePonderaciones.vue** (2)
+  - L238: `border-bottom: 1px solid var(--color-borde);`
+  - L292: `border: 1px solid var(--color-borde);`
+- **src/modules/academico/components/entregables/EntregablePublicarConfirmacion.vue** (2)
+  - L180: `border: 1px solid var(--color-borde);`
+  - L236: `border-bottom: 1px solid var(--color-borde);`
+- **src/modules/academico/components/entregables/EntregableResumenPonderaciones.vue** (8)
+  - L163: `border: 1px solid var(--color-borde);`
+  - L180: `border-bottom: 1px solid var(--color-borde);`
+  - L207: `border: 1px solid var(--color-primario-15);`
+  - L236: `border: 1px solid var(--color-borde);`
+  - L271: `border: 1px solid var(--color-borde);`
+  - L322: `border: 1px solid var(--color-borde);`
+  - L350: `border: 1px solid var(--color-borde-campo);`
+  - L370: `border: 1px solid var(--color-primario-15);`
+- **src/modules/academico/components/entregables/EntregableTarjeta.vue** (6)
+  - L146: `border: 1px solid var(--color-borde);`
+  - L160: `border: 1px solid var(--color-borde);`
+  - L231: `border: 1px solid var(--color-primario-15);`
+  - L238: `border: 1px solid var(--color-borde);`
+  - L244: `border: 1px solid var(--color-info-15);`
+  - L251: `border: 1px solid var(--color-exito-15);`
+- **src/modules/academico/components/entregables/PonderacionDistribucion.vue** (4)
+  - L77: `border: 1px solid var(--color-borde);`
+  - L155: `border: 1px solid var(--color-borde);`
+  - L178: `border: 1px solid var(--color-primario-15);`
+  - L210: `border: 1px solid var(--color-primario-15);`
+- **src/modules/academico/components/evaluaciones/ArbolEntregablesNotas.vue** (5)
+  - L447: `border: 1px solid var(--color-borde);`
+  - L462: `border-bottom: 1px solid var(--color-borde);`
+  - L471: `border-bottom: 1px solid var(--color-borde);`
+  - L518: `border: 1px solid var(--color-borde);`
+  - L718: `border: 1px solid var(--color-primario);`
+- **src/modules/academico/components/evaluaciones/CoberturaCompetenciasPanel.vue** (1)
+  - L260: `border: 1px solid var(--color-borde);`
+- **src/modules/academico/components/evaluaciones/CompetenciasListaTarjetas.vue** (5)
+  - L330: `border: 1px solid var(--color-borde);`
+  - L428: `border: 1px solid var(--color-borde);`
+  - L520: `border-top: 1px solid var(--color-borde);`
+  - L572: `border-top: 1px solid var(--color-borde);`
+  - L587: `border: 1px solid var(--color-borde);`
+- **src/modules/academico/components/evaluaciones/ConfirmarCierreCursoModal.vue** (4)
+  - L151: `border: 1px solid var(--color-borde);`
+  - L161: `border-bottom: 1px solid var(--color-borde);`
+  - L191: `border-top: 1px solid var(--color-borde);`
+  - L201: `border: 1px solid var(--color-advertencia-35);`
+- **src/modules/academico/components/evaluaciones/ConsolidacionCompetenciasColegiada.vue** (1)
+  - L804: `border: 1px dashed var(--color-borde);`
+- **src/modules/academico/components/evaluaciones/CursoNotasDetalle.vue** (7)
+  - L560: `border: 1px solid var(--color-borde);`
+  - L624: `border-bottom: 1px solid var(--color-borde);`
+  - L653: `border: 1px solid var(--color-borde);`
+  - L705: `border: 1px dashed var(--color-borde);`
+  - L712: `border: 1px solid var(--color-borde);`
+  - L722: `border-bottom: 1px solid var(--color-borde);`
+  - L791: `border: 1px solid var(--color-borde);`
+- **src/modules/academico/components/evaluaciones/DetallePreparacionCierre.vue** (1)
+  - L58: `section { padding: var(--espaciado-md); border: 1px solid var(--color-borde); border-radius: var(--radio-sm); }`
+- **src/modules/academico/components/evaluaciones/DrawerDetalleCompetenciaEstudiante.vue** (9)
+  - L386: `border-bottom: 1px solid var(--color-borde);`
+  - L457: `border: 1px solid var(--color-advertencia-35);`
+  - L504: `border: 1px solid var(--color-borde);`
+  - L574: `border: 1px solid var(--color-borde);`
+  - L609: `border: 1px solid var(--color-borde);`
+  - L638: `border-top: 1px dashed var(--color-borde-campo);`
+  - L732: `border: 1px solid var(--color-borde-campo);`
+  - L750: `border: 1px solid var(--color-error-35);`
+  - … 1 más
+- **src/modules/academico/components/evaluaciones/MatrizConsolidacionCompetencia.vue** (10)
+  - L444: `border-bottom: 1px solid var(--color-borde);`
+  - L512: `border: 1px solid var(--color-borde);`
+  - L571: `border: 1px solid var(--color-borde);`
+  - L612: `border: 1px solid var(--color-borde-campo);`
+  - L626: `border: 1px solid var(--color-borde);`
+  - L644: `border-bottom: 1px solid var(--color-borde);`
+  - L659: `border-bottom: 1px solid var(--color-borde);`
+  - L758: `border: 1px solid var(--color-borde);`
+  - … 2 más
+- **src/modules/academico/components/evaluaciones/ModalCalculoCurso.vue** (13)
+  - L630: `border: 1px solid var(--color-primario-15);`
+  - L640: `border: 1px solid var(--color-info-35);`
+  - L665: `border: 1px solid var(--color-borde);`
+  - L677: `border-bottom: 1px solid var(--color-borde);`
+  - L730: `border: 1px solid var(--color-borde);`
+  - L772: `border: 1px solid var(--color-borde);`
+  - L796: `border: 1px dashed var(--color-borde);`
+  - L819: `border: 1px solid var(--color-borde);`
+  - … 5 más
+- **src/modules/academico/components/evaluaciones/ModalCalculoPadre.vue** (14)
+  - L596: `border: 1px solid var(--color-primario-15);`
+  - L603: `border: 1px solid var(--color-exito-15);`
+  - L619: `border: 1px solid var(--color-info-35);`
+  - L644: `border: 1px solid var(--color-borde);`
+  - L656: `border-bottom: 1px solid var(--color-borde);`
+  - L721: `border: 1px solid var(--color-borde);`
+  - L763: `border: 1px solid var(--color-borde);`
+  - L787: `border: 1px dashed var(--color-borde);`
+  - … 6 más
+- **src/modules/academico/components/evaluaciones/ModalFinalizarCompetencias.vue** (6)
+  - L192: `border: 1px solid var(--color-error-35);`
+  - L218: `border: 1px solid var(--color-advertencia-35);`
+  - L245: `border: 1px solid var(--color-primario-15);`
+  - L259: `border: 1px solid var(--color-borde);`
+  - L284: `border: 1px solid var(--color-borde);`
+  - L317: `border-top: 1px dashed var(--color-borde-campo);`
+- **src/modules/academico/components/evaluaciones/ModalRevisionContenidos.vue** (7)
+  - L306: `border: 1px solid var(--color-borde);`
+  - L353: `border: 1px solid var(--color-advertencia-35);`
+  - L371: `border: 1px solid var(--color-exito-35);`
+  - L407: `border: 1px solid var(--color-borde);`
+  - L421: `border-bottom: 1px solid var(--color-borde);`
+  - L430: `border-bottom: 1px solid var(--color-borde);`
+  - L491: `border-top: 1px solid var(--color-borde);`
+- **src/modules/academico/components/evaluaciones/RegistroNotasEntregable.vue** (8)
+  - L546: `border: 1px solid var(--color-exito-35);`
+  - L552: `border: 1px solid var(--color-advertencia-35);`
+  - L569: `border-bottom: 1px solid var(--color-borde);`
+  - L586: `border: 1px solid;`
+  - L673: `border-bottom: 1px solid var(--color-borde);`
+  - L700: `border-bottom: 1px solid var(--color-borde);`
+  - L709: `border-bottom: 1px solid var(--color-borde);`
+  - L721: `border: 1px solid var(--color-borde-campo);`
+- **src/modules/academico/components/evaluaciones/SeguimientoCierrePanel.vue** (1)
+  - L73: `th, td { padding: var(--espaciado-md) var(--espaciado-lg); text-align: left; border-bottom: 1px solid var(--color-borde); }`
+- **src/modules/academico/components/evaluaciones/SelectorPeriodos.vue** (1)
+  - L53: `border: 1px solid var(--color-borde);`
+- **src/modules/academico/components/FinalizacionCursoPanel.vue** (2)
+  - L367: `border: 1px solid var(--color-borde);`
+  - L421: `border-bottom: 1px solid var(--color-borde);`
+- **src/modules/academico/components/libreta/LibretaDetalleModal.vue** (13)
+  - L459: `border: 1px solid var(--color-primario-35);`
+  - L467: `border: 1px solid var(--color-borde);`
+  - L479: `border-bottom: 1px solid var(--color-borde);`
+  - L503: `border-bottom: 1px solid var(--color-borde);`
+  - L546: `border: 1px solid var(--color-borde-campo);`
+  - L654: `border: 1px solid var(--color-borde);`
+  - L677: `border: 1px solid var(--color-primario-35);`
+  - L693: `border: 1px solid var(--color-borde);`
+  - … 5 más
+- **src/modules/academico/components/libreta/LibretaDocumento.vue** (3)
+  - L220: `border: 1px solid var(--color-texto);`
+  - L228: `border: 1px solid var(--color-texto);`
+  - L272: `border: 1px solid var(--color-borde-campo);`
+- **src/modules/academico/components/libreta/LibretaEstudiante.vue** (16)
+  - L1123: `border: 1px solid var(--color-borde);`
+  - L1189: `border: 1px solid var(--color-borde);`
+  - L1219: `border-bottom: 1px solid var(--color-borde);`
+  - L1338: `border: 1px solid transparent;`
+  - L1391: `border: 1px solid var(--color-borde);`
+  - L1476: `border: 1px solid var(--color-borde);`
+  - L1503: `border: 1px solid var(--color-borde-campo);`
+  - L1560: `border-bottom: 1px solid var(--color-superficie-neutra);`
+  - … 8 más
+- **src/modules/academico/components/libreta/LibretaNomina.vue** (3)
+  - L124: `border: 1px solid var(--color-borde);`
+  - L153: `border: 1px solid var(--color-borde-campo);`
+  - L182: `border-top: 1px solid var(--color-borde);`
+- **src/modules/academico/components/libreta/LibretaUnidadAcordion.vue** (6)
+  - L141: `border: 1px solid var(--color-borde);`
+  - L149: `border: 1px solid var(--color-borde-campo);`
+  - L219: `border: 1px solid var(--color-primario-15);`
+  - L257: `border-top: 1px solid var(--color-borde);`
+  - L266: `border-bottom: 1px solid var(--color-borde);`
+  - L332: `border-top: 1px solid var(--color-borde);`
+- **src/modules/academico/components/libreta/RegistroConductaTutoria.vue** (8)
+  - L664: `border: 1px solid var(--color-borde);`
+  - L729: `border: 1px solid;`
+  - L767: `border: 1px solid;`
+  - L930: `border: 1px solid var(--color-borde-campo);`
+  - L988: `border-bottom: 1px solid var(--color-borde);`
+  - L1051: `border: 1px solid var(--color-borde);`
+  - L1065: `border: 1px solid var(--color-borde);`
+  - L1106: `border-top: 1px solid var(--color-borde);`
+- **src/modules/academico/components/LibretaOficialCurso.vue** (35)
+  - L1920: `border: 1px dashed var(--color-borde);`
+  - L1984: `border: 1px solid var(--color-borde);`
+  - L2061: `border: 1px solid var(--color-borde);`
+  - L2074: `border: 1px solid var(--color-borde-campo);`
+  - L2149: `border: 1px solid var(--color-borde-campo);`
+  - L2165: `border: 1px solid var(--color-borde);`
+  - L2177: `border-bottom: 1px solid var(--color-borde);`
+  - L2221: `border-bottom: 1px solid var(--color-borde);`
+  - … 27 más
+- **src/modules/academico/components/PasoEvaluacion.vue** (3)
+  - L322: `border-top: 1px solid var(--color-borde);`
+  - L433: `border: 1px solid var(--color-borde);`
+  - L480: `border: 1px solid var(--color-borde);`
+- **src/modules/academico/components/PasoPeriodosAcademicos.vue** (4)
+  - L214: `border: 1px solid var(--color-borde);`
+  - L235: `border: 1px solid var(--color-borde);`
+  - L251: `border-bottom: 1px solid var(--color-borde);`
+  - L264: `border: 1px solid var(--color-borde-campo);`
+- **src/modules/academico/components/PasoResumen.vue** (6)
+  - L338: `border: 1px solid var(--color-borde);`
+  - L355: `border-bottom: 1px solid var(--color-borde);`
+  - L372: `border: 1px solid var(--color-borde);`
+  - L414: `border-bottom: 1px solid var(--color-borde);`
+  - L440: `border: 1px solid var(--color-borde);`
+  - L461: `border-top: 1px solid var(--color-borde);`
+- **src/modules/academico/components/ResultadosConsolidacionPanel.vue** (7)
+  - L212: `border: 1px solid var(--color-borde);`
+  - L241: `border: 1px solid var(--color-exito-35);`
+  - L248: `border: 1px dashed var(--color-borde);`
+  - L259: `border: 1px solid var(--color-borde);`
+  - L268: `border-right: 1px solid var(--color-borde);`
+  - L284: `border: 1px solid var(--color-borde);`
+  - L296: `border-bottom: 1px solid var(--color-borde);`
+- **src/modules/academico/components/StepperAsistente.vue** (1)
+  - L67: `border: 1px solid var(--color-borde);`
+- **src/modules/academico/components/TablaEquivalencias.vue** (3)
+  - L113: `border-bottom: 1px solid var(--color-borde);`
+  - L122: `border-bottom: 1px solid var(--color-borde);`
+  - L163: `border: 1px solid var(--color-borde-campo);`
+- **src/modules/academico/components/TarjetaCursoAcademico.vue** (1)
+  - L118: `border-top: 1px solid var(--color-borde-suave);`
+- **src/modules/academico/styles/academico.css** (5)
+  - L52: `border: 1px solid var(--color-borde);`
+  - L110: `border: 1px solid var(--color-borde);`
+  - L141: `border-bottom: 1px solid var(--color-borde);`
+  - L177: `border-top: 1px solid var(--color-borde);`
+  - L219: `border: 1px solid var(--color-borde);`
+- **src/modules/academico/views/AdministracionView.vue** (1)
+  - L306: `border: 1px solid var(--color-borde);`
+- **src/modules/academico/views/CierreGeneralView.vue** (5)
+  - L525: `.cierre-general__anual details { border-top: 1px solid var(--color-borde); padding-top: var(--espacio-sm); }`
+  - L560: `border: 1px solid var(--color-borde);`
+  - L582: `border: 1px solid var(--color-borde);`
+  - L643: `border: 1px solid var(--color-borde);`
+  - L671: `border-top: 1px solid var(--color-borde);`
+- **src/modules/academico/views/RegistroEntregablesView.vue** (8)
+  - L1480: `border: 1px solid var(--color-borde);`
+  - L1571: `border: 1px solid var(--color-borde);`
+  - L1615: `border: 1px solid var(--color-borde-campo);`
+  - L1628: `border-bottom: 1px solid var(--color-borde);`
+  - L1681: `border: 1px solid var(--color-borde);`
+  - L1824: `border: 1px solid var(--color-borde);`
+  - L1928: `border: 1px dashed var(--color-borde-campo);`
+  - L1967: `border: 1px solid var(--color-borde);`
+- **src/modules/academico/views/SituacionPromocionView.vue** (15)
+  - L686: `border: 1px solid var(--color-borde-campo);`
+  - L714: `border: 1px solid var(--color-borde-campo);`
+  - L753: `border-top: 1px solid var(--color-superficie-neutra);`
+  - L912: `border: 1px solid var(--color-borde);`
+  - L950: `border-bottom: 1px solid var(--color-borde);`
+  - L961: `border-bottom: 1px solid var(--color-superficie-neutra);`
+  - L1089: `border-top: 1px solid var(--color-superficie-neutra);`
+  - L1108: `border: 1px solid var(--color-borde);`
+  - … 7 más
+- **src/modules/asistencia/components/TablaAsistencia.vue** (3)
+  - L184: `border-bottom: 1px solid var(--color-borde-suave);`
+  - L194: `border-bottom: 1px solid var(--color-borde);`
+  - L246: `border: 1px solid var(--color-campo-borde);`
+- **src/modules/asistencia/components/TablaReporteAsistencia.vue** (3)
+  - L112: `border-bottom: 1px solid var(--color-borde-suave);`
+  - L133: `border-bottom: 1px solid var(--color-borde-suave);`
+  - L143: `border-bottom: 1px solid var(--color-borde);`
+- **src/modules/asistencia/components/TarjetasResumenAsistencia.vue** (1)
+  - L93: `border: 1px solid var(--color-borde);`
+- **src/modules/asistencia/components/TarjetasResumenReporte.vue** (1)
+  - L89: `border: 1px solid var(--color-borde);`
+- **src/modules/asistencia/views/AsistenciaDiariaView.vue** (1)
+  - L386: `border: 1px solid var(--color-borde);`
+- **src/modules/asistencia/views/JustificacionesView.vue** (3)
+  - L450: `border-top: 1px solid var(--color-borde-suave);`
+  - L465: `border-bottom: 1px solid var(--color-borde-suave);`
+  - L474: `border-bottom: 1px solid var(--color-borde);`
+- **src/modules/asistencia/views/ReporteAsistenciaView.vue** (1)
+  - L241: `border: 1px solid var(--color-borde);`
+- **src/modules/auth/components/MarcoAuth.vue** (1)
+  - L123: `border-top: 1px solid var(--color-borde);`
+- **src/modules/auth/components/RequisitosContrasena.vue** (1)
+  - L70: `border: 1px solid var(--color-borde);`
+- **src/modules/auth/views/CambiarContrasenaView.vue** (1)
+  - L196: `border: 1px solid var(--color-borde);`
+- **src/modules/auth/views/HomeView.vue** (2)
+  - L138: `border-bottom: 1px solid var(--color-borde);`
+  - L199: `border-top: 1px solid var(--color-borde);`
+- **src/modules/auth/views/PrimerAccesoView.vue** (1)
+  - L111: `border: 1px solid var(--color-borde);`
+- **src/modules/estructura-escolar/components/FormularioComponenteCurricular.vue** (6)
+  - L385: `border: 1px solid var(--color-borde);`
+  - L412: `border: 1px solid var(--color-campo-borde);`
+  - L423: `border: 1px solid var(--color-campo-borde);`
+  - L448: `border: 1px solid var(--color-campo-borde);`
+  - L500: `border: 1px solid var(--color-borde);`
+  - L535: `border: 1px solid var(--color-campo-borde);`
+- **src/modules/estructura-escolar/components/FormularioEspacio.vue** (1)
+  - L223: `border: 1px solid var(--color-borde);`
+- **src/modules/estructura-escolar/components/PasoComponentes.vue** (1)
+  - L176: `border: 1px solid var(--color-borde);`
+- **src/modules/estructura-escolar/components/TablaComponentesCurriculares.vue** (2)
+  - L142: `border-bottom: 1px solid var(--color-borde);`
+  - L152: `border-bottom: 1px solid var(--color-borde);`
+- **src/modules/estructura-escolar/views/ConfiguracionEspaciosView.vue** (2)
+  - L432: `border-bottom: 1px solid var(--color-borde-suave);`
+  - L440: `border-bottom: 1px solid var(--color-borde);`
+- **src/modules/estructura-escolar/views/ConfiguracionSeccionesView.vue** (2)
+  - L521: `border: 1px solid var(--color-borde);`
+  - L554: `border-bottom: 1px solid var(--color-borde-suave);`
+- **src/modules/financiero/components/ComprobanteDigital.vue** (2)
+  - L138: `border: 1px solid var(--color-borde);`
+  - L243: `border-bottom: 1px solid var(--color-borde);`
+- **src/modules/financiero/components/ModalCrearAnioEscolar.vue** (10)
+  - L709: `border-bottom: 1px solid var(--color-borde);`
+  - L765: `border: 1px solid var(--color-error-35);`
+  - L779: `border-bottom: 1px solid var(--color-borde);`
+  - L842: `border: 1px solid var(--color-borde-campo);`
+  - L870: `border: 1px solid var(--color-borde);`
+  - L905: `border: 1px solid var(--color-borde);`
+  - L918: `border: 1px solid var(--color-borde);`
+  - L930: `border-bottom: 1px solid var(--color-borde);`
+  - … 2 más
+- **src/modules/financiero/components/SeleccionAlumnosCobroAdicional.vue** (10)
+  - L569: `border: 1px solid var(--color-borde);`
+  - L616: `border: 1px solid var(--color-borde-campo);`
+  - L638: `border: 1px solid var(--color-borde);`
+  - L655: `border-top: 1px solid var(--color-borde);`
+  - L722: `border-bottom: 1px solid var(--color-borde);`
+  - L744: `border: 1px solid var(--color-borde);`
+  - L761: `border: 1px solid var(--color-primario);`
+  - L841: `border: 1px solid var(--color-borde-campo);`
+  - … 2 más
+- **src/modules/financiero/components/TablaCobros.vue** (4)
+  - L197: `border-top: 1px solid var(--color-borde-suave);`
+  - L206: `border-bottom: 1px solid var(--color-borde);`
+  - L257: `border: 1px solid var(--color-primario);`
+  - L291: `border-top: 1px solid var(--color-borde);`
+- **src/modules/financiero/components/TarjetaAnioEscolar.vue** (14)
+  - L979: `border-bottom: 1px solid var(--color-borde);`
+  - L1000: `border: 1px solid var(--color-borde-campo);`
+  - L1124: `border-bottom: 1px solid var(--color-borde);`
+  - L1176: `border: 1px solid var(--color-exito-35);`
+  - L1183: `border: 1px solid var(--color-error-35);`
+  - L1197: `border-bottom: 1px solid var(--color-borde);`
+  - L1248: `border: 1px solid var(--color-borde-campo);`
+  - L1299: `border: 1px solid var(--color-borde);`
+  - … 6 más
+- **src/modules/financiero/styles/pagosAdmin.css** (5)
+  - L73: `border: 1px solid var(--color-borde);`
+  - L164: `border-bottom: 1px solid var(--color-borde);`
+  - L171: `border-bottom: 1px solid var(--color-borde-suave);`
+  - L224: `border: 1px solid var(--color-primario);`
+  - L296: `border-bottom: 1px solid var(--color-borde);`
+- **src/modules/financiero/views/ConfiguracionFinancieraView.vue** (6)
+  - L565: `border: 1px solid var(--color-error-35);`
+  - L602: `border: 1px solid var(--color-exito-35);`
+  - L609: `border: 1px solid var(--color-error-35);`
+  - L679: `border: 1px dashed var(--color-borde-campo);`
+  - L722: `border: 1px solid var(--color-borde-campo);`
+  - L761: `border: 1px solid var(--color-borde-campo);`
+- **src/modules/financiero/views/DetalleCobroAdicionalView.vue** (1)
+  - L236: `border: 1px solid var(--color-borde-campo);`
+- **src/modules/financiero/views/DetallePagoView.vue** (6)
+  - L245: `border: 1px solid var(--color-primario-35);`
+  - L266: `border: 1px solid var(--color-borde);`
+  - L278: `border-bottom: 1px solid var(--color-borde);`
+  - L336: `border: 1px solid var(--color-borde);`
+  - L345: `border-bottom: 1px solid var(--color-borde);`
+  - L383: `border-top: 1px solid var(--color-borde);`
+- **src/modules/financiero/views/EstadoCuentaView.vue** (4)
+  - L380: `border: 1px solid var(--color-primario-35);`
+  - L410: `border: 1px solid var(--color-borde);`
+  - L453: `border: 1px solid var(--color-info-35);`
+  - L488: `border: 1px solid var(--color-primario);`
+- **src/modules/financiero/views/NuevoCobroAdicionalView.vue** (2)
+  - L436: `border: 1px solid var(--color-borde-campo);`
+  - L462: `border: 1px solid var(--color-borde);`
+- **src/modules/financiero/views/RealizarPagoView.vue** (5)
+  - L250: `border: 1px solid var(--color-borde);`
+  - L303: `border-top: 1px solid var(--color-borde);`
+  - L315: `border-top: 1px solid var(--color-borde);`
+  - L343: `border: 1px solid currentcolor;`
+  - L373: `border: 1px solid var(--color-primario-35);`
+- **src/modules/horarios/components/BaseDrawer.vue** (2)
+  - L126: `border-bottom: 1px solid var(--color-borde);`
+  - L196: `border-top: 1px solid var(--color-borde);`
+- **src/modules/horarios/components/DetalleClaseDocente.vue** (4)
+  - L144: `border: 1px solid var(--color-primario-35);`
+  - L149: `border: 1px solid var(--color-borde);`
+  - L186: `border: 1px solid var(--color-primario-35);`
+  - L219: `border: 1px solid var(--color-borde);`
+- **src/modules/horarios/components/GrillaHorario.vue** (3)
+  - L149: `border: 1px solid var(--color-borde);`
+  - L197: `border: 1px dashed var(--color-campo-borde);`
+  - L246: `border: 1px solid var(--color-borde);`
+- **src/modules/horarios/components/PanelClase.vue** (4)
+  - L751: `border: 1px solid var(--color-primario-35);`
+  - L781: `border: 1px solid var(--color-borde);`
+  - L859: `border: 1px solid var(--color-borde);`
+  - L908: `border: 1px solid var(--color-borde);`
+- **src/modules/horarios/views/ArmadoHorarioView.vue** (1)
+  - L421: `border: 1px solid var(--color-borde);`
+- **src/modules/horarios/views/ConfiguracionHorarioView.vue** (2)
+  - L392: `border: 1px solid var(--color-borde);`
+  - L469: `border-bottom: 1px solid var(--color-borde);`
+- **src/modules/horarios/views/SeccionesHorarioView.vue** (3)
+  - L371: `border-top: 1px solid var(--color-borde-suave);`
+  - L386: `border-bottom: 1px solid var(--color-borde-suave);`
+  - L395: `border-bottom: 1px solid var(--color-borde);`
+- **src/modules/matricula/components/CampoArchivoPdf.vue** (1)
+  - L94: `border: 1px solid var(--color-borde);`
+- **src/modules/matricula/components/CampoFecha.vue** (1)
+  - L195: `border: 1px solid var(--color-borde-campo);`
+- **src/modules/matricula/components/CampoSeleccion.vue** (1)
+  - L94: `border: 1px solid var(--color-borde-campo);`
+- **src/modules/matricula/components/FormularioFicha.vue** (2)
+  - L262: `border-top: 1px solid var(--color-borde);`
+  - L291: `border: 1px solid var(--color-borde);`
+- **src/modules/matricula/components/SelectorRepresentado.vue** (1)
+  - L85: `border: 1px solid var(--color-borde-campo);`
+- **src/modules/matricula/components/TablaObligaciones.vue** (2)
+  - L52: `border: 1px solid var(--color-borde);`
+  - L69: `border-bottom: 1px solid var(--color-borde);`
+- **src/modules/matricula/components/TarjetaEstudiante.vue** (1)
+  - L33: `border: 1px solid var(--color-borde);`
+- **src/modules/matricula/views/GestionMatriculasView.vue** (19)
+  - L1496: `border: 1px solid var(--color-primario-35);`
+  - L1526: `border: 1px solid var(--color-borde);`
+  - L1583: `border-top: 1px solid var(--color-borde);`
+  - L1611: `border-bottom: 1px solid var(--color-borde-suave);`
+  - L1676: `border-top: 1px solid var(--color-borde);`
+  - L1677: `border-bottom: 1px solid var(--color-borde);`
+  - L1706: `border: 1px solid var(--color-borde);`
+  - L1773: `border: 1px solid var(--color-borde-campo);`
+  - … 11 más
+- **src/modules/matricula/views/InscribirEstudianteAdminView.vue** (5)
+  - L502: `border: 1px solid var(--color-borde);`
+  - L538: `border: 1px solid var(--color-borde-campo);`
+  - L602: `border: 1px solid var(--color-borde-campo);`
+  - L644: `border: 1px solid var(--color-borde);`
+  - L683: `border: 1px solid var(--color-exito-40);`
+- **src/modules/matricula/views/MatriculaFamiliaView.vue** (2)
+  - L360: `border: 1px solid var(--color-exito-35);`
+  - L382: `border: 1px solid var(--color-error-35);`
+- **src/modules/matricula/views/RevisionFichaView.vue** (9)
+  - L915: `border: 1px solid var(--color-borde);`
+  - L956: `border-top: 1px solid var(--color-borde);`
+  - L989: `border: 1px solid var(--color-borde);`
+  - L1039: `border: 1px solid var(--color-borde);`
+  - L1103: `border: 1px solid var(--color-primario-35);`
+  - L1130: `border: 1px solid var(--color-borde);`
+  - L1182: `border: 1px solid var(--color-primario-35);`
+  - L1217: `border-top: 1px solid var(--color-borde);`
+  - … 1 más
+- **src/modules/usuarios/components/ListaAdministrativos.vue** (2)
+  - L392: `border-bottom: 1px solid var(--color-borde-suave);`
+  - L400: `border-bottom: 1px solid var(--color-borde);`
+- **src/modules/usuarios/components/MenuAccionesPersona.vue** (2)
+  - L237: `border: 1px solid var(--color-campo-borde);`
+  - L261: `border: 1px solid var(--color-borde);`
+- **src/modules/usuarios/components/ModalAsignarCursos.vue** (4)
+  - L363: `border: 1px solid var(--color-borde);`
+  - L468: `border-top: 1px solid var(--color-borde);`
+  - L503: `border: 1px solid rgba(37, 99, 235, 0.15);`
+  - L556: `border: 1px solid var(--color-borde);`
+- **src/modules/usuarios/components/ModalAsignarTutoria.vue** (4)
+  - L421: `border: 1px solid var(--color-borde);`
+  - L462: `border: 1px solid var(--color-borde);`
+  - L472: `border: 1px solid rgba(34, 197, 94, 0.3);`
+  - L546: `border-bottom: 1px solid var(--color-borde);`
+- **src/modules/usuarios/components/ModalDetallePersona.vue** (4)
+  - L595: `border: 1px solid var(--color-borde);`
+  - L644: `border: 1px solid var(--color-borde);`
+  - L651: `border-top: 1px solid var(--color-borde);`
+  - L750: `border: 1px solid var(--color-borde);`
+- **src/modules/usuarios/components/ModalFichaAdministrativo.vue** (2)
+  - L172: `border: 1px solid var(--color-borde);`
+  - L224: `border: 1px solid var(--color-borde);`
+- **src/modules/usuarios/components/ModalGestionarRoles.vue** (1)
+  - L438: `border: 1px solid var(--color-borde);`
+- **src/modules/usuarios/components/personal/tablaPersonal.css** (2)
+  - L31: `border-bottom: 1px solid var(--color-borde-suave);`
+  - L40: `border-bottom: 1px solid var(--color-borde);`
+- **src/modules/usuarios/components/SeleccionCursos.vue** (2)
+  - L61: `border: 1px solid var(--color-borde);`
+  - L95: `border: 1px solid var(--color-campo-borde);`
+- **src/modules/usuarios/components/VinculoRenglon.vue** (3)
+  - L362: `border: 1px solid var(--color-borde);`
+  - L391: `border: 1px solid var(--color-campo-borde);`
+  - L444: `border: 1px solid var(--color-primario);`
+- **src/modules/usuarios/views/EditarPersonaView.vue** (2)
+  - L519: `border: 1px solid var(--color-borde);`
+  - L553: `border: 1px solid var(--color-borde);`
+- **src/modules/usuarios/views/MiPerfilView.vue** (2)
+  - L447: `border-bottom: 1px solid var(--color-borde-suave);`
+  - L492: `border: 1px solid var(--color-borde);`
+- **src/modules/usuarios/views/RegistrarPersonaView.vue** (2)
+  - L621: `border: 1px solid var(--color-borde);`
+  - L687: `border: 1px solid var(--color-borde);`
+- **src/shared/components/data/BaseCard.vue** (2)
+  - L225: `border-bottom: 1px solid var(--color-borde-suave);`
+  - L264: `border-top: 1px solid var(--color-borde-suave);`
+- **src/shared/components/data/BasePaginacion.vue** (1)
+  - L135: `border: 1px solid var(--color-borde-campo);`
+- **src/shared/components/data/BaseTabla.vue** (3)
+  - L288: `border-top: 1px solid var(--color-borde-suave);`
+  - L309: `border-bottom: 1px solid var(--color-borde);`
+  - L377: `border-bottom: 1px solid var(--color-borde-suave);`
+- **src/shared/components/feedback/BaseAlerta.vue** (2)
+  - L96: `border: 1px solid var(--alerta-borde-compacto);`
+  - L106: `border: 1px solid var(--alerta-borde-bloque);`
+- **src/shared/components/feedback/BaseLoader.vue** (1)
+  - L71: `border: 1px solid var(--color-borde);`
+- **src/shared/components/feedback/BaseSkeleton.vue** (2)
+  - L138: `border: 1px solid var(--color-borde);`
+  - L155: `border-bottom: 1px solid var(--color-borde);`
+- **src/shared/components/feedback/BaseToast.vue** (1)
+  - L116: `border: 1px solid var(--color-borde);`
+- **src/shared/components/forms/BaseBoton.vue** (1)
+  - L63: `border: 1px solid transparent;`
+- **src/shared/components/forms/BaseCheckbox.vue** (1)
+  - L95: `border: 1px solid var(--color-borde-campo);`
+- **src/shared/components/forms/BaseInput.vue** (1)
+  - L108: `border: 1px solid var(--color-borde-campo);`
+- **src/shared/components/forms/BaseRadio.vue** (1)
+  - L96: `border: 1px solid var(--color-borde-campo);`
+- **src/shared/components/forms/BaseRadioCard.vue** (2)
+  - L79: `border: 1px solid var(--color-borde-campo);`
+  - L148: `border: 1px solid var(--color-borde-campo);`
+- **src/shared/components/forms/BaseSelect.vue** (3)
+  - L471: `border: 1px solid var(--color-borde-campo);`
+  - L576: `border-bottom: 1px solid var(--color-borde-suave);`
+  - L598: `border: 1px solid var(--color-borde-campo);`
+- **src/shared/components/layout/BaseAcordeon.vue** (3)
+  - L104: `border: 1px solid var(--color-borde);`
+  - L109: `border-top: 1px solid var(--color-borde);`
+  - L182: `border-top: 1px solid var(--color-borde);`
+- **src/shared/components/layout/BaseArbol.vue** (1)
+  - L238: `border-left: 1px solid var(--color-borde);`
+- **src/shared/components/layout/BasePestanas.vue** (1)
+  - L114: `border-bottom: 1px solid var(--color-borde);`
+- **src/shared/components/overlays/BaseDrawer.vue** (2)
+  - L140: `border-bottom: 1px solid var(--color-borde);`
+  - L200: `border-top: 1px solid var(--color-borde);`
+- **src/shared/components/overlays/BaseModal.vue** (1)
+  - L207: `border-top: 1px solid var(--color-borde);`
+- **src/shared/dev/ComponentesDemoView.vue** (1)
+  - L316: `border: 1px solid var(--color-borde);`
+- **src/shared/views/NoAutorizadoView.vue** (1)
+  - L43: `border: 1px solid var(--color-borde);`
+- **src/shared/views/NoEncontradoView.vue** (1)
+  - L43: `border: 1px solid var(--color-borde);`
+
+### `line-height` — line-height (el estándar solo define 1.5 global) (70)
+
+- **src/modules/academico/components/entregables/EntregableArbol.vue** (1)
+  - L317: `line-height: 1.3;`
+- **src/modules/academico/components/entregables/EntregableDetalle.vue** (1)
+  - L280: `line-height: 1.3;`
+- **src/modules/academico/components/entregables/EntregableFormulario.vue** (1)
+  - L422: `line-height: 1.25;`
+- **src/modules/academico/components/entregables/EntregableResumenPonderaciones.vue** (1)
+  - L254: `line-height: 1.2;`
+- **src/modules/academico/components/entregables/EntregableTarjeta.vue** (1)
+  - L225: `line-height: 1.35;`
+- **src/modules/academico/components/entregables/PonderacionDistribucion.vue** (2)
+  - L124: `line-height: 1.35;`
+  - L188: `line-height: 1.4;`
+- **src/modules/academico/components/evaluaciones/CoberturaCompetenciasPanel.vue** (1)
+  - L294: `line-height: 1.35;`
+- **src/modules/academico/components/evaluaciones/CompetenciasListaTarjetas.vue** (3)
+  - L380: `line-height: 1.3;`
+  - L478: `line-height: 1.35;`
+  - L614: `line-height: 1.4;`
+- **src/modules/academico/components/evaluaciones/CursoNotasDetalle.vue** (1)
+  - L573: `line-height: 1.2;`
+- **src/modules/academico/components/evaluaciones/DrawerDetalleCompetenciaEstudiante.vue** (3)
+  - L478: `line-height: 1.4;`
+  - L558: `line-height: 1.3;`
+  - L637: `line-height: 1.4;`
+- **src/modules/academico/components/evaluaciones/MatrizConsolidacionCompetencia.vue** (2)
+  - L527: `line-height: 1.3;`
+  - L735: `line-height: 1.25;`
+- **src/modules/academico/components/evaluaciones/ModalCalculoPadre.vue** (1)
+  - L711: `line-height: 1.6;`
+- **src/modules/academico/components/evaluaciones/ModalFinalizarCompetencias.vue** (2)
+  - L236: `line-height: 1.4;`
+  - L249: `line-height: 1.4;`
+- **src/modules/academico/components/evaluaciones/SelectorPeriodos.vue** (2)
+  - L87: `line-height: 1.2;`
+  - L93: `line-height: 1.1;`
+- **src/modules/academico/components/libreta/LibretaEstudiante.vue** (4)
+  - L1419: `line-height: 1.4;`
+  - L1430: `line-height: 1.3;`
+  - L1779: `line-height: 1.4;`
+  - L1884: `line-height: 1.5;`
+- **src/modules/academico/components/libreta/LibretaUnidadAcordion.vue** (1)
+  - L296: `line-height: 1.4;`
+- **src/modules/academico/components/libreta/RegistroConductaTutoria.vue** (1)
+  - L794: `line-height: 1.5;`
+- **src/modules/academico/components/LibretaOficialCurso.vue** (4)
+  - L1944: `line-height: 1.5;`
+  - L2048: `line-height: 1.5;`
+  - L2691: `line-height: 1.5;`
+  - L3268: `line-height: 1.45;`
+- **src/modules/academico/components/TarjetaCursoAcademico.vue** (1)
+  - L90: `line-height: 1.4;`
+- **src/modules/academico/styles/academico.css** (2)
+  - L18: `line-height: 1.3;`
+  - L146: `line-height: 1.3;`
+- **src/modules/academico/views/RegistroEntregablesView.vue** (7)
+  - L1514: `line-height: 1.1;`
+  - L1520: `line-height: 1.2;`
+  - L1527: `line-height: 1.1;`
+  - L1581: `line-height: 1.25;`
+  - L1737: `line-height: 1.35;`
+  - L1773: `line-height: 1.5;`
+  - L1935: `line-height: 1.5;`
+- **src/modules/academico/views/SituacionPromocionView.vue** (2)
+  - L1315: `line-height: 1.45;`
+  - L1474: `line-height: 1.35;`
+- **src/modules/asistencia/components/CampoSeccion.vue** (1)
+  - L33: `line-height: 1.5;`
+- **src/modules/asistencia/components/TablaAsistencia.vue** (1)
+  - L242: `line-height: 1.4;`
+- **src/modules/asistencia/components/TarjetasResumenAsistencia.vue** (1)
+  - L143: `line-height: 1.2;`
+- **src/modules/asistencia/components/TarjetasResumenReporte.vue** (1)
+  - L136: `line-height: 1.2;`
+- **src/modules/financiero/components/TarjetaAnioEscolar.vue** (1)
+  - L1113: `line-height: 1.3;`
+- **src/modules/financiero/styles/pagosAdmin.css** (1)
+  - L28: `line-height: 1.3;`
+- **src/modules/financiero/views/ConfiguracionFinancieraView.vue** (1)
+  - L618: `line-height: 1;`
+- **src/modules/financiero/views/DetallePagoView.vue** (1)
+  - L252: `line-height: 1.3;`
+- **src/modules/financiero/views/EstadoCuentaView.vue** (1)
+  - L392: `line-height: 1.3;`
+- **src/modules/financiero/views/RealizarPagoView.vue** (1)
+  - L223: `line-height: 1.3;`
+- **src/modules/financiero/views/ResultadoPagoView.vue** (1)
+  - L222: `line-height: 1.3;`
+- **src/modules/horarios/components/BaseDrawer.vue** (1)
+  - L136: `line-height: 1.3;`
+- **src/modules/horarios/components/GrillaHorario.vue** (1)
+  - L258: `line-height: 1.3;`
+- **src/modules/horarios/components/PanelClase.vue** (1)
+  - L844: `line-height: 1.5;`
+- **src/modules/matricula/views/GestionMatriculasView.vue** (1)
+  - L2278: `line-height: 1;`
+- **src/modules/usuarios/components/ModalAsignarCursos.vue** (1)
+  - L601: `line-height: 1.35;`
+- **src/modules/usuarios/components/ModalAsignarTutoria.vue** (1)
+  - L532: `line-height: 1.4;`
+- **src/modules/usuarios/components/PastillasRol.vue** (1)
+  - L58: `line-height: 1.5;`
+- **src/modules/usuarios/components/personal/tablaPersonal.css** (1)
+  - L126: `line-height: 1.5;`
+- **src/shared/components/data/BaseAvatar.vue** (1)
+  - L62: `line-height: 1;`
+- **src/shared/components/data/BaseCabeceraEntidad.vue** (1)
+  - L153: `line-height: var(--interlineado-encabezados);`
+- **src/shared/components/data/BaseCard.vue** (1)
+  - L404: `line-height: 1.25;`
+- **src/shared/components/data/BaseCardPersona.vue** (1)
+  - L211: `line-height: var(--interlineado-encabezados);`
+- **src/shared/components/layout/AppHeader.vue** (1)
+  - L160: `line-height: 1.25;`
+- **src/shared/components/layout/AppSidebar.vue** (1)
+  - L160: `line-height: 1.25;`
+- **src/shared/views/VistaEnConstruccion.vue** (1)
+  - L58: `line-height: 1.3;`
+
+### `deep-override` — :deep() / ::v-deep (una vista está pisando estilos de un componente base) (46)
+
+- **src/modules/academico/components/entregables/EntregableDetalle.vue** (3)
+  - L351: `.acciones-hijo :deep(.base-boton) {`
+  - L364: `.detalle-padre :deep(.base-boton) {`
+  - L416: `.modal-detalle .modal-acciones :deep(.base-boton) {`
+- **src/modules/academico/components/evaluaciones/TarjetaCursoNotas.vue** (1)
+  - L409: `.tarjeta-curso__cierre-wrap--deshabilitado :deep(.base-boton) {`
+- **src/modules/academico/components/LibretaOficialCurso.vue** (2)
+  - L2945: `:deep(.base-modal),`
+  - L2946: `:deep(.base-modal__pie) {`
+- **src/modules/academico/components/TarjetaCursoAcademico.vue** (1)
+  - L128: `.curso-academico__acciones :deep(button) {`
+- **src/modules/estructura-escolar/components/FormularioSeccion.vue** (1)
+  - L279: `.formulario-seccion :deep(.base-alerta .base-boton) {`
+- **src/modules/estructura-escolar/views/ConfiguracionSeccionesView.vue** (3)
+  - L488: `.secciones-configuracion :deep(.page-header) {`
+  - L607: `.secciones-configuracion :deep(.base-alerta .base-boton) {`
+  - L623: `.secciones-acciones :deep(.base-boton) {`
+- **src/modules/usuarios/components/BotonBloqueoUsuario.vue** (2)
+  - L70: `.boton-bloqueo__accion--bloquear :deep(.base-boton),`
+  - L76: `.boton-bloqueo__accion--desbloquear :deep(.base-boton),`
+- **src/modules/usuarios/components/personal/tablaPersonal.css** (2)
+  - L172: `.acciones-fila :deep(.base-boton),`
+  - L173: `.td-acciones :deep(.base-boton) {`
+- **src/modules/usuarios/views/PersonalAdministrativoView.vue** (2)
+  - L710: `.personal-admin-view :deep(.page-header) {`
+  - L825: `.filtros-acciones :deep(.base-boton) {`
+- **src/shared/components/data/BaseTabla.vue** (29)
+  - L298: `.base-tabla :deep(thead th) {`
+  - L312: `.base-tabla :deep(thead th:first-child),`
+  - L313: `.base-tabla :deep(tbody td:first-child) {`
+  - L317: `.base-tabla :deep(thead th:last-child),`
+  - L318: `.base-tabla :deep(tbody td:last-child) {`
+  - L323: `.base-tabla__contenedor--fijo :deep(thead th) {`
+  - L351: `.base-tabla :deep(tbody tr) {`
+  - L358: `.base-tabla :deep(tbody tr:hover:not(.base-tabla__fila-esqueleto)) {`
+  - … 21 más
+
+### `inline-style` — style="" o :style="" en el template (40)
+
+- **src/modules/academico/components/entregables/EntregableArbol.vue** (1)
+  - L196: `:style="{ marginInlineStart: 'calc(${nodo.nivel - 1} * 28px)' }"`
+- **src/modules/academico/components/entregables/EntregableResumenPonderaciones.vue** (1)
+  - L82: `:style="{`
+- **src/modules/academico/components/entregables/PonderacionDistribucion.vue** (1)
+  - L31: `:style="{ backgroundColor: color }"`
+- **src/modules/academico/components/evaluaciones/ArbolEntregablesNotas.vue** (3)
+  - L254: `<span :style="{ width: '${item.porcentaje}%' }" />`
+  - L331: `:style="{`
+  - L415: `<span :style="{ width: '${item.porcentaje}%' }" />`
+- **src/modules/academico/components/evaluaciones/CompetenciasListaTarjetas.vue** (1)
+  - L239: `:style="{`
+- **src/modules/academico/components/evaluaciones/TarjetaCursoNotas.vue** (1)
+  - L235: `<span :style="{ width: '${curso.porcentaje}%' }" />`
+- **src/modules/academico/components/libreta/LibretaDetalleModal.vue** (2)
+  - L253: `:style="{ paddingLeft: '${(item.nivel ?? 0) * 22}px' }"`
+  - L309: `:style="{ paddingLeft: '${(item.nivel ?? 0) * 22}px' }"`
+- **src/modules/academico/components/libreta/LibretaDocumento.vue** (2)
+  - L178: `<th class="centro" style="width: 160px;">FIRMA</th>`
+  - L187: `<td class="centro" style="height: 38px;"></td>`
+- **src/modules/academico/components/LibretaOficialCurso.vue** (8)
+  - L1674: `<th class="text-center" style="width: 45px">Nº</th>`
+  - L1676: `<th class="text-center" style="width: 95px">HORAS/SEM</th>`
+  - L1677: `<th class="text-center" style="width: 65px">BIM I</th>`
+  - L1678: `<th class="text-center" style="width: 65px">BIM II</th>`
+  - L1679: `<th class="text-center" style="width: 65px">BIM III</th>`
+  - L1680: `<th class="text-center" style="width: 65px">BIM IV</th>`
+  - L1681: `<th class="text-center libreta-print-col-prom" style="width: 95px">`
+  - L1684: `<th class="text-center" style="width: 105px">ESTADO</th>`
+- **src/modules/financiero/components/ModalCrearAnioEscolar.vue** (2)
+  - L594: `<th style="width: 60px">N.º</th>`
+  - L596: `<th style="width: 220px">Fecha de vencimiento <span class="obligatorio">*</span></th>`
+- **src/modules/financiero/components/PanelCobrosAdicionales.vue** (1)
+  - L136: `:style="{ width: '${porcentaje(cobro.pagados, cobro.totalAlumnos)}%' }"`
+- **src/modules/financiero/components/TarjetaAnioEscolar.vue** (2)
+  - L860: `<th style="width: 70px">N.º</th>`
+  - L865: `<th style="width: 240px">`
+- **src/modules/horarios/components/GrillaHorario.vue** (6)
+  - L71: `:style="{ gridColumn: String(indice + 2), gridRow: '1' }"`
+  - L80: `:style="{ gridColumn: '1', gridRow: String(etiqueta.fila) }"`
+  - L90: `:style="{ gridColumn: '1 / -1', gridRow: String(receso.fila) }"`
+  - L104: `:style="estiloCelda(celda)"`
+  - L127: `:style="estiloCelda(celda)"`
+  - L135: `<div v-else class="grilla__libre grilla__libre--inactiva" :style="estiloCelda(celda)"></div>`
+- **src/modules/matricula/views/GestionMatriculasView.vue** (2)
+  - L975: `<th scope="col" style="width: 44px">`
+  - L1091: `:style="{ width: '${porcentajeOcupacion(sec)}%' }"`
+- **src/modules/usuarios/components/MenuAccionesPersona.vue** (1)
+  - L150: `:style="estiloLista"`
+- **src/shared/components/data/BaseTabla.vue** (1)
+  - L145: `:style="col.ancho ? { width: col.ancho } : undefined"`
+- **src/shared/components/feedback/BaseSkeleton.vue** (2)
+  - L76: `:style="ancho ? { width: ancho } : undefined"`
+  - L84: `:style="ancho ? { width: ancho } : undefined"`
+- **src/shared/components/forms/BaseDropzone.vue** (1)
+  - L215: `:style="{ width: '${Math.min(100, Math.max(0, progreso ?? 0))}%' }"`
+- **src/shared/components/forms/BaseSelect.vue** (2)
+  - L394: `:style="estiloPanel"`
+  - L418: `:style="alturaMaximaLista === null ? undefined : { maxHeight: '${alturaMaximaLista}px' }"`
+
+### `color-literal-script` — HEX dentro de <script> (solo es válido si es lógica de gráficos, p. ej. paletaAzules) (9)
+
+- **src/modules/academico/components/entregables/EntregableResumenPonderaciones.vue** (9)
+  - L21: `'#1d4ed8', // Azul institucional corporativo`
+  - L22: `'#0284c7', // Azul océano / sky intenso`
+  - L23: `'#2563eb', // Azul real primario`
+  - L24: `'#0369a1', // Azul cobalto profundo`
+  - L25: `'#3b82f6', // Azul zafiro luminoso`
+  - L26: `'#1e40af', // Azul marino institucional`
+  - L27: `'#0ea5e9', // Azul cerúleo vibrante`
+  - L28: `'#4338ca', // Azul índigo distinguido`
+  - … 1 más
+
+### `letter-spacing` — letter-spacing (el estándar no lo define; si aparece, es decisión de cada vista) (7)
+
+- **src/modules/asistencia/components/TablaAsistencia.vue** (1)
+  - L192: `letter-spacing: 0.04em;`
+- **src/modules/asistencia/components/TablaReporteAsistencia.vue** (1)
+  - L141: `letter-spacing: 0.04em;`
+- **src/modules/estructura-escolar/components/TablaComponentesCurriculares.vue** (1)
+  - L146: `letter-spacing: 0.04em;`
+- **src/modules/usuarios/components/ModalAsignarCursos.vue** (1)
+  - L594: `letter-spacing: 0.5px;`
+- **src/modules/usuarios/components/ModalAsignarTutoria.vue** (2)
+  - L508: `letter-spacing: 0.5px;`
+  - L574: `letter-spacing: 0.01em;`
+- **src/modules/usuarios/components/SeleccionCursos.vue** (1)
+  - L70: `letter-spacing: 0.04em;`

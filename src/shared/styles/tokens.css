@@ -116,6 +116,7 @@
   /* 2.3 Tipografía */
   --fuente-base: 'Roboto', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --interlineado-base: 1.5;
+  --interlineado-encabezados: 1.3;
   --fuente-titulo-1: 28px;
   --fuente-titulo-2: 22px;
   --fuente-titulo-3: 18px;

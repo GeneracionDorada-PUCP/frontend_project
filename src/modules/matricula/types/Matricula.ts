@@ -75,6 +75,8 @@ export interface FilaProceso {
   gradoActual: Referencia | null;
   seccionActual: string | null;
   porcentajeDescuento: number;
+  /** Motivo del descuento (AD-H04); visible para el apoderado. */
+  motivoDescuento: string | null;
   ordenPago: OrdenPago | null;
   /** Resultado de promoción del año anterior (AC-H27); null si Académico aún no lo registra. */
   resultadoPromocion: ResultadoPromocion | null;
@@ -101,6 +103,30 @@ export interface ContinuidadIniciada {
   estudianteId: string;
   gradoDestino: string;
   repite: boolean;
+}
+
+/** Acción de matrícula para un estudiante ya registrado (Personal Administrativo). */
+export type AccionMatriculaEstudiante = 'INICIAR' | 'AGREGAR' | 'COMPLETA';
+
+/** Matrícula de un estudiante en un año abierto (en curso o por abrir). */
+export interface MatriculaVigente {
+  anioEscolarId: string;
+  anio: number;
+  grado: string | null;
+}
+
+/** Situación de matrícula de un estudiante registrado. */
+export interface SituacionMatriculaEstudiante {
+  estudianteId: string;
+  accion: AccionMatriculaEstudiante;
+  matriculas: MatriculaVigente[];
+}
+
+/** Matrícula iniciada para un estudiante ya registrado (flujo de admisión). */
+export interface MatriculaIniciada {
+  matriculaId: string;
+  anio: number;
+  grado: string;
 }
 
 // ---------- Portal del apoderado ----------
@@ -333,6 +359,8 @@ export interface RevisionSolicitud {
   documentos: DocumentoMatricula[];
   observacionAnterior: string | null;
   porcentajeDescuento: number;
+  /** Motivo del descuento (AD-H04); visible para el apoderado. */
+  motivoDescuento: string | null;
   tarifas: {
     montoMatricula: number;
     montoPension: number;

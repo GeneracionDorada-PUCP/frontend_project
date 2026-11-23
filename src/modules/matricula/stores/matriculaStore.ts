@@ -3,7 +3,13 @@ import { computed, ref } from 'vue';
 
 import { matriculaService } from '@/modules/matricula/services/matriculaService';
 import { portalApoderadoService } from '@/modules/matricula/services/portalApoderadoService';
-import type { ResumenApoderado, TarifasAnioEscolar } from '@/modules/matricula/types/Matricula';
+import type {
+  MatriculaIniciada,
+  ResumenApoderado,
+  SeccionVacantes,
+  SituacionMatriculaEstudiante,
+  TarifasAnioEscolar,
+} from '@/modules/matricula/types/Matricula';
 
 /**
  * Estado compartido por las pantallas de matrícula: los años escolares que admiten matrícula y
@@ -57,6 +63,26 @@ export const useMatriculaStore = defineStore('matricula', () => {
     return portalApoderadoService.obtenerResumen();
   }
 
+  /** Situación de matrícula de los estudiantes listados en Personal Administrativo. */
+  function consultarSituacionEstudiantes(
+    estudianteIds: string[],
+  ): Promise<SituacionMatriculaEstudiante[]> {
+    return matriculaService.consultarSituacionEstudiantes(estudianteIds);
+  }
+
+  /** Inicia la matrícula de un estudiante registrado (flujo de admisión). */
+  function iniciarMatriculaEstudiante(
+    estudianteId: string,
+    datos: { anioEscolarId: string; gradoId: string },
+  ): Promise<MatriculaIniciada> {
+    return matriculaService.iniciarMatriculaEstudiante(estudianteId, datos);
+  }
+
+  /** Secciones de un año con sus vacantes; de aquí salen los grados disponibles. */
+  function listarSeccionesConVacantes(anioEscolarId: string): Promise<SeccionVacantes[]> {
+    return matriculaService.listarSeccionesConVacantes(anioEscolarId);
+  }
+
   return {
     anios,
     anioSeleccionadoId,
@@ -66,5 +92,8 @@ export const useMatriculaStore = defineStore('matricula', () => {
     cargarAnios,
     seleccionarAnio,
     obtenerResumenApoderado,
+    consultarSituacionEstudiantes,
+    iniciarMatriculaEstudiante,
+    listarSeccionesConVacantes,
   };
 });

@@ -254,6 +254,10 @@ onMounted(async () => {
             Código de estudiante:
             {{ cuenta.codigoEstudiante }}
           </p>
+          <p v-if="cuenta.porcentajeDescuento > 0" class="estado-cuenta__nota">
+            Descuento: <strong>{{ cuenta.porcentajeDescuento }} %</strong>
+            <template v-if="cuenta.motivoDescuento"> · {{ cuenta.motivoDescuento }}</template>
+          </p>
         </div>
       </article>
 

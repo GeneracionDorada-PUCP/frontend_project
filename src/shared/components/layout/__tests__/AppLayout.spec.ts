@@ -5,9 +5,10 @@ import { describe, expect, it } from 'vitest';
 
 import AppLayout from '../AppLayout.vue';
 
-function montar() {
+function montar(rolesDisponibles: string[] = []) {
   return mount(AppLayout, {
     props: {
+      rolesDisponibles,
       nombreInstitucion: 'Colegio de Prueba',
       roles: ['DOCENTE'],
       usuarioNombre: 'María López',
@@ -32,6 +33,22 @@ describe('AppLayout', () => {
     expect(cabecera.find('.app-header__avatar').text()).toBe('ML');
     expect(cabecera.text()).toContain('María López');
     expect(cabecera.text()).toContain('Docente');
+  });
+
+  it('con un solo rol no muestra el selector de rol', () => {
+    expect(montar().find('.app-header__select').exists()).toBe(false);
+  });
+
+  it('con varios roles muestra «Ver como» y avisa con `cambiarRol` al elegir otro', async () => {
+    const layout = montar(['Docente', 'Apoderado']);
+    const selector = layout.find('.app-header__select');
+
+    expect(selector.findAll('option').map((o) => o.text())).toEqual(['Docente', 'Apoderado']);
+    expect((selector.element as HTMLSelectElement).value).toBe('Docente');
+
+    await selector.setValue('Apoderado');
+
+    expect(layout.emitted('cambiarRol')).toEqual([['Apoderado']]);
   });
 
   it('abre el menú lateral con el botón y lo cierra al tocar el fondo', async () => {

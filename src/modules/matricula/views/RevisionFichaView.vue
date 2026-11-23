@@ -45,7 +45,11 @@ import {
   nombreCompleto,
 } from '@/modules/matricula/utils/formato';
 import { calcularLiquidacion } from '@/modules/matricula/utils/liquidacion';
-import { validarPorcentaje } from '@/modules/matricula/utils/validacionesMatricula';
+import {
+  MOTIVO_DESCUENTO_MAXIMO,
+  validarMotivoDescuento,
+  validarPorcentaje,
+} from '@/modules/matricula/utils/validacionesMatricula';
 
 const route = useRoute();
 const router = useRouter();
@@ -58,6 +62,7 @@ const cargando = ref(true);
 const procesando = ref(false);
 const exito = ref('');
 const porcentaje = ref('0');
+const motivoDescuento = ref('');
 const editandoDescuento = ref(false);
 const mostrarObservacion = ref(false);
 const observacion = ref('');
@@ -98,6 +103,9 @@ const exoneracion = (clave: string) =>
   revision.value?.campos.find((c) => c.clave === clave) ?? null;
 
 const errorPorcentaje = computed(() => validarPorcentaje(porcentaje.value));
+const errorMotivoDescuento = computed(() =>
+  validarMotivoDescuento(Number(porcentaje.value), motivoDescuento.value),
+);
 const porcentajeNumero = computed(() =>
   errorPorcentaje.value ? (revision.value?.porcentajeDescuento ?? 0) : Number(porcentaje.value),
 );
@@ -121,6 +129,7 @@ const puedeAprobar = computed(
     pendiente.value &&
     hayVacantesDisponibles.value &&
     !errorPorcentaje.value &&
+    !errorMotivoDescuento.value &&
     revision.value?.tarifas !== null &&
     (revision.value?.impedimentos.length ?? 0) === 0,
 );
@@ -139,6 +148,7 @@ const errorObservacion = computed(() => {
 function aplicarRevision(datos: RevisionSolicitud): void {
   revision.value = datos;
   porcentaje.value = String(datos.porcentajeDescuento);
+  motivoDescuento.value = datos.motivoDescuento ?? '';
 }
 
 async function cargarCobros(): Promise<void> {
@@ -180,10 +190,12 @@ async function confirmarAprobacion(): Promise<void> {
     aplicarRevision(
       await matriculaService.aprobar(matriculaId.value, {
         porcentajeDescuento: Number(porcentaje.value),
+        motivoDescuento: motivoDescuento.value.trim() || undefined,
       }),
     );
     await cargarCobros();
-    exito.value = 'Ficha aprobada. Se asignó la sección con mayor disponibilidad y se emitió la orden de pago.';
+    exito.value =
+      'Ficha aprobada. Se asignó la sección con mayor disponibilidad y se emitió la orden de pago.';
     aprobacionCompletada.value = true;
   } catch (error: unknown) {
     manejarError(error);
@@ -217,7 +229,7 @@ async function confirmarObservar(): Promise<void> {
 }
 
 async function handleActualizarDescuento(): Promise<void> {
-  if (errorPorcentaje.value) {
+  if (errorPorcentaje.value || errorMotivoDescuento.value) {
     return;
   }
   procesando.value = true;
@@ -226,6 +238,7 @@ async function handleActualizarDescuento(): Promise<void> {
     const resultado = await matriculaService.actualizarDescuento(
       matriculaId.value,
       Number(porcentaje.value),
+      motivoDescuento.value.trim() || undefined,
     );
     aplicarRevision(await matriculaService.obtenerRevision(matriculaId.value));
     cobros.value =
@@ -550,6 +563,18 @@ onMounted(cargar);
                   </dd>
                 </div>
                 <p v-if="errorPorcentaje" class="orden__error">{{ errorPorcentaje }}</p>
+                <div v-if="Number(porcentaje) > 0" class="orden__motivo">
+                  <BaseInput
+                    v-model="motivoDescuento"
+                    etiqueta="Motivo del descuento"
+                    obligatorio
+                    placeholder="Ej.: Beca por rendimiento académico"
+                    ayuda="El apoderado verá este motivo en su portal"
+                    :maxlength="MOTIVO_DESCUENTO_MAXIMO"
+                    :deshabilitado="!pendiente"
+                    :error="errorMotivoDescuento"
+                  />
+                </div>
                 <div>
                   <dt>Monto descontado:</dt>
                   <dd>- {{ formatearSoles(vistaPrevia.descuento) }}</dd>
@@ -596,6 +621,10 @@ onMounted(cargar);
                   <dt>Descuento ({{ revision.porcentajeDescuento }} %):</dt>
                   <dd>- {{ formatearSoles(revision.ordenPago.descuento) }}</dd>
                 </div>
+                <div v-if="revision.motivoDescuento">
+                  <dt>Motivo del descuento:</dt>
+                  <dd>{{ revision.motivoDescuento }}</dd>
+                </div>
                 <div>
                   <dt>Sección asignada:</dt>
                   <dd>
@@ -621,13 +650,22 @@ onMounted(cargar);
                   ayuda="Se recalculan solo los cobros que aún no se pagaron"
                   :error="errorPorcentaje"
                 />
+                <div v-if="Number(porcentaje) > 0" class="orden__motivo">
+                  <BaseInput
+                    v-model="motivoDescuento"
+                    etiqueta="Motivo del descuento"
+                    obligatorio
+                    :maxlength="MOTIVO_DESCUENTO_MAXIMO"
+                    :error="errorMotivoDescuento"
+                  />
+                </div>
                 <div class="orden__botones">
                   <BaseBoton variante="secundario" @click="editandoDescuento = false"
                     >Cancelar</BaseBoton
                   >
                   <BaseBoton
                     :cargando="procesando"
-                    :deshabilitado="Boolean(errorPorcentaje)"
+                    :deshabilitado="Boolean(errorPorcentaje || errorMotivoDescuento)"
                     @click="handleActualizarDescuento"
                   >
                     Guardar descuento
@@ -1122,6 +1160,15 @@ onMounted(cargar);
   gap: var(--espacio-md);
   align-items: center;
   justify-content: space-between;
+}
+
+/* El motivo ocupa todo el ancho: no se alinea en dos columnas como los montos */
+.orden__montos .orden__motivo {
+  display: block;
+}
+
+.orden__montos .orden__motivo > div {
+  align-items: stretch;
 }
 
 .orden__montos dt {

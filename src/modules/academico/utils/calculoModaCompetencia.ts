@@ -209,13 +209,16 @@ export function calcularResumenCompetencia(params: {
     (e) => e.estadoValidacion === 'EXONERADO',
   ).length;
 
+  const resueltos = estudiantesValidados + exonerados;
+  const confirmados = estudiantesConfirmados + exonerados;
+
   const trabajadaEnBimestre = totalEntregables > 0;
   let estado: CompetenciaBimestreResumen['estado'] = 'NO_TRABAJADA';
 
   if (!trabajadaEnBimestre) {
     estado = 'NO_TRABAJADA';
-  } else if (estudiantesValidados === totalEstudiantes && totalEstudiantes > 0) {
-    estado = estudiantesConfirmados === totalEstudiantes ? 'VALIDADA' : 'CALCULADA';
+  } else if (resueltos === totalEstudiantes && totalEstudiantes > 0) {
+    estado = confirmados === totalEstudiantes ? 'VALIDADA' : 'CALCULADA';
   } else {
     estado = 'PENDIENTE_VALIDAR';
   }

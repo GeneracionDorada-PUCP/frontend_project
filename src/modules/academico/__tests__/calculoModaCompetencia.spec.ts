@@ -340,5 +340,65 @@ describe('Cálculo de Moda y Consolidación de Competencia (AC-H11)', () => {
     expect(est.esValidacionManual).toBe(false);
     expect(est.nivelFinal).toBe('A');
   });
+
+  it('cuenta a estudiantes exonerados como resueltos para el estado de la competencia', () => {
+    const estudiantes = [
+      consolidarEstudianteCompetencia({
+        matriculaId: 'm1',
+        nombres: 'Diego',
+        apellidoPaterno: 'Gómez',
+        apellidoMaterno: '',
+        documento: '71234568',
+        aportes: [
+          {
+            id: 'a1',
+            entregableId: 'e1',
+            entregableTitulo: 'Evidencia',
+            esPadre: false,
+            notaOriginal: 16,
+            nivelLogro: 'A',
+            estado: 'CALIFICADO',
+            peso: 1,
+          },
+        ],
+      }),
+      consolidarEstudianteCompetencia({
+        matriculaId: 'm2',
+        nombres: 'Patricia',
+        apellidoPaterno: 'Rosas',
+        apellidoMaterno: '',
+        documento: '77665544',
+        aportes: [
+          {
+            id: 'a2',
+            entregableId: 'e1',
+            entregableTitulo: 'Evidencia',
+            esPadre: false,
+            notaOriginal: null,
+            nivelLogro: null,
+            estado: 'EXONERADO',
+            peso: 1,
+          },
+        ],
+      }),
+    ];
+
+    const resumen = calcularResumenCompetencia({
+      competenciaId: 'comp-ef',
+      codigo: 'C1',
+      nombre: 'Se desenvuelve de manera autónoma',
+      descripcion: 'Motricidad',
+      cursosAportantes: ['Educación Física'],
+      totalEntregables: 1,
+      entregablesCompletados: 1,
+      estudiantes,
+    });
+
+    expect(resumen.totalEstudiantes).toBe(2);
+    expect(resumen.estudiantesValidados).toBe(1);
+    expect(resumen.exonerados).toBe(1);
+    expect(resumen.empatesCriticos).toBe(0);
+    expect(resumen.estado).toBe('CALCULADA');
+  });
 });
 

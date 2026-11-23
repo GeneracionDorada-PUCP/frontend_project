@@ -44,7 +44,7 @@ const metricas = computed(() => {
     0,
   );
   const validadosEval = lista.reduce(
-    (acc, c) => acc + (c.trabajadaEnBimestre ? c.estudiantesValidados : 0),
+    (acc, c) => acc + (c.trabajadaEnBimestre ? (c.estudiantesValidados + c.exonerados) : 0),
     0,
   );
   const porcentajeAvance = totalEstudiantesEval
@@ -231,13 +231,13 @@ const metricas = computed(() => {
 
             <div class="tarjeta-comp__col tarjeta-comp__col--avance">
               <small class="tarjeta-comp__col-etiqueta">
-                Resultados: {{ c.estudiantesValidados }}/{{ c.totalEstudiantes }} estudiantes
+                Resultados: {{ c.estudiantesValidados + c.exonerados }}/{{ c.totalEstudiantes }} estudiantes
               </small>
               <div class="tarjeta-comp__barra-wrap" aria-hidden="true">
                 <div
                   class="tarjeta-comp__barra-progreso"
                   :style="{
-                    width: `${c.totalEstudiantes ? Math.round((c.estudiantesValidados * 100) / c.totalEstudiantes) : 0}%`,
+                    width: `${c.totalEstudiantes ? Math.round(((c.estudiantesValidados + c.exonerados) * 100) / c.totalEstudiantes) : 0}%`,
                   }"
                 />
               </div>

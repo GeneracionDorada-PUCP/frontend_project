@@ -106,5 +106,63 @@ describe('DrawerDetalleCompetenciaEstudiante (AC-H11)', () => {
       observacion: 'Se acordó en reunión colegiada dar prevalencia al logro de Física.',
     });
   });
+
+  it('muestra la condición de exonerada oficial y botón Entendido sin exigir nivel', async () => {
+    const estudianteExoneradoMock: EstudianteConsolidacionCompetencia = {
+      matriculaId: 'm3',
+      nombres: 'Patricia',
+      apellidoPaterno: 'Rosas',
+      apellidoMaterno: '',
+      estudiante: 'Rosas, Patricia',
+      documento: '77665544',
+      aportes: [
+        {
+          id: 'a3',
+          entregableId: 'e3',
+          entregableTitulo: 'Actividad Física',
+          esPadre: false,
+          cursoNombre: 'Educación Física',
+          notaOriginal: null,
+          nivelLogro: null,
+          estado: 'EXONERADO',
+          peso: 1,
+        },
+      ],
+      modaSugerida: {
+        nivel: null,
+        esEmpate: false,
+        nivelesEmpate: [],
+        frecuencias: { AD: 0, A: 0, B: 0, C: 0 },
+        totalVotos: 0,
+        textoResumen: 'Exonerado sin nota',
+      },
+      nivelFinal: null,
+      estadoValidacion: 'EXONERADO',
+      esValidacionManual: false,
+      observacion: '',
+      ultimoDocente: null,
+      fechaModificacion: null,
+      bloqueadoPorPendiente: false,
+    };
+
+    const wrapper = mount(DrawerDetalleCompetenciaEstudiante, {
+      props: {
+        abierto: true,
+        estudiante: estudianteExoneradoMock,
+        competenciaNombre: 'Se desenvuelve de manera autónoma',
+        competenciaCodigo: 'C1',
+        periodoNombre: 'Bimestre 1',
+      },
+    });
+
+    expect(wrapper.text()).toContain('Estudiante Exonerada Oficialmente');
+    expect(wrapper.text()).toContain('Exonerado sin nota');
+    expect(wrapper.find('.selector-tarjetas-nivel').exists()).toBe(false);
+
+    const botonEntendido = wrapper.find('.drawer-panel__footer button');
+    expect(botonEntendido.text()).toBe('Entendido');
+    await botonEntendido.trigger('click');
+    expect(wrapper.emitted('update:abierto')?.[0]).toEqual([false]);
+  });
 });
 

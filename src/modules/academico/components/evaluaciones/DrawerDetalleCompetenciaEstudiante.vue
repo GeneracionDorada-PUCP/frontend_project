@@ -263,84 +263,106 @@ function handleGuardar(): void {
             3. Validación Docente Colegiada
           </h4>
 
-          <div class="selector-tarjetas-nivel" role="radiogroup" aria-label="Seleccionar nivel final de la competencia">
-            <button
-              v-for="opc in opcionesNivel"
-              :key="opc.valor"
-              type="button"
-              role="radio"
-              :aria-checked="nivelSeleccionado === opc.valor"
-              class="tarjeta-opc-nivel"
-              :class="{
-                'tarjeta-opc-nivel--seleccionada': nivelSeleccionado === opc.valor,
-                'tarjeta-opc-nivel--sugerida': estudiante.modaSugerida.nivel === opc.valor,
-              }"
-              :disabled="finalizada || estudiante.bloqueadoPorPendiente"
-              @click="nivelSeleccionado = opc.valor"
-            >
-              <div class="tarjeta-opc-nivel__top">
-                <span class="tarjeta-opc-nivel__letra">{{ opc.valor }}</span>
-                <span
-                  v-if="estudiante.modaSugerida.nivel === opc.valor"
-                  class="tarjeta-opc-nivel__tag-sugerido"
-                >
-                  Sugerido
+          <div v-if="estudiante.estadoValidacion === 'EXONERADO'" class="caja-exonerado-aviso">
+            <CheckCircle2 :size="20" class="caja-exonerado-aviso__icono" aria-hidden="true" />
+            <div class="caja-exonerado-aviso__texto">
+              <strong class="caja-exonerado-aviso__titulo">Estudiante Exonerada Oficialmente</strong>
+              <p class="caja-exonerado-aviso__desc">
+                La estudiante cuenta con una resolución de exoneración aprobada para esta área curricular.
+                Conforme a la normativa del MINEDU, su condición oficial es <strong>Exonerado sin nota</strong> y
+                no requiere ni admite asignación de niveles (AD, A, B o C).
+              </p>
+              <p class="caja-exonerado-aviso__sub">
+                Este resultado ya se encuentra definido y se consolidará de manera automática al guardar la consolidación del área.
+              </p>
+            </div>
+          </div>
+
+          <template v-else>
+            <div class="selector-tarjetas-nivel" role="radiogroup" aria-label="Seleccionar nivel final de la competencia">
+              <button
+                v-for="opc in opcionesNivel"
+                :key="opc.valor"
+                type="button"
+                role="radio"
+                :aria-checked="nivelSeleccionado === opc.valor"
+                class="tarjeta-opc-nivel"
+                :class="{
+                  'tarjeta-opc-nivel--seleccionada': nivelSeleccionado === opc.valor,
+                  'tarjeta-opc-nivel--sugerida': estudiante.modaSugerida.nivel === opc.valor,
+                }"
+                :disabled="finalizada || estudiante.bloqueadoPorPendiente"
+                @click="nivelSeleccionado = opc.valor"
+              >
+                <div class="tarjeta-opc-nivel__top">
+                  <span class="tarjeta-opc-nivel__letra">{{ opc.valor }}</span>
+                  <span
+                    v-if="estudiante.modaSugerida.nivel === opc.valor"
+                    class="tarjeta-opc-nivel__tag-sugerido"
+                  >
+                    Sugerido
+                  </span>
+                </div>
+                <strong class="tarjeta-opc-nivel__titulo">{{ opc.titulo }}</strong>
+                <small class="tarjeta-opc-nivel__sub">{{ opc.subtitulo }}</small>
+              </button>
+            </div>
+
+            <!-- Campo de Justificación Pedagógica -->
+            <div class="campo-justificacion">
+              <label for="justificacion-input" class="campo-justificacion__label">
+                Observación pedagógica o justificación colegiada:
+                <span v-if="requiereJustificacion" class="campo-justificacion__obligatorio">
+                  (Obligatorio: resuelve empate o difiere de la moda)
                 </span>
-              </div>
-              <strong class="tarjeta-opc-nivel__titulo">{{ opc.titulo }}</strong>
-              <small class="tarjeta-opc-nivel__sub">{{ opc.subtitulo }}</small>
-            </button>
-          </div>
+                <span v-else class="campo-justificacion__opcional">(Opcional)</span>
+              </label>
+              <textarea
+                id="justificacion-input"
+                v-model="justificacion"
+                rows="3"
+                class="campo-justificacion__textarea"
+                placeholder="Ingrese el sustento pedagógico analizado en la reunión técnica de área..."
+                :disabled="finalizada || estudiante.bloqueadoPorPendiente"
+              />
+            </div>
 
-          <!-- Campo de Justificación Pedagógica -->
-          <div class="campo-justificacion">
-            <label for="justificacion-input" class="campo-justificacion__label">
-              Observación pedagógica o justificación colegiada:
-              <span v-if="requiereJustificacion" class="campo-justificacion__obligatorio">
-                (Obligatorio: resuelve empate o difiere de la moda)
+            <div v-if="errorValidacion" class="drawer-error" role="alert">
+              <AlertTriangle :size="15" aria-hidden="true" />
+              <span>{{ errorValidacion }}</span>
+            </div>
+
+            <!-- Auditoría -->
+            <div v-if="estudiante.ultimoDocente" class="drawer-auditoria">
+              <Clock :size="13" aria-hidden="true" />
+              <span>
+                Última modificación por <strong>{{ estudiante.ultimoDocente }}</strong>
+                <template v-if="estudiante.fechaModificacion"> ({{ formatearFechaDocente(estudiante.fechaModificacion) }})</template>
               </span>
-              <span v-else class="campo-justificacion__opcional">(Opcional)</span>
-            </label>
-            <textarea
-              id="justificacion-input"
-              v-model="justificacion"
-              rows="3"
-              class="campo-justificacion__textarea"
-              placeholder="Ingrese el sustento pedagógico analizado en la reunión técnica de área..."
-              :disabled="finalizada || estudiante.bloqueadoPorPendiente"
-            />
-          </div>
-
-          <div v-if="errorValidacion" class="drawer-error" role="alert">
-            <AlertTriangle :size="15" aria-hidden="true" />
-            <span>{{ errorValidacion }}</span>
-          </div>
-
-          <!-- Auditoría -->
-          <div v-if="estudiante.ultimoDocente" class="drawer-auditoria">
-            <Clock :size="13" aria-hidden="true" />
-            <span>
-              Última modificación por <strong>{{ estudiante.ultimoDocente }}</strong>
-              <template v-if="estudiante.fechaModificacion"> ({{ formatearFechaDocente(estudiante.fechaModificacion) }})</template>
-            </span>
-          </div>
+            </div>
+          </template>
         </section>
       </div>
 
       <!-- Pie de acciones -->
       <footer class="drawer-panel__footer">
-        <BaseBoton variante="cancelar" @click="cerrar">
-          Cancelar
+        <BaseBoton v-if="estudiante.estadoValidacion === 'EXONERADO'" variante="primario" @click="cerrar">
+          Entendido
         </BaseBoton>
-        <BaseBoton
-          variante="primario"
-          :icono="CheckCircle2"
-          :deshabilitado="finalizada || estudiante.bloqueadoPorPendiente || guardando"
-          :cargando="guardando"
-          @click="handleGuardar"
-        >
-          {{ guardando ? 'Guardando...' : 'Guardar y validar resultado' }}
-        </BaseBoton>
+        <template v-else>
+          <BaseBoton variante="cancelar" @click="cerrar">
+            Cancelar
+          </BaseBoton>
+          <BaseBoton
+            variante="primario"
+            :icono="CheckCircle2"
+            :deshabilitado="finalizada || estudiante.bloqueadoPorPendiente || guardando"
+            :cargando="guardando"
+            @click="handleGuardar"
+          >
+            {{ guardando ? 'Guardando...' : 'Guardar y validar resultado' }}
+          </BaseBoton>
+        </template>
       </footer>
     </aside>
   </div>
@@ -476,6 +498,45 @@ function handleGuardar(): void {
   margin: var(--espaciado-xs) 0 0;
   font-size: var(--fuente-pequeno);
   line-height: 1.4;
+}
+
+/* Aviso de Exonerado */
+.caja-exonerado-aviso {
+  display: flex;
+  gap: var(--espaciado-md);
+  padding: var(--espaciado-lg) var(--espaciado-xl);
+  background: var(--color-exito-10);
+  border: 1px solid var(--color-exito-35);
+  border-left: 4px solid var(--color-exito);
+  border-radius: var(--radio-md);
+  color: var(--color-exito-texto);
+}
+
+.caja-exonerado-aviso__icono {
+  flex-shrink: 0;
+  color: var(--color-exito);
+  margin-top: 2px;
+}
+
+.caja-exonerado-aviso__titulo {
+  margin: 0;
+  font-size: var(--fuente-secundario);
+  font-weight: var(--peso-fuerte);
+  color: var(--color-texto);
+}
+
+.caja-exonerado-aviso__desc {
+  margin: var(--espaciado-xs) 0 0;
+  font-size: var(--fuente-pequeno);
+  line-height: 1.4;
+  color: var(--color-texto-secundario);
+}
+
+.caja-exonerado-aviso__sub {
+  margin: var(--espaciado-xs) 0 0;
+  font-size: var(--fuente-pequeno);
+  color: var(--color-exito-texto);
+  font-weight: var(--peso-enfasis);
 }
 
 /* Secciones */

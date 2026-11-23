@@ -40,7 +40,21 @@ describe('rutasAsistenciaPrivadas', () => {
     expect(rutasPlaceholder.some((r) => r.name === 'tutor-reportes-asistencia')).toBe(false);
   });
 
-  it('la asistencia del Director sigue como relleno', () => {
-    expect(rutasPlaceholder.map((r) => r.name)).toContain('director-asistencia');
+  it('declara tutor/asistencia/justificaciones para el rol Tutor, en el menú como Justificaciones', () => {
+    const justificaciones = rutasAsistenciaPrivadas.find(
+      (r) => r.name === 'tutor-asistencia-justificaciones',
+    );
+    const meta = justificaciones?.meta as MetaRuta;
+
+    expect(justificaciones?.path).toBe('tutor/asistencia/justificaciones');
+    expect(meta.roles).toEqual(['Tutor']);
+    expect(meta.titulo).toBe('Justificaciones');
+    expect(meta.menu).toBe(true);
+    expect(meta.orden).toBe(6);
+    expect(meta.icono).toBeDefined();
+  });
+
+  it('la asistencia del Director ya no existe como relleno', () => {
+    expect(rutasPlaceholder.map((r) => r.name)).not.toContain('director-asistencia');
   });
 });

@@ -36,6 +36,17 @@ export const rutasUsuariosPrivadas: RouteRecordRaw[] = [
     } satisfies MetaRuta,
   },
   {
+    // Alta de estudiantes separada de «Registrar persona»: sin roles ni cuenta de acceso
+    path: 'admin/personal-administrativo/estudiante/nuevo',
+    name: 'admin-personal-administrativo-estudiante-nuevo',
+    component: RegistrarPersonaView,
+    meta: {
+      titulo: 'Registrar estudiante',
+      roles: ['Administrador'],
+      menuActivo: 'admin-personal-administrativo',
+    } satisfies MetaRuta,
+  },
+  {
     path: 'admin/personal-administrativo/editar/:tipo/:id',
     name: 'admin-personal-administrativo-editar',
     component: EditarPersonaView,

@@ -97,7 +97,16 @@ describe('PersonalAdministrativoView: pestañas y registro', () => {
     },
   );
 
-  it('CA-21: ninguna pestaña ofrece otro botón de registrar', async () => {
+  it('CA-21: el botón «Registrar estudiante» abre el alta propia del estudiante', async () => {
+    const wrapper = montar();
+    await flushPromises();
+
+    await boton(wrapper, 'Registrar estudiante').trigger('click');
+
+    expect(push).toHaveBeenCalledWith({ name: 'admin-personal-administrativo-estudiante-nuevo' });
+  });
+
+  it('CA-21: la cabecera solo ofrece «Registrar estudiante» y «Registrar persona»', async () => {
     const wrapper = montar();
     await flushPromises();
 
@@ -107,7 +116,7 @@ describe('PersonalAdministrativoView: pestañas y registro', () => {
         .find((t) => t.text().includes(pestana))!
         .trigger('click');
       const registrar = wrapper.findAll('button').filter((b) => /Registrar/i.test(b.text()));
-      expect(registrar.map((b) => b.text())).toEqual(['Registrar persona']);
+      expect(registrar.map((b) => b.text())).toEqual(['Registrar estudiante', 'Registrar persona']);
     }
   });
 

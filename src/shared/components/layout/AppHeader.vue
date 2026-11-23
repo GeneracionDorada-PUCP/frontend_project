@@ -6,12 +6,26 @@ import { useRouter } from 'vue-router';
 interface Props {
   usuarioNombre: string;
   usuarioRol: string;
+  /** Roles entre los que se puede elegir; con menos de dos no se muestra el selector. */
+  rolesDisponibles?: readonly string[];
   anioEscolar?: string;
 }
 
-const props = defineProps<Props>();
+const props = withDefaults(defineProps<Props>(), {
+  rolesDisponibles: () => [],
+  anioEscolar: undefined,
+});
 
-const emit = defineEmits<{ abrirMenu: []; cerrarSesion: [] }>();
+const emit = defineEmits<{ abrirMenu: []; cerrarSesion: []; cambiarRol: [rol: string] }>();
+
+const puedeElegirRol = computed(() => props.rolesDisponibles.length > 1);
+
+function handleCambiarRol(evento: Event): void {
+  const rol = (evento.target as HTMLSelectElement).value;
+  if (rol !== props.usuarioRol) {
+    emit('cambiarRol', rol);
+  }
+}
 
 const router = useRouter();
 
@@ -50,6 +64,18 @@ function handleCerrarSesion(): void {
 
     <div class="app-header__sesion">
       <span v-if="anioEscolar" class="app-header__anio">{{ anioEscolar }}</span>
+
+      <label v-if="puedeElegirRol" class="app-header__selector-rol">
+        <span class="app-header__selector-etiqueta">Ver como</span>
+        <select
+          class="app-header__select"
+          aria-label="Elegir con qué rol ver el sistema"
+          :value="usuarioRol"
+          @change="handleCambiarRol"
+        >
+          <option v-for="rol in rolesDisponibles" :key="rol" :value="rol">{{ rol }}</option>
+        </select>
+      </label>
 
       <button
         type="button"
@@ -101,6 +127,33 @@ function handleCerrarSesion(): void {
 .app-header__anio {
   font-size: var(--texto-secundario);
   color: var(--color-texto-secundario);
+}
+
+.app-header__selector-rol {
+  display: flex;
+  align-items: center;
+  gap: var(--espacio-sm);
+}
+
+.app-header__selector-etiqueta {
+  font-size: var(--texto-secundario);
+  color: var(--color-texto-secundario);
+}
+
+.app-header__select {
+  height: var(--alto-control);
+  padding: 0 var(--espacio-sm);
+  font: inherit;
+  color: var(--color-texto);
+  background-color: var(--color-superficie);
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio);
+  cursor: pointer;
+}
+
+.app-header__select:focus-visible {
+  outline: 2px solid var(--color-primario);
+  outline-offset: 2px;
 }
 
 .app-header__usuario {
@@ -178,8 +231,13 @@ function handleCerrarSesion(): void {
 
   .app-header__nombre,
   .app-header__rol,
-  .app-header__anio {
+  .app-header__anio,
+  .app-header__selector-etiqueta {
     display: none;
+  }
+
+  .app-header__sesion {
+    gap: var(--espacio-md);
   }
 }
 </style>

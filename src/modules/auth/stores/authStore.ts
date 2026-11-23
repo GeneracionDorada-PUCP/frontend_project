@@ -6,6 +6,8 @@ import { authService } from '@/modules/auth/services/authService';
 import type { Usuario } from '@/modules/auth/types/Auth';
 
 const CLAVE_STORAGE_TOKEN = 'auth_token';
+/** Rol con el que la persona eligió ver el sistema; dura lo que la pestaña. */
+const CLAVE_STORAGE_ROL_ACTIVO = 'rol_activo';
 
 /**
  * Jerarquía de roles, del de mayor alcance al de menor. Sirve para elegir el rol principal de una
@@ -21,12 +23,45 @@ const JERARQUIA_ROLES = [
 ];
 
 /**
+ * Roles que se ven juntos: un tutor también es docente de sus cursos, así que al elegir uno se
+ * conservan las opciones del otro.
+ */
+const ROLES_QUE_VAN_JUNTOS: Readonly<Record<string, readonly string[]>> = {
+  Tutor: ['Docente'],
+  Docente: ['Tutor'],
+};
+
+/** Lee el rol elegido en la pestaña; sin almacenamiento disponible no hay rol elegido. */
+function leerRolElegido(): string | null {
+  try {
+    return sessionStorage.getItem(CLAVE_STORAGE_ROL_ACTIVO);
+  } catch {
+    return null;
+  }
+}
+
+/** Guarda (o borra, con `null`) el rol elegido en la pestaña. */
+function guardarRolElegido(rol: string | null): void {
+  try {
+    if (rol === null) {
+      sessionStorage.removeItem(CLAVE_STORAGE_ROL_ACTIVO);
+    } else {
+      sessionStorage.setItem(CLAVE_STORAGE_ROL_ACTIVO, rol);
+    }
+  } catch {
+    // Sin almacenamiento el rol elegido vale solo hasta recargar la página.
+  }
+}
+
+/**
  * Store de Pinia para la gestion del estado global de autenticacion y sesion del usuario.
  */
 // oxlint-disable-next-line max-lines-per-function -- el setup de Pinia reúne el estado y las acciones del módulo; cada acción interna sí cumple el límite.
 export const useAuthStore = defineStore('auth', () => {
   const usuario = ref<Usuario | null>(null);
   const token = ref<string | null>(null);
+  /** Rol que la persona eligió en la cabecera; `null` mientras no elija. */
+  const rolElegido = ref<string | null>(leerRolElegido());
 
   /** Indica si existe una sesion activa y validada en el cliente. */
   const estaAutenticado = computed<boolean>(() => {
@@ -44,10 +79,14 @@ export const useAuthStore = defineStore('auth', () => {
   });
 
   /**
-   * Rol primario para determinar vistas por defecto o jerarquia principal: el de mayor jerarquía
-   * entre los de la cuenta. Un rol que no está en la jerarquía queda después de los conocidos.
+   * Rol con el que se ve el sistema: el que la persona eligió en la cabecera si sigue siendo suyo;
+   * si no eligió, el de mayor jerarquía entre los de la cuenta. Un rol que no está en la jerarquía
+   * queda después de los conocidos.
    */
   const rolPrincipal = computed<string | null>(() => {
+    if (rolElegido.value !== null && roles.value.includes(rolElegido.value)) {
+      return rolElegido.value;
+    }
     const posicion = (rol: string): number => {
       const indice = JERARQUIA_ROLES.indexOf(rol);
       return indice === -1 ? JERARQUIA_ROLES.length : indice;
@@ -55,6 +94,35 @@ export const useAuthStore = defineStore('auth', () => {
     const ordenados = [...roles.value].sort((a, b) => posicion(a) - posicion(b));
     return ordenados[0] ?? null;
   });
+
+  /** La cuenta tiene más de un rol y puede elegir con cuál ver el sistema. */
+  const tieneVariosRoles = computed<boolean>(() => roles.value.length > 1);
+
+  /**
+   * Roles con los que se arma el menú: solo el rol con el que se ve el sistema (y el que va junto
+   * a él, como Tutor con Docente). Con un único rol son los de la cuenta.
+   */
+  const rolesVista = computed<string[]>(() => {
+    const activo = rolPrincipal.value;
+    if (!tieneVariosRoles.value || activo === null) {
+      return roles.value;
+    }
+    const juntos = ROLES_QUE_VAN_JUNTOS[activo] ?? [];
+    return roles.value.filter((rol) => rol === activo || juntos.includes(rol));
+  });
+
+  /**
+   * Cambia el rol con el que se ve el sistema. Un rol que la cuenta no tiene se ignora.
+   *
+   * @param rol uno de los roles de la cuenta
+   */
+  function elegirRol(rol: string): void {
+    if (!roles.value.includes(rol)) {
+      return;
+    }
+    rolElegido.value = rol;
+    guardarRolElegido(rol);
+  }
 
   /** Nombre completo formal unificando nombres y apellidos disponibles. */
   const nombreCompleto = computed<string>(() => {
@@ -76,6 +144,8 @@ export const useAuthStore = defineStore('auth', () => {
 
     token.value = respuesta.access_token;
     localStorage.setItem(CLAVE_STORAGE_TOKEN, respuesta.access_token);
+    rolElegido.value = null;
+    guardarRolElegido(null);
     usuario.value = respuesta.usuario;
   }
 
@@ -88,6 +158,8 @@ export const useAuthStore = defineStore('auth', () => {
   function limpiarSesion(tokenInvalido?: string): void {
     usuario.value = null;
     token.value = null;
+    rolElegido.value = null;
+    guardarRolElegido(null);
     // Las pestañas comparten el almacenamiento: si otra pestaña ya guardó un token distinto del que
     // falló (por ejemplo, otra cuenta), ese token no es de esta sesión y no se borra.
     if (
@@ -233,6 +305,9 @@ export const useAuthStore = defineStore('auth', () => {
     roles,
     refrescarUsuario,
     rolPrincipal,
+    tieneVariosRoles,
+    rolesVista,
+    elegirRol,
     nombreCompleto,
     login,
     logout,

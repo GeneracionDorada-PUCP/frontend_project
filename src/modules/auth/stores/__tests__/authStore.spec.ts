@@ -117,6 +117,60 @@ describe('useAuthStore', () => {
       }
     });
 
+    it('con varios roles permite elegir con cuál ver el sistema y el menú usa solo ese rol', async () => {
+      sessionStorage.clear();
+      vi.mocked(authService.login).mockResolvedValueOnce({
+        ...loginResponsePrueba,
+        usuario: { ...usuarioPrueba, roles: ['Apoderado', 'Administrador', 'Docente', 'Tutor'] },
+      });
+      const store = useAuthStore();
+      await store.login('multirol@colegio.edu.pe', 'clave');
+
+      expect(store.tieneVariosRoles).toBe(true);
+      expect(store.rolPrincipal).toBe('Administrador');
+      expect(store.rolesVista).toEqual(['Administrador']);
+
+      store.elegirRol('Apoderado');
+      expect(store.rolPrincipal).toBe('Apoderado');
+      expect(store.rolesVista).toEqual(['Apoderado']);
+
+      // Un tutor también es docente: al elegir uno se conservan las opciones del otro
+      store.elegirRol('Docente');
+      expect(store.rolesVista).toEqual(['Docente', 'Tutor']);
+
+      // Un rol que la cuenta no tiene se ignora
+      store.elegirRol('Director');
+      expect(store.rolPrincipal).toBe('Docente');
+    });
+
+    it('el rol elegido se recuerda en la pestaña y se olvida al cerrar sesión', async () => {
+      sessionStorage.clear();
+      vi.mocked(authService.login).mockResolvedValueOnce({
+        ...loginResponsePrueba,
+        usuario: { ...usuarioPrueba, roles: ['Docente', 'Apoderado'] },
+      });
+      const store = useAuthStore();
+      await store.login('multirol@colegio.edu.pe', 'clave');
+      store.elegirRol('Apoderado');
+
+      expect(sessionStorage.getItem('rol_activo')).toBe('Apoderado');
+
+      store.limpiarSesion();
+      expect(sessionStorage.getItem('rol_activo')).toBeNull();
+    });
+
+    it('con un solo rol no hay nada que elegir y el menú usa los roles de la cuenta', async () => {
+      vi.mocked(authService.login).mockResolvedValueOnce({
+        ...loginResponsePrueba,
+        usuario: { ...usuarioPrueba, roles: ['Docente'] },
+      });
+      const store = useAuthStore();
+      await store.login('docente@colegio.edu.pe', 'clave');
+
+      expect(store.tieneVariosRoles).toBe(false);
+      expect(store.rolesVista).toEqual(store.roles);
+    });
+
     it('propaga el error y mantiene el state intacto si el login falla', async () => {
       vi.mocked(authService.login).mockRejectedValueOnce(new Error('Credenciales incorrectas'));
       const store = useAuthStore();

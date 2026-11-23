@@ -250,11 +250,11 @@ describe('PersonalAdministrativoView: menú de más acciones por fila (TR-H18)',
     wrapper.unmount();
   });
 
-  it('CA-62: la fila de un estudiante solo trae «Ver Ficha», sin menú', async () => {
+  it('CA-62: la fila de un estudiante trae «Ver Ficha» y su matrícula, sin menú', async () => {
     const wrapper = await montar('estudiante');
 
     const botones = wrapper.get('tbody tr').findAll('button');
-    expect(botones.map((b) => b.text())).toEqual(['Ver Ficha']);
+    expect(botones.map((b) => b.text())).toEqual(['Ver Ficha', 'Iniciar matrícula']);
     expect(wrapper.find('button[aria-haspopup="menu"]').exists()).toBe(false);
     wrapper.unmount();
   });

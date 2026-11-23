@@ -41,6 +41,8 @@ export interface EstadoCuenta {
   grado: string | null;
   seccion: string | null;
   porcentajeDescuento: number;
+  /** Motivo del descuento (AD-H04); visible para el apoderado. */
+  motivoDescuento: string | null;
   matricula: Cobro[];
   pensiones: Cobro[];
   actividades: Cobro[];
@@ -55,6 +57,8 @@ export interface DetalleCobro extends Cobro {
   grado: string | null;
   seccion: string | null;
   porcentajeDescuento: number;
+  /** Motivo del descuento (AD-H04); visible para el apoderado. */
+  motivoDescuento: string | null;
   fechaRegistro: string;
   diasRestantes: number;
 }

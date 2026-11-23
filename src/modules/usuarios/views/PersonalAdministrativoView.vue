@@ -26,6 +26,13 @@ import ModalGestionarRoles from '../components/ModalGestionarRoles.vue';
 import TablaApoderados from '../components/personal/TablaApoderados.vue';
 import TablaDocentes from '../components/personal/TablaDocentes.vue';
 import TablaEstudiantes from '../components/personal/TablaEstudiantes.vue';
+import ModalIniciarMatricula from '@/modules/matricula/components/ModalIniciarMatricula.vue';
+import { useMatriculaStore } from '@/modules/matricula/stores/matriculaStore';
+import type {
+  MatriculaIniciada,
+  SituacionMatriculaEstudiante,
+} from '@/modules/matricula/types/Matricula';
+import { useToast } from '@/shared/composables/useToast';
 import { usuariosService } from '../services/usuariosService';
 import { useCatalogosUsuariosStore } from '../stores/catalogosUsuariosStore';
 import { useListasPersonasStore } from '../stores/listasPersonasStore';
@@ -346,6 +353,63 @@ function irARegistrarPersona(): void {
   void router.push({ name: 'admin-personal-administrativo-nuevo' });
 }
 
+function irARegistrarEstudiante(): void {
+  void router.push({ name: 'admin-personal-administrativo-estudiante-nuevo' });
+}
+
+// --- MATRÍCULA DE ESTUDIANTES REGISTRADOS (admisión) ---
+const matriculaStore = useMatriculaStore();
+const toast = useToast();
+const situacionesMatricula = ref<Record<string, SituacionMatriculaEstudiante>>({});
+const estudianteAMatricular = ref<EstudianteItem | null>(null);
+const mostrarIniciarMatricula = ref(false);
+
+/** Consulta si cada estudiante de la página puede iniciar o agregar una matrícula. */
+async function cargarSituacionesMatricula(): Promise<void> {
+  const ids = estudiantesPaginados.value.map((e) => e.id);
+  if (ids.length === 0) {
+    return;
+  }
+  try {
+    const situaciones = await matriculaStore.consultarSituacionEstudiantes(ids);
+    situacionesMatricula.value = {
+      ...situacionesMatricula.value,
+      ...Object.fromEntries(situaciones.map((s) => [s.estudianteId, s])),
+    };
+  } catch {
+    // Sin la situación, los botones quedan deshabilitados; el listado sigue disponible
+  }
+}
+
+function abrirIniciarMatricula(estudiante: EstudianteItem): void {
+  estudianteAMatricular.value = estudiante;
+  mostrarIniciarMatricula.value = true;
+}
+
+function alIniciarMatricula(matricula: MatriculaIniciada): void {
+  toast.exito(
+    `Matrícula ${matricula.anio} iniciada en ${matricula.grado}. El apoderado ya puede completar la ficha.`,
+  );
+  const id = estudianteAMatricular.value?.id;
+  if (id) {
+    const resto = { ...situacionesMatricula.value };
+    delete resto[id];
+    situacionesMatricula.value = resto;
+  }
+  void cargarSituacionesMatricula();
+}
+
+watch(
+  () =>
+    tabActivo.value === 'estudiante' ? estudiantesPaginados.value.map((e) => e.id).join() : '',
+  (ids) => {
+    if (ids) {
+      void cargarSituacionesMatricula();
+    }
+  },
+  { immediate: true },
+);
+
 function abrirDetalle(item: DocenteItem | EstudianteItem | ApoderadoItem): void {
   personaSeleccionada.value = item;
   modalDetalleAbierto.value = true;
@@ -497,6 +561,9 @@ const pestanas = computed<Pestana[]>(() => [
       subtitulo="Gestión centralizada de docentes, estudiantes y apoderados de la institución educativa."
     >
       <template #acciones>
+        <BaseBoton variante="secundario" :icono="GraduationCap" @click="irARegistrarEstudiante">
+          Registrar estudiante
+        </BaseBoton>
         <BaseBoton variante="primario" @click="irARegistrarPersona" :icono="UserPlus">
           Registrar persona
         </BaseBoton>
@@ -644,7 +711,17 @@ const pestanas = computed<Pestana[]>(() => [
         :estudiantes="estudiantesPaginados"
         :total="estudiantesFiltrados.length"
         :hay-filtros="Boolean(busqueda || filtroEstadoEstudiante !== 'todos')"
+        :situaciones="situacionesMatricula"
         @ver-ficha="abrirDetalle"
+        @iniciar-matricula="abrirIniciarMatricula"
+      />
+      <ModalIniciarMatricula
+        v-if="estudianteAMatricular"
+        v-model="mostrarIniciarMatricula"
+        :estudiante-id="estudianteAMatricular.id"
+        :nombre-estudiante="formatearNombre(estudianteAMatricular.persona)"
+        :situacion="situacionesMatricula[estudianteAMatricular.id]"
+        @iniciada="alIniciarMatricula"
       />
 
       <!-- CONTENIDO: TAB APODERADOS -->

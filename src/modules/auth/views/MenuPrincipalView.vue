@@ -9,6 +9,7 @@ import {
   ClipboardList,
   CreditCard,
   Shield,
+  Sparkles,
   UserCog,
 } from '@lucide/vue';
 
@@ -34,13 +35,6 @@ const moduloEnConstruccion = ref<string | null>(null);
 
 const TARJETAS_DIRECTOR: TarjetaAcceso[] = [
   {
-    id: 'mis-cursos',
-    titulo: 'Mis cursos',
-    descripcion: 'Consulta y gestión de asignaturas y contenidos curriculares.',
-    icono: BookOpen,
-    ruta: { name: 'director-mis-cursos' },
-  },
-  {
     id: 'evaluaciones',
     titulo: 'Evaluaciones/Notas',
     descripcion: 'Consolidación de notas, actas oficiales y rendimiento académico.',
@@ -48,11 +42,11 @@ const TARJETAS_DIRECTOR: TarjetaAcceso[] = [
     ruta: { name: 'director-evaluaciones-notas' },
   },
   {
-    id: 'asistencia',
-    titulo: 'Asistencia',
-    descripcion: 'Supervisión y control de asistencia de personal y estudiantes.',
-    icono: ClipboardCheck,
-    ruta: { name: 'director-asistencia' },
+    id: 'situacion-promocion',
+    titulo: 'Situación y promoción',
+    descripcion: 'Consulta de resultados anuales y determinación de la promoción escolar.',
+    icono: Sparkles,
+    ruta: { name: 'director-situacion-promocion' },
   },
   {
     id: 'administracion',
@@ -93,6 +87,13 @@ const TARJETAS_ADMINISTRADOR: TarjetaAcceso[] = [
     ruta: { name: 'admin-pagos' },
   },
   {
+    id: 'libreta-notas',
+    titulo: 'Libreta de notas',
+    descripcion: 'Consulta de libretas de calificaciones y rendimiento por sección.',
+    icono: BarChart3,
+    ruta: { name: 'admin-libreta-notas' },
+  },
+  {
     id: 'usuarios',
     titulo: 'Personal Administrativo',
     descripcion: 'Registro de personal administrativo y credenciales.',
@@ -121,6 +122,7 @@ const TARJETAS_DOCENTE: TarjetaAcceso[] = [
     titulo: 'Horarios',
     descripcion: 'Consulta de horarios semanales y asignación de aulas.',
     icono: Calendar,
+    ruta: { name: 'docente-horario' },
   },
 ];
 
@@ -148,7 +150,7 @@ const TARJETAS_TUTOR: TarjetaAcceso[] = [
   },
   {
     id: 'asistencia',
-    titulo: 'Asistencia',
+    titulo: 'Asistencia de mi tutoría',
     descripcion: 'Toma de asistencia diaria y registro de justificaciones de la sección.',
     icono: ClipboardCheck,
     ruta: { name: 'tutor-asistencia' },
@@ -158,45 +160,19 @@ const TARJETAS_TUTOR: TarjetaAcceso[] = [
     titulo: 'Horarios',
     descripcion: 'Consulta de la matriz de horarios de la sección a cargo.',
     icono: Calendar,
+    ruta: { name: 'docente-horario' },
   },
 ];
 
-const TARJETAS_ESTUDIANTE: TarjetaAcceso[] = [
-  {
-    id: 'evaluaciones',
-    titulo: 'Evaluaciones/Notas',
-    descripcion: 'Consulta de calificaciones bimestrales, entregables y libreta de notas.',
-    icono: BarChart3,
-  },
-  {
-    id: 'horarios',
-    titulo: 'Horarios',
-    descripcion: 'Consulta del horario de clases semanal de la sección.',
-    icono: Calendar,
-  },
-];
+const TARJETAS_ESTUDIANTE: TarjetaAcceso[] = [];
 
 const TARJETAS_APODERADO: TarjetaAcceso[] = [
   {
     id: 'evaluaciones',
-    titulo: 'Evaluaciones/Notas',
+    titulo: 'Libreta de mi representado',
     descripcion: 'Seguimiento académico y calificaciones de sus representados.',
     icono: BarChart3,
     ruta: { name: 'apoderado-libreta' },
-  },
-  {
-    id: 'asistencia',
-    titulo: 'Asistencia',
-    descripcion: 'Asistencia, tardanzas y justificaciones de sus representados.',
-    icono: ClipboardCheck,
-    ruta: { name: 'apoderado-asistencia' },
-  },
-  {
-    id: 'horario',
-    titulo: 'Horario',
-    descripcion: 'Horario de clases de la sección de cada representado.',
-    icono: Calendar,
-    ruta: { name: 'apoderado-horario' },
   },
   {
     id: 'matricula',

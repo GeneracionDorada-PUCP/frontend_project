@@ -46,7 +46,12 @@ describe('MenuPrincipalView', () => {
     const wrapper = montar();
 
     const titulos = wrapper.findAll('.tarjeta-dashboard__titulo').map((t) => t.text());
-    expect(titulos).toEqual(['Mis cursos', 'Evaluaciones/Notas', 'Asistencia', 'Configuración','Pagos']);
+    expect(titulos).toEqual([
+      'Evaluaciones/Notas',
+      'Situación y promoción',
+      'Configuración',
+      'Pagos',
+    ]);
   });
 
   it('muestra las tarjetas correspondientes al rol Administrador', () => {
@@ -54,7 +59,13 @@ describe('MenuPrincipalView', () => {
     const wrapper = montar();
 
     const titulos = wrapper.findAll('.tarjeta-dashboard__titulo').map((t) => t.text());
-    expect(titulos).toEqual(['Matrícula', 'Horarios', 'Cobros adicionales', 'Personal Administrativo']);
+    expect(titulos).toEqual([
+      'Matrícula',
+      'Horarios',
+      'Cobros adicionales',
+      'Libreta de notas',
+      'Personal Administrativo',
+    ]);
   });
 
   it('muestra las tarjetas correspondientes al rol Docente', () => {
@@ -102,17 +113,23 @@ describe('MenuPrincipalView', () => {
     const wrapper = montar();
 
     const titulos = wrapper.findAll('.tarjeta-dashboard__titulo').map((t) => t.text());
-    expect(titulos).toEqual(['Mis cursos', 'Evaluaciones/Notas', 'Libreta de mi sección', 'Asistencia', 'Horarios']);
+    expect(titulos).toEqual([
+      'Mis cursos',
+      'Evaluaciones/Notas',
+      'Libreta de mi sección',
+      'Asistencia de mi tutoría',
+      'Horarios',
+    ]);
   });
 
-  it('como Tutor, la tarjeta Asistencia lleva a la asistencia diaria', async () => {
+  it('como Tutor, la tarjeta Asistencia de mi tutoría lleva a la asistencia diaria', async () => {
     configurarSesion('Tutor');
     const pushSpy = vi.spyOn(router, 'push').mockResolvedValue(undefined);
     const wrapper = montar();
 
     const tarjeta = wrapper
       .findAll('.tarjeta-dashboard')
-      .find((t) => t.find('.tarjeta-dashboard__titulo').text() === 'Asistencia');
+      .find((t) => t.find('.tarjeta-dashboard__titulo').text() === 'Asistencia de mi tutoría');
     expect(tarjeta).toBeDefined();
     await tarjeta!.trigger('click');
 
@@ -125,7 +142,8 @@ describe('MenuPrincipalView', () => {
     const wrapper = montar();
 
     const titulos = wrapper.findAll('.tarjeta-dashboard__titulo').map((t) => t.text());
-    expect(titulos).toEqual(['Evaluaciones/Notas', 'Horarios']);
+    expect(titulos).toEqual([]);
+    expect(wrapper.text()).toContain('No hay accesos directos configurados para el rol «Estudiante»');
   });
 
   it('muestra las tarjetas correspondientes al rol Apoderado', () => {
@@ -134,29 +152,30 @@ describe('MenuPrincipalView', () => {
 
     const titulos = wrapper.findAll('.tarjeta-dashboard__titulo').map((t) => t.text());
     expect(titulos).toEqual([
-      'Evaluaciones/Notas',
-      'Asistencia',
-      'Horario',
+      'Libreta de mi representado',
       'Matrícula',
       'Pagos y pensiones',
     ]);
   });
 
-  it('lleva Mis cursos del Director a su sección', async () => {
+  it('lleva Situación y promoción del Director a su pantalla', async () => {
     configurarSesion('Director');
     const pushSpy = vi.spyOn(router, 'push').mockResolvedValue(undefined);
     const wrapper = montar();
 
-    const primeraTarjeta = wrapper.find('.tarjeta-dashboard');
-    await primeraTarjeta.trigger('click');
+    const tarjeta = wrapper
+      .findAll('.tarjeta-dashboard')
+      .find((item) => item.find('.tarjeta-dashboard__titulo').text() === 'Situación y promoción');
+    expect(tarjeta).toBeDefined();
+    await tarjeta!.trigger('click');
 
-    expect(pushSpy).toHaveBeenCalledWith({ name: 'director-mis-cursos' });
+    expect(pushSpy).toHaveBeenCalledWith({ name: 'director-situacion-promocion' });
     expect(wrapper.text()).not.toContain('se encuentra en construcción');
   });
 
   it.each([
     ['Evaluaciones/Notas', 'director-evaluaciones-notas'],
-    ['Asistencia', 'director-asistencia'],
+    ['Situación y promoción', 'director-situacion-promocion'],
   ])('lleva %s del Director a su sección', async (titulo, ruta) => {
     configurarSesion('Director');
     const pushSpy = vi.spyOn(router, 'push').mockResolvedValue(undefined);
@@ -169,6 +188,50 @@ describe('MenuPrincipalView', () => {
     await tarjeta!.trigger('click');
 
     expect(pushSpy).toHaveBeenCalledWith({ name: ruta });
+  });
+
+  it('navega a horario al hacer clic en Horarios como Docente', async () => {
+    configurarSesion('Docente');
+    const pushSpy = vi.spyOn(router, 'push').mockResolvedValue(undefined);
+    const wrapper = montar();
+
+    const tarjeta = wrapper
+      .findAll('.tarjeta-dashboard')
+      .find((item) => item.find('.tarjeta-dashboard__titulo').text() === 'Horarios');
+    expect(tarjeta).toBeDefined();
+    await tarjeta!.trigger('click');
+
+    expect(pushSpy).toHaveBeenCalledWith({ name: 'docente-horario' });
+  });
+
+  it('navega a libreta de notas al hacer clic en Libreta de notas como Administrador', async () => {
+    configurarSesion('Administrador');
+    const pushSpy = vi.spyOn(router, 'push').mockResolvedValue(undefined);
+    const wrapper = montar();
+
+    const tarjeta = wrapper
+      .findAll('.tarjeta-dashboard')
+      .find((item) => item.find('.tarjeta-dashboard__titulo').text() === 'Libreta de notas');
+    expect(tarjeta).toBeDefined();
+    await tarjeta!.trigger('click');
+
+    expect(pushSpy).toHaveBeenCalledWith({ name: 'admin-libreta-notas' });
+  });
+
+  it('navega a libreta al hacer clic en Libreta de mi representado como Apoderado', async () => {
+    configurarSesion('Apoderado');
+    const pushSpy = vi.spyOn(router, 'push').mockResolvedValue(undefined);
+    const wrapper = montar();
+
+    const tarjeta = wrapper
+      .findAll('.tarjeta-dashboard')
+      .find(
+        (item) => item.find('.tarjeta-dashboard__titulo').text() === 'Libreta de mi representado',
+      );
+    expect(tarjeta).toBeDefined();
+    await tarjeta!.trigger('click');
+
+    expect(pushSpy).toHaveBeenCalledWith({ name: 'apoderado-libreta' });
   });
 
   it('navega a la configuración académica al hacer clic en Configuración', async () => {
@@ -191,6 +254,7 @@ describe('MenuPrincipalView', () => {
     ['Mis cursos', 'docente-rendimiento'],
     ['Evaluaciones/Notas', 'docente-entregables'],
     ['Libreta de mi sección', 'docente-libreta'],
+    ['Horarios', 'docente-horario'],
   ])('lleva %s del Tutor a su sección', async (titulo, ruta) => {
     configurarSesion('Tutor');
     const pushSpy = vi.spyOn(router, 'push').mockResolvedValue(undefined);

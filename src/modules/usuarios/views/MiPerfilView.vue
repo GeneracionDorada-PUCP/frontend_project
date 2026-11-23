@@ -19,7 +19,6 @@ import BaseAlerta from '@/shared/components/feedback/BaseAlerta.vue';
 import BaseLoader from '@/shared/components/feedback/BaseLoader.vue';
 import BaseBoton from '@/shared/components/forms/BaseBoton.vue';
 import BaseInput from '@/shared/components/forms/BaseInput.vue';
-import PageHeader from '@/shared/components/layout/PageHeader.vue';
 import { useErrorApi } from '@/shared/composables/useErrorApi';
 import { useToast } from '@/shared/composables/useToast';
 
@@ -180,11 +179,6 @@ onMounted(() => {
 
 <template>
   <section class="mi-perfil">
-    <PageHeader
-      titulo="Mi Perfil"
-      subtitulo="Consulta tu información personal registrada y mantén actualizados tus datos de contacto."
-    />
-
     <BaseAlerta
       v-if="errorApi"
       :tipo="tipoAlerta"

@@ -1,4 +1,4 @@
-import { mount, RouterLinkStub } from '@vue/test-utils';
+import { mount } from '@vue/test-utils';
 import { describe, expect, it } from 'vitest';
 
 import PageHeader from '../PageHeader.vue';
@@ -7,7 +7,6 @@ function montar(props: Record<string, unknown> = {}, slots: Record<string, strin
   return mount(PageHeader, {
     props: { titulo: 'Armado de horarios', ...props },
     slots,
-    global: { stubs: { RouterLink: RouterLinkStub } },
   });
 }
 
@@ -23,42 +22,6 @@ describe('PageHeader', () => {
 
     const conSubtitulo = montar({ subtitulo: 'Sección 3A' });
     expect(conSubtitulo.find('.page-header__subtitulo').text()).toBe('Sección 3A');
-  });
-
-  it('no dibuja la ruta de navegación si no hay migas', () => {
-    expect(montar().find('nav').exists()).toBe(false);
-  });
-
-  it('dibuja las migas con enlace salvo la última, que marca la página actual', () => {
-    const cabecera = montar({
-      migas: [
-        { etiqueta: 'Inicio', destino: '/' },
-        { etiqueta: 'Horarios', destino: '/horarios' },
-        { etiqueta: 'Armado' },
-      ],
-    });
-
-    const enlaces = cabecera.findAllComponents(RouterLinkStub);
-    expect(enlaces).toHaveLength(2);
-    expect(enlaces[0]!.props('to')).toBe('/');
-    expect(enlaces[1]!.props('to')).toBe('/horarios');
-
-    const actual = cabecera.find('[aria-current="page"]');
-    expect(actual.text()).toBe('Armado');
-    expect(cabecera.findAll('.page-header__separador')).toHaveLength(2);
-  });
-
-  it('una miga intermedia sin destino se muestra como texto', () => {
-    const cabecera = montar({
-      migas: [
-        { etiqueta: 'Inicio', destino: '/' },
-        { etiqueta: 'Horarios' },
-        { etiqueta: 'Armado' },
-      ],
-    });
-
-    expect(cabecera.findAllComponents(RouterLinkStub)).toHaveLength(1);
-    expect(cabecera.text()).toContain('Horarios');
   });
 
   it('muestra el badge y las acciones recibidos en los slots', () => {

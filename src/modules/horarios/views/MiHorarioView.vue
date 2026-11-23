@@ -79,7 +79,6 @@ onMounted(() => store.cargar());
     <PageHeader
       titulo="Mi horario"
       subtitulo="Sus clases de la semana, según los horarios aprobados."
-      :migas="[{ etiqueta: 'Inicio', destino: { name: 'inicio' } }, { etiqueta: 'Mi horario' }]"
     />
 
     <div class="mi-horario__cuerpo">

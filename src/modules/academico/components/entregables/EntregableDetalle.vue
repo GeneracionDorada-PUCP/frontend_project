@@ -166,7 +166,7 @@ onBeforeUnmount(() => dialogo.value?.close());
         <div v-if="padre" class="detalle-padre">
           <span class="detalle-etiqueta">Padre inmediato</span>
           <p class="padre-nombre">{{ padre.nombre }}</p>
-          <BaseBoton variante="secundario" :icono="ArrowLeft" @click="emit('navegar', padre)">
+          <BaseBoton variante="texto" :icono="ArrowLeft" @click="emit('navegar', padre)">
             Volver al padre
           </BaseBoton>
         </div>

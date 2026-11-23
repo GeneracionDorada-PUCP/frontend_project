@@ -11,6 +11,8 @@ import { configuracionFinancieraService } from '@/modules/financiero/services/co
 import type { AnioEscolar } from '@/modules/estructura-escolar/types/EstructuraEscolar';
 import { obtenerCodigoError } from '@/shared/api/errores';
 import BaseAlerta from '@/shared/components/feedback/BaseAlerta.vue';
+import BaseLoader from '@/shared/components/feedback/BaseLoader.vue';
+import PageHeader from '@/shared/components/layout/PageHeader.vue';
 
 type EstadoBloque = 'cargando' | 'sin-configurar' | 'disponible' | 'error';
 
@@ -220,14 +222,12 @@ watch(
 
 <template>
   <section v-if="esPanel" class="administracion">
-    <header class="administracion__encabezado">
-      <p class="administracion__eyebrow">Dirección</p>
-      <h1>Configuración</h1>
-      <p>Resumen de configuraciones institucionales.</p>
-      <p v-if="anioActivo" class="administracion__anio">{{ tituloAnio }}</p>
-    </header>
+    <PageHeader
+      titulo="Configuración"
+      :subtitulo="anioActivo ? `Resumen de configuraciones institucionales · ${tituloAnio}` : 'Resumen de configuraciones institucionales.'"
+    />
 
-    <BaseAlerta v-if="cargando" tipo="info">Cargando el resumen institucional…</BaseAlerta>
+    <BaseLoader v-if="cargando" texto="Cargando el resumen institucional…" tamano="pagina" />
     <BaseAlerta v-else-if="errorGeneral" tipo="advertencia">{{ errorGeneral }}</BaseAlerta>
 
     <div v-else-if="anioActivo" class="administracion__grilla">

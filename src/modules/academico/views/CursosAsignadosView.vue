@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { ArrowRight, BookOpen, LoaderCircle } from '@lucide/vue';
+import { ArrowRight, BookOpen } from '@lucide/vue';
+import BaseLoader from '@/shared/components/feedback/BaseLoader.vue';
 import PageHeader from '@/shared/components/layout/PageHeader.vue';
 import BaseBoton from '@/shared/components/forms/BaseBoton.vue';
 import BaseInput from '@/shared/components/forms/BaseInput.vue';
@@ -166,9 +167,7 @@ async function handleIngresarCurso(asignacionCursoId: string): Promise<void> {
       </template>
     </PageHeader>
 
-    <div v-if="cargando" class="academico-panel academico-cargando" role="status">
-      <LoaderCircle :size="22" aria-hidden="true" /> Cargando cursos asignados...
-    </div>
+    <BaseLoader v-if="cargando" texto="Cargando cursos asignados..." tamano="seccion" />
 
     <BaseAlerta v-else-if="mensaje" tipo="error">
       <p>{{ mensaje }}</p>

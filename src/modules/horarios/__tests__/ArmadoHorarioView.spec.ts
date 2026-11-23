@@ -68,18 +68,10 @@ describe('ArmadoHorarioView', () => {
     expect(vista.text()).toContain('Sin horas definidas');
   });
 
-  it('la ruta de navegación es Inicio > Horarios > la sección, con Horarios como enlace', async () => {
+  it('muestra el encabezado con el título de la sección', async () => {
     const vista = await montar(vistaDePrueba());
 
-    const migas = vista.findAll('.page-header__miga');
-
-    expect(migas.map((m) => m.text())).toEqual([
-      'Inicio',
-      'Horarios',
-      '1.° de Secundaria · Sección A',
-    ]);
-    expect(migas[1]?.find('a').attributes('href')).toBe('/admin/horarios');
-    expect(vista.find('[aria-current="page"]').text()).toBe('1.° de Secundaria · Sección A');
+    expect(vista.find('h1').text()).toBe('1.° de Secundaria · Sección A');
   });
 
   it('si la sección no tiene horario ofrece crearlo y lo crea en borrador', async () => {

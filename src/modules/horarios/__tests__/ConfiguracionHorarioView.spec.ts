@@ -120,24 +120,10 @@ describe('ConfiguracionHorarioView: carga', () => {
     expect(configuracionHorarioService.guardar).not.toHaveBeenCalled();
   });
 
-  it('muestra el encabezado y la ruta de navegación', async () => {
+  it('muestra el encabezado', async () => {
     const { wrapper } = await montar();
 
     expect(wrapper.find('h1').text()).toBe('Configuración de horario');
-    expect(wrapper.findAll('.page-header__miga').map((m) => m.text())).toEqual([
-      'Inicio',
-      'Configuración',
-      'Configuración de horario',
-    ]);
-  });
-
-  it('las migas llevan a Configuración y ya no pasan por el armado de horarios', async () => {
-    const { wrapper } = await montar();
-
-    const enlaces = wrapper.findAll('.page-header__enlace').map((a) => a.attributes('href'));
-
-    expect(enlaces).toContain('/director/administracion');
-    expect(enlaces).not.toContain('/admin/horarios');
   });
 
   it('mientras se pide la jornada del año muestra la carga en lugar del formulario', async () => {

@@ -1,14 +1,16 @@
 <script setup lang="ts">
 import { computed, reactive, ref, watch } from 'vue';
 import { storeToRefs } from 'pinia';
-import { ArrowLeft, CircleCheck } from '@lucide/vue';
+import { CircleCheck } from '@lucide/vue';
 import { useRoute, useRouter } from 'vue-router';
 
 import BaseAlerta from '@/shared/components/feedback/BaseAlerta.vue';
+import BotonVolver from '@/shared/components/layout/BotonVolver.vue';
 import BaseLoader from '@/shared/components/feedback/BaseLoader.vue';
 import BaseBoton from '@/shared/components/forms/BaseBoton.vue';
 import BaseInput from '@/shared/components/forms/BaseInput.vue';
 import BaseSelect from '@/shared/components/forms/BaseSelect.vue';
+import PageHeader from '@/shared/components/layout/PageHeader.vue';
 import type { OpcionSelect } from '@/shared/components/forms/tipos';
 
 import SeleccionCursos from '../components/SeleccionCursos.vue';
@@ -245,19 +247,15 @@ async function guardar(): Promise<void> {
 
 <template>
   <section class="editar-persona">
-    <RouterLink :to="{ name: 'admin-personal-administrativo' }" class="volver">
-      <ArrowLeft aria-hidden="true" /> Volver a Personal administrativo
-    </RouterLink>
+    <BotonVolver
+      :destino="{ name: 'admin-personal-administrativo' }"
+      texto="Volver a Personal administrativo"
+    />
 
-    <header class="encabezado">
-      <h1>{{ tipo ? TITULO_POR_TIPO[tipo] : 'Editar persona' }}</h1>
-      <p v-if="formulario.nombres">
-        {{ formulario.nombres }} {{ formulario.apellidoPaterno }}
-        <template v-if="esDocente && formulario.codigoDocente">
-          · {{ formulario.codigoDocente }}
-        </template>
-      </p>
-    </header>
+    <PageHeader
+      :titulo="tipo ? TITULO_POR_TIPO[tipo] : 'Editar persona'"
+      :subtitulo="formulario.nombres ? `${formulario.nombres} ${formulario.apellidoPaterno}${esDocente && formulario.codigoDocente ? ` · ${formulario.codigoDocente}` : ''}` : undefined"
+    />
 
     <BaseAlerta v-if="!tipo" tipo="error"
       >No se reconoce el tipo de persona que desea editar.</BaseAlerta

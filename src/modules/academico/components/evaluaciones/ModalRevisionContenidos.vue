@@ -2,6 +2,7 @@
 import { computed } from 'vue';
 import {
   AlertTriangle,
+  ArrowLeft,
   Award,
   CheckCircle2,
   Clock,
@@ -253,7 +254,7 @@ function handleProcederFinalizacion(): void {
 
       <!-- Pie de acciones -->
       <footer class="revision-contenidos__pie">
-        <BaseBoton variante="secundario" @click="abierto = false">
+        <BaseBoton variante="texto" :icono="ArrowLeft" @click="abierto = false">
           Volver a contenidos
         </BaseBoton>
 

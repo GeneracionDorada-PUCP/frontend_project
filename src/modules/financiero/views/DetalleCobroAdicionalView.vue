@@ -1,13 +1,16 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { ArrowLeft, Receipt } from '@lucide/vue';
+import { Receipt } from '@lucide/vue';
+
+import BotonVolver from '@/shared/components/layout/BotonVolver.vue';
 
 import BaseAvatar from '@/shared/components/data/BaseAvatar.vue';
 import BaseCardKPI from '@/shared/components/data/BaseCardKPI.vue';
 import BaseDato from '@/shared/components/data/BaseDato.vue';
 import BaseAlerta from '@/shared/components/feedback/BaseAlerta.vue';
 import BaseLoader from '@/shared/components/feedback/BaseLoader.vue';
+import PageHeader from '@/shared/components/layout/PageHeader.vue';
 import BaseBoton from '@/shared/components/forms/BaseBoton.vue';
 import BaseInput from '@/shared/components/forms/BaseInput.vue';
 import { useErrorApi } from '@/shared/composables/useErrorApi';
@@ -91,27 +94,28 @@ onMounted(async () => {
 
 <template>
   <section class="pagina">
-    <RouterLink :to="{ name: 'admin-pagos', query: { vista: 'cobros' } }" class="volver">
-      <ArrowLeft aria-hidden="true" /> Volver a cobros adicionales
-    </RouterLink>
+    <BotonVolver
+      :destino="{ name: 'admin-pagos', query: { vista: 'cobros' } }"
+      texto="Volver a cobros adicionales"
+    />
 
     <BaseAlerta v-if="mensaje" :tipo="tipoAlerta">{{ mensaje }}</BaseAlerta>
     <BaseLoader v-if="cargando" texto="Cargando el cobro..." />
 
     <template v-if="cobro">
-      <header class="pagina__encabezado">
-        <div>
-          <p class="pagina__antetitulo">COBRO ADICIONAL</p>
-          <h1 class="pagina__titulo">{{ cobro.nombre }}</h1>
-          <p v-if="cobro.descripcion" class="pagina__subtitulo">{{ cobro.descripcion }}</p>
-        </div>
-        <span
-          class="pastilla"
-          :class="cobro.estado === 'VIGENTE' ? 'pastilla--info' : 'pastilla--neutro'"
-        >
-          {{ cobro.estado === 'VIGENTE' ? 'Vigente' : 'Cerrado (plazo vencido)' }}
-        </span>
-      </header>
+      <PageHeader
+        :titulo="cobro.nombre"
+        :subtitulo="cobro.descripcion ?? undefined"
+      >
+        <template #badge>
+          <span
+            class="pastilla"
+            :class="cobro.estado === 'VIGENTE' ? 'pastilla--info' : 'pastilla--neutro'"
+          >
+            {{ cobro.estado === 'VIGENTE' ? 'Vigente' : 'Cerrado (plazo vencido)' }}
+          </span>
+        </template>
+      </PageHeader>
 
       <section class="panel">
         <div class="datos">

@@ -3,6 +3,7 @@
 import { computed, ref } from 'vue';
 import { ChevronDown, ChevronRight, Search, X } from '@lucide/vue';
 import BaseBoton from '@/shared/components/forms/BaseBoton.vue';
+import BaseLoader from '@/shared/components/feedback/BaseLoader.vue';
 import type { SeccionVacantes } from '@/modules/matricula/types/Matricula';
 import type { CandidatoCobro } from '@/modules/financiero/types/PagosAdmin';
 
@@ -277,9 +278,7 @@ function aplicarModal(): void {
           />
         </label>
 
-        <p v-if="cargando" class="mensaje-selector">
-          Cargando alumnos...
-        </p>
+        <BaseLoader v-if="cargando" texto="Cargando alumnos..." tamano="seccion" />
 
         <!-- Resultados de búsqueda general -->
         <div v-else-if="busqueda.trim()" class="resultados">

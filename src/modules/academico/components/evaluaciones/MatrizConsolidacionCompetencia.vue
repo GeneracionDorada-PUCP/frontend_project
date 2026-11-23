@@ -122,14 +122,14 @@ function handleCambioNivel(est: EstudianteConsolidacionCompetencia, nivel: Nivel
     <!-- Barra superior de navegación y título -->
     <header class="matriz-comp__header">
       <div class="matriz-comp__header-izq">
-        <button
-          type="button"
+        <BaseBoton
+          variante="texto"
           class="matriz-comp__btn-volver"
+          :icono="ArrowLeft"
           @click="emit('volver')"
         >
-          <ArrowLeft :size="16" aria-hidden="true" />
-          <span>Volver a competencias del área</span>
-        </button>
+          Volver a competencias del área
+        </BaseBoton>
 
         <div class="matriz-comp__titulos">
           <div class="matriz-comp__etiqueta-fila">

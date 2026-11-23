@@ -303,13 +303,14 @@ function alElegirAccion(fila: FilaAdministrativo, clave: string): void {
         </table>
       </div>
 
-      <BasePaginacion
-        v-if="!cargandoAdministrativos"
-        v-model:pagina="pagina"
-        :total="filtradas.length"
-        :tamano-pagina="TAMANO_PAGINA"
-        etiqueta="Paginación de personal administrativo"
-      />
+      <footer v-if="!cargandoAdministrativos" class="lista-administrativos__pie">
+        <BasePaginacion
+          v-model:pagina="pagina"
+          :total="filtradas.length"
+          :tamano-pagina="TAMANO_PAGINA"
+          etiqueta="Paginación de personal administrativo"
+        />
+      </footer>
     </div>
 
     <ModalFichaAdministrativo
@@ -344,6 +345,11 @@ function alElegirAccion(fila: FilaAdministrativo, clave: string): void {
   box-shadow: var(--sombra-sm);
 }
 
+.lista-administrativos__pie {
+  padding: var(--espaciado-lg) var(--espacio-xl);
+  border-top: 1px solid var(--color-borde-suave);
+}
+
 .lista-administrativos__filtros {
   min-width: 0;
   padding: var(--espacio-xl);
@@ -375,6 +381,7 @@ function alElegirAccion(fila: FilaAdministrativo, clave: string): void {
 
 .lista-administrativos__tabla {
   overflow-x: auto;
+  padding-bottom: var(--espaciado-xs);
 }
 
 table {

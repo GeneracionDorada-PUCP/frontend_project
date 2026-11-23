@@ -108,14 +108,10 @@ describe('SeccionesHorarioView', () => {
     expect(wrapper.find('button[type="submit"]').exists()).toBe(false);
   });
 
-  it('la ruta de navegación es Inicio > Horarios, con Horarios como página actual', async () => {
+  it('muestra el encabezado con el título oficial', async () => {
     const { wrapper } = await montar();
 
-    const migas = wrapper.findAll('.page-header__miga');
-
-    expect(migas.map((m) => m.text())).toEqual(['Inicio', 'Horarios']);
-    expect(migas[0]?.find('a').exists()).toBe(true);
-    expect(wrapper.find('[aria-current="page"]').text()).toBe('Horarios');
+    expect(wrapper.find('h1').text()).toBe('Horario Escolar Semanal');
   });
 
   it('no ofrece configurar la jornada: la configura el Director desde su Administración', async () => {

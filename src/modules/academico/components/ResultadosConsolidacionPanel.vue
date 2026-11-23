@@ -2,6 +2,7 @@
 import { computed, ref, watch } from 'vue';
 import { Check, RefreshCw, Save } from '@lucide/vue';
 import BaseAlerta from '@/shared/components/feedback/BaseAlerta.vue';
+import BaseLoader from '@/shared/components/feedback/BaseLoader.vue';
 import BaseBoton from '@/shared/components/forms/BaseBoton.vue';
 import BaseEstadoVacio from '@/shared/components/feedback/BaseEstadoVacio.vue';
 import { useErrorApi } from '@/shared/composables/useErrorApi';
@@ -126,9 +127,7 @@ watch(
       {{ resultado.observaciones.join(' · ') }}
     </BaseAlerta>
 
-    <div v-if="cargando" class="consolidacion-panel__estado" role="status">
-      Calculando resultados…
-    </div>
+    <BaseLoader v-if="cargando" texto="Calculando resultados…" tamano="seccion" />
     <template v-else-if="resultado">
       <div class="consolidacion-resumen" aria-label="Resumen de consolidación">
         <div>

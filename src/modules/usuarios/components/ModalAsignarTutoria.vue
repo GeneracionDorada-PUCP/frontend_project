@@ -4,13 +4,13 @@ import { storeToRefs } from 'pinia';
 import {
   AlertCircle,
   CheckCircle2,
-  LoaderCircle,
   Save,
   Search,
   Shield,
   Trash2,
   Users,
 } from '@lucide/vue';
+import BaseLoader from '@/shared/components/feedback/BaseLoader.vue';
 
 import BaseAlerta from '@/shared/components/feedback/BaseAlerta.vue';
 import BaseBoton from '@/shared/components/forms/BaseBoton.vue';
@@ -338,10 +338,11 @@ async function removerTutoria(): Promise<void> {
       </div>
 
       <!-- Loading state -->
-      <div v-if="cargandoSecciones" class="estado-cargando">
-        <LoaderCircle class="spinner" :size="28" />
-        <p>Buscando secciones sin tutor asignado...</p>
-      </div>
+      <BaseLoader
+        v-if="cargandoSecciones"
+        texto="Buscando secciones sin tutor asignado..."
+        tamano="grande"
+      />
 
       <!-- Listado de Secciones -->
       <div v-else-if="seccionesFiltradas.length > 0" class="secciones-lista">

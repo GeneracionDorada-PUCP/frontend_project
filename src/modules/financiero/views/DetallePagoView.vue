@@ -1,10 +1,13 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { ArrowLeft, CreditCard, FileText, Info } from '@lucide/vue';
+import { CreditCard, FileText, Info } from '@lucide/vue';
+import BotonVolver from '@/shared/components/layout/BotonVolver.vue';
 
 import BaseAlerta from '@/shared/components/feedback/BaseAlerta.vue';
+import BaseLoader from '@/shared/components/feedback/BaseLoader.vue';
 import BaseBoton from '@/shared/components/forms/BaseBoton.vue';
+import PageHeader from '@/shared/components/layout/PageHeader.vue';
 import { useErrorApi } from '@/shared/composables/useErrorApi';
 import EtiquetaEstado from '@/modules/matricula/components/EtiquetaEstado.vue';
 import { portalApoderadoService } from '@/modules/matricula/services/portalApoderadoService';
@@ -45,12 +48,6 @@ const textoPlazo = computed(() => {
   return dias === 1 ? 'Queda 1 día' : `Quedan ${dias} días`;
 });
 
-function volverAPagos(): void {
-  router.push({
-    name: 'apoderado-pagos',
-    query: cobro.value ? { estudiante: cobro.value.estudianteId } : {},
-  });
-}
 
 function handlePagar(): void {
   router.push({ name: 'apoderado-pago-realizar', params: { obligacionId: obligacionId.value } });
@@ -69,29 +66,24 @@ onMounted(async () => {
 
 <template>
   <section class="detalle-pago">
-    <BaseBoton
-      variante="secundario"
-      tamano="sm"
-      class="detalle-pago__volver"
-      :icono="ArrowLeft"
-      @click="volverAPagos"
-    >
-      Volver a Pagos y pensiones
-    </BaseBoton>
+    <BotonVolver
+      :destino="{ name: 'apoderado-pagos' }"
+      texto="Volver a Pagos y pensiones"
+    />
 
     <span v-if="cobro" class="detalle-pago__periodo">Periodo escolar {{ cobro.anio }}</span>
 
-    <header>
-      <h1 class="detalle-pago__titulo">Detalle del pago</h1>
-      <p class="detalle-pago__subtitulo">Revisa la información antes de continuar con el pago.</p>
-    </header>
+    <PageHeader
+      titulo="Detalle del pago"
+      subtitulo="Revisa la información antes de continuar con el pago."
+    />
 
     <BaseAlerta v-if="cancelado" tipo="advertencia" titulo="Pago no realizado">
       Volvió de la pasarela sin completar el pago. No se realizó ningún cargo; puede intentarlo
       nuevamente.
     </BaseAlerta>
     <BaseAlerta v-if="mensaje" :tipo="tipoAlerta">{{ mensaje }}</BaseAlerta>
-    <p v-if="cargando" class="detalle-pago__subtitulo">Cargando…</p>
+    <BaseLoader v-if="cargando" texto="Cargando…" tamano="seccion" />
 
     <article v-if="cobro" class="detalle-pago__tarjeta">
       <header class="detalle-pago__encabezado">

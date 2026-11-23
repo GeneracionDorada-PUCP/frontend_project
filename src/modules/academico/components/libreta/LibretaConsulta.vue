@@ -3,6 +3,7 @@ import { computed, onMounted, ref, watch } from 'vue';
 import { Pencil } from '@lucide/vue';
 
 import BaseAlerta from '@/shared/components/feedback/BaseAlerta.vue';
+import BaseLoader from '@/shared/components/feedback/BaseLoader.vue';
 import BaseBoton from '@/shared/components/forms/BaseBoton.vue';
 import BaseSelect from '@/shared/components/forms/BaseSelect.vue';
 import { useAuthStore } from '@/modules/auth/stores/authStore';
@@ -180,7 +181,11 @@ watch(anioSeleccionado, () => {
     />
 
     <template v-else>
-      <div v-if="store.cargandoLibreta" class="consulta__estado" role="status">Cargando libreta…</div>
+      <BaseLoader
+        v-if="store.cargandoLibreta"
+        texto="Cargando libreta…"
+        tamano="seccion"
+      />
       <LibretaEstudiante
         v-else-if="store.libreta"
         :key="store.libreta.matriculaId"

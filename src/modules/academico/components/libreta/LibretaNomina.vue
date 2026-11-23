@@ -3,6 +3,7 @@ import { computed, ref, watch } from 'vue';
 import { ArrowRight, Search, Users } from '@lucide/vue';
 
 import BasePaginacion from '@/shared/components/data/BasePaginacion.vue';
+import BaseLoader from '@/shared/components/feedback/BaseLoader.vue';
 import BaseBoton from '@/shared/components/forms/BaseBoton.vue';
 import type { EstudianteLibreta } from '../../types/LibretaNotas';
 
@@ -59,7 +60,7 @@ watch(busqueda, () => {
       />
     </label>
 
-    <div v-if="cargando" class="nomina__vacio" role="status">Cargando estudiantes…</div>
+    <BaseLoader v-if="cargando" texto="Cargando estudiantes…" tamano="seccion" />
     <div v-else-if="!filtrados.length" class="nomina__vacio">
       {{
         estudiantes.length ? 'Ningún estudiante coincide.' : 'No tienes estudiantes para consultar.'
@@ -106,13 +107,14 @@ watch(busqueda, () => {
         </tbody>
       </table>
     </div>
-    <BasePaginacion
-      v-if="filtrados.length > TAMANO_PAGINA"
-      v-model:pagina="pagina"
-      :total="filtrados.length"
-      :tamano-pagina="TAMANO_PAGINA"
-      etiqueta="Paginación de estudiantes"
-    />
+    <footer v-if="filtrados.length > TAMANO_PAGINA" class="nomina__pie-paginacion">
+      <BasePaginacion
+        v-model:pagina="pagina"
+        :total="filtrados.length"
+        :tamano-pagina="TAMANO_PAGINA"
+        etiqueta="Paginación de estudiantes"
+      />
+    </footer>
   </section>
 </template>
 
@@ -164,6 +166,11 @@ watch(busqueda, () => {
 }
 .nomina__tabla {
   overflow-x: auto;
+  padding-bottom: var(--espaciado-xs);
+}
+.nomina__pie-paginacion {
+  padding: var(--espaciado-md) var(--espaciado-lg) 0;
+  border-top: 1px solid var(--color-borde-suave);
 }
 table {
   width: 100%;

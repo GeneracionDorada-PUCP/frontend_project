@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
+import BaseLoader from '@/shared/components/feedback/BaseLoader.vue';
 import {
   AlertCircle,
   Award,
@@ -348,10 +349,11 @@ watch(
       </div>
 
       <!-- Tabla de nómina consolidada -->
-      <div v-if="cargando" class="calculo-padre__cargando" role="status">
-        <span class="calculo-padre__spinner" aria-hidden="true" />
-        Calculando consolidación ponderada de la sección…
-      </div>
+      <BaseLoader
+        v-if="cargando"
+        texto="Calculando consolidación ponderada de la sección…"
+        tamano="grande"
+      />
 
       <div
         v-else-if="estudiantesFiltrados.length === 0"

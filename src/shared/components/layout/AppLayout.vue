@@ -11,12 +11,14 @@ interface Props {
   roles: readonly string[];
   usuarioNombre: string;
   usuarioRol: string;
+  /** Roles entre los que se puede elegir; vacío si la cuenta tiene uno solo. */
+  rolesDisponibles?: readonly string[];
   anioEscolar?: string;
 }
 
-defineProps<Props>();
+withDefaults(defineProps<Props>(), { rolesDisponibles: () => [], anioEscolar: undefined });
 
-const emit = defineEmits<{ cerrarSesion: [] }>();
+const emit = defineEmits<{ cerrarSesion: []; cambiarRol: [rol: string] }>();
 
 const menuAbierto = ref(false);
 
@@ -48,8 +50,10 @@ function handleCerrarSesion(): void {
       <AppHeader
         :usuario-nombre="usuarioNombre"
         :usuario-rol="usuarioRol"
+        :roles-disponibles="rolesDisponibles"
         :anio-escolar="anioEscolar"
         @abrir-menu="handleAbrirMenu"
+        @cambiar-rol="(rol: string) => emit('cambiarRol', rol)"
         @cerrar-sesion="handleCerrarSesion"
       />
       <main class="app-layout__contenido">
@@ -73,6 +77,7 @@ function handleCerrarSesion(): void {
 .app-layout__sidebar {
   position: sticky;
   top: 0;
+  z-index: var(--capa-sidebar);
   flex-shrink: 0;
   width: var(--ancho-sidebar);
   height: 100vh;
@@ -87,20 +92,23 @@ function handleCerrarSesion(): void {
 
 .app-layout__contenido {
   flex: 1;
-  padding: var(--espacio-contenido);
+  width: 100%;
+  max-width: var(--ancho-contenido-max);
+  padding: var(--espaciado-2xl);
+  margin: 0 auto;
 }
 
-/* En pantallas pequeñas el sidebar pasa a ser un panel que se abre sobre el contenido (768 px). */
-@media (max-width: 767px) {
+/* En pantallas < 1024 px el sidebar pasa a ser un drawer deslizante con overlay suave (Sección 3.3.5). */
+@media (max-width: 1023px) {
   .app-layout__sidebar {
     position: fixed;
     left: 0;
-    z-index: 20;
+    z-index: var(--capa-sidebar);
     visibility: hidden;
     transform: translateX(-100%);
     transition:
-      transform 0.2s ease,
-      visibility 0.2s;
+      transform var(--transicion-entrada) ease-out,
+      visibility var(--transicion-entrada);
   }
 
   .app-layout__sidebar--abierto {
@@ -111,8 +119,15 @@ function handleCerrarSesion(): void {
   .app-layout__fondo {
     position: fixed;
     inset: 0;
-    z-index: 10;
-    background-color: rgba(0, 0, 0, 0.4);
+    z-index: calc(var(--capa-sidebar) - 1);
+    background-color: var(--color-overlay-suave);
+  }
+}
+
+/* En móvil (< 768 px) el padding del contenedor principal se reduce a 16 px (Sección 3.4). */
+@media (max-width: 767px) {
+  .app-layout__contenido {
+    padding: var(--espaciado-lg);
   }
 }
 </style>

@@ -55,53 +55,62 @@ withDefaults(defineProps<Props>(), {
 .page-header {
   display: flex;
   flex-direction: column;
-  gap: var(--espacio-sm);
-  margin-bottom: var(--espacio-xxl);
+  margin-bottom: var(--espaciado-2xl);
+}
+
+.page-header__migas {
+  margin-bottom: var(--espaciado-sm);
 }
 
 .page-header__lista {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--espacio-xs);
+  gap: var(--espaciado-xs);
   align-items: center;
   padding: 0;
   margin: 0;
-  font-size: var(--texto-secundario);
+  font-size: var(--fuente-secundario);
   color: var(--color-texto-secundario);
   list-style: none;
 }
 
 .page-header__miga {
   display: flex;
-  gap: var(--espacio-xs);
+  gap: var(--espaciado-xs);
   align-items: center;
 }
 
+.page-header__miga [aria-current='page'] {
+  font-weight: var(--peso-enfasis);
+  color: var(--color-texto);
+}
+
 .page-header__enlace {
-  color: inherit;
+  color: var(--color-primario);
   text-decoration: none;
 }
 
 .page-header__enlace:hover {
-  color: var(--color-primario);
   text-decoration: underline;
 }
 
 .page-header__enlace:focus-visible {
-  outline: 2px solid var(--color-primario);
-  outline-offset: 2px;
+  outline: none;
+  border-radius: var(--radio-xs);
+  box-shadow: var(--anillo-foco);
 }
 
 .page-header__separador {
-  width: 16px;
-  height: 16px;
+  width: var(--icono-sm);
+  height: var(--icono-sm);
+  color: var(--color-deshabilitado-texto);
 }
 
 .page-header__fila {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--espacio-lg);
-  align-items: flex-start;
+  gap: var(--espaciado-lg);
+  align-items: center;
   justify-content: space-between;
 }
 
@@ -112,27 +121,31 @@ withDefaults(defineProps<Props>(), {
 .page-header__titulo-fila {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--espacio-md);
+  gap: var(--espaciado-md);
   align-items: center;
 }
 
 .page-header__titulo {
-  font-size: var(--texto-titulo);
-  font-weight: 700;
-  line-height: 1.3;
+  margin: var(--espaciado-lg) 0;
+  font-size: var(--fuente-titulo-1);
+  font-weight: var(--peso-fuerte);
+  line-height: var(--interlineado-base);
   color: var(--color-texto);
 }
 
 .page-header__subtitulo {
-  margin-top: var(--espacio-xs);
-  font-size: var(--texto-subtitulo);
+  margin-top: -6px;
+  margin-bottom: var(--espaciado-md);
+  font-size: var(--fuente-titulo-3);
+  font-weight: var(--peso-enfasis);
+  line-height: var(--interlineado-base);
   color: var(--color-texto-secundario);
 }
 
 .page-header__acciones {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--espacio-sm);
+  gap: var(--espaciado-sm);
   align-items: center;
 }
 </style>

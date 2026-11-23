@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, reactive, ref, watch } from 'vue';
 import { storeToRefs } from 'pinia';
-import { ArrowLeft, CircleCheck } from '@lucide/vue';
+import { ArrowLeft, CircleCheck, ClipboardPlus } from '@lucide/vue';
 import { useRoute, useRouter } from 'vue-router';
 
 import BaseAlerta from '@/shared/components/feedback/BaseAlerta.vue';
@@ -13,6 +13,8 @@ import type { OpcionSelect } from '@/shared/components/forms/tipos';
 import SeleccionCursos from '../components/SeleccionCursos.vue';
 import VinculosPersona from '../components/VinculosPersona.vue';
 import { useConfirmarSalida } from '../composables/useConfirmarSalida';
+import ModalIniciarMatricula from '@/modules/matricula/components/ModalIniciarMatricula.vue';
+import type { MatriculaIniciada } from '@/modules/matricula/types/Matricula';
 import { useRolesStore } from '../stores/rolesStore';
 import { useVinculosStore } from '../stores/vinculosStore';
 import { DESCRIPCION_DE_ROL as DESCRIPCION_BASE } from '../utils/descripcionRoles';
@@ -63,6 +65,12 @@ const FORMATO_FECHA = /^\d{4}-\d{2}-\d{2}$/;
 const FORMATO_CORREO = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 const router = useRouter();
+const ruta = useRoute();
+/** Alta de estudiante: se llega por su propia ruta y no se eligen roles ni se crea cuenta. */
+const modoEstudiante =
+  ruta.name === 'admin-personal-administrativo-estudiante-nuevo' || ruta.query.rol === 'Estudiante';
+/** «Registrar persona» ya no ofrece Estudiante: los alumnos se registran con su propio botón. */
+const ROLES_PERSONA = ROLES.filter((rol) => rol !== 'Estudiante');
 const store = useRolesStore();
 const vinculosStore = useVinculosStore();
 const { cursos } = storeToRefs(store);
@@ -79,10 +87,7 @@ const formulario = reactive({
   direccion: '',
   correo: '',
 });
-/** Con `?rol=Estudiante` (el botón de la pestaña Estudiantes) la pantalla abre con ese rol marcado. */
-const rolesMarcados = ref<RolDeRegistro[]>(
-  useRoute().query.rol === 'Estudiante' ? ['Estudiante'] : [],
-);
+const rolesMarcados = ref<RolDeRegistro[]>(modoEstudiante ? ['Estudiante'] : []);
 const apoderadosDelEstudiante = ref<Vinculo[]>([]);
 const estudiantesACargo = ref<Vinculo[]>([]);
 const cursosElegidos = ref<string[]>([]);
@@ -101,6 +106,15 @@ const esApoderado = computed(() => rolesMarcados.value.includes('Apoderado'));
 const esEstudiante = computed(() => rolesMarcados.value.includes('Estudiante'));
 /** Los números de las secciones finales dependen de cuáles aparecen. */
 const numeroEstudiantesACargo = computed(() => (esDocente.value ? '5' : '4'));
+/** En el alta de estudiante no hay sección de roles: Contacto y Apoderados suben un paso. */
+const numeroContacto = modoEstudiante ? 2 : 3;
+const numeroApoderados = modoEstudiante ? 3 : 4;
+const mostrarIniciarMatricula = ref(false);
+const matriculaIniciada = ref<MatriculaIniciada | null>(null);
+
+function alIniciarMatricula(matricula: MatriculaIniciada): void {
+  matriculaIniciada.value = matricula;
+}
 
 const textosDeAviso = computed(() =>
   conDirector.value ? textosDeAdvertencias(resultado.value?.advertencias ?? []) : [],
@@ -303,7 +317,7 @@ function volverALaListaConPersona(): void {
     </RouterLink>
 
     <header class="encabezado">
-      <h1>Registrar persona</h1>
+      <h1>{{ modoEstudiante ? 'Registrar estudiante' : 'Registrar persona' }}</h1>
       <p v-if="esEstudiante">
         Se registra al estudiante, sin cuenta de acceso, y se asocia a sus apoderados.
       </p>
@@ -312,7 +326,8 @@ function volverALaListaConPersona(): void {
 
     <div v-if="estudianteRegistrado" class="confirmacion">
       <BaseAlerta tipo="exito" titulo="El estudiante quedó registrado">
-        Se creó sin cuenta de acceso y sin matrícula; su apoderado la inicia desde su portal.
+        Se creó sin cuenta de acceso y sin matrícula. Puede iniciar su matrícula ahora o más tarde
+        desde la pestaña Estudiantes.
         <template v-if="estudianteRegistrado.apoderadosNuevos.length > 0">
           <br />
           Se enviaron las credenciales a:
@@ -325,9 +340,28 @@ function volverALaListaConPersona(): void {
         No se pudo generar la cuenta de: {{ estudianteRegistrado.cuentasPendientes.join(', ') }}. El
         apoderado quedó registrado; genere su acceso más tarde.
       </BaseAlerta>
+      <BaseAlerta v-if="matriculaIniciada" tipo="exito">
+        Matrícula {{ matriculaIniciada.anio }} iniciada en {{ matriculaIniciada.grado }}. El
+        apoderado ya puede completar la ficha desde su portal.
+      </BaseAlerta>
       <div class="acciones">
-        <BaseBoton @click="volverALaListaConPersona"> Volver a Personal administrativo </BaseBoton>
+        <BaseBoton variante="secundario" @click="volverALaListaConPersona">
+          Volver a Personal administrativo
+        </BaseBoton>
+        <BaseBoton
+          v-if="!matriculaIniciada"
+          :icono="ClipboardPlus"
+          @click="mostrarIniciarMatricula = true"
+        >
+          Iniciar matrícula
+        </BaseBoton>
       </div>
+      <ModalIniciarMatricula
+        v-model="mostrarIniciarMatricula"
+        :estudiante-id="estudianteRegistrado.estudianteId"
+        :nombre-estudiante="`${formulario.nombres} ${formulario.apellidoPaterno}`"
+        @iniciada="alIniciarMatricula"
+      />
     </div>
 
     <div v-else-if="resultado" class="confirmacion">
@@ -433,16 +467,17 @@ function volverALaListaConPersona(): void {
         </fieldset>
 
         <fieldset
+          v-if="!modoEstudiante"
           class="seccion"
           :aria-describedby="errores.roles ? 'registro-roles-error' : undefined"
         >
           <legend>2. Roles</legend>
           <p class="seccion__ayuda">
-            Elija al menos uno. Cada rol de Docente o Apoderado crea su perfil. Estudiante no se
-            combina con ningún otro rol.
+            Elija al menos uno. Cada rol de Docente o Apoderado crea su perfil. Los estudiantes se
+            registran con el botón «Registrar estudiante».
           </p>
           <ul class="roles">
-            <li v-for="rol in ROLES" :key="rol">
+            <li v-for="rol in ROLES_PERSONA" :key="rol">
               <label
                 class="rol-opcion"
                 :class="{
@@ -470,7 +505,7 @@ function volverALaListaConPersona(): void {
         </fieldset>
 
         <fieldset v-if="esEstudiante" class="seccion">
-          <legend>3. Contacto</legend>
+          <legend>{{ numeroContacto }}. Contacto</legend>
           <BaseInput
             id="registro-correo"
             v-model="formulario.correo"
@@ -517,7 +552,7 @@ function volverALaListaConPersona(): void {
         </fieldset>
 
         <fieldset v-if="esEstudiante" class="seccion">
-          <legend>4. Apoderados del estudiante</legend>
+          <legend>{{ numeroApoderados }}. Apoderados del estudiante</legend>
           <p class="seccion__ayuda">
             Obligatorio: al menos un apoderado. Elija quién es el apoderado principal; solo puede
             haber uno.

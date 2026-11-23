@@ -100,32 +100,37 @@ function handleQuitar(indice: number): void {
 </template>
 
 <style scoped>
+/* 4.3 Dropzone de documentos PDF */
 .carga-documentos {
   display: flex;
   flex-direction: column;
-  gap: var(--espacio-md);
+  gap: var(--espaciado-md);
 }
 
 .carga-documentos__zona {
   display: flex;
   flex-direction: column;
-  gap: var(--espacio-xs);
+  gap: var(--espaciado-xs);
   align-items: center;
-  padding: var(--espacio-xl);
+  padding: var(--espaciado-2xl);
   text-align: center;
   cursor: pointer;
-  background-color: var(--color-fondo);
-  border: 2px dashed var(--color-campo-borde);
-  border-radius: var(--radio);
+  background-color: var(--color-superficie);
+  border: 2px dashed var(--color-borde-campo);
+  border-radius: var(--radio-md);
+  transition:
+    border-color var(--transicion-foco) ease-out,
+    box-shadow var(--transicion-foco) ease-out;
 }
 
-.carga-documentos__zona:hover {
+.carga-documentos__zona:hover:not(.carga-documentos__zona--deshabilitada) {
   border-color: var(--color-primario);
 }
 
 .carga-documentos__zona--deshabilitada {
+  color: var(--color-deshabilitado-texto);
   cursor: not-allowed;
-  opacity: 0.6;
+  background-color: var(--color-superficie-neutra);
 }
 
 .carga-documentos__entrada {
@@ -138,29 +143,32 @@ function handleQuitar(indice: number): void {
 
 .carga-documentos__entrada:focus-visible + .carga-documentos__lista,
 .carga-documentos__zona:focus-within {
-  outline: 2px solid var(--color-primario);
+  outline: none;
+  border-color: var(--color-primario);
+  box-shadow: var(--anillo-foco);
 }
 
 .carga-documentos__icono {
-  width: 28px;
-  height: 28px;
+  width: var(--icono-lg);
+  height: var(--icono-lg);
   color: var(--color-primario);
 }
 
 .carga-documentos__texto {
-  font-weight: 500;
+  font-size: var(--fuente-cuerpo);
+  font-weight: var(--peso-medio);
   color: var(--color-primario);
 }
 
 .carga-documentos__ayuda {
-  font-size: var(--texto-pequeno);
+  font-size: var(--fuente-pequeno);
   color: var(--color-texto-secundario);
 }
 
 .carga-documentos__lista {
   display: flex;
   flex-direction: column;
-  gap: var(--espacio-xs);
+  gap: var(--espaciado-xs);
   padding: 0;
   margin: 0;
   list-style: none;
@@ -168,56 +176,64 @@ function handleQuitar(indice: number): void {
 
 .carga-documentos__lista li {
   display: flex;
-  gap: var(--espacio-sm);
+  gap: var(--espaciado-md);
   align-items: center;
-  padding: var(--espacio-sm) var(--espacio-md);
-  background-color: var(--color-superficie);
-  border: 1px solid var(--color-borde);
-  border-radius: var(--radio);
+  padding: var(--espaciado-md);
+  background-color: var(--color-superficie-neutra);
+  border-radius: var(--radio-sm);
 }
 
 .carga-documentos__icono-archivo {
   flex-shrink: 0;
-  width: 18px;
-  height: 18px;
-  color: var(--color-error);
+  width: var(--icono-md);
+  height: var(--icono-md);
+  color: var(--color-primario);
 }
 
 .carga-documentos__nombre {
   flex: 1;
   min-width: 0;
   overflow: hidden;
+  font-size: var(--fuente-secundario);
+  font-weight: var(--peso-medio);
+  color: var(--color-texto);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .carga-documentos__tamano {
-  font-size: var(--texto-pequeno);
+  font-size: var(--fuente-pequeno);
   color: var(--color-texto-secundario);
 }
 
 .carga-documentos__quitar {
-  display: flex;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--alto-control-sm);
+  height: var(--alto-control-sm);
   padding: 0;
   color: var(--color-texto-secundario);
   cursor: pointer;
   background: none;
   border: none;
+  border-radius: var(--radio-sm);
 }
 
 .carga-documentos__quitar svg {
-  width: 18px;
-  height: 18px;
+  width: var(--icono-sm);
+  height: var(--icono-sm);
 }
 
 .carga-documentos__quitar:hover {
   color: var(--color-error);
+  background-color: var(--color-superficie);
 }
 
 .carga-documentos__errores {
-  padding-left: var(--espacio-lg);
+  padding-left: var(--espaciado-lg);
   margin: 0;
-  font-size: var(--texto-pequeno);
+  font-size: var(--fuente-pequeno);
   color: var(--color-error);
 }
 </style>

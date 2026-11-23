@@ -63,53 +63,53 @@ const requisitos = computed<Requisito[]>(() => {
 </template>
 
 <style scoped>
+/* 4.5 Validador de requisitos de contraseña */
 .requisitos {
-  padding: var(--espacio-md);
-  background-color: var(--color-superficie-variante, #f8fafc);
+  padding: var(--espaciado-md);
+  background-color: var(--color-fondo);
   border: 1px solid var(--color-borde);
-  border-radius: var(--radio-sm, 6px);
+  border-radius: var(--radio-sm);
 }
 
 .requisitos__titulo {
-  font-size: var(--texto-xs, 0.75rem);
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
+  margin-bottom: var(--espaciado-xs);
+  font-size: var(--fuente-pequeno);
+  font-weight: var(--peso-enfasis);
   color: var(--color-texto-secundario);
-  margin-bottom: var(--espacio-xs);
 }
 
 .requisitos__lista {
-  list-style: none;
-  padding: 0;
-  margin: 0;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--espaciado-xs);
+  padding: 0;
+  margin: 0;
+  list-style: none;
 }
 
 .requisitos__lista li {
   display: flex;
+  gap: var(--espaciado-sm);
   align-items: center;
-  gap: 8px;
-  font-size: var(--texto-sm, 0.85rem);
+  font-size: var(--fuente-secundario);
+  line-height: var(--interlineado-base);
   color: var(--color-texto-secundario);
-  transition: color 0.2s ease;
+  transition: color var(--transicion-foco) ease-out;
 }
 
 .requisitos__icono {
-  width: 14px;
-  height: 14px;
   flex-shrink: 0;
-  color: var(--color-error, #ef4444);
+  width: var(--icono-sm);
+  height: var(--icono-sm);
+  color: var(--color-texto-secundario);
 }
 
 .requisitos__item--cumplido {
-  color: var(--color-exito, #16a34a) !important;
-  font-weight: 500;
+  font-weight: var(--peso-medio);
+  color: var(--color-texto) !important;
 }
 
 .requisitos__item--cumplido .requisitos__icono {
-  color: var(--color-exito, #16a34a);
+  color: var(--color-exito);
 }
 </style>

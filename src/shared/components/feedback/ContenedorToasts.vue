@@ -7,29 +7,59 @@ const notificaciones = useNotificacionesStore();
 
 <template>
   <Teleport to="body">
-    <div class="contenedor-toasts">
+    <TransitionGroup name="toast" tag="div" class="contenedor-toasts">
       <BaseToast
         v-for="notificacion in notificaciones.visibles"
         :key="notificacion.id"
         :tipo="notificacion.tipo"
         :mensaje="notificacion.mensaje"
-        :duracion="notificacion.duracion"
+        :duracion="4000"
         @cerrar="notificaciones.quitar(notificacion.id)"
       />
-    </div>
+    </TransitionGroup>
   </Teleport>
 </template>
 
 <style scoped>
 .contenedor-toasts {
   position: fixed;
-  top: var(--espacio-xxl);
-  right: var(--espacio-xxl);
-  z-index: var(--z-toast);
+  top: var(--espaciado-lg);
+  right: var(--espaciado-lg);
+  z-index: var(--capa-toast);
   display: flex;
   flex-direction: column;
-  gap: var(--espacio-md);
-  max-width: calc(100vw - 2 * var(--espacio-xxl));
+  gap: var(--espaciado-sm);
+  max-width: calc(100vw - 2 * var(--espaciado-lg));
   pointer-events: none;
+}
+
+.toast-enter-active {
+  transition:
+    transform var(--transicion-entrada) ease-out,
+    opacity var(--transicion-entrada) ease-out;
+}
+
+.toast-leave-active {
+  transition:
+    transform var(--transicion-salida) ease-in,
+    opacity var(--transicion-salida) ease-in;
+}
+
+.toast-move {
+  transition: transform var(--transicion-foco) ease-out;
+}
+
+.toast-enter-from,
+.toast-leave-to {
+  opacity: 0;
+  transform: translateX(24px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .toast-enter-active,
+  .toast-leave-active,
+  .toast-move {
+    transition: none;
+  }
 }
 </style>

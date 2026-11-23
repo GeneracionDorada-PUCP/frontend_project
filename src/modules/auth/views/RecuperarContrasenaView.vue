@@ -99,11 +99,12 @@ async function handleVolverALogin(): Promise<void> {
 .recuperar {
   display: flex;
   flex-direction: column;
-  gap: var(--espacio-lg);
+  gap: var(--espaciado-lg);
 }
 
 .recuperar__titulo {
-  font-size: var(--texto-titulo);
+  font-size: var(--fuente-titulo-2);
+  font-weight: var(--peso-enfasis);
   color: var(--color-texto);
   text-align: center;
 }
@@ -111,33 +112,35 @@ async function handleVolverALogin(): Promise<void> {
 .recuperar__contenido {
   display: flex;
   flex-direction: column;
-  gap: var(--espacio-lg);
+  gap: var(--espaciado-lg);
 }
 
 .recuperar__subtitulo {
+  font-size: var(--fuente-secundario);
   color: var(--color-texto-secundario);
   text-align: center;
 }
 
 .recuperar__ayuda {
-  font-size: var(--texto-secundario);
+  font-size: var(--fuente-secundario);
   color: var(--color-texto-secundario);
   text-align: center;
 }
 
 .recuperar__enlace {
   display: inline-flex;
-  gap: var(--espacio-xs);
+  gap: var(--espaciado-xs);
   align-items: center;
   justify-content: center;
   padding: 0;
-  font-size: var(--texto-secundario);
+  font-size: var(--fuente-secundario);
   color: var(--color-primario);
   text-align: center;
   text-decoration: none;
   cursor: pointer;
   background: none;
   border: none;
+  border-radius: var(--radio-xs);
 }
 
 .recuperar__enlace:hover {
@@ -145,7 +148,7 @@ async function handleVolverALogin(): Promise<void> {
 }
 
 .recuperar__enlace:focus-visible {
-  outline: 2px solid var(--color-primario);
+  outline: var(--contorno-foco);
   outline-offset: 2px;
 }
 </style>

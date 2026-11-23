@@ -6,18 +6,28 @@ export interface DefinicionEstado {
   tono: TonoEstado;
 }
 
-/** Estados que reconoce el Estándar GUI v3.0, con el texto y el tono que les corresponden. */
+/** Estados y niveles de logro que reconoce el Estándar GUI v4.0 (Secciones 2.2 y 5.2). */
 export const ESTADOS = {
+  // 2.2.1 Estados administrativos y financieros
   activo: { etiqueta: 'Activo', tono: 'exito' },
   pagado: { etiqueta: 'Pagado', tono: 'exito' },
-  presente: { etiqueta: 'Presente', tono: 'exito' },
   pendiente: { etiqueta: 'Pendiente', tono: 'advertencia' },
-  tardanza: { etiqueta: 'Tardanza', tono: 'advertencia' },
   moroso: { etiqueta: 'Moroso', tono: 'error' },
-  falta: { etiqueta: 'Falta', tono: 'error' },
-  justificado: { etiqueta: 'Justificado', tono: 'info' },
   inactivo: { etiqueta: 'Inactivo', tono: 'neutro' },
   retirado: { etiqueta: 'Retirado', tono: 'neutro' },
+
+  // 2.2.2 Estados de asistencia
+  presente: { etiqueta: 'Presente', tono: 'exito' },
+  tardanza: { etiqueta: 'Tardanza', tono: 'advertencia' },
+  falta: { etiqueta: 'Falta', tono: 'error' },
+  justificado: { etiqueta: 'Justificado', tono: 'info' },
+
+  // 2.2.3 Niveles de logro CNEB
+  ad: { etiqueta: 'AD', tono: 'info' },
+  a: { etiqueta: 'A', tono: 'exito' },
+  b: { etiqueta: 'B', tono: 'advertencia' },
+  c: { etiqueta: 'C', tono: 'error' },
+  exonerado: { etiqueta: 'Exonerado', tono: 'neutro' },
 } as const satisfies Record<string, DefinicionEstado>;
 
 export type EstadoBadge = keyof typeof ESTADOS;

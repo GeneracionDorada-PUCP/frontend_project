@@ -187,16 +187,20 @@ function abrirCalendario(): void {
 .campo-fecha {
   width: 100%;
   height: var(--alto-control);
-  padding: 0 var(--espacio-md);
-  font-size: var(--texto-normal);
+  padding: 0 var(--espaciado-md);
+  font-family: var(--fuente-base);
+  font-size: var(--fuente-cuerpo);
   color: var(--color-texto);
   background-color: var(--color-superficie);
-  border: 1px solid var(--color-campo-borde);
-  border-radius: var(--radio);
+  border: 1px solid var(--color-borde-campo);
+  border-radius: var(--radio-sm);
+  transition:
+    border-color var(--transicion-foco) ease-out,
+    box-shadow var(--transicion-foco) ease-out;
 }
 
 .campo-fecha--con-boton {
-  padding-right: calc(var(--alto-control) + var(--espacio-xs));
+  padding-right: calc(var(--alto-control) + var(--espaciado-xs));
 }
 
 .campo-fecha::placeholder {
@@ -206,18 +210,23 @@ function abrirCalendario(): void {
 .campo-fecha:focus {
   outline: none;
   border-color: var(--color-primario);
-  box-shadow: 0 0 0 3px var(--color-primario-suave);
+  box-shadow: var(--anillo-foco);
 }
 
-.campo-fecha--error,
-.campo-fecha--error:focus {
+.campo-fecha--error {
   border-color: var(--color-error);
 }
 
+.campo-fecha--error:focus {
+  border-color: var(--color-error);
+  box-shadow: 0 0 0 3px var(--color-error-15);
+}
+
 .campo-fecha:disabled {
-  color: var(--color-texto-deshabilitado);
+  color: var(--color-deshabilitado-texto);
   cursor: not-allowed;
-  background-color: var(--color-campo-deshabilitado);
+  background-color: var(--color-superficie-neutra);
+  border-color: var(--color-borde-campo);
 }
 
 .campo-fecha__boton {
@@ -234,7 +243,7 @@ function abrirCalendario(): void {
   cursor: pointer;
   background: none;
   border: none;
-  border-radius: var(--radio);
+  border-radius: var(--radio-sm);
 }
 
 .campo-fecha__boton:hover:not(:disabled) {
@@ -242,13 +251,13 @@ function abrirCalendario(): void {
 }
 
 .campo-fecha__boton:disabled {
-  color: var(--color-texto-deshabilitado);
+  color: var(--color-deshabilitado-texto);
   cursor: not-allowed;
 }
 
 .campo-fecha__icono {
-  width: var(--tamano-icono, 18px);
-  height: var(--tamano-icono, 18px);
+  width: var(--icono-md);
+  height: var(--icono-md);
 }
 
 .campo-fecha__nativo-oculto {
@@ -257,7 +266,7 @@ function abrirCalendario(): void {
   bottom: 0;
   width: 1px;
   height: 1px;
-  opacity: 0;
   pointer-events: none;
+  opacity: 0;
 }
 </style>

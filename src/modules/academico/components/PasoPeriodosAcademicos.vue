@@ -212,38 +212,38 @@ onMounted(cargarDesdeStore);
 .panel {
   padding: var(--espacio-lg);
   border: 1px solid var(--color-borde);
-  border-radius: var(--radio);
+  border-radius: var(--radio-md);
   background: var(--color-superficie);
 }
 .panel__cabecera {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 1rem;
+  gap: var(--espacio-md);
   margin-bottom: var(--espacio-md);
 }
 .panel__cabecera h2 {
   margin: 0;
-  font-size: var(--texto-subtitulo);
+  font-size: var(--fuente-titulo-3);
 }
 .panel__cabecera span {
   color: var(--color-texto-secundario);
-  font-size: var(--texto-pequeno);
+  font-size: var(--fuente-pequeno);
 }
 .tabla-wrap {
   overflow-x: auto;
   border: 1px solid var(--color-borde);
-  border-radius: var(--radio);
+  border-radius: var(--radio-md);
   margin-bottom: var(--espacio-md);
 }
 table {
   width: 100%;
   border-collapse: collapse;
   text-align: left;
-  font-size: var(--texto-secundario);
+  font-size: var(--fuente-secundario);
 }
 thead {
-  background: #f7f9fc;
+  background: var(--color-fondo);
 }
 th,
 td {
@@ -251,36 +251,37 @@ td {
   border-bottom: 1px solid var(--color-borde);
 }
 tbody tr:nth-child(even) {
-  background: #f7f9fc;
+  background: var(--color-fondo);
 }
 tbody tr:last-child > * {
   border-bottom: 0;
 }
 tbody th {
-  font-weight: 600;
+  font-weight: var(--peso-enfasis);
 }
 input[type='date'] {
   padding: 6px 8px;
-  border: 1px solid var(--color-campo-borde);
-  border-radius: 6px;
+  border: 1px solid var(--color-borde-campo);
+  border-radius: var(--radio-sm);
   font: inherit;
   color: var(--color-texto);
 }
 .estado {
   display: inline-block;
-  padding: 3px 9px;
-  border-radius: 20px;
-  background: #e0f2fe;
-  color: #0369a1;
-  font-size: 11px;
+  padding: 4px 8px;
+  border-radius: var(--radio-pill);
+  background: var(--color-info-15);
+  color: var(--color-info);
+  font-size: var(--fuente-pequeno);
+  font-weight: var(--peso-enfasis);
 }
 .estado--en-curso {
-  background: #dcfce7;
-  color: #15803d;
+  background: var(--color-exito-15);
+  color: var(--color-exito);
 }
 .estado--finalizado {
-  background: #e5e7eb;
-  color: #475569;
+  background: var(--color-superficie-neutra);
+  color: var(--color-texto-secundario);
 }
 .editar {
   display: inline-flex;
@@ -293,7 +294,7 @@ input[type='date'] {
   cursor: pointer;
 }
 .editar-listo {
-  color: #16a34a;
+  color: var(--color-exito);
 }
 .acciones,
 .acciones__derecha {

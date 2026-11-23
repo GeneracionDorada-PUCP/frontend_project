@@ -18,6 +18,12 @@ const institucion = useInstitucionStore();
 // Si otra persona cambia los roles de esta cuenta, el menú se entera sin recargar: al volver a la pestaña o cada minuto.
 useRefrescoPeriodico(() => authStore.refrescarUsuario());
 
+/** Cambia el rol con el que se ve el sistema y vuelve al inicio, que muestra los accesos de ese rol. */
+function handleCambiarRol(rol: string): void {
+  authStore.elegirRol(rol);
+  void router.push({ name: 'inicio' });
+}
+
 async function handleCerrarSesion(): Promise<void> {
   await authStore.logout();
   recargarEnLogin(router);
@@ -27,9 +33,11 @@ async function handleCerrarSesion(): Promise<void> {
 <template>
   <AppLayout
     :nombre-institucion="institucion.nombre"
-    :roles="authStore.roles"
+    :roles="authStore.rolesVista"
     :usuario-nombre="authStore.nombreCompleto"
     :usuario-rol="authStore.rolPrincipal ?? ''"
+    :roles-disponibles="authStore.tieneVariosRoles ? authStore.roles : []"
+    @cambiar-rol="handleCambiarRol"
     @cerrar-sesion="handleCerrarSesion"
   >
     <RouterView />

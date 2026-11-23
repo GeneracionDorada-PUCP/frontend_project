@@ -264,9 +264,9 @@ async function handleIngresarCurso(asignacionCursoId: string): Promise<void> {
 .cursos-filtros {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--espacio-lg, 20px);
+  gap: var(--espacio-lg);
   align-items: flex-end;
-  padding: var(--espacio-lg, 20px) var(--espacio-xl, 24px);
+  padding: var(--espacio-lg) var(--espacio-xl);
 }
 
 .cursos-filtros__busqueda {
@@ -298,7 +298,7 @@ async function handleIngresarCurso(asignacionCursoId: string): Promise<void> {
 
 @media (max-width: 860px) {
   .cursos-filtros {
-    gap: var(--espacio-md, 14px);
+    gap: var(--espacio-md);
   }
   .cursos-filtros__busqueda {
     flex: 1 1 100%;

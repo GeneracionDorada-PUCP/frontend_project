@@ -84,14 +84,15 @@ function handleQuitar(): void {
 </template>
 
 <style scoped>
+/* 4.3 Carga de archivo PDF */
 .campo-archivo {
   display: flex;
-  gap: var(--espacio-md);
+  gap: var(--espaciado-md);
   align-items: center;
-  padding: var(--espacio-md);
-  background-color: var(--color-fondo);
+  padding: var(--espaciado-md);
+  background-color: var(--color-superficie-neutra);
   border: 1px solid var(--color-borde);
-  border-radius: var(--radio);
+  border-radius: var(--radio-sm);
 }
 
 .campo-archivo--error {
@@ -100,9 +101,9 @@ function handleQuitar(): void {
 
 .campo-archivo__icono {
   flex-shrink: 0;
-  width: 24px;
-  height: 24px;
-  color: var(--color-error);
+  width: var(--icono-md);
+  height: var(--icono-md);
+  color: var(--color-primario);
 }
 
 .campo-archivo__textos {
@@ -111,13 +112,14 @@ function handleQuitar(): void {
 }
 
 .campo-archivo__titulo {
-  font-size: var(--texto-secundario);
-  font-weight: 500;
+  font-size: var(--fuente-secundario);
+  font-weight: var(--peso-medio);
+  color: var(--color-texto);
 }
 
 .campo-archivo__ayuda {
   overflow: hidden;
-  font-size: var(--texto-pequeno);
+  font-size: var(--fuente-pequeno);
   color: var(--color-texto-secundario);
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -126,26 +128,29 @@ function handleQuitar(): void {
 .campo-archivo__accion {
   display: inline-flex;
   flex-shrink: 0;
-  gap: var(--espacio-xs);
+  gap: var(--espaciado-xs);
   align-items: center;
-  padding: var(--espacio-xs) var(--espacio-sm);
-  font-size: var(--texto-pequeno);
-  font-weight: 500;
+  justify-content: center;
+  min-height: var(--alto-control-sm);
+  padding: var(--espaciado-xs) var(--espaciado-sm);
+  font-size: var(--fuente-pequeno);
+  font-weight: var(--peso-medio);
   color: var(--color-primario);
   cursor: pointer;
-  background-color: var(--color-primario-suave);
+  background-color: var(--color-primario-10);
   border: none;
-  border-radius: var(--radio);
+  border-radius: var(--radio-sm);
 }
 
 .campo-archivo__accion svg {
-  width: 16px;
-  height: 16px;
+  width: var(--icono-sm);
+  height: var(--icono-sm);
 }
 
 .campo-archivo__adjuntar:focus-within,
 .campo-archivo__accion:focus-visible {
-  outline: 2px solid var(--color-primario);
+  outline: var(--contorno-foco);
+  outline-offset: 2px;
 }
 
 .campo-archivo__entrada {
@@ -157,8 +162,8 @@ function handleQuitar(): void {
 }
 
 .campo-archivo__error {
-  margin-top: var(--espacio-xs);
-  font-size: var(--texto-pequeno);
+  margin-top: var(--espaciado-xs);
+  font-size: var(--fuente-pequeno);
   color: var(--color-error);
 }
 </style>

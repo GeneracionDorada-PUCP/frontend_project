@@ -2,6 +2,7 @@
 import { computed } from 'vue';
 import { CircleCheck, Clock, UserX } from '@lucide/vue';
 
+import BaseCardKPI from '@/shared/components/data/BaseCardKPI.vue';
 import type { ResumenSeccion } from '@/modules/asistencia/types/Asistencia';
 
 interface Props {
@@ -40,21 +41,25 @@ const tarjetas = computed(() => {
 </script>
 
 <template>
-  <ul class="tarjetas-reporte" aria-label="Resumen del reporte">
-    <li
+  <div class="tarjetas-reporte" aria-label="Resumen del reporte">
+    <BaseCardKPI
       v-for="tarjeta in tarjetas"
       :key="tarjeta.clave"
       class="tarjetas-reporte__tarjeta"
       :class="`tarjetas-reporte__tarjeta--${tarjeta.clave}`"
-    >
-      <span class="tarjetas-reporte__icono">
-        <component :is="tarjeta.icono" aria-hidden="true" />
-      </span>
-      <span class="tarjetas-reporte__etiqueta">{{ tarjeta.etiqueta }}</span>
-      <span class="tarjetas-reporte__valor">{{ tarjeta.valor }}</span>
-      <span class="tarjetas-reporte__detalle">{{ tarjeta.detalle }}</span>
-    </li>
-  </ul>
+      :etiqueta="tarjeta.etiqueta"
+      :valor="tarjeta.valor"
+      :pie="tarjeta.detalle"
+      :icono="tarjeta.icono"
+      :tono-icono="
+        tarjeta.clave === 'inasistencias'
+          ? 'error'
+          : tarjeta.clave === 'tardanzas'
+            ? 'advertencia'
+            : 'primario'
+      "
+    />
+  </div>
 </template>
 
 <style scoped>
@@ -69,6 +74,7 @@ const tarjetas = computed(() => {
 
 .tarjetas-reporte__tarjeta {
   --tarjeta-color: var(--color-texto-secundario);
+  --tarjeta-fondo: var(--color-superficie-neutra);
 
   display: grid;
   grid-template-areas:
@@ -87,14 +93,17 @@ const tarjetas = computed(() => {
 
 .tarjetas-reporte__tarjeta--inasistencias {
   --tarjeta-color: var(--color-error);
+  --tarjeta-fondo: var(--color-error-15);
 }
 
 .tarjetas-reporte__tarjeta--tardanzas {
   --tarjeta-color: var(--color-advertencia);
+  --tarjeta-fondo: var(--color-advertencia-15);
 }
 
 .tarjetas-reporte__tarjeta--justificadas {
   --tarjeta-color: var(--color-exito);
+  --tarjeta-fondo: var(--color-exito-15);
 }
 
 .tarjetas-reporte__icono {
@@ -105,7 +114,7 @@ const tarjetas = computed(() => {
   width: 40px;
   height: 40px;
   color: var(--tarjeta-color);
-  background-color: color-mix(in srgb, var(--tarjeta-color) 14%, transparent);
+  background-color: var(--tarjeta-fondo);
   border-radius: var(--radio);
 }
 

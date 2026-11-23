@@ -3,7 +3,13 @@ import { LoaderCircle } from '@lucide/vue';
 
 interface Props {
   texto?: string;
-  tamano?: 'normal' | 'grande';
+  /**
+   * Variantes de tamaño según Sección 7.4.1:
+   * - `pequeno` / `boton`: 16 px (`--icono-sm`)
+   * - `normal` / `seccion`: 24 px (`--icono-lg`)
+   * - `grande` / `pagina`: 40 px (`--icono-xl`)
+   */
+  tamano?: 'pequeno' | 'boton' | 'normal' | 'seccion' | 'grande' | 'pagina';
 }
 
 withDefaults(defineProps<Props>(), {
@@ -15,13 +21,15 @@ withDefaults(defineProps<Props>(), {
 <template>
   <div class="base-loader" :class="`base-loader--${tamano}`" role="status" aria-live="polite">
     <LoaderCircle class="base-loader__icono" aria-hidden="true" />
-    <span class="base-loader__texto">{{ texto }}</span>
+    <span v-if="texto" class="base-loader__texto">{{ texto }}</span>
   </div>
 </template>
 
 <style scoped>
 .base-loader {
   display: flex;
+  flex-direction: column;
+  gap: var(--espaciado-sm);
   align-items: center;
   justify-content: center;
   color: var(--color-texto-secundario);
@@ -30,45 +38,56 @@ withDefaults(defineProps<Props>(), {
 .base-loader__icono {
   flex-shrink: 0;
   color: var(--color-primario);
-  animation: base-loader-giro 1s linear infinite;
+  animation: base-loader-giro 800ms linear infinite;
 }
 
-/* Normal: tarjeta con el ícono y el texto debajo; es la carga estándar de una pantalla o de una zona. */
-.base-loader--normal {
-  flex-direction: column;
-  gap: var(--espacio-md);
-  padding: var(--espacio-xxl);
+.base-loader__texto {
+  font-size: var(--fuente-secundario);
+  line-height: var(--interlineado-base);
+  color: var(--color-texto-secundario);
+  text-align: center;
+}
+
+/* 16 px: En botón */
+.base-loader--pequeno,
+.base-loader--boton {
+  flex-direction: row;
+  gap: var(--espaciado-sm);
+  padding: 0;
+}
+
+.base-loader--pequeno .base-loader__icono,
+.base-loader--boton .base-loader__icono {
+  width: var(--icono-sm);
+  height: var(--icono-sm);
+  color: currentColor;
+}
+
+/* 24 px: De sección (normal) */
+.base-loader--normal,
+.base-loader--seccion {
+  padding: var(--espaciado-2xl);
   background-color: var(--color-superficie);
   border: 1px solid var(--color-borde);
-  border-radius: var(--radio);
+  border-radius: var(--radio-md);
 }
 
-.base-loader--normal .base-loader__icono {
-  width: 32px;
-  height: 32px;
+.base-loader--normal .base-loader__icono,
+.base-loader--seccion .base-loader__icono {
+  width: var(--icono-lg);
+  height: var(--icono-lg);
 }
 
-.base-loader--normal .base-loader__texto {
-  font-size: var(--texto-normal);
+/* 40 px: De página (grande) */
+.base-loader--grande,
+.base-loader--pagina {
+  padding: var(--espaciado-3xl) var(--espaciado-2xl);
 }
 
-/* Grande: columna sin cuadro, para modales y para el interior de una tarjeta. */
-.base-loader--grande {
-  flex-direction: column;
-  gap: var(--espacio-md);
-  padding: var(--espacio-xxl) var(--espacio-lg);
-}
-
-.base-loader--grande .base-loader__icono {
-  width: 44px;
-  height: 44px;
-}
-
-.base-loader--grande .base-loader__texto {
-  font-size: var(--texto-subtitulo, 18px);
-  font-weight: 500;
-  color: var(--color-texto);
-  text-align: center;
+.base-loader--grande .base-loader__icono,
+.base-loader--pagina .base-loader__icono {
+  width: var(--icono-xl);
+  height: var(--icono-xl);
 }
 
 @keyframes base-loader-giro {
@@ -79,7 +98,7 @@ withDefaults(defineProps<Props>(), {
 
 @media (prefers-reduced-motion: reduce) {
   .base-loader__icono {
-    animation-duration: 3s;
+    animation-duration: 2.4s;
   }
 }
 </style>

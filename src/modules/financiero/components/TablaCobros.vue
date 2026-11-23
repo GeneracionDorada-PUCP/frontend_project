@@ -128,50 +128,52 @@ const contador = computed(() => {
   max-width: 100%;
   overflow: hidden;
   background-color: var(--color-superficie);
-  border: 1px solid var(--color-borde);
-  border-radius: var(--radio-modal);
-  box-shadow: var(--sombra-tarjeta);
+  border: none;
+  border-radius: var(--radio-md);
+  box-shadow: var(--sombra-sm);
 }
 
 .tabla-cobros__encabezado {
   display: flex;
-  gap: var(--espacio-md);
+  gap: var(--espaciado-md);
   align-items: center;
   justify-content: space-between;
-  padding: var(--espacio-md) var(--espacio-lg);
+  padding: var(--espaciado-md) var(--espaciado-lg);
 }
 
 .tabla-cobros__titulo {
   display: flex;
-  gap: var(--espacio-sm);
+  gap: var(--espaciado-sm);
   align-items: center;
-  font-size: var(--texto-subtitulo);
-  font-weight: 500;
+  font-size: var(--fuente-titulo-3);
+  font-weight: var(--peso-enfasis);
+  color: var(--color-texto);
 }
 
 .tabla-cobros__icono {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 32px;
-  height: 32px;
+  width: var(--alto-control-sm);
+  height: var(--alto-control-sm);
   color: var(--color-primario);
-  background-color: var(--color-primario-suave);
-  border-radius: var(--radio);
+  background-color: var(--color-primario-10);
+  border-radius: var(--radio-sm);
 }
 
 .tabla-cobros__icono svg {
-  width: 18px;
-  height: 18px;
+  width: var(--icono-md);
+  height: var(--icono-md);
 }
 
 .tabla-cobros__contador {
-  padding: 2px var(--espacio-sm);
-  font-size: var(--texto-pequeno);
+  padding: var(--espaciado-xs) var(--espaciado-sm);
+  font-size: var(--fuente-pequeno);
+  font-weight: var(--peso-enfasis);
   color: var(--color-primario);
   white-space: nowrap;
-  background-color: var(--color-primario-suave);
-  border-radius: 999px;
+  background-color: var(--color-primario-10);
+  border-radius: var(--radio-pill);
 }
 
 /* En pantallas angostas la tabla se desplaza dentro de su tarjeta, no la página */
@@ -188,40 +190,46 @@ table {
 
 th,
 td {
-  padding: var(--espacio-sm) var(--espacio-lg);
-  font-size: var(--texto-secundario);
+  padding: var(--espaciado-md) var(--espaciado-lg);
+  font-size: var(--fuente-secundario);
   text-align: left;
   vertical-align: middle;
-  border-top: 1px solid var(--color-borde);
+  border-top: 1px solid var(--color-borde-suave);
 }
 
 th {
-  font-size: var(--texto-pequeno);
-  font-weight: 500;
+  height: 48px;
+  font-size: var(--fuente-secundario);
+  font-weight: var(--peso-enfasis);
   color: var(--color-texto-secundario);
-  text-transform: uppercase;
-  letter-spacing: 0.02em;
-  background-color: var(--color-fondo);
+  background-color: transparent;
+  border-bottom: 1px solid var(--color-borde);
 }
 
 tbody tr {
-  height: var(--alto-fila-tabla);
+  height: var(--alto-fila-tabla, 56px);
+  transition: background-color var(--transicion-hover) ease;
+}
+
+tbody tr:hover {
+  background-color: var(--color-primario-8);
 }
 
 .tabla-cobros__monto {
-  font-weight: 700;
+  font-weight: var(--peso-fuerte);
   white-space: nowrap;
+  font-variant-numeric: tabular-nums;
 }
 
 .tabla-cobros__detalle {
   display: block;
-  font-size: var(--texto-pequeno);
-  font-weight: 400;
+  font-size: var(--fuente-pequeno);
+  font-weight: var(--peso-normal);
   color: var(--color-texto-secundario);
 }
 
 .tabla-cobros__pagado {
-  font-weight: 500;
+  font-weight: var(--peso-medio);
   color: var(--color-exito);
 }
 
@@ -235,19 +243,20 @@ tbody tr {
 
 .tabla-cobros__boton {
   display: inline-flex;
-  gap: var(--espacio-xs);
+  gap: var(--espaciado-xs);
   align-items: center;
-  min-height: 36px;
-  padding: 0 var(--espacio-md);
+  min-height: var(--alto-control-sm);
+  padding: 0 var(--espaciado-md);
   font: inherit;
-  font-size: var(--texto-secundario);
-  font-weight: 500;
+  font-size: var(--fuente-secundario);
+  font-weight: var(--peso-medio);
   color: var(--color-texto-inverso);
   white-space: nowrap;
   cursor: pointer;
   background-color: var(--color-primario);
   border: 1px solid var(--color-primario);
-  border-radius: var(--radio);
+  border-radius: var(--radio-sm);
+  transition: background-color var(--transicion-hover) ease;
 }
 
 .tabla-cobros__boton:hover {
@@ -257,26 +266,26 @@ tbody tr {
 .tabla-cobros__boton--secundario {
   color: var(--color-primario);
   background-color: var(--color-superficie);
-  border-color: var(--color-campo-borde);
+  border-color: var(--color-primario);
 }
 
 .tabla-cobros__boton--secundario:hover {
-  background-color: var(--color-primario-suave);
+  background-color: var(--color-primario-10);
 }
 
 .tabla-cobros__boton:focus-visible,
 .tabla-cobros__ver-mas:focus-visible {
-  outline: 2px solid var(--color-primario);
+  outline: var(--contorno-foco);
   outline-offset: 2px;
 }
 
 .tabla-cobros__boton svg {
-  width: 16px;
-  height: 16px;
+  width: var(--icono-sm);
+  height: var(--icono-sm);
 }
 
 .tabla-cobros__pie {
-  padding: var(--espacio-md);
+  padding: var(--espaciado-md);
   text-align: center;
   background-color: var(--color-fondo);
   border-top: 1px solid var(--color-borde);
@@ -284,8 +293,8 @@ tbody tr {
 
 .tabla-cobros__ver-mas {
   font: inherit;
-  font-size: var(--texto-secundario);
-  font-weight: 500;
+  font-size: var(--fuente-secundario);
+  font-weight: var(--peso-medio);
   color: var(--color-primario);
   text-decoration: underline;
   cursor: pointer;

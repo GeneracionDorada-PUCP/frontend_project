@@ -332,7 +332,7 @@ function handleContinuar(): void {
       </div>
 
       <footer class="modal-acciones">
-        <BaseBoton variante="secundario" :deshabilitado="guardando" @click="handleCancelar"
+        <BaseBoton variante="cancelar" :deshabilitado="guardando" @click="handleCancelar"
           >Cancelar</BaseBoton
         >
 
@@ -353,21 +353,21 @@ function handleContinuar(): void {
 <style scoped>
 .campo {
   display: grid;
-  gap: var(--espacio-sm);
+  gap: var(--espaciado-sm);
 }
 .campo label,
 .campo > span {
-  font-size: var(--texto-secundario);
-  font-weight: 500;
+  font-size: var(--fuente-secundario);
+  font-weight: var(--peso-medio);
 }
 .campo input,
 .campo select,
 .campo textarea {
   width: 100%;
   min-width: 0;
-  padding: var(--espacio-sm) var(--espacio-md);
-  border: 1px solid var(--color-campo-borde);
-  border-radius: var(--radio);
+  padding: var(--espaciado-sm) var(--espaciado-md);
+  border: 1px solid var(--color-borde-campo);
+  border-radius: var(--radio-sm);
   background: var(--color-superficie);
   color: var(--color-texto);
 }
@@ -384,10 +384,10 @@ function handleContinuar(): void {
 .campo textarea:focus {
   outline: none;
   border-color: var(--color-primario);
-  box-shadow: 0 0 0 3px var(--color-primario-suave);
+  box-shadow: var(--anillo-foco);
 }
 .pista-campo {
-  font-size: var(--texto-pequeno);
+  font-size: var(--fuente-pequeno);
   color: var(--color-texto-secundario);
 }
 .aviso-no-hoja {
@@ -396,43 +396,43 @@ function handleContinuar(): void {
 .campos-dobles {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--espacio-lg);
+  gap: var(--espaciado-lg);
 }
 .obligatorio {
   color: var(--color-error);
 }
 .campo-aviso-competencia label {
-  font-size: var(--texto-pequeno);
-  font-weight: 600;
-  color: var(--color-texto-primario);
-  margin-bottom: var(--espacio-xs);
+  font-size: var(--fuente-pequeno);
+  font-weight: var(--peso-enfasis);
+  color: var(--color-texto);
+  margin-bottom: var(--espaciado-xs);
   display: block;
 }
 .bloque-aviso-bloqueado {
   display: flex;
   align-items: flex-start;
-  gap: var(--espacio-sm);
-  padding: var(--espacio-sm) var(--espacio-md);
-  background-color: #f0fdf4;
-  border: 1px solid #bbf7d0;
+  gap: var(--espaciado-sm);
+  padding: var(--espaciado-sm) var(--espaciado-md);
+  background-color: var(--color-exito-10);
+  border: 1px solid var(--color-exito-35);
   border-radius: var(--radio-sm);
 }
 .bloque-aviso-bloqueado .icono-aviso {
-  font-size: 1rem;
+  font-size: var(--fuente-cuerpo);
   line-height: 1.25;
   flex-shrink: 0;
 }
 .bloque-aviso-bloqueado .titulo-aviso {
   margin: 0;
-  font-size: var(--texto-pequeno);
-  font-weight: 600;
-  color: #166534;
+  font-size: var(--fuente-pequeno);
+  font-weight: var(--peso-enfasis);
+  color: var(--color-exito);
 }
 .bloque-aviso-bloqueado .descripcion-aviso {
-  margin: 0.2rem 0 0;
-  font-size: 0.8125rem;
-  color: #15803d;
-  line-height: 1.35;
+  margin: var(--espaciado-xs) 0 0;
+  font-size: var(--fuente-pequeno);
+  color: var(--color-exito);
+  line-height: var(--interlineado-base);
 }
 @media (max-width: 600px) {
   .campos-dobles {

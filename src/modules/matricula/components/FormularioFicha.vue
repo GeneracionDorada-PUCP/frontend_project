@@ -238,7 +238,7 @@ const pideCertificado = computed(
 
 .formulario-ficha__grilla {
   display: grid;
-  gap: var(--espacio-lg);
+  gap: var(--espaciado-lg);
   align-items: start;
 }
 
@@ -257,74 +257,77 @@ const pideCertificado = computed(
 .formulario-ficha__bloque {
   display: flex;
   flex-direction: column;
-  gap: var(--espacio-md);
-  padding-top: var(--espacio-lg);
+  gap: var(--espaciado-md);
+  padding-top: var(--espaciado-lg);
   border-top: 1px solid var(--color-borde);
 }
 
 .formulario-ficha__subtitulo {
   display: flex;
-  gap: var(--espacio-sm);
+  gap: var(--espaciado-sm);
   align-items: center;
-  font-size: var(--texto-normal);
-  font-weight: 500;
+  font-size: var(--fuente-cuerpo);
+  font-weight: var(--peso-enfasis);
+  color: var(--color-texto);
 }
 
 .formulario-ficha__subtitulo svg {
-  width: 18px;
-  height: 18px;
+  width: var(--icono-md);
+  height: var(--icono-md);
   color: var(--color-primario);
 }
 
 .formulario-ficha__opcion,
 .formulario-ficha__opcion-fila {
   display: flex;
-  gap: var(--espacio-sm);
+  gap: var(--espaciado-sm);
   align-items: flex-start;
   cursor: pointer;
 }
 
 .formulario-ficha__opcion {
-  padding: var(--espacio-md);
+  padding: var(--espaciado-md);
+  background-color: var(--color-fondo);
   border: 1px solid var(--color-borde);
-  border-radius: var(--radio);
+  border-radius: var(--radio-sm);
 }
 
 .formulario-ficha__opcion--bloque {
   flex-direction: column;
-  gap: var(--espacio-md);
+  gap: var(--espaciado-md);
   align-items: stretch;
   cursor: default;
 }
 
 .formulario-ficha__opcion input {
-  width: 18px;
-  height: 18px;
+  width: var(--icono-md);
+  height: var(--icono-md);
   margin-top: 2px;
   accent-color: var(--color-primario);
 }
 
 .formulario-ficha__opcion strong {
   display: block;
-  font-size: var(--texto-secundario);
-  font-weight: 500;
+  font-size: var(--fuente-secundario);
+  font-weight: var(--peso-medio);
+  color: var(--color-texto);
 }
 
 .formulario-ficha__nota {
-  font-size: var(--texto-pequeno);
+  font-size: var(--fuente-pequeno);
   color: var(--color-texto-secundario);
 }
 
 .formulario-ficha__aviso {
   display: flex;
-  gap: var(--espacio-sm);
+  gap: var(--espaciado-sm);
   align-items: center;
-  font-size: var(--texto-pequeno);
+  font-size: var(--fuente-pequeno);
   color: var(--color-texto-secundario);
 }
 
 .formulario-ficha__aviso svg {
-  width: 16px;
-  height: 16px;
+  width: var(--icono-sm);
+  height: var(--icono-sm);
 }
 </style>

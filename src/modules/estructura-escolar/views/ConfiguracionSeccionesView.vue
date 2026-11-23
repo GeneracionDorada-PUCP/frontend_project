@@ -8,6 +8,7 @@ import PageHeader from '@/shared/components/layout/PageHeader.vue';
 import BaseBoton from '@/shared/components/forms/BaseBoton.vue';
 import BaseSelect from '@/shared/components/forms/BaseSelect.vue';
 import BaseBadgeEstado from '@/shared/components/data/BaseBadgeEstado.vue';
+import BaseCard from '@/shared/components/data/BaseCard.vue';
 import BaseAlerta from '@/shared/components/feedback/BaseAlerta.vue';
 import BaseEstadoVacio from '@/shared/components/feedback/BaseEstadoVacio.vue';
 import type { OpcionSelect, ValorSelect } from '@/shared/components/forms/tipos';
@@ -307,20 +308,21 @@ async function guardar(datos: DatosFormulario): Promise<void> {
       </BaseAlerta>
       <BaseAlerta v-if="exito" tipo="exito" cerrable @cerrar="exito = ''">{{ exito }}</BaseAlerta>
       <div class="secciones-indicadores" aria-label="Resumen del año escolar">
-        <div>
-          <span>Grados disponibles</span
-          ><strong>{{
+        <BaseCard variante="kpi" etiqueta="Grados disponibles">
+          <strong class="secciones-indicadores__valor">{{
             catalogosListos ? store.grados.filter((g) => g.vigente).length : '—'
           }}</strong>
-        </div>
-        <div>
-          <span>Total de secciones</span
-          ><strong>{{ store.listadoDisponible ? store.secciones.length : '—' }}</strong>
-        </div>
-        <div>
-          <span>Capacidad total</span
-          ><strong>{{ store.listadoDisponible ? store.totalCapacidad : '—' }}</strong>
-        </div>
+        </BaseCard>
+        <BaseCard variante="kpi" etiqueta="Total de secciones">
+          <strong class="secciones-indicadores__valor">{{
+            store.listadoDisponible ? store.secciones.length : '—'
+          }}</strong>
+        </BaseCard>
+        <BaseCard variante="kpi" etiqueta="Capacidad total">
+          <strong class="secciones-indicadores__valor">{{
+            store.listadoDisponible ? store.totalCapacidad : '—'
+          }}</strong>
+        </BaseCard>
       </div>
       <p v-if="cargando" role="status" class="secciones-cargando">Cargando estructura escolar…</p>
       <BaseEstadoVacio
@@ -493,8 +495,9 @@ async function guardar(datos: DatosFormulario): Promise<void> {
   gap: var(--espacio-xl);
   padding: var(--espacio-xl);
   background: var(--color-superficie);
-  border: 1px solid var(--color-borde);
-  border-radius: var(--radio-modal);
+  border: none;
+  border-radius: var(--radio-md);
+  box-shadow: var(--sombra-sm);
 }
 .secciones-controles > :first-child {
   min-width: 180px;
@@ -533,8 +536,9 @@ async function guardar(datos: DatosFormulario): Promise<void> {
 .secciones-tabla-contenedor {
   min-width: 0;
   overflow-x: auto;
-  border: 1px solid var(--color-borde);
-  border-radius: var(--radio-modal);
+  border: none;
+  border-radius: var(--radio-md);
+  box-shadow: var(--sombra-sm);
   background: var(--color-superficie);
 }
 .secciones-tabla,
@@ -547,10 +551,10 @@ async function guardar(datos: DatosFormulario): Promise<void> {
 .secciones-tabla th,
 .secciones-tabla td {
   padding: var(--espacio-lg);
-  border-bottom: 1px solid var(--color-borde);
+  border-bottom: 1px solid var(--color-borde-suave);
 }
 .secciones-tabla thead {
-  background: var(--color-fondo);
+  background: transparent;
   color: var(--color-texto-secundario);
 }
 .secciones-tabla > tbody:last-child > tr:last-child > * {

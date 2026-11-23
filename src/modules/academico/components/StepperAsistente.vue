@@ -65,7 +65,7 @@ function handleIrAPaso(numero: number): void {
   width: 100%;
   padding: var(--espacio-md);
   border: 1px solid var(--color-borde);
-  border-radius: var(--radio);
+  border-radius: var(--radio-md);
   background: var(--color-superficie);
   font-family: inherit;
   text-align: left;
@@ -74,7 +74,7 @@ function handleIrAPaso(numero: number): void {
 
 .stepper__paso--actual {
   border-color: var(--color-primario);
-  background: var(--color-primario-suave);
+  background: var(--color-primario-10);
 }
 
 .stepper__paso--listo {
@@ -88,21 +88,21 @@ function handleIrAPaso(numero: number): void {
   justify-content: center;
   width: 28px;
   height: 28px;
-  border-radius: 50%;
-  background: var(--color-deshabilitado);
+  border-radius: var(--radio-pill);
+  background: var(--color-deshabilitado-fondo);
   color: var(--color-texto-secundario);
-  font-size: var(--texto-pequeno);
-  font-weight: 700;
+  font-size: var(--fuente-pequeno);
+  font-weight: var(--peso-fuerte);
 }
 
 .stepper__paso--actual .stepper__numero {
   background: var(--color-primario);
-  color: var(--color-texto-inverso);
+  color: var(--color-superficie);
 }
 
 .stepper__paso--listo .stepper__numero {
   background: var(--color-exito);
-  color: var(--color-texto-inverso);
+  color: var(--color-superficie);
 }
 
 .stepper__icono {
@@ -118,10 +118,8 @@ function handleIrAPaso(numero: number): void {
 
 .stepper__etiqueta {
   color: var(--color-texto-secundario);
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  font-size: var(--fuente-pequeno);
+  font-weight: var(--peso-fuerte);
 }
 
 .stepper__paso--actual .stepper__etiqueta {
@@ -130,8 +128,8 @@ function handleIrAPaso(numero: number): void {
 
 .stepper__titulo {
   color: var(--color-texto);
-  font-size: var(--texto-normal);
-  font-weight: 600;
+  font-size: var(--fuente-cuerpo);
+  font-weight: var(--peso-enfasis);
 }
 
 @media (max-width: 720px) {

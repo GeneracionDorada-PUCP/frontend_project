@@ -28,3 +28,16 @@ export const rutaConfiguracionSecciones: RouteRecordRaw = {
     menuActivo: 'director-administracion',
   } satisfies MetaRuta,
 };
+
+export const rutaConfiguracionCurricular: RouteRecordRaw = {
+  path: 'configuracion-curricular',
+  name: 'director-configuracion-curricular',
+  component: () => import('./views/ConfiguracionCurricularView.vue'),
+  meta: {
+    titulo: 'Configuración curricular',
+    roles: ['Director'],
+    menu: false,
+    menuPadre: 'director-administracion',
+    menuActivo: 'director-administracion',
+  } satisfies MetaRuta,
+};

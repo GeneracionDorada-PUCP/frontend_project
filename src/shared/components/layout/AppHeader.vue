@@ -6,12 +6,26 @@ import { useRouter } from 'vue-router';
 interface Props {
   usuarioNombre: string;
   usuarioRol: string;
+  /** Roles entre los que se puede elegir; con menos de dos no se muestra el selector. */
+  rolesDisponibles?: readonly string[];
   anioEscolar?: string;
 }
 
-const props = defineProps<Props>();
+const props = withDefaults(defineProps<Props>(), {
+  rolesDisponibles: () => [],
+  anioEscolar: undefined,
+});
 
-const emit = defineEmits<{ abrirMenu: []; cerrarSesion: [] }>();
+const emit = defineEmits<{ abrirMenu: []; cerrarSesion: []; cambiarRol: [rol: string] }>();
+
+const puedeElegirRol = computed(() => props.rolesDisponibles.length > 1);
+
+function handleCambiarRol(evento: Event): void {
+  const rol = (evento.target as HTMLSelectElement).value;
+  if (rol !== props.usuarioRol) {
+    emit('cambiarRol', rol);
+  }
+}
 
 const router = useRouter();
 
@@ -51,6 +65,18 @@ function handleCerrarSesion(): void {
     <div class="app-header__sesion">
       <span v-if="anioEscolar" class="app-header__anio">{{ anioEscolar }}</span>
 
+      <label v-if="puedeElegirRol" class="app-header__selector-rol">
+        <span class="app-header__selector-etiqueta">Ver como</span>
+        <select
+          class="app-header__select"
+          aria-label="Elegir con qué rol ver el sistema"
+          :value="usuarioRol"
+          @change="handleCambiarRol"
+        >
+          <option v-for="rol in rolesDisponibles" :key="rol" :value="rol">{{ rol }}</option>
+        </select>
+      </label>
+
       <button
         type="button"
         class="app-header__usuario"
@@ -74,112 +100,175 @@ function handleCerrarSesion(): void {
 
 <style scoped>
 .app-header {
+  position: sticky;
+  top: 0;
+  z-index: var(--capa-header);
   display: flex;
   align-items: center;
   justify-content: flex-end;
   height: var(--alto-header);
-  padding: 0 var(--espacio-contenido);
+  padding: 0 var(--espaciado-lg);
   background-color: var(--color-superficie);
-  border-bottom: 1px solid var(--color-borde);
+  border-bottom: none;
+  box-shadow: var(--sombra-sm);
 }
 
 .app-header__menu {
   display: none;
-  padding: var(--espacio-xs);
+  align-items: center;
+  justify-content: center;
+  padding: var(--espaciado-xs);
   color: var(--color-texto);
   background: none;
   border: none;
+  border-radius: var(--radio-sm);
   cursor: pointer;
+}
+
+.app-header__menu:focus-visible {
+  outline: none;
+  box-shadow: var(--anillo-foco);
 }
 
 .app-header__sesion {
   display: flex;
   align-items: center;
-  gap: var(--espacio-xl);
+  gap: var(--espaciado-lg);
 }
 
 .app-header__anio {
+  padding: 3px 6px;
+  font-size: var(--fuente-pequeno);
+  font-weight: var(--peso-enfasis);
+  color: var(--color-secundario);
+  background-color: var(--color-secundario-10);
+  border-radius: var(--radio-pill);
+}
+
+.app-header__selector-rol {
+  display: flex;
+  align-items: center;
+  gap: var(--espacio-sm);
+}
+
+.app-header__selector-etiqueta {
   font-size: var(--texto-secundario);
   color: var(--color-texto-secundario);
+}
+
+.app-header__select {
+  height: var(--alto-control);
+  padding: 0 var(--espacio-sm);
+  font: inherit;
+  color: var(--color-texto);
+  background-color: var(--color-superficie);
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio);
+  cursor: pointer;
+}
+
+.app-header__select:focus-visible {
+  outline: 2px solid var(--color-primario);
+  outline-offset: 2px;
 }
 
 .app-header__usuario {
   display: flex;
   align-items: center;
-  gap: var(--espacio-md);
-  padding: var(--espacio-xs) var(--espacio-sm);
+  gap: var(--espaciado-sm);
+  padding: var(--espaciado-xs) var(--espaciado-sm);
   text-align: left;
   cursor: pointer;
   background: none;
   border: none;
-  border-radius: var(--radio);
-  transition: background-color 150ms ease;
+  border-radius: var(--radio-sm);
+  transition: background-color var(--transicion-hover) ease;
 }
 
 .app-header__usuario:hover {
-  background-color: var(--color-fondo);
+  background-color: var(--color-superficie-neutra);
 }
 
 .app-header__usuario:focus-visible {
-  outline: 2px solid var(--color-primario);
-  outline-offset: 2px;
+  outline: none;
+  box-shadow: var(--anillo-foco);
 }
 
 .app-header__avatar {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: var(--alto-control);
-  height: var(--alto-control);
-  font-weight: 600;
-  color: var(--color-primario);
-  background-color: var(--color-primario-suave);
-  border-radius: var(--radio);
+  width: var(--alto-control-sm);
+  height: var(--alto-control-sm);
+  font-size: var(--fuente-pequeno);
+  font-weight: var(--peso-enfasis);
+  color: var(--color-texto-inverso);
+  background-color: var(--color-primario);
+  border-radius: var(--radio-circulo);
 }
 
 .app-header__nombre {
-  font-weight: 600;
+  font-size: var(--fuente-secundario);
+  font-weight: var(--peso-enfasis);
   line-height: 1.25;
   color: var(--color-texto);
 }
 
 .app-header__rol {
-  font-size: var(--texto-secundario);
+  font-size: var(--fuente-pequeno);
   color: var(--color-texto-secundario);
 }
 
 .app-header__salir {
   display: flex;
   align-items: center;
-  gap: var(--espacio-xs);
-  padding: 0;
-  font-size: var(--texto-normal);
+  gap: var(--espaciado-xs);
+  padding: var(--espaciado-xs) var(--espaciado-sm);
+  font-size: var(--fuente-secundario);
+  font-weight: var(--peso-medio);
   color: var(--color-primario);
   background: none;
   border: none;
+  border-radius: var(--radio-sm);
   cursor: pointer;
+  transition: background-color var(--transicion-hover) ease;
+}
+
+.app-header__salir:hover {
+  background-color: var(--color-primario-8);
+}
+
+.app-header__salir:focus-visible {
+  outline: none;
+  box-shadow: var(--anillo-foco);
 }
 
 .app-header__icono {
-  width: var(--tamano-icono-menu);
-  height: var(--tamano-icono-menu);
+  width: var(--icono-md);
+  height: var(--icono-md);
 }
 
-/* En pantallas pequeñas el sidebar se oculta y aparece el botón que lo abre (768 px). */
-@media (max-width: 767px) {
+/* En pantallas < 1024 px el sidebar se oculta y aparece el botón hamburguesa (Sección 3.3.5). */
+@media (max-width: 1023px) {
   .app-header {
     justify-content: space-between;
-    padding: 0 var(--espacio-lg);
   }
 
   .app-header__menu {
     display: flex;
   }
+}
 
+@media (max-width: 767px) {
   .app-header__nombre,
   .app-header__rol,
-  .app-header__anio {
+  .app-header__anio,
+  .app-header__selector-etiqueta {
     display: none;
+  }
+
+  .app-header__sesion {
+    gap: var(--espacio-md);
   }
 }
 </style>

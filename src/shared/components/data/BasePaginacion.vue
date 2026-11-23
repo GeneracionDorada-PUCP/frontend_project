@@ -61,18 +61,24 @@ function ir(pagina: number): void {
     <nav v-if="mostrarControles" class="base-paginacion__controles" :aria-label="etiquetaControles">
       <BaseBoton
         variante="secundario"
+        tamano="sm"
+        class="base-paginacion__navegacion"
         :icono="ChevronLeft"
         :deshabilitado="actual <= 1"
         @click="ir(actual - 1)"
       >
         Anterior
       </BaseBoton>
+      <span class="base-paginacion__movil" aria-hidden="true">
+        Página {{ actual }} de {{ totalPaginas || 1 }}
+      </span>
       <div v-if="totalPaginas" class="base-paginacion__paginas">
         <template v-for="(numero, indice) in paginas" :key="`${numero}-${indice}`">
           <span v-if="numero === '…'" aria-hidden="true" class="base-paginacion__salto">…</span>
           <BaseBoton
             v-else
             variante="secundario"
+            tamano="sm"
             class="base-paginacion__numero"
             :aria-label="`Página ${numero}`"
             :aria-current="numero === actual ? 'page' : undefined"
@@ -84,6 +90,8 @@ function ir(pagina: number): void {
       </div>
       <BaseBoton
         variante="secundario"
+        tamano="sm"
+        class="base-paginacion__navegacion"
         :icono="ChevronRight"
         posicion-icono="derecha"
         :deshabilitado="actual >= totalPaginas"
@@ -99,49 +107,78 @@ function ir(pagina: number): void {
 .base-paginacion {
   display: flex;
   flex-wrap: wrap;
+  gap: var(--espaciado-lg);
   align-items: center;
   justify-content: space-between;
-  gap: var(--espacio-lg);
-  padding: var(--espacio-lg) var(--espacio-xl);
-  border-top: 1px solid var(--color-borde);
+  margin-top: var(--espaciado-lg);
 }
+
 .base-paginacion__contador {
+  font-size: var(--fuente-secundario);
   color: var(--color-texto-secundario);
-  font-size: var(--texto-secundario);
 }
+
 .base-paginacion__controles,
 .base-paginacion__paginas {
   display: flex;
   flex-wrap: wrap;
+  gap: var(--espaciado-xs);
   align-items: center;
-  gap: var(--espacio-xs);
 }
+
+.base-paginacion__navegacion,
 .base-paginacion__numero {
-  min-width: var(--alto-control);
-  padding-inline: var(--espacio-sm);
+  height: var(--alto-control-sm);
+  font-size: var(--fuente-secundario);
+  color: var(--color-texto);
+  background-color: var(--color-superficie);
+  border: 1px solid var(--color-borde-campo);
+  border-radius: var(--radio-sm);
 }
+
+.base-paginacion__numero {
+  width: var(--alto-control-sm);
+  min-width: var(--alto-control-sm);
+  padding: 0;
+}
+
 .base-paginacion__numero[aria-current='page'] {
   color: var(--color-texto-inverso);
-  background: var(--color-primario);
-  border-color: var(--color-primario);
+  background-color: var(--color-primario);
+  border-color: transparent;
 }
+
 .base-paginacion__salto {
-  padding-inline: var(--espacio-xs);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--alto-control-sm);
+  height: var(--alto-control-sm);
+  font-size: var(--fuente-secundario);
   color: var(--color-texto-secundario);
 }
-@media (max-width: 600px) {
-  .base-paginacion {
-    padding: var(--espacio-lg);
-  }
+
+.base-paginacion__movil {
+  display: none;
+  padding: 0 var(--espaciado-sm);
+  font-size: var(--fuente-secundario);
+  color: var(--color-texto-secundario);
+}
+
+@media (max-width: 767px) {
   .base-paginacion__controles {
-    width: 100%;
+    gap: var(--espaciado-sm);
     justify-content: space-between;
-    gap: var(--espacio-sm);
+    width: 100%;
   }
+
   .base-paginacion__paginas {
-    order: 1;
-    flex-basis: 100%;
-    justify-content: center;
+    display: none;
+  }
+
+  .base-paginacion__movil {
+    display: inline-flex;
+    align-items: center;
   }
 }
 </style>

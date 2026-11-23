@@ -330,25 +330,26 @@ watch(
 }
 .finalizacion__cabecera h3 {
   margin: 0;
+  font-size: var(--fuente-titulo-3);
 }
 .finalizacion__cabecera p {
   margin: var(--espacio-xs) 0 0;
   color: var(--color-texto-secundario);
-  font-size: var(--texto-pequeno);
+  font-size: var(--fuente-pequeno);
 }
 .finalizacion__estado {
-  padding: var(--espacio-xs) var(--espacio-md);
-  border-radius: var(--radio);
-  font-size: var(--texto-pequeno);
-  font-weight: 600;
+  padding: var(--espacio-xs) var(--espacio-sm);
+  border-radius: var(--radio-pill);
+  font-size: var(--fuente-pequeno);
+  font-weight: var(--peso-enfasis);
 }
 .finalizacion__estado--proceso {
-  border: 1px solid var(--color-advertencia);
+  background: var(--color-advertencia-15);
   color: var(--color-advertencia-texto);
 }
 .finalizacion__estado--finalizado {
-  border: 1px solid var(--color-exito);
-  color: var(--color-exito-texto);
+  background: var(--color-exito-15);
+  color: var(--color-exito);
 }
 .finalizacion__vacio,
 .finalizacion__aviso {
@@ -364,23 +365,23 @@ watch(
 .finalizacion__resumen div {
   padding: var(--espacio-md);
   border: 1px solid var(--color-borde);
-  border-radius: var(--radio);
+  border-radius: var(--radio-md);
 }
 .finalizacion__resumen dt {
   color: var(--color-texto-secundario);
-  font-size: var(--texto-pequeno);
+  font-size: var(--fuente-pequeno);
 }
 .finalizacion__resumen dd {
   margin: 0;
-  font-size: 1.25rem;
-  font-weight: 600;
+  font-size: var(--fuente-titulo-2);
+  font-weight: var(--peso-enfasis);
 }
 .finalizacion__listo {
   display: flex;
   align-items: center;
   gap: var(--espacio-sm);
-  color: var(--color-exito-texto);
-  font-weight: 600;
+  color: var(--color-exito);
+  font-weight: var(--peso-enfasis);
 }
 .finalizacion__motivos {
   display: grid;
@@ -421,6 +422,6 @@ watch(
 }
 .finalizacion__no-trabajada {
   color: var(--color-texto-secundario);
-  font-weight: 600;
+  font-weight: var(--peso-enfasis);
 }
 </style>

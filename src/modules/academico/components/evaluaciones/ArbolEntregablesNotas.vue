@@ -338,7 +338,7 @@ function handleVerCalculoPadre(item: ItemArbolEntregable): void {
 
                   <td class="arbol-entregables__col-acciones">
                     <BaseBoton
-                      tamano="pequeno"
+                      tamano="sm"
                       :variante="cursoEditable && hijo.estado !== 'CERRADO' ? 'primario' : 'secundario'"
                       :icono="cursoEditable && hijo.estado !== 'CERRADO' ? SquarePen : Eye"
                       @click="emit('abrirHoja', hijo.id)"
@@ -419,7 +419,7 @@ function handleVerCalculoPadre(item: ItemArbolEntregable): void {
 
                 <td class="arbol-entregables__col-acciones">
                   <BaseBoton
-                    tamano="pequeno"
+                    tamano="sm"
                     :variante="cursoEditable && item.hoja?.estado !== 'CERRADO' ? 'primario' : 'secundario'"
                     :icono="cursoEditable && item.hoja?.estado !== 'CERRADO' ? SquarePen : Eye"
                     @click="emit('abrirHoja', item.id)"
@@ -439,126 +439,127 @@ function handleVerCalculoPadre(item: ItemArbolEntregable): void {
 <style scoped>
 .arbol-entregables {
   display: grid;
-  gap: var(--espacio-md);
+  gap: var(--espaciado-md);
 }
 
 .arbol-entregables__tabla-wrap {
   overflow-x: auto;
   border: 1px solid var(--color-borde);
-  border-radius: var(--radio);
-  background: #ffffff;
+  border-radius: var(--radio-md);
+  background: var(--color-superficie);
 }
 
 .arbol-entregables__tabla {
   width: 100%;
   border-collapse: collapse;
-  font-size: 13px;
+  font-size: var(--fuente-secundario);
   text-align: left;
 }
 
 .arbol-entregables__tabla th {
-  padding: 12px 14px;
-  background: #f8fafc;
-  border-bottom: 2px solid var(--color-borde);
-  font-weight: 700;
-  color: #1e293b;
+  padding: var(--espaciado-md) var(--espaciado-lg);
+  background: var(--color-superficie-neutra);
+  border-bottom: 1px solid var(--color-borde);
+  font-size: var(--fuente-secundario);
+  font-weight: var(--peso-enfasis);
+  color: var(--color-texto-secundario);
   white-space: nowrap;
 }
 
 .arbol-entregables__fila td {
-  padding: 12px 14px;
+  padding: var(--espaciado-md) var(--espaciado-lg);
   border-bottom: 1px solid var(--color-borde);
   vertical-align: middle;
 }
 
 .arbol-entregables__fila--padre {
-  background: #f8fafc;
-  font-weight: 600;
+  background: var(--color-fondo);
+  font-weight: var(--peso-enfasis);
 }
 
 .arbol-entregables__fila--padre:hover {
-  background: #f1f5f9;
+  background: var(--color-superficie-neutra);
 }
 
 .arbol-entregables__fila--hoja {
-  background: #ffffff;
+  background: var(--color-superficie);
 }
 
 .arbol-entregables__fila--hijo {
-  background: #fafbfc;
+  background: var(--color-fondo);
 }
 
 .arbol-entregables__fila--hijo:hover {
-  background: #f1f5f9;
+  background: var(--color-superficie-neutra);
 }
 
 .arbol-entregables__fila--raiz:hover {
-  background: #fdfdfe;
+  background: var(--color-fondo);
 }
 
 .arbol-entregables__celda-nombre {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--espaciado-sm);
   min-width: 240px;
 }
 
 .arbol-entregables__celda-nombre--hijo {
-  padding-left: 18px;
+  padding-left: var(--espaciado-lg);
 }
 
 .arbol-entregables__btn-toggle {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 22px;
-  height: 22px;
+  width: var(--icono-lg);
+  height: var(--icono-lg);
   padding: 0;
   border: 1px solid var(--color-borde);
-  border-radius: 4px;
-  background: #ffffff;
-  color: #475569;
+  border-radius: var(--radio-xs);
+  background: var(--color-superficie);
+  color: var(--color-icono-utilitario);
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: all var(--transicion-hover) ease;
   flex-shrink: 0;
 }
 
 .arbol-entregables__btn-toggle:hover {
-  background: var(--color-primario-suave);
+  background: var(--color-primario-10);
   border-color: var(--color-primario);
   color: var(--color-primario);
 }
 
 .arbol-entregables__espacio-toggle {
-  width: 22px;
-  height: 22px;
+  width: var(--icono-lg);
+  height: var(--icono-lg);
   flex-shrink: 0;
 }
 
 .arbol-entregables__guia-arbol {
-  color: #94a3b8;
+  color: var(--color-deshabilitado-texto);
   font-family: monospace;
-  font-size: 14px;
+  font-size: var(--fuente-secundario);
   flex-shrink: 0;
 }
 
 .arbol-entregables__icono {
   display: grid;
   place-items: center;
-  width: 32px;
-  height: 32px;
-  border-radius: 6px;
+  width: var(--alto-control-sm);
+  height: var(--alto-control-sm);
+  border-radius: var(--radio-sm);
   flex-shrink: 0;
 }
 
 .arbol-entregables__icono--padre {
-  background: var(--color-primario-suave);
+  background: var(--color-primario-10);
   color: var(--color-primario);
 }
 
 .arbol-entregables__icono--hoja {
-  background: #f1f5f9;
-  color: #64748b;
+  background: var(--color-superficie-neutra);
+  color: var(--color-texto-secundario);
 }
 
 .arbol-entregables__textos {
@@ -568,58 +569,58 @@ function handleVerCalculoPadre(item: ItemArbolEntregable): void {
 
 .arbol-entregables__titulo-padre {
   margin: 0;
-  font-size: 14px;
-  color: #0f172a;
+  font-size: var(--fuente-secundario);
+  color: var(--color-texto);
 }
 
 .arbol-entregables__titulo-hoja {
   display: block;
-  font-size: 13.5px;
-  color: #1e293b;
+  font-size: var(--fuente-secundario);
+  color: var(--color-texto);
 }
 
 .arbol-entregables__titulo-hoja--raiz {
-  font-weight: 600;
-  color: #0f172a;
+  font-weight: var(--peso-enfasis);
+  color: var(--color-texto);
 }
 
 .arbol-entregables__subtexto {
   display: block;
-  font-size: 11px;
+  font-size: var(--fuente-pequeno);
   color: var(--color-texto-secundario);
-  font-weight: normal;
+  font-weight: var(--peso-normal);
 }
 
 .arbol-entregables__badge {
-  display: inline-block;
-  padding: 3px 9px;
-  border-radius: var(--radio-pildora);
-  font-size: 11px;
-  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  padding: var(--espaciado-xs) var(--espaciado-sm);
+  border-radius: var(--radio-pill);
+  font-size: var(--fuente-pequeno);
+  font-weight: var(--peso-enfasis);
+  text-transform: uppercase;
   white-space: nowrap;
 }
 
 .arbol-entregables__badge--padre {
-  background: #eff6ff;
-  color: #1d4ed8;
-  border: 1px solid #bfdbfe;
+  background: var(--color-primario-15);
+  color: var(--color-primario);
 }
 
 .arbol-entregables__badge--hoja {
-  background: #f1f5f9;
-  color: #475569;
-  border: 1px solid #e2e8f0;
+  background: var(--color-superficie-neutra);
+  color: var(--color-texto-secundario);
 }
 
 .arbol-entregables__peso-texto {
   display: inline-flex;
   align-items: baseline;
-  gap: 4px;
+  gap: var(--espaciado-xs);
   white-space: nowrap;
 }
 
 .arbol-entregables__peso-texto strong {
-  color: #0f172a;
+  color: var(--color-texto);
 }
 
 .arbol-entregables__peso-texto small {
@@ -629,14 +630,14 @@ function handleVerCalculoPadre(item: ItemArbolEntregable): void {
 .arbol-entregables__tag-competencia {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: var(--espaciado-xs);
   max-width: 200px;
-  padding: 3px 8px;
-  border-radius: var(--radio-pildora);
-  background: #f0fdf4;
-  color: #15803d;
-  font-size: 11.5px;
-  font-weight: 600;
+  padding: var(--espaciado-xs) var(--espaciado-sm);
+  border-radius: var(--radio-pill);
+  background: var(--color-exito-15);
+  color: var(--color-exito);
+  font-size: var(--fuente-pequeno);
+  font-weight: var(--peso-enfasis);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -649,69 +650,55 @@ function handleVerCalculoPadre(item: ItemArbolEntregable): void {
 .arbol-entregables__badge-estado {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 3px 9px;
-  border-radius: var(--radio-pildora);
-  font-size: 11px;
-  font-weight: 700;
+  padding: var(--espaciado-xs) var(--espaciado-sm);
+  border-radius: var(--radio-pill);
+  font-size: var(--fuente-pequeno);
+  font-weight: var(--peso-enfasis);
+  text-transform: uppercase;
   white-space: nowrap;
 }
 
 .arbol-entregables__punto-estado {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
+  display: none;
 }
 
 .arbol-entregables__badge-estado--exito {
-  background: #dcfce7;
-  color: #15803d;
-}
-
-.arbol-entregables__badge-estado--exito .arbol-entregables__punto-estado {
-  background: #16a34a;
+  background: var(--estado-activo-fondo);
+  color: var(--estado-activo-texto);
 }
 
 .arbol-entregables__badge-estado--en-curso {
-  background: #fef3c7;
-  color: #b45309;
-}
-
-.arbol-entregables__badge-estado--en-curso .arbol-entregables__punto-estado {
-  background: #d97706;
+  background: var(--estado-pendiente-fondo);
+  color: var(--estado-pendiente-texto);
 }
 
 .arbol-entregables__badge-estado--pendiente {
-  background: #f1f5f9;
-  color: #64748b;
-}
-
-.arbol-entregables__badge-estado--pendiente .arbol-entregables__punto-estado {
-  background: #94a3b8;
+  background: var(--estado-inactivo-fondo);
+  color: var(--estado-inactivo-texto);
 }
 
 .arbol-entregables__badge-estado--neutro {
-  background: #f1f5f9;
-  color: #94a3b8;
+  background: var(--estado-inactivo-fondo);
+  color: var(--estado-inactivo-texto);
 }
 
 .arbol-entregables__avance-box {
   display: grid;
-  gap: 4px;
+  gap: var(--espaciado-xs);
   min-width: 140px;
 }
 
 .arbol-entregables__avance-datos {
   display: flex;
   justify-content: space-between;
-  font-size: 11px;
+  font-size: var(--fuente-pequeno);
   color: var(--color-texto-secundario);
 }
 
 .arbol-entregables__barra {
   height: 6px;
-  border-radius: 999px;
-  background: #e2e8f0;
+  border-radius: var(--radio-pill);
+  background: var(--color-borde);
   overflow: hidden;
 }
 
@@ -719,33 +706,33 @@ function handleVerCalculoPadre(item: ItemArbolEntregable): void {
   display: block;
   height: 100%;
   background: var(--color-primario);
-  transition: width 0.3s ease;
+  transition: width var(--transicion-entrada) ease;
 }
 
 .arbol-entregables__btn-padre {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 6px 12px;
-  border: 1px solid #bfdbfe;
-  border-radius: var(--radio);
-  background: #eff6ff;
-  color: #1d4ed8;
-  font-size: 12px;
-  font-weight: 600;
+  gap: var(--espaciado-xs);
+  min-height: var(--alto-control-sm);
+  padding: var(--espaciado-xs) var(--espaciado-md);
+  border: 1px solid var(--color-primario);
+  border-radius: var(--radio-sm);
+  background: var(--color-superficie);
+  color: var(--color-primario);
+  font-size: var(--fuente-pequeno);
+  font-weight: var(--peso-medio);
   cursor: pointer;
   white-space: nowrap;
-  transition: all 0.2s ease;
+  transition: all var(--transicion-hover) ease;
 }
 
 .arbol-entregables__btn-padre:hover {
-  background: #dbeafe;
-  border-color: #93c5fd;
+  background: var(--color-primario-10);
 }
 
 .texto-apagado {
-  color: #94a3b8;
+  color: var(--color-deshabilitado-texto);
   font-style: italic;
-  font-size: 12px;
+  font-size: var(--fuente-pequeno);
 }
 </style>

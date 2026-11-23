@@ -60,6 +60,7 @@ function textoBloqueoAnual(tipo: TipoBloqueoAnual): Pick<GrupoBloqueoAnual, 'tit
 
 const toast = useToast();
 const { mensaje, tipoAlerta, manejarError, limpiarError } = useErrorApi();
+const mensajeBloqueado = ref('');
 const PESTANAS: Pestana[] = [
   { valor: 'cierre', etiqueta: 'Cierre general', icono: ShieldCheck },
   { valor: 'libreta', etiqueta: 'Libreta', icono: BookOpen },
@@ -242,6 +243,7 @@ async function handleCerrar(): Promise<void> {
   }
   cerrando.value = true;
   limpiarError();
+  mensajeBloqueado.value = '';
   try {
     const ordenCierre = verificacion.value?.orden;
     verificacion.value = await cierreGeneralService.cerrar(periodoId.value);
@@ -257,6 +259,8 @@ async function handleCerrar(): Promise<void> {
     manejarError(error);
     // Si algo cambió desde la verificación, se muestran los faltantes actualizados.
     if (obtenerCodigoError(error) === 'CIERRE_GENERAL_BLOQUEADO') {
+      const errorData = error as { response?: { data?: { message?: string } } };
+      mensajeBloqueado.value = errorData.response?.data?.message ?? '';
       verificacion.value = obtenerDetalleError(error) as VerificacionCierreGeneral;
     }
   } finally {
@@ -320,6 +324,7 @@ onMounted(async () => {
 
     <template v-else>
       <BaseAlerta v-if="mensaje" :tipo="tipoAlerta">{{ mensaje }}</BaseAlerta>
+      <BaseAlerta v-if="mensajeBloqueado" tipo="advertencia">{{ mensajeBloqueado }}</BaseAlerta>
 
       <div class="cierre-general__filtros academico-panel">
         <div class="cierre-general__anio">
@@ -517,13 +522,13 @@ onMounted(async () => {
 .cierre-general__progreso progress { width: 100%; accent-color: var(--color-primario); }
 .cierre-general__anual { display: grid; gap: var(--espacio-md); margin-bottom: var(--espacio-md); }
 .cierre-general__anual-cabecera { display: flex; justify-content: space-between; gap: var(--espacio-md); align-items: center; }
-.cierre-general__anual-cabecera h2 { margin: 0; }
+.cierre-general__anual-cabecera h2 { margin: 0; font-size: var(--fuente-titulo-2); }
 .cierre-general__anual-cabecera p { margin: var(--espacio-xs) 0 0; }
 .cierre-general__anual-kpis { display: flex; flex-wrap: wrap; gap: var(--espacio-lg); }
 .cierre-general__anual-kpis span { display: grid; gap: var(--espacio-xs); }
-.cierre-general__anual-kpis strong { font-size: 1.25rem; }
+.cierre-general__anual-kpis strong { font-size: var(--fuente-titulo-2); }
 .cierre-general__anual details { border-top: 1px solid var(--color-borde); padding-top: var(--espacio-sm); }
-.cierre-general__anual ul { margin: var(--espacio-sm) 0 0; padding-left: 1.25rem; }
+.cierre-general__anual ul { margin: var(--espacio-sm) 0 0; padding-left: var(--espacio-lg); }
 .cierre-general__anual li { margin-bottom: var(--espacio-xs); }
 .cierre-general__anual li small { display: block; color: var(--color-texto-secundario); }
 .cierre-general__anual-ok { color: var(--color-exito); margin: 0; }
@@ -558,17 +563,17 @@ onMounted(async () => {
   gap: var(--espacio-xs);
   padding: var(--espacio-sm) var(--espacio-md);
   border: 1px solid var(--color-borde);
-  border-radius: var(--radio);
-  background: #fff;
+  border-radius: var(--radio-md);
+  background: var(--color-superficie);
 }
 .cierre-general__bloqueo-kpi strong {
   color: var(--color-advertencia-texto);
-  font-size: 1.35rem;
+  font-size: var(--fuente-titulo-2);
 }
 .cierre-general__bloqueo-kpi span,
 .cierre-general__bloqueos-alcance {
   color: var(--color-texto-secundario);
-  font-size: var(--texto-pequeno);
+  font-size: var(--fuente-pequeno);
 }
 .cierre-general__bloqueos-alcance {
   margin: 0 0 var(--espacio-md) !important;
@@ -580,8 +585,8 @@ onMounted(async () => {
 .cierre-general__bloqueo-grupo {
   padding: var(--espacio-sm) var(--espacio-md);
   border: 1px solid var(--color-borde);
-  border-radius: var(--radio);
-  background: #fff;
+  border-radius: var(--radio-md);
+  background: var(--color-superficie);
 }
 .cierre-general__bloqueo-grupo summary {
   display: flex;
@@ -635,17 +640,17 @@ onMounted(async () => {
   gap: var(--espacio-sm);
   margin: 0;
   padding: 0;
-  font-size: var(--texto-pequeno);
+  font-size: var(--fuente-pequeno);
   list-style: none;
 }
 .cierre-general__conteos li {
   padding: var(--espacio-xs) var(--espacio-md);
   border: 1px solid var(--color-borde);
-  border-radius: var(--radio);
-  background: #f8fafc;
+  border-radius: var(--radio-md);
+  background: var(--color-fondo);
 }
 .conteo--ok {
-  color: var(--color-exito-texto);
+  color: var(--color-exito);
 }
 .conteo--alerta {
   color: var(--color-advertencia-texto);
@@ -660,30 +665,29 @@ table {
 }
 th {
   padding: var(--espacio-md);
-  background: #f8fafc;
+  background: var(--color-fondo);
   color: var(--color-texto-secundario);
-  font-size: var(--texto-pequeno);
-  font-weight: 600;
+  font-size: var(--fuente-pequeno);
+  font-weight: var(--peso-enfasis);
   text-align: left;
-  text-transform: uppercase;
 }
 td {
   padding: var(--espacio-md);
   border-top: 1px solid var(--color-borde);
-  font-size: var(--texto-secundario);
+  font-size: var(--fuente-secundario);
 }
 .fila--bloquea {
-  background: #fffbeb;
+  background: var(--color-advertencia-15);
 }
 .estado {
   display: inline-flex;
   gap: var(--espacio-xs);
   align-items: center;
-  font-weight: 500;
+  font-weight: var(--peso-medio);
   white-space: nowrap;
 }
 .estado--ok {
-  color: var(--color-exito-texto);
+  color: var(--color-exito);
 }
 .estado--bloquea {
   color: var(--color-advertencia-texto);

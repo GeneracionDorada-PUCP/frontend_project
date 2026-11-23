@@ -389,8 +389,9 @@ function textoClases(cantidad: number): string {
   justify-content: space-between;
   padding: var(--espacio-lg);
   background-color: var(--color-superficie);
-  border: 1px solid var(--color-borde);
-  border-radius: var(--radio);
+  border: none;
+  border-radius: var(--radio-md);
+  box-shadow: var(--sombra-sm);
 }
 
 .espacios__selectores {
@@ -411,8 +412,9 @@ function textoClases(cantidad: number): string {
 .espacios__tabla-contenedor {
   overflow-x: auto;
   background-color: var(--color-superficie);
-  border: 1px solid var(--color-borde);
-  border-radius: var(--radio);
+  border: none;
+  border-radius: var(--radio-md);
+  box-shadow: var(--sombra-sm);
 }
 
 .espacios__tabla {
@@ -423,17 +425,19 @@ function textoClases(cantidad: number): string {
 
 .espacios__tabla th,
 .espacios__tabla td {
+  min-height: var(--alto-fila-tabla, 56px);
   padding: var(--espacio-md) var(--espacio-lg);
   text-align: left;
   vertical-align: middle;
-  border-bottom: 1px solid var(--color-borde);
+  border-bottom: 1px solid var(--color-borde-suave);
 }
 
 .espacios__tabla th {
+  height: 48px;
   font-size: var(--texto-secundario);
   color: var(--color-texto-secundario);
-  text-transform: uppercase;
-  background-color: var(--color-fondo);
+  background-color: transparent;
+  border-bottom: 1px solid var(--color-borde);
 }
 
 .espacios__tabla tbody tr:last-child td {

@@ -26,6 +26,13 @@ import ModalGestionarRoles from '../components/ModalGestionarRoles.vue';
 import TablaApoderados from '../components/personal/TablaApoderados.vue';
 import TablaDocentes from '../components/personal/TablaDocentes.vue';
 import TablaEstudiantes from '../components/personal/TablaEstudiantes.vue';
+import ModalIniciarMatricula from '@/modules/matricula/components/ModalIniciarMatricula.vue';
+import { useMatriculaStore } from '@/modules/matricula/stores/matriculaStore';
+import type {
+  MatriculaIniciada,
+  SituacionMatriculaEstudiante,
+} from '@/modules/matricula/types/Matricula';
+import { useToast } from '@/shared/composables/useToast';
 import { usuariosService } from '../services/usuariosService';
 import { useCatalogosUsuariosStore } from '../stores/catalogosUsuariosStore';
 import { useListasPersonasStore } from '../stores/listasPersonasStore';
@@ -346,6 +353,63 @@ function irARegistrarPersona(): void {
   void router.push({ name: 'admin-personal-administrativo-nuevo' });
 }
 
+function irARegistrarEstudiante(): void {
+  void router.push({ name: 'admin-personal-administrativo-estudiante-nuevo' });
+}
+
+// --- MATRÍCULA DE ESTUDIANTES REGISTRADOS (admisión) ---
+const matriculaStore = useMatriculaStore();
+const toast = useToast();
+const situacionesMatricula = ref<Record<string, SituacionMatriculaEstudiante>>({});
+const estudianteAMatricular = ref<EstudianteItem | null>(null);
+const mostrarIniciarMatricula = ref(false);
+
+/** Consulta si cada estudiante de la página puede iniciar o agregar una matrícula. */
+async function cargarSituacionesMatricula(): Promise<void> {
+  const ids = estudiantesPaginados.value.map((e) => e.id);
+  if (ids.length === 0) {
+    return;
+  }
+  try {
+    const situaciones = await matriculaStore.consultarSituacionEstudiantes(ids);
+    situacionesMatricula.value = {
+      ...situacionesMatricula.value,
+      ...Object.fromEntries(situaciones.map((s) => [s.estudianteId, s])),
+    };
+  } catch {
+    // Sin la situación, los botones quedan deshabilitados; el listado sigue disponible
+  }
+}
+
+function abrirIniciarMatricula(estudiante: EstudianteItem): void {
+  estudianteAMatricular.value = estudiante;
+  mostrarIniciarMatricula.value = true;
+}
+
+function alIniciarMatricula(matricula: MatriculaIniciada): void {
+  toast.exito(
+    `Matrícula ${matricula.anio} iniciada en ${matricula.grado}. El apoderado ya puede completar la ficha.`,
+  );
+  const id = estudianteAMatricular.value?.id;
+  if (id) {
+    const resto = { ...situacionesMatricula.value };
+    delete resto[id];
+    situacionesMatricula.value = resto;
+  }
+  void cargarSituacionesMatricula();
+}
+
+watch(
+  () =>
+    tabActivo.value === 'estudiante' ? estudiantesPaginados.value.map((e) => e.id).join() : '',
+  (ids) => {
+    if (ids) {
+      void cargarSituacionesMatricula();
+    }
+  },
+  { immediate: true },
+);
+
 function abrirDetalle(item: DocenteItem | EstudianteItem | ApoderadoItem): void {
   personaSeleccionada.value = item;
   modalDetalleAbierto.value = true;
@@ -497,6 +561,9 @@ const pestanas = computed<Pestana[]>(() => [
       subtitulo="Gestión centralizada de docentes, estudiantes y apoderados de la institución educativa."
     >
       <template #acciones>
+        <BaseBoton variante="secundario" :icono="GraduationCap" @click="irARegistrarEstudiante">
+          Registrar estudiante
+        </BaseBoton>
         <BaseBoton variante="primario" @click="irARegistrarPersona" :icono="UserPlus">
           Registrar persona
         </BaseBoton>
@@ -644,7 +711,17 @@ const pestanas = computed<Pestana[]>(() => [
         :estudiantes="estudiantesPaginados"
         :total="estudiantesFiltrados.length"
         :hay-filtros="Boolean(busqueda || filtroEstadoEstudiante !== 'todos')"
+        :situaciones="situacionesMatricula"
         @ver-ficha="abrirDetalle"
+        @iniciar-matricula="abrirIniciarMatricula"
+      />
+      <ModalIniciarMatricula
+        v-if="estudianteAMatricular"
+        v-model="mostrarIniciarMatricula"
+        :estudiante-id="estudianteAMatricular.id"
+        :nombre-estudiante="formatearNombre(estudianteAMatricular.persona)"
+        :situacion="situacionesMatricula[estudianteAMatricular.id]"
+        @iniciada="alIniciarMatricula"
       />
 
       <!-- CONTENIDO: TAB APODERADOS -->
@@ -715,8 +792,9 @@ const pestanas = computed<Pestana[]>(() => [
   gap: var(--espacio-xl);
   padding: var(--espacio-xl);
   background: var(--color-superficie);
-  border: 1px solid var(--color-borde);
-  border-radius: var(--radio-modal);
+  border: none;
+  border-radius: var(--radio-md);
+  box-shadow: var(--sombra-sm);
 }
 .filtros-bloques {
   grid-template-columns: minmax(0, 1fr);
@@ -724,14 +802,15 @@ const pestanas = computed<Pestana[]>(() => [
   background: transparent;
   border: 0;
   padding: 0;
+  box-shadow: none;
 }
 .filtros-card {
   min-width: 0;
   padding: var(--espacio-xl);
   background: var(--color-superficie);
-  border: 1px solid var(--color-borde);
-  border-radius: var(--radio-modal);
-  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+  border: none;
+  border-radius: var(--radio-md);
+  box-shadow: var(--sombra-sm);
 }
 .filtros-comunes-controles {
   display: grid;
@@ -786,7 +865,7 @@ const pestanas = computed<Pestana[]>(() => [
 }
 .filtros-conflicto {
   margin: var(--espacio-md) 0 0;
-  color: var(--color-error, #b91c1c);
+  color: var(--color-error);
   font-size: var(--texto-pequeno);
 }
 .filtro-busqueda {
@@ -805,8 +884,9 @@ const pestanas = computed<Pestana[]>(() => [
 .registros-panel {
   min-width: 0;
   background: var(--color-superficie);
-  border: 1px solid var(--color-borde);
-  border-radius: var(--radio-modal);
+  border: none;
+  border-radius: var(--radio-md);
+  box-shadow: var(--sombra-sm);
   overflow: hidden;
 }
 @media (max-width: 640px) {

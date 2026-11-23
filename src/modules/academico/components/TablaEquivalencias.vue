@@ -105,18 +105,16 @@ function estaCompleta(fila: FilaEquivalencia): boolean {
 .tabla-equivalencias__tabla {
   width: 100%;
   border-collapse: collapse;
-  font-size: var(--texto-secundario);
+  font-size: var(--fuente-secundario);
 }
 
 th {
   padding: var(--espacio-sm) var(--espacio-md);
   border-bottom: 1px solid var(--color-borde);
   color: var(--color-texto-secundario);
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.04em;
+  font-size: var(--fuente-pequeno);
+  font-weight: var(--peso-fuerte);
   text-align: left;
-  text-transform: uppercase;
 }
 
 td {
@@ -133,49 +131,49 @@ td {
 .tabla-equivalencias__nivel {
   display: inline-block;
   padding: 4px 12px;
-  border-radius: 999px;
-  font-weight: 600;
+  border-radius: var(--radio-pill);
+  font-weight: var(--peso-enfasis);
   white-space: nowrap;
 }
 
 .tabla-equivalencias__nivel--AD {
-  background: #dcfce7;
-  color: #15803d;
+  background: var(--logro-ad-fondo);
+  color: var(--logro-ad-texto);
 }
 
 .tabla-equivalencias__nivel--A {
-  background: #dbeafe;
-  color: #1d4ed8;
+  background: var(--logro-a-fondo);
+  color: var(--logro-a-texto);
 }
 
 .tabla-equivalencias__nivel--B {
-  background: #fef3c7;
-  color: #b45309;
+  background: var(--logro-b-fondo);
+  color: var(--logro-b-texto);
 }
 
 .tabla-equivalencias__nivel--C {
-  background: #fee2e2;
-  color: #b91c1c;
+  background: var(--logro-c-fondo);
+  color: var(--logro-c-texto);
 }
 
 .tabla-equivalencias__nota {
   width: 72px;
   height: 36px;
   padding: 0 var(--espacio-sm);
-  border: 1px solid var(--color-campo-borde);
-  border-radius: var(--radio);
+  border: 1px solid var(--color-borde-campo);
+  border-radius: var(--radio-md);
   font-family: inherit;
-  font-size: var(--texto-normal);
+  font-size: var(--fuente-cuerpo);
   text-align: center;
 }
 
 .tabla-equivalencias__nota:disabled {
-  background: var(--color-campo-deshabilitado);
-  color: var(--color-texto-deshabilitado);
+  background: var(--color-deshabilitado-fondo);
+  color: var(--color-deshabilitado-texto);
 }
 
 .tabla-equivalencias__condicion {
-  font-weight: 600;
+  font-weight: var(--peso-enfasis);
 }
 
 .tabla-equivalencias__condicion--APROBADO {
@@ -183,7 +181,7 @@ td {
 }
 
 .tabla-equivalencias__condicion--APROBADO_REGULAR {
-  color: #b45309;
+  color: var(--color-advertencia-texto);
 }
 
 .tabla-equivalencias__condicion--DESAPROBADO {

@@ -153,7 +153,7 @@ function navegar(entregable: Entregable): void {
     <template #pie>
       <BaseBoton
         class="publicacion-boton"
-        variante="secundario"
+        variante="cancelar"
         :deshabilitado="guardando"
         @click="cancelar"
         >Cancelar</BaseBoton
@@ -173,18 +173,18 @@ function navegar(entregable: Entregable): void {
 <style scoped>
 .publicacion-confirmacion {
   display: grid;
-  gap: var(--espacio-xl);
+  gap: var(--espaciado-xl);
 }
 .resumen-publicacion {
-  padding: var(--espacio-lg);
+  padding: var(--espaciado-lg);
   border: 1px solid var(--color-borde);
-  border-radius: var(--radio);
+  border-radius: var(--radio-sm);
   background: var(--color-fondo);
 }
 dl {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--espacio-lg) var(--espacio-xl);
+  gap: var(--espaciado-lg) var(--espaciado-xl);
   margin: 0;
 }
 dl > div {
@@ -192,13 +192,13 @@ dl > div {
 }
 dt {
   color: var(--color-texto-secundario);
-  font-size: var(--texto-pequeno);
-  margin-bottom: var(--espacio-xs);
+  font-size: var(--fuente-pequeno);
+  margin-bottom: var(--espaciado-xs);
 }
 dd {
   margin: 0;
   overflow-wrap: anywhere;
-  font-weight: 500;
+  font-weight: var(--peso-medio);
 }
 .resumen-publicacion__nombre,
 .resumen-publicacion__contexto {
@@ -207,12 +207,12 @@ dd {
 .aviso-publicacion {
   display: flex;
   align-items: flex-start;
-  gap: var(--espacio-md);
-  padding: var(--espacio-lg);
-  border-left: 3px solid var(--color-advertencia);
-  background: color-mix(in srgb, var(--color-advertencia) 7%, transparent);
-  border-radius: var(--radio);
-  font-size: var(--texto-secundario);
+  gap: var(--espaciado-md);
+  padding: var(--espaciado-lg);
+  border-left: 4px solid var(--color-advertencia);
+  background: var(--color-advertencia-10);
+  border-radius: var(--radio-sm);
+  font-size: var(--fuente-secundario);
 }
 .aviso-publicacion > svg {
   flex-shrink: 0;
@@ -220,8 +220,8 @@ dd {
 }
 .descendientes-publicacion {
   display: grid;
-  gap: var(--espacio-md);
-  font-size: var(--texto-secundario);
+  gap: var(--espaciado-md);
+  font-size: var(--fuente-secundario);
 }
 .descendientes-publicacion ul {
   padding: 0;
@@ -231,8 +231,8 @@ dd {
 li {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--espacio-sm);
-  padding-block: var(--espacio-sm);
+  gap: var(--espaciado-sm);
+  padding-block: var(--espaciado-sm);
   border-bottom: 1px solid var(--color-borde);
 }
 li button {
@@ -246,12 +246,12 @@ li button {
   overflow-wrap: anywhere;
 }
 li button:focus-visible {
-  outline: 2px solid var(--color-primario);
+  outline: var(--contorno-foco);
   outline-offset: 2px;
 }
 li button:disabled {
   cursor: not-allowed;
-  color: var(--color-texto-deshabilitado);
+  color: var(--color-deshabilitado-texto);
 }
 @media (max-width: 480px) {
   dl {

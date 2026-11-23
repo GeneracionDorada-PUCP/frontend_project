@@ -88,8 +88,9 @@ async function handleCerrarSesion(): Promise<void> {
 
 <style scoped>
 .sesion-por-vencer__mensaje {
-  margin: 0 0 var(--espacio-md);
-  font-size: var(--texto-normal);
+  margin: 0 0 var(--espaciado-md);
+  font-size: var(--fuente-cuerpo);
+  line-height: var(--interlineado-base);
   color: var(--color-texto);
 }
 </style>

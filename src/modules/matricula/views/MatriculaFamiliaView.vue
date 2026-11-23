@@ -47,8 +47,7 @@ const representado = computed<
 >(
   () =>
     (datos.value?.representados.find((r) => r.estudianteId === seleccionadoId.value) as
-      | (RepresentadoMatricula & { anio?: number; anioEscolarId?: string })
-      | undefined) ?? null,
+      (RepresentadoMatricula & { anio?: number; anioEscolarId?: string }) | undefined) ?? null,
 );
 
 const representadoEgresado = computed(() => esEgresado(representado.value));
@@ -117,16 +116,14 @@ onMounted(cargar);
       <SelectorRepresentado v-model="seleccionadoId" :opciones="opciones" etiqueta="Hijo(a)" />
     </div>
 
-   <h1 class="matricula-familia__titulo">
-      <template v-if="representadoEgresado">
-        EL ESTUDIANTE HA EGRESADO
-      </template>
+    <h1 class="matricula-familia__titulo">
+      <template v-if="representadoEgresado"> EL ESTUDIANTE HA EGRESADO </template>
       <template v-else-if="representado?.estado === 'RETIRADO'">
-        ALUMNO RETIRADO<template v-if="representado.fechaRetiro"> ({{ new Date(representado.fechaRetiro).getFullYear() }})</template>
+        ALUMNO RETIRADO<template v-if="representado.fechaRetiro">
+          ({{ new Date(representado.fechaRetiro).getFullYear() }})</template
+        >
       </template>
-      <template v-else>
-        MATRÍCULA {{ anioMostrado }}
-      </template>
+      <template v-else> MATRÍCULA {{ anioMostrado }} </template>
     </h1>
 
     <BaseAlerta v-if="mensaje" :tipo="tipoAlerta">{{ mensaje }}</BaseAlerta>
@@ -159,9 +156,10 @@ onMounted(cargar);
             tipo="exito"
             :titulo="`Año ${Number(anioMostrado) - 1} culminado — Egresado`"
           >
-            Obtuvo la condición de egresado en {{ representado.gradoActual?.nombre ?? '5to de Secundaria' }}
-            en el año {{ Number(anioMostrado) - 1 }}. Ha concluido su etapa de secundaria
-            satisfactoriamente. No existe un proceso de matrícula pendiente.
+            Obtuvo la condición de egresado en
+            {{ representado.gradoActual?.nombre ?? '5to de Secundaria' }} en el año
+            {{ Number(anioMostrado) - 1 }}. Ha concluido su etapa de secundaria satisfactoriamente.
+            No existe un proceso de matrícula pendiente.
           </BaseAlerta>
           <BaseAlerta v-else tipo="advertencia" titulo="No es posible iniciar la matrícula">
             {{ representado.motivoNoDisponible }}
@@ -208,7 +206,9 @@ onMounted(cargar);
                 ? 'Ficha de datos confirmada sin modificaciones'
                 : 'Ficha de datos enviada con éxito'
             }}
-            <span v-if="representado.fechaEnvio">· {{ formatearFechaHora(representado.fechaEnvio) }}</span>
+            <span v-if="representado.fechaEnvio"
+              >· {{ formatearFechaHora(representado.fechaEnvio) }}</span
+            >
           </p>
           <p>
             {{
@@ -234,6 +234,10 @@ onMounted(cargar);
                 <div v-if="representado.ordenPago.descuento > 0">
                   <dt>Descuento ({{ representado.porcentajeDescuento }} %)</dt>
                   <dd>- {{ formatearSoles(representado.ordenPago.descuento) }}</dd>
+                </div>
+                <div v-if="representado.motivoDescuento">
+                  <dt>Motivo del descuento</dt>
+                  <dd>{{ representado.motivoDescuento }}</dd>
                 </div>
                 <div class="matricula-familia__orden-total">
                   <dt>Total a pagar</dt>
@@ -287,9 +291,9 @@ onMounted(cargar);
             desde el {{ formatearFecha(representado.fechaRetiro) }}
           </template>
           <template v-if="representado.motivoRetiro">
-            (MOTIVO: {{ representado.motivoRetiro }})
-          </template>.
-          Puede seguir consultando sus constancias de notas y pagos en las demás secciones del portal.
+            (MOTIVO: {{ representado.motivoRetiro }}) </template
+          >. Puede seguir consultando sus constancias de notas y pagos en las demás secciones del
+          portal.
         </BaseAlerta>
 
         <BaseAlerta v-else tipo="error">La matrícula de este estudiante fue anulada.</BaseAlerta>
@@ -302,7 +306,7 @@ onMounted(cargar);
 .matricula-familia {
   display: flex;
   flex-direction: column;
-  gap: var(--espacio-xl);
+  gap: var(--espaciado-2xl);
   max-width: 760px;
   margin: 0 auto;
 }
@@ -312,15 +316,17 @@ onMounted(cargar);
 }
 
 .matricula-familia__titulo {
-  font-size: var(--texto-titulo);
-  font-weight: 700;
+  font-size: var(--fuente-titulo-1);
+  font-weight: var(--peso-fuerte);
+  line-height: var(--interlineado-base);
+  color: var(--color-texto);
   text-align: center;
 }
 
 .matricula-familia__contenido {
   display: flex;
   flex-direction: column;
-  gap: var(--espacio-lg);
+  gap: var(--espaciado-lg);
 }
 
 .matricula-familia__accion {
@@ -328,19 +334,19 @@ onMounted(cargar);
 }
 
 .matricula-familia__nota {
-  font-size: var(--texto-secundario);
+  font-size: var(--fuente-secundario);
   color: var(--color-texto-secundario);
 }
 
 .matricula-familia__lista {
-  padding-left: var(--espacio-xl);
-  margin-top: var(--espacio-xs);
+  padding-left: var(--espaciado-xl);
+  margin-top: var(--espaciado-xs);
 }
 
 .matricula-familia__espera {
   display: flex;
   flex-direction: column;
-  gap: var(--espacio-md);
+  gap: var(--espaciado-md);
   align-items: center;
   text-align: center;
 }
@@ -348,57 +354,57 @@ onMounted(cargar);
 .matricula-familia__chip {
   display: inline-flex;
   flex-wrap: wrap;
-  gap: var(--espacio-xs);
+  gap: var(--espaciado-xs);
   align-items: center;
   justify-content: center;
-  padding: var(--espacio-sm) var(--espacio-md);
-  font-weight: 500;
+  padding: var(--espaciado-sm) var(--espaciado-md);
+  font-weight: var(--peso-medio);
   color: var(--color-exito);
-  background-color: color-mix(in srgb, var(--color-exito) 8%, transparent);
-  border: 1px solid color-mix(in srgb, var(--color-exito) 35%, transparent);
-  border-radius: var(--radio);
+  background-color: var(--color-exito-8);
+  border: 1px solid var(--color-exito-35);
+  border-radius: var(--radio-sm);
 }
 
 .matricula-familia__chip span {
-  font-size: var(--texto-pequeno);
-  font-weight: 400;
+  font-size: var(--fuente-pequeno);
+  font-weight: var(--peso-normal);
 }
 
 .matricula-familia__chip svg {
-  width: 18px;
-  height: 18px;
+  width: var(--icono-md);
+  height: var(--icono-md);
 }
 
 .matricula-familia__pago {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--espacio-lg);
+  gap: var(--espaciado-lg);
   align-items: flex-end;
   justify-content: space-between;
-  padding: var(--espacio-xl);
-  background-color: color-mix(in srgb, var(--color-error) 5%, var(--color-superficie));
-  border: 1px solid color-mix(in srgb, var(--color-error) 25%, transparent);
-  border-radius: var(--radio-modal);
+  padding: var(--espaciado-2xl);
+  background-color: var(--color-error-8);
+  border: 1px solid var(--color-error-35);
+  border-radius: var(--radio-md);
 }
 
 .matricula-familia__pago-titulo {
-  margin-bottom: var(--espacio-sm);
-  font-size: var(--texto-subtitulo);
-  font-weight: 700;
+  margin-bottom: var(--espaciado-sm);
+  font-size: var(--fuente-titulo-3);
+  font-weight: var(--peso-enfasis);
   color: var(--color-error);
 }
 
 .matricula-familia__orden {
   display: grid;
-  gap: var(--espacio-xs);
+  gap: var(--espaciado-xs);
   min-width: 280px;
-  margin: var(--espacio-md) 0 0;
-  font-size: var(--texto-secundario);
+  margin: var(--espaciado-md) 0 0;
+  font-size: var(--fuente-secundario);
 }
 
 .matricula-familia__orden div {
   display: flex;
-  gap: var(--espacio-lg);
+  gap: var(--espaciado-lg);
   justify-content: space-between;
 }
 
@@ -408,12 +414,12 @@ onMounted(cargar);
 
 .matricula-familia__orden dd {
   margin: 0;
-  font-weight: 500;
+  font-weight: var(--peso-medio);
 }
 
 .matricula-familia__orden-total dt,
 .matricula-familia__orden-total dd {
-  font-weight: 700;
+  font-weight: var(--peso-fuerte);
   color: var(--color-texto);
 }
 </style>

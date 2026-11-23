@@ -1,6 +1,8 @@
 import { http } from '@/shared/api/http';
 import type {
   ContinuidadIniciada,
+  MatriculaIniciada,
+  SituacionMatriculaEstudiante,
   DocumentoMatricula,
   FiltroListado,
   FilaProceso,
@@ -74,7 +76,7 @@ async function obtenerRevision(matriculaId: string): Promise<RevisionSolicitud> 
 /** Aprueba la ficha y emite la orden de pago (AD-H01, AD-H02, AD-H04). */
 async function aprobar(
   matriculaId: string,
-  datos: { seccionGradoAnioId?: string; porcentajeDescuento: number },
+  datos: { seccionGradoAnioId?: string; porcentajeDescuento: number; motivoDescuento?: string },
 ): Promise<RevisionSolicitud> {
   const respuesta = await http.post<RevisionSolicitud>(`/matriculas/${matriculaId}/aprobar`, datos);
   return respuesta.data;
@@ -98,9 +100,11 @@ async function obtener(id: string): Promise<Matricula> {
 async function actualizarDescuento(
   id: string,
   porcentajeDescuento: number,
+  motivoDescuento?: string,
 ): Promise<ResultadoMatricula> {
   const respuesta = await http.patch<ResultadoMatricula>(`/matriculas/${id}/descuento`, {
     porcentajeDescuento,
+    motivoDescuento,
   });
   return respuesta.data;
 }
@@ -201,7 +205,7 @@ async function revertirRetiro(matriculaId: string): Promise<ResultadoRetiro> {
 
 /** Modificación masiva de porcentajes de descuento (PATCH /matriculas/descuentos-masivos). */
 async function actualizarDescuentosMasivos(
-  items: { matricula_id: string; porcentaje_descuento: number }[],
+  items: { matricula_id: string; porcentaje_descuento: number; motivoDescuento?: string }[],
 ): Promise<{ actualizados: number }> {
   const respuesta = await http.patch<{ actualizados: number }>(
     '/matriculas/descuentos-masivos',
@@ -226,6 +230,29 @@ async function aprobarFicha(matriculaId: string): Promise<{ exito: boolean; mens
   return respuesta.data;
 }
 
+/** Situación de matrícula de estudiantes registrados (iniciar, agregar o ninguna). */
+async function consultarSituacionEstudiantes(
+  estudianteIds: string[],
+): Promise<SituacionMatriculaEstudiante[]> {
+  const respuesta = await http.get<SituacionMatriculaEstudiante[]>(
+    '/matriculas/gestion/estudiantes/situacion',
+    { params: { ids: estudianteIds.join(',') } },
+  );
+  return respuesta.data;
+}
+
+/** Inicia la matrícula de un estudiante registrado en el año y grado elegidos (admisión). */
+async function iniciarMatriculaEstudiante(
+  estudianteId: string,
+  datos: { anioEscolarId: string; gradoId: string },
+): Promise<MatriculaIniciada> {
+  const respuesta = await http.post<MatriculaIniciada>(
+    `/matriculas/gestion/estudiantes/${estudianteId}/iniciar`,
+    datos,
+  );
+  return respuesta.data;
+}
+
 export const matriculaService = {
   listarAniosMatriculables,
   listarSeccionesConVacantes,
@@ -246,4 +273,6 @@ export const matriculaService = {
   iniciarContinuidad,
   registrarRetiro,
   revertirRetiro,
+  consultarSituacionEstudiantes,
+  iniciarMatriculaEstudiante,
 };

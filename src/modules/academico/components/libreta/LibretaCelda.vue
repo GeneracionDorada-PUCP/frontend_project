@@ -22,25 +22,31 @@ withDefaults(defineProps<Props>(), { resultado: null });
   font-variant-numeric: tabular-nums;
 }
 .celda--pendiente {
-  padding: 1px 8px;
-  border-radius: var(--radio-pildora);
-  background: #fef3c7;
-  color: var(--color-advertencia-texto);
-  font-size: var(--texto-pequeno);
-  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  padding: var(--espaciado-xs) var(--espaciado-sm);
+  border-radius: var(--radio-pill);
+  background: var(--estado-pendiente-fondo);
+  color: var(--estado-pendiente-texto);
+  font-size: var(--fuente-pequeno);
+  font-weight: var(--peso-enfasis);
+  text-transform: uppercase;
   white-space: nowrap;
 }
 .celda--exo {
-  padding: 1px 8px;
-  border-radius: var(--radio-pildora);
-  background: #e2e8f0;
-  color: var(--color-texto-secundario);
-  font-size: var(--texto-pequeno);
-  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  padding: var(--espaciado-xs) var(--espaciado-sm);
+  border-radius: var(--radio-pill);
+  background: var(--logro-exonerado-fondo);
+  color: var(--logro-exonerado-texto);
+  font-size: var(--fuente-pequeno);
+  font-weight: var(--peso-enfasis);
+  text-transform: uppercase;
 }
 .celda--no-trabajada {
   color: var(--color-texto-secundario);
-  font-size: var(--texto-pequeno);
+  font-size: var(--fuente-pequeno);
   white-space: nowrap;
 }
 </style>

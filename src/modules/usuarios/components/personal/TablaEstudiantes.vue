@@ -1,8 +1,10 @@
 <script setup lang="ts">
-import { Eye } from '@lucide/vue';
+import { ClipboardPlus, Eye } from '@lucide/vue';
 
+import BaseAvatar from '@/shared/components/data/BaseAvatar.vue';
 import BaseBoton from '@/shared/components/forms/BaseBoton.vue';
 import BaseEstadoVacio from '@/shared/components/feedback/BaseEstadoVacio.vue';
+import type { SituacionMatriculaEstudiante } from '@/modules/matricula/types/Matricula';
 
 import type { EstudianteItem } from '../../types/usuarios';
 import { apoderadosDelEstudiante, formatearNombre } from '../../utils/presentarPersona';
@@ -16,11 +18,31 @@ withDefaults(
     total: number;
     /** Hay algún filtro o búsqueda aplicado, para explicar el estado vacío. */
     hayFiltros?: boolean;
+    /** Situación de matrícula de cada estudiante de la página, por id. */
+    situaciones?: Record<string, SituacionMatriculaEstudiante>;
   }>(),
-  { hayFiltros: false },
+  { hayFiltros: false, situaciones: () => ({}) },
 );
 
-const emit = defineEmits<{ verFicha: [estudiante: EstudianteItem] }>();
+const emit = defineEmits<{
+  verFicha: [estudiante: EstudianteItem];
+  iniciarMatricula: [estudiante: EstudianteItem];
+}>();
+
+/** Texto del botón de matrícula: «Agregar» si ya tiene alguna en un año abierto. */
+function textoMatricula(situacion?: SituacionMatriculaEstudiante): string {
+  return situacion && situacion.accion !== 'INICIAR' ? 'Agregar matrícula' : 'Iniciar matrícula';
+}
+
+/** Explica por qué el botón está deshabilitado. */
+function motivoSinMatricula(situacion?: SituacionMatriculaEstudiante): string | undefined {
+  if (!situacion) {
+    return 'Consultando sus matrículas...';
+  }
+  return situacion.accion === 'COMPLETA'
+    ? 'Ya tiene matrícula en el año en curso y en el año por abrir'
+    : undefined;
+}
 </script>
 
 <template>
@@ -51,9 +73,11 @@ const emit = defineEmits<{ verFicha: [estudiante: EstudianteItem] }>();
         <tr v-for="est in estudiantes" :key="est.id" class="fila-interactiva">
           <td>
             <div class="celda-persona">
-              <div class="avatar-circulo est-bg">
-                {{ est.persona.nombres.charAt(0) }}{{ est.persona.apellidoPaterno.charAt(0) }}
-              </div>
+              <BaseAvatar
+                :nombre="formatearNombre(est.persona)"
+                :iniciales="`${est.persona.nombres.charAt(0)}${est.persona.apellidoPaterno.charAt(0)}`"
+                tamano="md"
+              />
               <div class="datos-persona">
                 <span class="nombre-persona">{{ formatearNombre(est.persona) }}</span>
                 <span v-if="est.persona.correo" class="correo-persona">{{
@@ -89,6 +113,16 @@ const emit = defineEmits<{ verFicha: [estudiante: EstudianteItem] }>();
             <BaseBoton variante="secundario" :icono="Eye" @click="emit('verFicha', est)">
               Ver Ficha
             </BaseBoton>
+            <span :title="motivoSinMatricula(situaciones[est.id])">
+              <BaseBoton
+                variante="secundario"
+                :icono="ClipboardPlus"
+                :deshabilitado="Boolean(motivoSinMatricula(situaciones[est.id]))"
+                @click="emit('iniciarMatricula', est)"
+              >
+                {{ textoMatricula(situaciones[est.id]) }}
+              </BaseBoton>
+            </span>
           </td>
         </tr>
       </tbody>

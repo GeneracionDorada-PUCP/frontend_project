@@ -44,13 +44,19 @@ defineProps<{
   flex-direction: column;
   min-width: 0;
   overflow: hidden;
-  border: 1px solid var(--color-borde);
+  border: none;
   border-top: var(--espacio-xs) solid var(--color-primario);
-  border-radius: var(--radio-modal);
+  border-radius: var(--radio-md);
   background: var(--color-superficie);
+  box-shadow: var(--sombra-sm);
+  transition:
+    transform var(--transicion-elevacion, 200ms ease-out),
+    box-shadow var(--transicion-elevacion, 200ms ease-out);
 }
+.curso-academico:hover,
 .curso-academico:focus-within {
-  box-shadow: var(--sombra-tarjeta);
+  box-shadow: var(--sombra-md);
+  transform: translateY(var(--desplazamiento-elevacion, -2px));
 }
 .curso-academico__contenido {
   display: grid;
@@ -69,19 +75,18 @@ defineProps<{
   width: var(--alto-control);
   height: var(--alto-control);
   flex-shrink: 0;
-  background: var(--color-primario-suave);
-  border-radius: var(--radio);
+  background: var(--color-primario-10);
+  border-radius: var(--radio-md);
   color: var(--color-primario);
 }
 .curso-academico__area {
-  font-size: var(--texto-pequeno);
-  font-weight: 700;
+  font-size: var(--fuente-pequeno);
+  font-weight: var(--peso-fuerte);
   color: var(--color-primario);
-  text-transform: uppercase;
   overflow-wrap: anywhere;
 }
 .curso-academico h2 {
-  font-size: var(--texto-subtitulo);
+  font-size: var(--fuente-titulo-3);
   line-height: 1.4;
   overflow-wrap: anywhere;
 }
@@ -99,7 +104,7 @@ defineProps<{
 .curso-academico__datos,
 .curso-academico__ayuda {
   color: var(--color-texto-secundario);
-  font-size: var(--texto-secundario);
+  font-size: var(--fuente-secundario);
 }
 .curso-academico__datos {
   display: flex;
@@ -110,8 +115,8 @@ defineProps<{
   display: flex;
   justify-content: flex-end;
   padding: var(--espacio-lg) var(--espacio-xxl);
-  border-top: 1px solid var(--color-borde);
-  background: var(--color-fondo);
+  border-top: 1px solid var(--color-borde-suave);
+  background: var(--color-superficie);
 }
 @media (max-width: 600px) {
   .curso-academico__contenido {

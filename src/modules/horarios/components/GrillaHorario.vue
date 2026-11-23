@@ -242,8 +242,8 @@ function handleSeleccionar(celda: CeldaGrilla): void {
   overflow: hidden;
   text-align: left;
   cursor: pointer;
-  background-color: color-mix(in srgb, var(--clase-color) 12%, var(--color-superficie));
-  border: 1px solid color-mix(in srgb, var(--clase-color) 35%, transparent);
+  background-color: var(--color-primario-8);
+  border: 1px solid var(--color-borde);
   border-left: 4px solid var(--clase-color);
   border-radius: var(--radio);
 }

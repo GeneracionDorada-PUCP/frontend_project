@@ -16,9 +16,14 @@ interface Props {
   etiqueta: string;
   /** Valor de la pestaña elegida (solo en modo contenido). */
   modelValue?: string;
+  /** Variante visual según Sección 6.1: `subrayado` (6.1.1) o `segmentado` (6.1.2). */
+  variante?: 'subrayado' | 'segmentado';
 }
 
-const props = withDefaults(defineProps<Props>(), { modelValue: undefined });
+const props = withDefaults(defineProps<Props>(), {
+  modelValue: undefined,
+  variante: 'subrayado',
+});
 const emit = defineEmits<{ 'update:modelValue': [valor: string] }>();
 
 const modoRuta = computed(() => props.pestanas.length > 0 && props.pestanas.every((p) => p.to));
@@ -48,7 +53,12 @@ function alPulsarTecla(evento: KeyboardEvent, valor: string): void {
 </script>
 
 <template>
-  <nav v-if="modoRuta" class="base-pestanas" :aria-label="etiqueta">
+  <nav
+    v-if="modoRuta"
+    class="base-pestanas"
+    :class="`base-pestanas--${variante}`"
+    :aria-label="etiqueta"
+  >
     <RouterLink
       v-for="pestana in pestanas"
       :key="pestana.valor"
@@ -65,7 +75,13 @@ function alPulsarTecla(evento: KeyboardEvent, valor: string): void {
     </RouterLink>
   </nav>
 
-  <div v-else class="base-pestanas" role="tablist" :aria-label="etiqueta">
+  <div
+    v-else
+    class="base-pestanas"
+    :class="`base-pestanas--${variante}`"
+    role="tablist"
+    :aria-label="etiqueta"
+  >
     <button
       v-for="pestana in pestanas"
       :key="pestana.valor"
@@ -89,66 +105,120 @@ function alPulsarTecla(evento: KeyboardEvent, valor: string): void {
 </template>
 
 <style scoped>
+/* 6.1.1 Tabs de subrayado */
 .base-pestanas {
   display: flex;
-  flex-wrap: wrap;
-  gap: var(--espacio-lg);
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
   border-bottom: 1px solid var(--color-borde);
+}
+
+.base-pestanas::-webkit-scrollbar {
+  display: none;
 }
 
 .base-pestanas__pestana {
   display: inline-flex;
-  gap: var(--espacio-sm);
+  flex-shrink: 0;
+  gap: var(--espaciado-sm);
   align-items: center;
-  padding: var(--espacio-sm) var(--espacio-xs);
+  height: var(--alto-fila);
+  padding: 0 var(--espaciado-lg);
   margin-bottom: -1px;
-  font-family: inherit;
-  font-size: var(--texto-normal);
+  font-family: var(--fuente-base);
+  font-size: var(--fuente-cuerpo);
+  font-weight: var(--peso-normal);
   color: var(--color-texto-secundario);
+  white-space: nowrap;
   text-decoration: none;
   cursor: pointer;
   background: none;
   border: 0;
   border-bottom: 2px solid transparent;
+  transition:
+    color var(--transicion-hover) ease-out,
+    background-color var(--transicion-hover) ease-out,
+    border-color var(--transicion-hover) ease-out;
 }
 
 .base-pestanas__pestana:hover:not(:disabled) {
   color: var(--color-texto);
+  background-color: var(--color-fondo);
 }
 
 .base-pestanas__pestana:focus-visible {
-  outline: 2px solid var(--color-primario);
-  outline-offset: 2px;
-  border-radius: var(--radio);
+  outline: var(--contorno-foco);
+  outline-offset: -2px;
+  border-radius: var(--radio-sm);
 }
 
 .base-pestanas__pestana:disabled {
+  color: var(--color-deshabilitado-texto);
   cursor: not-allowed;
-  opacity: 0.5;
 }
 
 .base-pestanas__pestana svg {
-  width: var(--tamano-icono);
-  height: var(--tamano-icono);
+  width: var(--icono-md);
+  height: var(--icono-md);
 }
 
 .base-pestanas__pestana--activa {
-  font-weight: 700;
+  font-weight: var(--peso-enfasis);
   color: var(--color-primario);
   border-bottom-color: var(--color-primario);
 }
 
 .base-pestanas__insignia {
-  padding: 0 var(--espacio-sm);
-  font-size: var(--texto-pequeno);
-  font-weight: 600;
+  padding: 0 var(--espaciado-sm);
+  font-size: var(--fuente-pequeno);
+  font-weight: var(--peso-normal);
   color: var(--color-texto-secundario);
-  background: var(--color-fondo);
-  border-radius: var(--radio-pildora);
+  background: var(--color-superficie-neutra);
+  border-radius: var(--radio-pill);
 }
 
 .base-pestanas__pestana--activa .base-pestanas__insignia {
   color: var(--color-primario);
-  background: var(--color-primario-suave);
+  background: var(--color-primario-10);
+}
+
+/* 6.1.2 Control segmentado */
+.base-pestanas--segmentado {
+  display: inline-flex;
+  gap: var(--espaciado-xs);
+  align-items: center;
+  height: var(--alto-control);
+  padding: var(--espaciado-xs);
+  background-color: var(--color-superficie-neutra);
+  border-bottom: none;
+  border-radius: var(--radio-md);
+}
+
+.base-pestanas--segmentado .base-pestanas__pestana {
+  height: var(--alto-control-sm);
+  padding: 0 var(--espaciado-lg);
+  margin-bottom: 0;
+  font-size: var(--fuente-secundario);
+  border-bottom: none;
+  border-radius: var(--radio-sm);
+}
+
+.base-pestanas--segmentado .base-pestanas__pestana:hover:not(:disabled) {
+  background-color: transparent;
+}
+
+.base-pestanas--segmentado .base-pestanas__pestana--activa,
+.base-pestanas--segmentado .base-pestanas__pestana--activa:hover:not(:disabled) {
+  font-weight: var(--peso-medio);
+  color: var(--color-primario);
+  background-color: var(--color-superficie);
+  box-shadow: var(--sombra-sm);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .base-pestanas__pestana {
+    transition: none;
+  }
 }
 </style>

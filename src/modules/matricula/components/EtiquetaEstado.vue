@@ -56,49 +56,46 @@ const variante = computed(() => VARIANTES[props.estado] ?? 'neutro');
 </template>
 
 <style scoped>
+/* 5.2 Badges de estado: padding 4px×8px, radio pill, texto 12px/400, sin bordes, sin punto decorativo */
 .etiqueta-estado {
-  --etiqueta-color: var(--color-advertencia);
-
   display: inline-flex;
   align-items: center;
-  gap: var(--espacio-xs);
-  padding: 2px var(--espacio-sm);
-  font-size: var(--texto-pequeno);
-  font-weight: 500;
-  line-height: 1.6;
-  color: var(--etiqueta-color);
-  background-color: color-mix(in srgb, var(--etiqueta-color) 10%, transparent);
-  border: 1px solid color-mix(in srgb, var(--etiqueta-color) 35%, transparent);
-  border-radius: 999px;
+  justify-content: center;
+  padding: var(--espaciado-xs) var(--espaciado-sm);
+  font-family: var(--fuente-base);
+  font-size: var(--fuente-pequeno);
+  font-weight: var(--peso-normal);
+  line-height: var(--interlineado-base);
+  color: var(--color-advertencia-texto);
+  white-space: nowrap;
+  background-color: var(--color-advertencia-15);
+  border: none;
+  border-radius: var(--radio-pill);
 }
 
-/* El punto acompaña al texto: el estado nunca depende solo del color (Estándar GUI 2.1). */
-.etiqueta-estado::before {
-  flex-shrink: 0;
-  width: 6px;
-  height: 6px;
-  content: '';
-  background-color: currentcolor;
-  border-radius: 50%;
-}
-
-.etiqueta-estado--primario {
-  --etiqueta-color: var(--color-primario);
+.etiqueta-estado--primario,
+.etiqueta-estado--azul {
+  color: var(--color-info);
+  background-color: var(--color-info-15);
 }
 
 .etiqueta-estado--exito {
-  --etiqueta-color: var(--color-exito);
+  color: var(--color-exito);
+  background-color: var(--color-exito-15);
+}
+
+.etiqueta-estado--advertencia {
+  color: var(--color-advertencia-texto);
+  background-color: var(--color-advertencia-15);
 }
 
 .etiqueta-estado--error {
-  --etiqueta-color: var(--color-error);
+  color: var(--color-error);
+  background-color: var(--color-error-15);
 }
 
 .etiqueta-estado--neutro {
-  --etiqueta-color: var(--color-texto-secundario);
-}
-
-.etiqueta-estado--azul {
-  --etiqueta-color: #2563eb;
+  color: var(--estado-inactivo-texto);
+  background-color: var(--estado-inactivo-fondo);
 }
 </style>

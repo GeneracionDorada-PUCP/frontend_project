@@ -158,12 +158,12 @@ function enfocarLeyenda(indice: number): void {
 <style scoped>
 .ponderaciones-resumen {
   display: grid;
-  gap: var(--espacio-lg);
-  background-color: #ffffff;
-  border: 1px solid #e2e8f0;
-  border-radius: 12px;
-  padding: 24px 28px;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.03);
+  gap: var(--espaciado-lg);
+  background-color: var(--color-superficie);
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio-md);
+  padding: var(--espaciado-2xl);
+  box-shadow: var(--sombra-sm);
 }
 
 .ponderaciones-resumen > *,
@@ -176,52 +176,52 @@ function enfocarLeyenda(indice: number): void {
   justify-content: space-between;
   align-items: center;
   flex-wrap: wrap;
-  gap: 16px;
-  border-bottom: 1px solid #f1f5f9;
-  padding-bottom: 18px;
+  gap: var(--espaciado-lg);
+  border-bottom: 1px solid var(--color-borde);
+  padding-bottom: var(--espaciado-lg);
 }
 
 .ponderaciones-resumen__titulo-grupo {
   display: grid;
-  gap: 4px;
+  gap: var(--espaciado-xs);
 }
 
 .distribucion-titulo {
-  font-size: 1.125rem;
-  font-weight: 700;
-  color: #0f172a;
+  font-size: var(--fuente-titulo-3);
+  font-weight: var(--peso-enfasis);
+  color: var(--color-texto);
   margin: 0;
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--espaciado-sm);
 }
 
 .distribucion-icono-wrapper {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 32px;
-  height: 32px;
-  border-radius: 8px;
-  background: #eff6ff;
-  border: 1px solid #dbeafe;
+  width: var(--alto-control-sm);
+  height: var(--alto-control-sm);
+  border-radius: var(--radio-md);
+  background: var(--color-primario-10);
+  border: 1px solid var(--color-primario-15);
 }
 
 .distribucion-icono {
-  color: #1e40af;
+  color: var(--color-primario);
 }
 
 .ponderaciones-resumen__derecha {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 16px;
+  gap: var(--espaciado-lg);
 }
 
 .ponderaciones-resumen__totales {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: var(--espaciado-md);
   margin: 0;
 }
 
@@ -231,34 +231,32 @@ function enfocarLeyenda(indice: number): void {
   align-items: center;
   justify-content: center;
   gap: 2px;
-  padding: 6px 14px;
-  background: #f8fafc;
-  border: 1px solid #e2e8f0;
-  border-radius: 8px;
+  padding: var(--espaciado-xs) var(--espaciado-md);
+  background: var(--color-fondo);
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio-md);
   min-width: 90px;
 }
 
 .ponderaciones-resumen__kpi dt {
-  color: #64748b;
-  font-size: 11px;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
+  color: var(--color-texto-secundario);
+  font-size: var(--fuente-pequeno);
+  font-weight: var(--peso-enfasis);
   margin: 0;
 }
 
 .ponderaciones-resumen__kpi dd {
   margin: 0;
-  color: #1e40af;
-  font-size: 1.125rem;
-  font-weight: 700;
+  color: var(--color-primario);
+  font-size: var(--fuente-titulo-3);
+  font-weight: var(--peso-fuerte);
   font-variant-numeric: tabular-nums;
   line-height: 1.2;
 }
 
 .ponderaciones-resumen__distribucion {
   display: grid;
-  gap: 16px;
+  gap: var(--espaciado-lg);
   min-width: 0;
 }
 
@@ -266,12 +264,11 @@ function enfocarLeyenda(indice: number): void {
 .ponderaciones-resumen__barra {
   display: flex;
   width: 100%;
-  height: 38px;
+  height: var(--alto-control);
   overflow: hidden;
-  background: #f1f5f9;
-  border-radius: 10px;
-  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.04);
-  border: 1px solid #e2e8f0;
+  background: var(--color-superficie-neutra);
+  border-radius: var(--radio-md);
+  border: 1px solid var(--color-borde);
 }
 
 .ponderaciones-resumen__segmento {
@@ -279,13 +276,13 @@ function enfocarLeyenda(indice: number): void {
   min-width: 0;
   padding: 0;
   border: 0;
-  border-right: 2px solid #ffffff;
+  border-right: 2px solid var(--color-superficie);
   overflow: hidden;
   cursor: pointer;
-  color: #ffffff;
-  font-size: 12px;
-  font-weight: 700;
-  transition: filter 0.15s ease, opacity 0.15s ease;
+  color: var(--color-texto-inverso);
+  font-size: var(--fuente-pequeno);
+  font-weight: var(--peso-fuerte);
+  transition: filter var(--transicion-hover) ease, opacity var(--transicion-hover) ease;
   position: relative;
 }
 
@@ -297,21 +294,21 @@ function enfocarLeyenda(indice: number): void {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 22px;
-  height: 22px;
+  width: var(--icono-lg);
+  height: var(--icono-lg);
   margin: auto;
-  background: rgba(255, 255, 255, 0.94);
-  color: #1e3a8a;
-  border-radius: 50%;
-  font-size: 11px;
-  font-weight: 800;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.15);
+  background: var(--color-superficie);
+  color: var(--color-secundario);
+  border-radius: var(--radio-circulo);
+  font-size: var(--fuente-pequeno);
+  font-weight: var(--peso-fuerte);
+  box-shadow: var(--sombra-sm);
 }
 
 .ponderaciones-resumen__segmento:hover,
 .ponderaciones-resumen__segmento:focus-visible {
   filter: brightness(1.12);
-  outline: 2px solid #1e40af;
+  outline: var(--contorno-foco);
   outline-offset: -2px;
   z-index: 1;
 }
@@ -319,80 +316,77 @@ function enfocarLeyenda(indice: number): void {
 /* Tarjeta Matemática de Fórmula */
 .ponderaciones-resumen__formula {
   display: grid;
-  gap: 6px;
-  padding: 14px 18px;
-  background: #f8fafc;
-  border: 1px solid #e2e8f0;
-  border-left: 4px solid #2563eb;
-  border-radius: 8px;
+  gap: var(--espaciado-xs);
+  padding: var(--espaciado-md) var(--espaciado-lg);
+  background: var(--color-fondo);
+  border: 1px solid var(--color-borde);
+  border-left: 4px solid var(--color-primario);
+  border-radius: var(--radio-md);
 }
 
 .ponderaciones-resumen__formula-encabezado {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--espaciado-xs);
 }
 
 .ponderaciones-resumen__formula-icono {
-  color: #2563eb;
+  color: var(--color-primario);
 }
 
 .ponderaciones-resumen__formula h3 {
-  font-size: 0.75rem;
-  font-weight: 700;
-  color: #1e40af;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
+  font-size: var(--fuente-pequeno);
+  font-weight: var(--peso-fuerte);
+  color: var(--color-primario);
   margin: 0;
 }
 
 .ponderaciones-resumen__formula-expresion {
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  font-size: 0.9375rem;
-  font-weight: 600;
-  color: #0f172a;
-  background: #ffffff;
-  border: 1px solid #cbd5e1;
-  border-radius: 6px;
-  padding: 8px 14px;
-  margin: 4px 0;
+  font-size: var(--fuente-secundario);
+  font-weight: var(--peso-enfasis);
+  color: var(--color-texto);
+  background: var(--color-superficie);
+  border: 1px solid var(--color-borde-campo);
+  border-radius: var(--radio-sm);
+  padding: var(--espaciado-sm) var(--espaciado-md);
+  margin: var(--espaciado-xs) 0;
   overflow-wrap: anywhere;
   font-variant-numeric: tabular-nums;
-  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.02);
 }
 
 .ponderaciones-resumen__formula-descripcion {
-  font-size: 0.75rem;
-  color: #64748b;
+  font-size: var(--fuente-pequeno);
+  color: var(--color-texto-secundario);
 }
 
 /* Aviso sutil de regla pedagógica */
 .ponderaciones-resumen__aviso {
   display: flex;
   align-items: flex-start;
-  gap: 10px;
-  padding: 10px 14px;
-  background: #eff6ff;
-  border: 1px solid #dbeafe;
-  border-radius: 8px;
+  gap: var(--espaciado-sm);
+  padding: var(--espaciado-sm) var(--espaciado-md);
+  background: var(--color-primario-8);
+  border: 1px solid var(--color-primario-15);
+  border-radius: var(--radio-md);
 }
 
 .ponderaciones-resumen__aviso-icono {
-  color: #2563eb;
+  color: var(--color-primario);
   flex-shrink: 0;
   margin-top: 1px;
 }
 
 .ponderaciones-resumen__aviso-texto {
   margin: 0;
-  color: #1e40af;
-  font-size: 0.8125rem;
-  line-height: 1.45;
+  color: var(--color-primario);
+  font-size: var(--fuente-pequeno);
+  line-height: var(--interlineado-base);
 }
 
 .ponderaciones-resumen__alerta-cero {
-  color: #d97706;
-  font-size: 0.8125rem;
+  color: var(--color-advertencia-texto);
+  font-size: var(--fuente-pequeno);
   margin: 0;
 }
 
@@ -400,12 +394,12 @@ function enfocarLeyenda(indice: number): void {
   padding: 0;
   margin: 0;
   display: grid;
-  gap: 8px;
+  gap: var(--espaciado-sm);
 }
 
 .ponderaciones-resumen__vacio {
   display: grid;
-  gap: 16px;
+  gap: var(--espaciado-lg);
 }
 
 @media (max-width: 640px) {

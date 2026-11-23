@@ -62,6 +62,7 @@ function enviar(): void {
     <div class="formulario-contrasena__acciones">
       <BaseBoton
         tipo="submit"
+        bloque
         :cargando="cargando"
         :deshabilitado="!reglas.formularioValido.value || deshabilitado"
       >
@@ -76,13 +77,13 @@ function enviar(): void {
 .formulario-contrasena {
   display: flex;
   flex-direction: column;
-  gap: var(--espacio-md);
+  gap: var(--espaciado-lg);
 }
 
 .formulario-contrasena__acciones {
   display: flex;
   flex-direction: column;
-  gap: var(--espacio-sm);
-  margin-top: var(--espacio-sm);
+  gap: var(--espaciado-sm);
+  margin-top: var(--espaciado-xs);
 }
 </style>

@@ -36,7 +36,7 @@ const siglas = computed(() => iniciales(props.persona));
 <style scoped>
 .base-persona {
   display: flex;
-  gap: var(--espacio-md);
+  gap: var(--espaciado-md);
   align-items: center;
 }
 
@@ -46,24 +46,25 @@ const siglas = computed(() => iniciales(props.persona));
   place-items: center;
   width: var(--alto-control);
   height: var(--alto-control);
-  font-weight: 700;
+  font-weight: var(--peso-fuerte);
   color: var(--color-primario);
-  background: var(--color-primario-suave);
-  border-radius: var(--radio-pildora);
+  background: var(--color-primario-10);
+  border-radius: var(--radio-pill);
 }
 
 .base-persona__datos {
   display: grid;
-  gap: var(--espacio-xs);
+  gap: var(--espaciado-xs);
   min-width: 0;
 }
 
 .base-persona__nombre {
-  font-weight: 600;
+  font-weight: var(--peso-enfasis);
+  color: var(--color-texto);
 }
 
 .base-persona__subtitulo {
-  font-size: var(--texto-pequeno);
+  font-size: var(--fuente-pequeno);
   color: var(--color-texto-secundario);
 }
 </style>

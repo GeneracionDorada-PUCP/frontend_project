@@ -101,21 +101,22 @@ onBeforeUnmount(() => clearTimeout(temporizador));
   --toast-color: var(--color-info);
 
   display: flex;
-  gap: var(--espacio-md);
+  gap: var(--espaciado-md);
   align-items: flex-start;
   width: 360px;
   min-width: 250px;
-  max-width: 100%;
-  padding: var(--espacio-md) var(--espacio-lg);
-  font-size: var(--texto-secundario);
-  line-height: 1.5;
+  max-width: 400px;
+  padding: var(--espaciado-md) var(--espaciado-lg);
+  font-family: var(--fuente-base);
+  font-size: var(--fuente-secundario);
+  line-height: var(--interlineado-base);
   color: var(--color-texto);
   pointer-events: auto;
   background-color: var(--color-superficie);
   border: 1px solid var(--color-borde);
   border-left: 4px solid var(--toast-color);
-  border-radius: var(--radio);
-  box-shadow: var(--sombra-toast);
+  border-radius: var(--radio-sm);
+  box-shadow: var(--sombra-md);
 }
 
 .base-toast--exito {
@@ -132,8 +133,8 @@ onBeforeUnmount(() => clearTimeout(temporizador));
 
 .base-toast__icono {
   flex-shrink: 0;
-  width: var(--tamano-icono);
-  height: var(--tamano-icono);
+  width: var(--icono-md);
+  height: var(--icono-md);
   color: var(--toast-color);
 }
 
@@ -151,6 +152,7 @@ onBeforeUnmount(() => clearTimeout(temporizador));
   cursor: pointer;
   background: none;
   border: none;
+  border-radius: var(--radio-xs);
 }
 
 .base-toast__cerrar:hover {
@@ -158,12 +160,12 @@ onBeforeUnmount(() => clearTimeout(temporizador));
 }
 
 .base-toast__cerrar:focus-visible {
-  outline: 2px solid var(--color-primario);
+  outline: var(--contorno-foco);
   outline-offset: 2px;
 }
 
 .base-toast__icono-cerrar {
-  width: var(--tamano-icono);
-  height: var(--tamano-icono);
+  width: var(--icono-md);
+  height: var(--icono-md);
 }
 </style>

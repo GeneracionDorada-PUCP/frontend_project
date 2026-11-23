@@ -7,10 +7,13 @@ interface Props {
   estado: EstadoBadge;
   /** Reemplaza el texto por defecto del estado; el tono se conserva. */
   etiqueta?: string;
+  /** Variante grande (32 px, 16 px / 600) para énfasis en matrices de logro (Sección 5.2). */
+  tamano?: 'normal' | 'grande';
 }
 
 const props = withDefaults(defineProps<Props>(), {
   etiqueta: undefined,
+  tamano: 'normal',
 });
 
 const definicion = computed(() => ESTADOS[props.estado]);
@@ -18,45 +21,62 @@ const texto = computed(() => props.etiqueta ?? definicion.value.etiqueta);
 </script>
 
 <template>
-  <span class="base-badge-estado" :class="`base-badge-estado--${definicion.tono}`">{{
-    texto
-  }}</span>
+  <span
+    class="base-badge-estado"
+    :class="[
+      `base-badge-estado--${definicion.tono}`,
+      { 'base-badge-estado--grande': tamano === 'grande' },
+    ]"
+    >{{ texto }}</span
+  >
 </template>
 
 <style scoped>
 .base-badge-estado {
-  --badge-color: var(--color-texto-secundario);
-  --badge-texto: var(--color-texto);
-
   display: inline-flex;
   align-items: center;
-  padding: var(--espacio-xs) var(--espacio-md);
-  font-size: var(--texto-pequeno);
-  font-weight: 500;
-  line-height: 1.5;
-  color: var(--badge-texto);
+  justify-content: center;
+  padding: var(--espaciado-xs) var(--espaciado-sm);
+  font-family: var(--fuente-base);
+  font-size: var(--fuente-pequeno);
+  font-weight: var(--peso-normal);
+  line-height: var(--interlineado-base);
+  color: var(--estado-inactivo-texto);
   white-space: nowrap;
-  background-color: color-mix(in srgb, var(--badge-color) 14%, transparent);
-  border-radius: var(--radio-pildora);
+  background-color: var(--estado-inactivo-fondo);
+  border: none;
+  border-radius: var(--radio-pill);
+}
+
+.base-badge-estado--grande {
+  min-height: var(--alto-control-sm);
+  padding: var(--espaciado-xs) var(--espaciado-md);
+  font-size: var(--fuente-cuerpo);
+  font-weight: var(--peso-enfasis);
+}
+
+.base-badge-estado--neutro {
+  color: var(--estado-inactivo-texto);
+  background-color: var(--estado-inactivo-fondo);
 }
 
 .base-badge-estado--exito {
-  --badge-color: var(--color-exito);
-  --badge-texto: var(--color-exito-texto);
+  color: var(--color-exito);
+  background-color: var(--color-exito-15);
 }
 
 .base-badge-estado--advertencia {
-  --badge-color: var(--color-advertencia);
-  --badge-texto: var(--color-advertencia-texto);
+  color: var(--color-advertencia-texto);
+  background-color: var(--color-advertencia-15);
 }
 
 .base-badge-estado--error {
-  --badge-color: var(--color-error);
-  --badge-texto: var(--color-error);
+  color: var(--color-error);
+  background-color: var(--color-error-15);
 }
 
 .base-badge-estado--info {
-  --badge-color: var(--color-info);
-  --badge-texto: var(--color-info);
+  color: var(--color-info);
+  background-color: var(--color-info-15);
 }
 </style>

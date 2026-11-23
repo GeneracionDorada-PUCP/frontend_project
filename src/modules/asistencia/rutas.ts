@@ -1,4 +1,4 @@
-import { ClipboardCheck } from '@lucide/vue';
+import { ClipboardCheck, FileSignature } from '@lucide/vue';
 import type { RouteRecordRaw } from 'vue-router';
 
 import type { MetaRuta } from '@/shared/router/tipos';
@@ -7,7 +7,7 @@ const AsistenciaDiariaView = () => import('./views/AsistenciaDiariaView.vue');
 const ReporteAsistenciaView = () => import('./views/ReporteAsistenciaView.vue');
 const JustificacionesView = () => import('./views/JustificacionesView.vue');
 
-/** Rutas privadas de la asistencia: registro diario y reporte (van bajo el LayoutAutenticado). */
+/** Rutas privadas de la asistencia: registro diario, reporte y justificaciones (van bajo el LayoutAutenticado). */
 export const rutasAsistenciaPrivadas: RouteRecordRaw[] = [
   {
     path: 'tutor/asistencia',
@@ -37,9 +37,11 @@ export const rutasAsistenciaPrivadas: RouteRecordRaw[] = [
     name: 'tutor-asistencia-justificaciones',
     component: JustificacionesView,
     meta: {
-      titulo: 'Justificaciones de asistencia',
+      titulo: 'Justificaciones',
+      icono: FileSignature,
       roles: ['Tutor'],
-      menuActivo: 'tutor-asistencia',
+      menu: true,
+      orden: 6,
     } satisfies MetaRuta,
   },
 ];

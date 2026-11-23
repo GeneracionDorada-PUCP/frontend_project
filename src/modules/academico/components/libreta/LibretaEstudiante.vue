@@ -282,35 +282,9 @@ const gruposPorArea = computed(() => {
 });
 
 function calificacionFinalCompetencia(competencia: CompetenciaLibreta): string {
-  if (competencia.calificacionFinal) {
-    return competencia.calificacionFinal;
-  }
-  // Si todos los periodos están evaluados o completos, calcular moda
-  const bimestresValidos = competencia.bimestres.filter(
-    (b) =>
-      (b.estado === 'CALIFICADO' || b.estado === 'EXONERADO') &&
-      (b.nivelLogro || b.resultado),
-  );
-  if (
-    bimestresValidos.length === competencia.bimestres.length &&
-    competencia.bimestres.length > 0
-  ) {
-    const niveles = bimestresValidos.map((b) => b.nivelLogro ?? b.resultado!);
-    const frecuencias = new Map<string, number>();
-    for (const n of niveles) {
-      frecuencias.set(n, (frecuencias.get(n) ?? 0) + 1);
-    }
-    let mejorNivel = niveles[niveles.length - 1] ?? '';
-    let maxFrec = 0;
-    for (const [nivel, frec] of frecuencias.entries()) {
-      if (frec > maxFrec) {
-        maxFrec = frec;
-        mejorNivel = nivel;
-      }
-    }
-    return mejorNivel;
-  }
-  return '';
+  // La nota final es la consolidación oficial del backend, generada al cerrar
+  // el último periodo. No inferirla a partir de los resultados periódicos.
+  return competencia.calificacionFinal ?? '';
 }
 
 const cursoSeleccionadoCurva = ref(

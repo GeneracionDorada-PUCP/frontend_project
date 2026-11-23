@@ -4,6 +4,7 @@ import type { RouteRecordRaw } from 'vue-router';
 import type { MetaRuta } from '@/shared/router/tipos';
 import {
   rutaConfiguracionEspacios,
+  rutaConfiguracionCurricular,
   rutaConfiguracionSecciones,
 } from '@/modules/estructura-escolar/rutas';
 
@@ -46,6 +47,7 @@ export const rutasAcademicoPrivadas: RouteRecordRaw[] = [
           menuActivo: 'director-administracion',
         } satisfies MetaRuta,
       },
+      rutaConfiguracionCurricular,
       {
         path: 'configuracion-financiera',
         name: 'director-configuracion-financiera',

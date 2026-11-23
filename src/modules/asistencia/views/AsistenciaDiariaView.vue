@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
-import { onBeforeRouteLeave } from 'vue-router';
+import { onBeforeRouteLeave, useRoute } from 'vue-router';
 import {
   CalendarClock,
   CalendarOff,
@@ -91,19 +91,22 @@ const haySinGuardar = computed(
   () => hayMarcasSinGuardar.value || (store.modo === 'editando' && store.puedeGuardar),
 );
 
-onBeforeRouteLeave(() => {
-  if (!haySinGuardar.value) {
-    return true;
-  }
-  return confirmar({
-    titulo: 'Salir sin guardar',
-    mensaje:
-      'Tiene cambios sin guardar en la asistencia de hoy. Si sale de esta pantalla, se perderán.',
-    textoConfirmar: 'Salir',
-    textoCancelar: 'Seguir aquí',
-    peligro: true,
+const route = useRoute();
+if (route.name) {
+  onBeforeRouteLeave(() => {
+    if (!haySinGuardar.value) {
+      return true;
+    }
+    return confirmar({
+      titulo: 'Salir sin guardar',
+      mensaje:
+        'Tiene cambios sin guardar en la asistencia de hoy. Si sale de esta pantalla, se perderán.',
+      textoConfirmar: 'Salir',
+      textoCancelar: 'Seguir aquí',
+      peligro: true,
+    });
   });
-});
+}
 
 const ocupado = computed(() => store.cargando || store.guardando);
 const seccion = computed(() =>

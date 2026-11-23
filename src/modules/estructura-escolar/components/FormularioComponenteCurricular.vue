@@ -144,6 +144,14 @@ const errorGrados = computed(() =>
   gradoIds.value.length === 0 ? 'Seleccione al menos un grado' : '',
 );
 
+const areasVigentes = computed(() =>
+  props.areas.filter(
+    (area) =>
+      area.vigencia === true ||
+      (esEdicion.value && area.id === props.componente?.areaCurricularId),
+  ),
+);
+
 const gradosFiltrados = computed(() => {
   const consulta = busquedaGrado.value.trim().toLocaleLowerCase('es');
   return props.grados.filter(
@@ -261,7 +269,7 @@ defineExpose({ limpiar });
       >
         <select :id="idArea" v-model="areaCurricularId" class="formulario__select">
           <option value="">Sin área curricular</option>
-          <option v-for="area in areas" :key="area.id" :value="area.id">{{ area.nombre }}</option>
+          <option v-for="area in areasVigentes" :key="area.id" :value="area.id">{{ area.nombre }}</option>
         </select>
       </BaseCampo>
 

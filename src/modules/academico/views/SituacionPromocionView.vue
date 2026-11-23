@@ -9,7 +9,6 @@ import {
   Check,
   CheckCircle2,
   ChevronDown,
-  ChevronRight,
   ChevronUp,
   FileText,
   Globe,
@@ -22,7 +21,6 @@ import {
   XCircle,
 } from '@lucide/vue';
 import PageHeader from '@/shared/components/layout/PageHeader.vue';
-import BaseBoton from '@/shared/components/forms/BaseBoton.vue';
 import BaseCard from '@/shared/components/data/BaseCard.vue';
 import BaseCardKPI from '@/shared/components/data/BaseCardKPI.vue';
 import BaseTabla from '@/shared/components/data/BaseTabla.vue';
@@ -116,7 +114,6 @@ const nominaFiltrada = computed(() => {
 });
 
 // Paginación sobre la nómina filtrada
-const totalPaginas = computed(() => Math.max(1, Math.ceil(nominaFiltrada.value.length / elementosPorPagina)));
 const nominaPaginada = computed(() => {
   const inicio = (paginaActual.value - 1) * elementosPorPagina;
   return nominaFiltrada.value.slice(inicio, inicio + elementosPorPagina);

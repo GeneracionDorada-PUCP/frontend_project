@@ -4,8 +4,6 @@ import { useRouter } from 'vue-router';
 import {
   Check,
   Lock,
-  Mail,
-  MapPin,
   Pencil,
   Phone,
   Shield,

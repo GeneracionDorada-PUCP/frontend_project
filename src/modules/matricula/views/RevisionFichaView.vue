@@ -18,7 +18,6 @@ import {
 } from '@lucide/vue';
 
 import BaseCabeceraEntidad from '@/shared/components/data/BaseCabeceraEntidad.vue';
-import BaseDato from '@/shared/components/data/BaseDato.vue';
 import BaseAlerta from '@/shared/components/feedback/BaseAlerta.vue';
 import BaseLoader from '@/shared/components/feedback/BaseLoader.vue';
 import BaseModal from '@/shared/components/overlays/BaseModal.vue';

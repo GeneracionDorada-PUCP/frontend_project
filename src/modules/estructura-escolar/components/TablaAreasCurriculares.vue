@@ -112,6 +112,26 @@ function handleConfirmarEliminarCompetencia(id: string): void {
   confirmandoCompetenciaId.value = null;
   emit('eliminarCompetencia', id);
 }
+
+function formatoCiclo(ciclo: string | undefined): string {
+  if (!ciclo) {
+    return '';
+  }
+  const c = ciclo.trim();
+  if (c.toUpperCase() === 'VI') {
+    return 'Ciclo VI';
+  }
+  if (c.toUpperCase() === 'VII') {
+    return 'Ciclo VII';
+  }
+  if (c.toUpperCase() === 'V') {
+    return 'Ciclo V';
+  }
+  if (c.toLowerCase().startsWith('ciclo')) {
+    return c;
+  }
+  return c;
+}
 </script>
 
 <template>
@@ -280,7 +300,7 @@ function handleConfirmarEliminarCompetencia(id: string): void {
                     >
                       <div class="detalle-competencias__info">
                         <div class="detalle-competencias__linea">
-                          <span class="detalle-competencias__ciclo">Ciclo {{ comp.ciclo }}</span>
+                          <span class="detalle-competencias__ciclo">{{ formatoCiclo(comp.ciclo) }}</span>
                           <strong class="detalle-competencias__nombre">{{ comp.nombre }}</strong>
                         </div>
                         <p v-if="comp.descripcion" class="detalle-competencias__desc">

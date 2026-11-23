@@ -8,6 +8,7 @@ import type {
   CreateCompetenciaDto,
   UpdateCompetenciaDto,
 } from '@/modules/estructura-escolar/types/AreaCurricular';
+import type { Grado } from '@/modules/estructura-escolar/types/EstructuraEscolar';
 import BaseBoton from '@/shared/components/forms/BaseBoton.vue';
 import BaseCampo from '@/shared/components/forms/BaseCampo.vue';
 import BaseInput from '@/shared/components/forms/BaseInput.vue';
@@ -17,11 +18,13 @@ interface Props {
   area: AreaCurricular | null;
   competencia?: Competencia | null;
   guardando?: boolean;
+  grados?: Grado[];
 }
 
 const props = withDefaults(defineProps<Props>(), {
   competencia: null,
   guardando: false,
+  grados: () => [],
 });
 
 const abierto = defineModel<boolean>('abierto', { default: false });
@@ -38,15 +41,28 @@ const idCiclo = useId();
 const idDescripcion = useId();
 
 const nombre = ref('');
-const ciclo = ref('VI');
+const ciclo = ref('Todos los grados');
 const descripcion = ref('');
 const intentoGuardar = ref(false);
 
 const esEdicion = computed(() => props.competencia !== null);
 
+const opcionesGrados = computed(() => {
+  if (props.grados && props.grados.length > 0) {
+    return props.grados.filter((g) => g.vigente !== false);
+  }
+  return [
+    { id: '1', nombre: '1ro de Secundaria' },
+    { id: '2', nombre: '2do de Secundaria' },
+    { id: '3', nombre: '3ro de Secundaria' },
+    { id: '4', nombre: '4to de Secundaria' },
+    { id: '5', nombre: '5to de Secundaria' },
+  ];
+});
+
 function limpiar(): void {
   nombre.value = '';
-  ciclo.value = 'VI';
+  ciclo.value = 'Todos los grados';
   descripcion.value = '';
   intentoGuardar.value = false;
 }
@@ -56,7 +72,7 @@ watch(
   (comp) => {
     if (comp) {
       nombre.value = comp.nombre;
-      ciclo.value = comp.ciclo || 'VI';
+      ciclo.value = comp.ciclo || 'Todos los grados';
       descripcion.value = comp.descripcion ?? '';
     } else {
       limpiar();
@@ -151,9 +167,9 @@ function handleGuardar(): void {
 
         <BaseCampo
           :id-control="idCiclo"
-          etiqueta="Ciclo formativo"
+          etiqueta="Grado o ciclo formativo"
           obligatorio
-          ayuda="Ciclo educativo al que aplica (por ejemplo, VI o VII de Secundaria)."
+          ayuda="Grado específico o ciclo educativo al que aplica la competencia (por ejemplo, 5to de Secundaria o Todos los grados)."
           :error="intentoGuardar ? errorCiclo : undefined"
         >
           <select
@@ -162,9 +178,21 @@ function handleGuardar(): void {
             class="modal-competencia__select"
             :disabled="guardando"
           >
-            <option value="VI">Ciclo VI (1.° y 2.° de Secundaria)</option>
-            <option value="VII">Ciclo VII (3.°, 4.° y 5.° de Secundaria)</option>
-            <option value="V">Ciclo V</option>
+            <optgroup label="Grados específicos">
+              <option value="Todos los grados">Todos los grados (1.° a 5.° de Secundaria)</option>
+              <option
+                v-for="g in opcionesGrados"
+                :key="g.id"
+                :value="g.nombre"
+              >
+                {{ g.nombre }}
+              </option>
+            </optgroup>
+            <optgroup label="Ciclos educativos">
+              <option value="VI">Ciclo VI (1.° y 2.° de Secundaria)</option>
+              <option value="VII">Ciclo VII (3.°, 4.° y 5.° de Secundaria)</option>
+              <option value="V">Ciclo V</option>
+            </optgroup>
           </select>
         </BaseCampo>
 

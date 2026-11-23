@@ -36,7 +36,7 @@ const empatesTotales = computed(() =>
 );
 
 const estudiantesValidados = computed(() =>
-  props.competencias.reduce((acc, c) => acc + c.estudiantesValidados, 0),
+  props.competencias.reduce((acc, c) => acc + (c.estudiantesValidados + c.exonerados), 0),
 );
 
 const totalEstudiantesRequeridos = computed(() =>
@@ -135,7 +135,7 @@ function cerrar(): void {
             <div class="resumen-sello__item-der">
               <span v-if="c.trabajadaEnBimestre" class="resumen-sello__tag-ok">
                 <CheckCircle2 :size="13" aria-hidden="true" />
-                {{ c.estudiantesValidados }}/{{ c.totalEstudiantes }} consensuados (100%)
+                {{ c.estudiantesValidados + c.exonerados }}/{{ c.totalEstudiantes }} consensuados (100%)
               </span>
               <span v-else class="resumen-sello__tag-inactivo">
                 Sin evaluación en este periodo

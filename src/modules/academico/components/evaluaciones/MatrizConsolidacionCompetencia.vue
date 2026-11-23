@@ -156,12 +156,12 @@ function handleCambioNivel(est: EstudianteConsolidacionCompetencia, nivel: Nivel
       <div class="kpi-card kpi-card--exito">
         <small class="kpi-card__label">Listos para cierre</small>
         <strong class="kpi-card__value">
-          {{ resumen.validados }} de {{ resumen.total }}
+          {{ resumen.validados + resumen.exonerados }} de {{ resumen.total }}
           <span class="kpi-card__pct">
-            ({{ resumen.total ? Math.round((resumen.validados * 100) / resumen.total) : 0 }}%)
+            ({{ resumen.total ? Math.round(((resumen.validados + resumen.exonerados) * 100) / resumen.total) : 0 }}%)
           </span>
         </strong>
-        <span class="kpi-card__sub">Con nivel final definido, automático o manual</span>
+        <span class="kpi-card__sub">Con nivel final definido o exonerado</span>
       </div>
 
       <div

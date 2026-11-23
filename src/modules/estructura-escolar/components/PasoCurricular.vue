@@ -382,6 +382,7 @@ async function handleEliminarComponente(componente: ComponenteCurricular): Promi
       :area="areaSeleccionadaParaCompetencia"
       :competencia="competenciaEnEdicion"
       :guardando="areasStore.guardando"
+      :grados="componentesStore.grados"
       @cerrar="handleCerrarModalCompetencia"
       @guardar="handleGuardarCompetencia"
     />

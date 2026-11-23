@@ -114,12 +114,22 @@ function handleConfirmarEliminarCompetencia(id: string): void {
 }
 
 function formatoCiclo(ciclo: string | undefined): string {
-  if (!ciclo) return '';
+  if (!ciclo) {
+    return '';
+  }
   const c = ciclo.trim();
-  if (c.toUpperCase() === 'VI') return 'Ciclo VI';
-  if (c.toUpperCase() === 'VII') return 'Ciclo VII';
-  if (c.toUpperCase() === 'V') return 'Ciclo V';
-  if (c.toLowerCase().startsWith('ciclo')) return c;
+  if (c.toUpperCase() === 'VI') {
+    return 'Ciclo VI';
+  }
+  if (c.toUpperCase() === 'VII') {
+    return 'Ciclo VII';
+  }
+  if (c.toUpperCase() === 'V') {
+    return 'Ciclo V';
+  }
+  if (c.toLowerCase().startsWith('ciclo')) {
+    return c;
+  }
   return c;
 }
 </script>

@@ -4,6 +4,8 @@ import { useRouter } from 'vue-router';
 import { ArrowLeft, UserPlus, Search, CheckCircle, UserCheck } from '@lucide/vue';
 
 import BaseAlerta from '@/shared/components/feedback/BaseAlerta.vue';
+import BotonVolver from '@/shared/components/layout/BotonVolver.vue';
+import PageHeader from '@/shared/components/layout/PageHeader.vue';
 import BaseBoton from '@/shared/components/forms/BaseBoton.vue';
 import BaseInput from '@/shared/components/forms/BaseInput.vue';
 import BaseModal from '@/shared/components/overlays/BaseModal.vue';
@@ -179,17 +181,15 @@ function cerrarYVolver(): void {
 
 <template>
   <section class="inscribir-admin">
-    <RouterLink :to="{ name: 'admin-matricula' }" class="volver">
-      <ArrowLeft aria-hidden="true" /> Volver a Gestión
-    </RouterLink>
+    <BotonVolver
+      :destino="{ name: 'admin-matricula' }"
+      texto="Volver a Gestión"
+    />
 
-    <header class="encabezado">
-      <h1>Inscribir Nuevo Estudiante (Administrador)</h1>
-      <p>
-        Crea el registro del estudiante, la matrícula pendiente y gestiona la asignación del
-        apoderado.
-      </p>
-    </header>
+    <PageHeader
+      titulo="Inscribir Nuevo Estudiante (Administrador)"
+      subtitulo="Crea el registro del estudiante, la matrícula pendiente y gestiona la asignación del apoderado."
+    />
 
     <BaseAlerta v-if="avisoValidacion" tipo="advertencia">{{ avisoValidacion }}</BaseAlerta>
     <BaseAlerta v-if="mensaje" :tipo="tipoAlerta">{{ mensaje }}</BaseAlerta>

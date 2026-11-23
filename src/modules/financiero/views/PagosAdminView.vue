@@ -4,6 +4,7 @@ import { useRoute } from 'vue-router';
 
 import BaseAlerta from '@/shared/components/feedback/BaseAlerta.vue';
 import BaseLoader from '@/shared/components/feedback/BaseLoader.vue';
+import PageHeader from '@/shared/components/layout/PageHeader.vue';
 import { useErrorApi } from '@/shared/composables/useErrorApi';
 import PanelCobrosAdicionales from '@/modules/financiero/components/PanelCobrosAdicionales.vue';
 import PanelReportePagos from '@/modules/financiero/components/PanelReportePagos.vue';
@@ -48,13 +49,10 @@ onMounted(async () => {
 
 <template>
   <section class="pagina">
-    <header class="pagina__encabezado">
-      <div>
-        <p class="pagina__antetitulo">GESTIÓN FINANCIERA</p>
-        <h1 class="pagina__titulo">{{ titulo }}</h1>
-        <p class="pagina__subtitulo">{{ subtitulo }}</p>
-      </div>
-    </header>
+    <PageHeader
+      :titulo="titulo"
+      :subtitulo="subtitulo"
+    />
 
     <BaseAlerta v-if="mensaje" :tipo="tipoAlerta">
       {{ mensaje }}

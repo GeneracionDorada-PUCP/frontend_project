@@ -3,7 +3,7 @@ import type { Component } from 'vue';
 import { LoaderCircle } from '@lucide/vue';
 
 interface Props {
-  variante?: 'primario' | 'secundario' | 'cancelar' | 'eliminar';
+  variante?: 'primario' | 'secundario' | 'cancelar' | 'eliminar' | 'texto';
   tamano?: 'normal' | 'sm';
   tipo?: 'button' | 'submit' | 'reset';
   deshabilitado?: boolean;
@@ -124,6 +124,31 @@ withDefaults(defineProps<Props>(), {
 .base-boton--eliminar {
   color: var(--color-texto-inverso);
   background-color: var(--boton-eliminar-fondo);
+}
+
+.base-boton--texto {
+  height: auto;
+  padding: 0;
+  font-size: var(--fuente-secundario);
+  font-weight: var(--peso-medio);
+  color: var(--color-primario);
+  background-color: transparent;
+  border-color: transparent;
+}
+
+.base-boton--texto:hover:not(:disabled) {
+  text-decoration: underline;
+  background-color: transparent;
+  filter: none;
+}
+
+.base-boton--texto:active:not(:disabled) {
+  transform: none;
+}
+
+.base-boton--texto .base-boton__icono {
+  width: var(--icono-sm);
+  height: var(--icono-sm);
 }
 
 .base-boton:disabled:not([aria-busy='true']) {

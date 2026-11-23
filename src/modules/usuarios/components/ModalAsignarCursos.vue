@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import { storeToRefs } from 'pinia';
-import { BookOpen, GraduationCap, LoaderCircle, Save, Search } from '@lucide/vue';
+import { BookOpen, GraduationCap, Save, Search } from '@lucide/vue';
+import BaseLoader from '@/shared/components/feedback/BaseLoader.vue';
 
 import BaseAlerta from '@/shared/components/feedback/BaseAlerta.vue';
 import BaseBoton from '@/shared/components/forms/BaseBoton.vue';
@@ -290,10 +291,11 @@ async function guardar(): Promise<void> {
       </div>
 
       <!-- Estado de carga -->
-      <div v-if="cargando" class="estado-loading">
-        <LoaderCircle class="spinner" :size="32" />
-        <p>Cargando catálogo curricular...</p>
-      </div>
+      <BaseLoader
+        v-if="cargando"
+        texto="Cargando catálogo curricular..."
+        tamano="grande"
+      />
 
       <!-- Lista compacta: las acciones se limitan a los resultados visibles. -->
       <div v-else-if="cursosFiltrados.length > 0" class="cursos-lista">

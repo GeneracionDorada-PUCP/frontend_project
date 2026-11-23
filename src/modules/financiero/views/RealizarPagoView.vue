@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { ArrowLeft, CreditCard, Lock, ShieldCheck } from '@lucide/vue';
+import { CreditCard, Lock, ShieldCheck } from '@lucide/vue';
+import BotonVolver from '@/shared/components/layout/BotonVolver.vue';
 
 import BaseAlerta from '@/shared/components/feedback/BaseAlerta.vue';
 import BaseLoader from '@/shared/components/feedback/BaseLoader.vue';
+import PageHeader from '@/shared/components/layout/PageHeader.vue';
 import BaseBoton from '@/shared/components/forms/BaseBoton.vue';
 import { useErrorApi } from '@/shared/composables/useErrorApi';
 import { pagoService } from '@/modules/financiero/services/pagoService';
@@ -64,22 +66,15 @@ onMounted(async () => {
 
 <template>
   <section class="realizar-pago">
-    <BaseBoton
-      variante="secundario"
-      tamano="sm"
-      class="realizar-pago__volver"
-      :icono="ArrowLeft"
-      @click="router.push({ name: 'apoderado-pago-detalle', params: { obligacionId } })"
-    >
-      Volver al detalle
-    </BaseBoton>
+    <BotonVolver
+      :destino="{ name: 'apoderado-pago-detalle', params: { obligacionId } }"
+      texto="Volver al detalle"
+    />
 
-    <header>
-      <h1 class="realizar-pago__titulo">Realizar pago</h1>
-      <p class="realizar-pago__subtitulo">
-        Serás dirigido a un formulario seguro procesado por Stripe.
-      </p>
-    </header>
+    <PageHeader
+      titulo="Realizar pago"
+      subtitulo="Serás dirigido a un formulario seguro procesado por Stripe."
+    />
 
     <BaseAlerta v-if="mensaje" :tipo="tipoAlerta">{{ mensaje }}</BaseAlerta>
     <BaseLoader v-if="cargando" />

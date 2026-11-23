@@ -342,9 +342,10 @@ const fechaCalculoFormateada = computed(() => {
 <template>
   <section class="academico-pagina promocion">
     <!-- Header de la página -->
-    <PageHeader titulo="Situación académica y promoción"
+    <PageHeader
+      titulo="Situación académica y promoción"
       subtitulo="Consulta los resultados anuales y la situación académica de los estudiantes"
-      :migas="[{ etiqueta: 'Académico' }, { etiqueta: 'Situación académica y promoción' }]" />
+    />
 
     <!-- Barra de Filtros -->
     <div class="academico-panel promocion__filtros-card">

@@ -26,6 +26,8 @@ import BaseBoton from '@/shared/components/forms/BaseBoton.vue';
 import PageHeader from '@/shared/components/layout/PageHeader.vue';
 import BaseInput from '@/shared/components/forms/BaseInput.vue';
 import BaseAlerta from '@/shared/components/feedback/BaseAlerta.vue';
+import BotonVolver from '@/shared/components/layout/BotonVolver.vue';
+import BaseLoader from '@/shared/components/feedback/BaseLoader.vue';
 import BaseEstadoVacio from '@/shared/components/feedback/BaseEstadoVacio.vue';
 import { etiquetaEstadoPeriodo } from '../utils/periodosEtiquetas';
 import EntregableResumenPonderaciones from '../components/entregables/EntregableResumenPonderaciones.vue';
@@ -913,24 +915,24 @@ async function handleConfirmarGuardar(): Promise<void> {
 </script>
 
 <template>
-  <section
+  <BaseLoader
     v-if="cargandoContexto"
-    class="academico-pagina academico-panel academico-cargando"
-    role="status"
-  >
-    Cargando curso y periodos...
-  </section>
+    texto="Cargando curso y periodos..."
+    tamano="pagina"
+  />
   <section v-else-if="errorContexto" class="academico-pagina">
     <BaseAlerta tipo="error">{{ errorContexto }}</BaseAlerta>
-    <RouterLink class="academico-volver" :to="{ name: 'docente-cursos-entregables' }"
-      ><ArrowLeft :size="18" aria-hidden="true" />Volver a mis cursos</RouterLink
-    >
+    <BotonVolver
+      :destino="{ name: 'docente-cursos-entregables' }"
+      texto="Volver a mis cursos"
+    />
   </section>
   <section v-else-if="cursoSeleccionado" class="registro-entregables academico-pagina">
     <div class="academico-fila-superior">
-      <RouterLink class="volver academico-volver" :to="{ name: 'docente-cursos-entregables' }">
-        <ArrowLeft :size="18" aria-hidden="true" />Volver a mis cursos
-      </RouterLink>
+      <BotonVolver
+        :destino="{ name: 'docente-cursos-entregables' }"
+        texto="Volver a mis cursos"
+      />
 
       <nav
         v-if="periodosOrdenados.length > 0"
@@ -1130,13 +1132,11 @@ async function handleConfirmarGuardar(): Promise<void> {
       <BaseAlerta v-for="error in jerarquia.errores" :key="error" tipo="error">{{
         error
       }}</BaseAlerta>
-      <div
+      <BaseLoader
         v-if="cargando && !entregables.length"
-        class="academico-panel academico-cargando"
-        role="status"
-      >
-        Cargando entregables...
-      </div>
+        texto="Cargando entregables..."
+        tamano="seccion"
+      />
       <BaseEstadoVacio
         v-else-if="!periodoSeleccionado"
         class="academico-panel"
@@ -1461,9 +1461,10 @@ async function handleConfirmarGuardar(): Promise<void> {
       :icono="BookOpen"
       mensaje="No existe una asignación con el identificador solicitado."
     />
-    <RouterLink class="academico-volver" :to="{ name: 'docente-cursos-entregables' }"
-      ><ArrowLeft :size="18" aria-hidden="true" />Volver a mis cursos</RouterLink
-    >
+    <BotonVolver
+      :destino="{ name: 'docente-cursos-entregables' }"
+      texto="Volver a mis cursos"
+    />
   </section>
 </template>
 

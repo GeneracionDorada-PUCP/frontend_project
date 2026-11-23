@@ -91,7 +91,6 @@ function handleCerrar(): void {
 /* 7.3.1 Variante compacta (infoNotice) */
 .base-alerta--compacta {
   padding: 10px var(--espaciado-md);
-  margin-bottom: var(--espaciado-md);
   background-color: var(--alerta-fondo-compacto);
   border: 1px solid var(--alerta-borde-compacto);
   border-left: 4px solid var(--alerta-color);

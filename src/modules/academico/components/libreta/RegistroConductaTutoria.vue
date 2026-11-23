@@ -13,6 +13,7 @@ import {
 } from '@lucide/vue';
 
 import BaseAlerta from '@/shared/components/feedback/BaseAlerta.vue';
+import BaseLoader from '@/shared/components/feedback/BaseLoader.vue';
 import BaseBoton from '@/shared/components/forms/BaseBoton.vue';
 import BaseSelect from '@/shared/components/forms/BaseSelect.vue';
 import { useConfirmar } from '@/shared/composables/useConfirmar';
@@ -494,7 +495,7 @@ watch(
         </div>
       </div>
 
-      <div v-if="cargando" class="listado__vacio" role="status">Cargando nómina…</div>
+      <BaseLoader v-if="cargando" texto="Cargando nómina…" tamano="seccion" />
       <div v-else-if="!estudiantesFiltrados.length" class="listado__vacio">
         {{
           detalle.estudiantes.length

@@ -6,7 +6,7 @@ import BaseBoton from '../forms/BaseBoton.vue';
 
 /**
  * Botón de «volver» de una pantalla hija: lleva a su pantalla madre (por ejemplo, de una configuración al panel de
- * configuración). Va arriba, en las acciones de la cabecera, para que sea igual en todas las pantallas.
+ * configuración).
  */
 interface Props {
   destino: RouteLocationRaw;
@@ -18,17 +18,25 @@ const props = withDefaults(defineProps<Props>(), { texto: 'Volver', deshabilitad
 const router = useRouter();
 
 function volver(): void {
+  if (props.deshabilitado) return;
   void router.push(props.destino);
 }
 </script>
 
 <template>
   <BaseBoton
-    variante="secundario"
+    variante="texto"
     :icono="ArrowLeft"
     :deshabilitado="deshabilitado"
+    class="boton-volver"
     @click="volver"
   >
     {{ texto }}
   </BaseBoton>
 </template>
+
+<style scoped>
+.boton-volver {
+  width: fit-content;
+}
+</style>

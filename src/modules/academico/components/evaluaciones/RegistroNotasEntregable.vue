@@ -3,6 +3,7 @@ import { computed, ref, watch } from 'vue';
 import { ArrowLeft, Calendar, Check, Save, Trash2 } from '@lucide/vue';
 
 import BaseAlerta from '@/shared/components/feedback/BaseAlerta.vue';
+import BaseLoader from '@/shared/components/feedback/BaseLoader.vue';
 import BaseBoton from '@/shared/components/forms/BaseBoton.vue';
 import BaseSelect from '@/shared/components/forms/BaseSelect.vue';
 import { useConfirmar } from '@/shared/composables/useConfirmar';
@@ -287,8 +288,7 @@ watch(hojaId, (id) => void cargar(id), { immediate: true });
 <template>
   <div class="registro">
     <BaseBoton
-      variante="secundario"
-      tamano="sm"
+      variante="texto"
       class="registro__volver"
       :icono="ArrowLeft"
       @click="handleVolver"
@@ -394,7 +394,7 @@ watch(hojaId, (id) => void cargar(id), { immediate: true });
         </button>
       </div>
 
-      <div v-if="cargando" class="listado__vacio" role="status">Cargando estudiantes…</div>
+      <BaseLoader v-if="cargando" texto="Cargando estudiantes…" tamano="seccion" />
       <div v-else class="listado__tabla">
         <table>
           <thead>
@@ -514,7 +514,7 @@ watch(hojaId, (id) => void cargar(id), { immediate: true });
         </BaseBoton>
       </footer>
     </section>
-    <div v-else-if="cargando" class="listado__vacio" role="status">Cargando entregable…</div>
+    <BaseLoader v-else-if="cargando" texto="Cargando entregable…" tamano="seccion" />
   </div>
 </template>
 

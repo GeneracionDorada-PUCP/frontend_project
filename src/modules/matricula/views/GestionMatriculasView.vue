@@ -23,6 +23,7 @@ import {
 
 import BaseAvatar from '@/shared/components/data/BaseAvatar.vue';
 import BaseCardKPI from '@/shared/components/data/BaseCardKPI.vue';
+import PageHeader from '@/shared/components/layout/PageHeader.vue';
 import BaseBoton from '@/shared/components/forms/BaseBoton.vue';
 import BasePaginacion from '@/shared/components/data/BasePaginacion.vue';
 import BaseAlerta from '@/shared/components/feedback/BaseAlerta.vue';
@@ -667,50 +668,48 @@ onMounted(async () => {
 
 <template>
   <section class="gestion">
-    <header class="gestion__encabezado">
-      <div>
-        <p class="gestion__periodo">
-          PERIODO ORDINARIO {{ resumen?.anio ?? '' }} <span>· Convocatoria regular</span>
-        </p>
-        <h1 class="gestion__titulo">
-          Gestión de Matrículas {{ resumen?.anio ?? '' }}
-          <span
-            v-if="etiquetaAnio"
-            class="gestion__etiqueta-anio"
-            :class="
-              esPorAbrir ? 'gestion__etiqueta-anio--por-abrir' : 'gestion__etiqueta-anio--activo'
-            "
-          >
-            {{ etiquetaAnio }}
-          </span>
-        </h1>
-      </div>
-      <div class="gestion__cabecera-derecha">
-        <BaseBoton
-          v-if="!esPorAbrir"
-          :icono="UserPlus"
-          @click="router.push({ name: 'admin-matricula-nuevo' })"
+    <PageHeader
+      :titulo="`Gestión de Matrículas ${resumen?.anio ?? ''}`"
+      :subtitulo="`PERIODO ORDINARIO ${resumen?.anio ?? ''} · Convocatoria regular`"
+    >
+      <template v-if="etiquetaAnio" #badge>
+        <span
+          class="gestion__etiqueta-anio"
+          :class="
+            esPorAbrir ? 'gestion__etiqueta-anio--por-abrir' : 'gestion__etiqueta-anio--activo'
+          "
         >
-          + Inscribir Estudiante
-        </BaseBoton>
-        <CampoSeleccion
-          v-if="opcionesAnio.length > 1"
-          :model-value="store.anioSeleccionadoId ?? ''"
-          etiqueta="Año escolar"
-          :opciones="opcionesAnio"
-          :clase-select="claseEstiloDropdownAnio"
-          @update:model-value="store.seleccionarAnio"
-        />
-        <div v-if="resumen" class="gestion__total">
-          <School aria-hidden="true" />
-          <span>Total de estudiantes del periodo:</span>
-          <strong>{{ resumen.totalEstudiantes }}</strong>
-          <span v-if="resumen.retirados > 0" class="gestion__retirados">
-            · {{ resumen.retirados }} retirado{{ resumen.retirados === 1 ? '' : 's' }}
-          </span>
+          {{ etiquetaAnio }}
+        </span>
+      </template>
+      <template #acciones>
+        <div class="gestion__cabecera-derecha">
+          <BaseBoton
+            v-if="!esPorAbrir"
+            :icono="UserPlus"
+            @click="router.push({ name: 'admin-matricula-nuevo' })"
+          >
+            + Inscribir Estudiante
+          </BaseBoton>
+          <CampoSeleccion
+            v-if="opcionesAnio.length > 1"
+            :model-value="store.anioSeleccionadoId ?? ''"
+            etiqueta="Año escolar"
+            :opciones="opcionesAnio"
+            :clase-select="claseEstiloDropdownAnio"
+            @update:model-value="store.seleccionarAnio"
+          />
+          <div v-if="resumen" class="gestion__total">
+            <School aria-hidden="true" />
+            <span>Total de estudiantes del periodo:</span>
+            <strong>{{ resumen.totalEstudiantes }}</strong>
+            <span v-if="resumen.retirados > 0" class="gestion__retirados">
+              · {{ resumen.retirados }} retirado{{ resumen.retirados === 1 ? '' : 's' }}
+            </span>
+          </div>
         </div>
-      </div>
-    </header>
+      </template>
+    </PageHeader>
 
     <BaseAlerta v-if="mensaje" :tipo="tipoAlerta">{{ mensaje }}</BaseAlerta>
     <BaseLoader v-if="cargando" texto="Cargando información..." />
@@ -1157,9 +1156,7 @@ onMounted(async () => {
             <tbody>
               <tr v-if="cargandoListado">
                 <td colspan="5" class="tabla__cargando" aria-live="polite">
-                  <span class="tabla__dots">
-                    <span>.</span><span>.</span><span>.</span><span>.</span><span>.</span>
-                  </span>
+                  <BaseLoader tamano="pequeno" texto="Cargando nómina…" />
                 </td>
               </tr>
               <template v-else>
@@ -1880,6 +1877,7 @@ onMounted(async () => {
 /* 5.1 Estándar de tabla de datos */
 .tabla {
   overflow-x: auto;
+  padding-bottom: var(--espaciado-xs);
 }
 
 .tabla table {
@@ -2068,7 +2066,7 @@ onMounted(async () => {
 }
 
 .panel__pie-paginacion {
-  padding: 0 var(--espaciado-2xl) var(--espaciado-lg);
+  padding: var(--espaciado-lg) var(--espaciado-lg);
   border-top: 1px solid var(--color-borde);
 }
 

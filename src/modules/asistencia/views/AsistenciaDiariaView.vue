@@ -237,7 +237,6 @@ onBeforeUnmount(() => clearTimeout(temporizadorFecha));
     <PageHeader
       :titulo="titulo"
       subtitulo="Registro oficial de asistencia para la sección correspondiente a la fecha seleccionada."
-      :migas="[{ etiqueta: 'Inicio', destino: { name: 'inicio' } }, { etiqueta: 'Asistencia' }]"
     >
       <template v-if="mostrarDia && insignia" #acciones>
         <BaseBadgeEstado v-bind="insignia" />

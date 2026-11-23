@@ -5,12 +5,13 @@ import {
   Calendar,
   FolderLock,
   Plus,
-  RefreshCw,
 } from '@lucide/vue';
+import BaseLoader from '@/shared/components/feedback/BaseLoader.vue';
 import { isAxiosError } from 'axios';
 
 import BaseModalConfirmacion from '@/shared/components/overlays/BaseModalConfirmacion.vue';
 import BaseBoton from '@/shared/components/forms/BaseBoton.vue';
+import PageHeader from '@/shared/components/layout/PageHeader.vue';
 import ModalCrearAnioEscolar from '../components/ModalCrearAnioEscolar.vue';
 import TarjetaAnioEscolar from '../components/TarjetaAnioEscolar.vue';
 import { configuracionFinancieraService } from '../services/configuracionFinancieraService';
@@ -219,42 +220,40 @@ async function confirmarCerrar(): Promise<void> {
 <template>
   <section class="vista-anios-escolares">
     <!-- Encabezado de la página -->
-    <header class="vista-anios-escolares__encabezado">
-      <div class="vista-anios-escolares__titulos">
-        <h1 class="vista-anios-escolares__titulo">Configuración de años escolares</h1>
-        <p class="vista-anios-escolares__subtitulo">
-          Gestiona los periodos lectivos, fechas institucionales y la configuración financiera de cada año escolar.
-        </p>
-      </div>
-
-      <!-- Botón "+ Crear nuevo año escolar" en cabecera con contenedor hover -->
-      <div
-        class="contenedor-boton-crear"
-        @mouseenter="hoverBotonCabecera = true"
-        @mouseleave="hoverBotonCabecera = false"
-      >
-        <button
-          type="button"
-          class="boton-crear-anio"
-          :disabled="botonCrearDeshabilitado"
-          aria-describedby="tooltip-crear-cabecera"
-          @click="abrirModalCrear"
-        >
-          <Plus class="icono-boton" aria-hidden="true" />
-          <span>Crear nuevo año escolar</span>
-        </button>
-
-        <!-- Tooltip/Mensaje en texto rojo al pasar el mouse sobre el botón deshabilitado -->
+    <PageHeader
+      class="vista-anios-escolares__encabezado"
+      titulo="Configuración de años escolares"
+      subtitulo="Gestiona los periodos lectivos, fechas institucionales y la configuración financiera de cada año escolar."
+    >
+      <template #acciones>
         <div
-          v-if="botonCrearDeshabilitado && hoverBotonCabecera"
-          id="tooltip-crear-cabecera"
-          class="tooltip-aviso-rojo"
-          role="tooltip"
+          class="contenedor-boton-crear"
+          @mouseenter="hoverBotonCabecera = true"
+          @mouseleave="hoverBotonCabecera = false"
         >
-          {{ mensajeBloqueoBotonCrear }}
+          <button
+            type="button"
+            class="boton-crear-anio"
+            :disabled="botonCrearDeshabilitado"
+            aria-describedby="tooltip-crear-cabecera"
+            @click="abrirModalCrear"
+          >
+            <Plus class="icono-boton" aria-hidden="true" />
+            <span>Crear nuevo año escolar</span>
+          </button>
+
+          <!-- Tooltip/Mensaje en texto rojo al pasar el mouse sobre el botón deshabilitado -->
+          <div
+            v-if="botonCrearDeshabilitado && hoverBotonCabecera"
+            id="tooltip-crear-cabecera"
+            class="tooltip-aviso-rojo"
+            role="tooltip"
+          >
+            {{ mensajeBloqueoBotonCrear }}
+          </div>
         </div>
-      </div>
-    </header>
+      </template>
+    </PageHeader>
 
     <!-- Alertas globales -->
     <div v-if="mensajeGlobalExito" class="alerta-global alerta-global--exito" role="status">
@@ -273,8 +272,7 @@ async function confirmarCerrar(): Promise<void> {
 
     <!-- Indicador de carga -->
     <div v-if="cargando" class="estado-pantalla">
-      <RefreshCw class="icono-carga girando" aria-hidden="true" />
-      <p>Cargando información de años escolares...</p>
+      <BaseLoader texto="Cargando información de años escolares..." tamano="pagina" />
     </div>
 
     <!-- Error al cargar -->

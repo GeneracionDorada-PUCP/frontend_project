@@ -4,6 +4,9 @@ import { useRouter } from 'vue-router';
 import { ArrowLeft, Send } from '@lucide/vue';
 
 import BaseAlerta from '@/shared/components/feedback/BaseAlerta.vue';
+import BaseLoader from '@/shared/components/feedback/BaseLoader.vue';
+import BotonVolver from '@/shared/components/layout/BotonVolver.vue';
+import PageHeader from '@/shared/components/layout/PageHeader.vue';
 import BaseBoton from '@/shared/components/forms/BaseBoton.vue';
 import BaseInput from '@/shared/components/forms/BaseInput.vue';
 import { useErrorApi } from '@/shared/composables/useErrorApi';
@@ -135,22 +138,21 @@ onMounted(cargar);
 
 <template>
   <section class="inscribir">
-    <RouterLink :to="{ name: 'apoderado-matricula' }" class="inscribir__volver">
-      <ArrowLeft aria-hidden="true" /> Volver a Matrícula
-    </RouterLink>
+    <BotonVolver
+      :destino="{ name: 'apoderado-matricula' }"
+      texto="Volver a Matrícula"
+    />
 
-    <header>
-      <h1 class="inscribir__titulo">
-        Inscribir nuevo estudiante
-        <span v-if="opciones" class="inscribir__periodo">Periodo {{ opciones.anio }}</span>
-      </h1>
-      <p class="inscribir__subtitulo">
-        Complete la información del estudiante. El colegio revisará la solicitud, asignará la
-        sección y emitirá la orden de pago de la matrícula.
-      </p>
-    </header>
+    <PageHeader
+      titulo="Inscribir nuevo estudiante"
+      subtitulo="Complete la información del estudiante. El colegio revisará la solicitud, asignará la sección y emitirá la orden de pago de la matrícula."
+    >
+      <template v-if="opciones" #badge>
+        <span class="inscribir__periodo">Periodo {{ opciones.anio }}</span>
+      </template>
+    </PageHeader>
 
-    <p v-if="cargando" class="inscribir__subtitulo">Cargando…</p>
+    <BaseLoader v-if="cargando" texto="Cargando…" tamano="seccion" />
     <BaseAlerta v-if="mensaje" :tipo="tipoAlerta">
       {{ mensaje }}
       <ul v-if="detalles.length > 1" class="inscribir__lista">

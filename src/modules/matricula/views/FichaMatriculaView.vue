@@ -4,7 +4,9 @@ import { useRoute, useRouter } from 'vue-router';
 import { ArrowLeft, CheckCircle2, FileText, Lock, Save, Check } from '@lucide/vue';
 
 import BaseAlerta from '@/shared/components/feedback/BaseAlerta.vue';
+import BotonVolver from '@/shared/components/layout/BotonVolver.vue';
 import BaseLoader from '@/shared/components/feedback/BaseLoader.vue';
+import PageHeader from '@/shared/components/layout/PageHeader.vue';
 import BaseModal from '@/shared/components/overlays/BaseModal.vue';
 import BaseBoton from '@/shared/components/forms/BaseBoton.vue';
 import BaseInput from '@/shared/components/forms/BaseInput.vue';
@@ -230,20 +232,15 @@ onMounted(cargar);
 
 <template>
   <section class="ficha-matricula">
-    <RouterLink
-      :to="{ name: 'apoderado-matricula', query: { estudiante: estudianteId } }"
-      class="ficha-matricula__volver"
-    >
-      <ArrowLeft aria-hidden="true" /> Volver a Matrícula
-    </RouterLink>
+    <BotonVolver
+      :destino="{ name: 'apoderado-matricula', query: { estudiante: estudianteId } }"
+      texto="Volver a Matrícula"
+    />
 
-    <header>
-      <h1 class="ficha-matricula__titulo">Verificación y Actualización de Datos</h1>
-      <p v-if="formulario" class="ficha-matricula__subtitulo">
-        Revisa los datos oficiales y actualiza la información de contacto y salud de
-        {{ nombreCompleto(formulario) }}
-      </p>
-    </header>
+    <PageHeader
+      titulo="Verificación y Actualización de Datos"
+      :subtitulo="formulario ? `Revisa los datos oficiales y actualiza la información de contacto y salud de ${nombreCompleto(formulario)}` : undefined"
+    />
 
     <BaseLoader v-if="cargando" texto="Cargando datos..." />
     <BaseAlerta v-if="mensaje" :tipo="tipoAlerta">

@@ -10,6 +10,7 @@
 import { computed, ref, watch } from 'vue';
 import { CircleCheck, Flag, RefreshCw } from '@lucide/vue';
 import BaseAlerta from '@/shared/components/feedback/BaseAlerta.vue';
+import BaseLoader from '@/shared/components/feedback/BaseLoader.vue';
 import BaseBoton from '@/shared/components/forms/BaseBoton.vue';
 import { useErrorApi } from '@/shared/composables/useErrorApi';
 import { finalizacionCursoService } from '../services/finalizacionCursoService';
@@ -197,9 +198,11 @@ watch(
     </header>
 
     <BaseAlerta v-if="mensaje" :tipo="tipoAlerta">{{ mensaje }}</BaseAlerta>
-    <div v-if="cargando && !verificacion" class="finalizacion__vacio" role="status">
-      Verificando el curso…
-    </div>
+    <BaseLoader
+      v-if="cargando && !verificacion"
+      texto="Verificando el curso…"
+      tamano="seccion"
+    />
 
     <template v-else-if="verificacion">
       <BaseAlerta v-if="finalizado" tipo="exito">

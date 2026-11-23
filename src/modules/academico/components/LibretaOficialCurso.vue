@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
+import BaseLoader from '@/shared/components/feedback/BaseLoader.vue';
 import {
   ArrowLeft,
   CheckCircle2,
@@ -924,10 +925,11 @@ function imprimir(): void {
     <div v-else class="libreta-oficial__activa">
       <BaseAlerta v-if="mensaje" :tipo="tipoAlerta">{{ mensaje }}</BaseAlerta>
 
-      <div v-if="cargando" class="libreta-oficial__cargando" role="status">
-        <RefreshCw class="libreta-oficial__girar" :size="20" aria-hidden="true" />
-        <span>Cargando calificaciones oficiales consolidadas…</span>
-      </div>
+      <BaseLoader
+        v-if="cargando"
+        texto="Cargando calificaciones oficiales consolidadas…"
+        tamano="seccion"
+      />
 
       <div v-else-if="consolidacion" class="libreta-oficial__cuerpo">
         <!-- Sub-selector superior de tipo de libreta -->

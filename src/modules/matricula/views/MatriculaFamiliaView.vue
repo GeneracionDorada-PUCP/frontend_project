@@ -5,6 +5,7 @@ import { ArrowRight, CircleCheck, Receipt } from '@lucide/vue';
 
 import BaseAlerta from '@/shared/components/feedback/BaseAlerta.vue';
 import BaseLoader from '@/shared/components/feedback/BaseLoader.vue';
+import PageHeader from '@/shared/components/layout/PageHeader.vue';
 import BaseBoton from '@/shared/components/forms/BaseBoton.vue';
 import { useErrorApi } from '@/shared/composables/useErrorApi';
 import SelectorRepresentado, {
@@ -24,6 +25,15 @@ import {
 const route = useRoute();
 const router = useRouter();
 const { mensaje, tipoAlerta, manejarError, limpiarError } = useErrorApi();
+
+const tituloMatricula = computed(() => {
+  if (representadoEgresado.value) return 'EL ESTUDIANTE HA EGRESADO';
+  if (representado.value?.estado === 'RETIRADO') {
+    const anio = representado.value.fechaRetiro ? ` (${new Date(representado.value.fechaRetiro).getFullYear()})` : '';
+    return `ALUMNO RETIRADO${anio}`;
+  }
+  return `MATRÍCULA ${anioMostrado.value}`;
+});
 
 const datos = ref<MatriculaFamilia | null>(null);
 const cargando = ref(true);
@@ -116,15 +126,7 @@ onMounted(cargar);
       <SelectorRepresentado v-model="seleccionadoId" :opciones="opciones" etiqueta="Hijo(a)" />
     </div>
 
-    <h1 class="matricula-familia__titulo">
-      <template v-if="representadoEgresado"> EL ESTUDIANTE HA EGRESADO </template>
-      <template v-else-if="representado?.estado === 'RETIRADO'">
-        ALUMNO RETIRADO<template v-if="representado.fechaRetiro">
-          ({{ new Date(representado.fechaRetiro).getFullYear() }})</template
-        >
-      </template>
-      <template v-else> MATRÍCULA {{ anioMostrado }} </template>
-    </h1>
+    <PageHeader :titulo="tituloMatricula" />
 
     <BaseAlerta v-if="mensaje" :tipo="tipoAlerta">{{ mensaje }}</BaseAlerta>
     <BaseLoader v-if="cargando" />

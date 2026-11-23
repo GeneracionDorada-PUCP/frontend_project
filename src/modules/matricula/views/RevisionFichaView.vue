@@ -19,6 +19,7 @@ import {
 
 import BaseCabeceraEntidad from '@/shared/components/data/BaseCabeceraEntidad.vue';
 import BaseAlerta from '@/shared/components/feedback/BaseAlerta.vue';
+import BotonVolver from '@/shared/components/layout/BotonVolver.vue';
 import BaseLoader from '@/shared/components/feedback/BaseLoader.vue';
 import BaseModal from '@/shared/components/overlays/BaseModal.vue';
 import BaseCampo from '@/shared/components/forms/BaseCampo.vue';
@@ -287,9 +288,10 @@ onMounted(cargar);
 
 <template>
   <section class="revision">
-    <RouterLink :to="{ name: 'admin-matricula' }" class="revision__volver">
-      <ArrowLeft aria-hidden="true" /> Volver a Solicitudes de Matrícula
-    </RouterLink>
+    <BotonVolver
+      :destino="{ name: 'admin-matricula' }"
+      texto="Volver a Solicitudes de Matrícula"
+    />
 
     <BaseLoader v-if="cargando" texto="Cargando la ficha..." />
     <BaseAlerta v-if="mensaje" :tipo="tipoAlerta">
@@ -300,31 +302,24 @@ onMounted(cargar);
     </BaseAlerta>
 
     <template v-if="revision">
-      <header class="revision__encabezado">
-        <div>
-          <h1 class="revision__titulo">
-            Revisión de Ficha de Matrícula #{{ revision.codigoSolicitud }}
-            <EtiquetaEstado :estado="revision.estado" />
-          </h1>
-          <p class="revision__nota">
-            <template v-if="revision.apoderadoPrincipal">
-              · Apoderado: {{ revision.apoderadoPrincipal }}
-            </template>
-          </p>
-        </div>
-        <p v-if="revision.fechaEnvio" class="revision__recibido">
-          <Clock aria-hidden="true" /> Recibido: {{ formatearFechaHora(revision.fechaEnvio) }}
-        </p>
-      </header>
-
       <BaseCabeceraEntidad
         :nombre="nombreCompleto(revision.estudiante)"
         :metadatos="[
+          { texto: `Solicitud #${revision.codigoSolicitud}` },
           { texto: `DNI: ${revision.estudiante.dni}` },
           { texto: `Grado: ${revision.gradoDestino?.nombre ?? '—'}` },
           ...(revision.apoderadoPrincipal ? [{ texto: `Apoderado: ${revision.apoderadoPrincipal}` }] : []),
         ]"
-      />
+      >
+        <template #estado>
+          <EtiquetaEstado :estado="revision.estado" />
+        </template>
+        <template v-if="revision.fechaEnvio" #acciones>
+          <p class="revision__recibido">
+            <Clock aria-hidden="true" /> Recibido: {{ formatearFechaHora(revision.fechaEnvio) }}
+          </p>
+        </template>
+      </BaseCabeceraEntidad>
 
       <BaseAlerta
         v-if="revision.estado === 'OBSERVADA'"

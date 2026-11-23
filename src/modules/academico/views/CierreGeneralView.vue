@@ -3,6 +3,7 @@ import { computed, onMounted, ref, watch } from 'vue';
 import { BookOpen, Lock, ShieldCheck } from '@lucide/vue';
 
 import BaseAlerta from '@/shared/components/feedback/BaseAlerta.vue';
+import BaseLoader from '@/shared/components/feedback/BaseLoader.vue';
 import BaseBoton from '@/shared/components/forms/BaseBoton.vue';
 import BaseSelect from '@/shared/components/forms/BaseSelect.vue';
 import BasePestanas from '@/shared/components/layout/BasePestanas.vue';
@@ -339,9 +340,7 @@ onMounted(async () => {
         <SelectorPeriodos v-if="periodos.length" v-model="periodoId" :periodos="periodos" />
       </div>
 
-      <div v-if="cargando" class="cierre-general__vacio" role="status">
-        Verificando los cursos del bimestre…
-      </div>
+      <BaseLoader v-if="cargando" texto="Verificando los cursos del bimestre…" tamano="seccion" />
 
       <template v-else-if="verificacion">
         <section v-if="consolidacionAnual" class="cierre-general__anual academico-panel" aria-label="Consolidación anual">
@@ -362,7 +361,7 @@ onMounted(async () => {
               Consolidar anual
             </BaseBoton>
           </div>
-          <div v-if="cargandoAnual" class="cierre-general__anual-cargando">Calculando resultados anuales…</div>
+          <BaseLoader v-if="cargandoAnual" texto="Calculando resultados anuales…" tamano="seccion" />
           <template v-else>
             <div class="cierre-general__anual-kpis">
               <span>Consolidables <strong>{{ consolidacionAnual.resumen.consolidables }}</strong></span>

@@ -58,7 +58,7 @@ describe('ConfiguracionFinancieraView: cabecera y creación de año', () => {
   it('renderiza el título principal y el botón para crear nuevo año escolar', async () => {
     const wrapper = await montar([ANIO_2026_ACTIVO]);
 
-    expect(wrapper.get('.vista-anios-escolares__titulo').text()).toBe(
+    expect(wrapper.get('h1').text()).toBe(
       'Configuración de años escolares',
     );
     const botonCrear = wrapper.get('.vista-anios-escolares__encabezado .boton-crear-anio');

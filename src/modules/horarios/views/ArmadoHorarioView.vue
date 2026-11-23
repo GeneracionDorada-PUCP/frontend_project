@@ -193,11 +193,6 @@ onBeforeUnmount(() => store.cerrarHorario());
     <PageHeader
       :titulo="titulo"
       :subtitulo="subtituloAnio"
-      :migas="[
-        { etiqueta: 'Inicio', destino: { name: 'inicio' } },
-        { etiqueta: 'Horarios', destino: { name: 'admin-horarios' } },
-        { etiqueta: titulo },
-      ]"
     >
       <template v-if="badge || badgeAulaBase" #badge>
         <BaseBadgeEstado v-if="badge" v-bind="badge" />

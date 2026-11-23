@@ -85,11 +85,6 @@ async function handleEliminar(): Promise<void> {
     <PageHeader
       titulo="Armado de horarios"
       subtitulo="Sección 3A · 2026"
-      :migas="[
-        { etiqueta: 'Inicio', destino: '/' },
-        { etiqueta: 'Horarios', destino: '/' },
-        { etiqueta: 'Armado' },
-      ]"
     >
       <template #badge><BaseBadgeEstado estado="pendiente" etiqueta="Borrador" /></template>
       <template #acciones>

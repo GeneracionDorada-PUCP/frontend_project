@@ -5,9 +5,11 @@ import { ArrowLeft, CircleCheck, ClipboardPlus } from '@lucide/vue';
 import { useRoute, useRouter } from 'vue-router';
 
 import BaseAlerta from '@/shared/components/feedback/BaseAlerta.vue';
+import BotonVolver from '@/shared/components/layout/BotonVolver.vue';
 import BaseBoton from '@/shared/components/forms/BaseBoton.vue';
 import BaseInput from '@/shared/components/forms/BaseInput.vue';
 import BaseSelect from '@/shared/components/forms/BaseSelect.vue';
+import PageHeader from '@/shared/components/layout/PageHeader.vue';
 import type { OpcionSelect } from '@/shared/components/forms/tipos';
 
 import SeleccionCursos from '../components/SeleccionCursos.vue';
@@ -312,17 +314,16 @@ function volverALaListaConPersona(): void {
 
 <template>
   <section class="registrar-persona">
-    <RouterLink :to="{ name: 'admin-personal-administrativo' }" class="volver">
-      <ArrowLeft aria-hidden="true" /> Volver a Personal administrativo
-    </RouterLink>
+    <BotonVolver
+      v-if="!estudianteRegistrado && !resultado"
+      :destino="{ name: 'admin-personal-administrativo' }"
+      texto="Volver a Personal administrativo"
+    />
 
-    <header class="encabezado">
-      <h1>{{ modoEstudiante ? 'Registrar estudiante' : 'Registrar persona' }}</h1>
-      <p v-if="esEstudiante">
-        Se registra al estudiante, sin cuenta de acceso, y se asocia a sus apoderados.
-      </p>
-      <p v-else>Se crea su cuenta con los roles que elija y, si un rol lo requiere, su perfil.</p>
-    </header>
+    <PageHeader
+      :titulo="modoEstudiante ? 'Registrar estudiante' : 'Registrar persona'"
+      :subtitulo="esEstudiante ? 'Se registra al estudiante, sin cuenta de acceso, y se asocia a sus apoderados.' : 'Se crea su cuenta con los roles que elija y, si un rol lo requiere, su perfil.'"
+    />
 
     <div v-if="estudianteRegistrado" class="confirmacion">
       <BaseAlerta tipo="exito" titulo="El estudiante quedó registrado">

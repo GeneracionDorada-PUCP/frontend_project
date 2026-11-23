@@ -8,6 +8,7 @@ import BaseCardKPI from '@/shared/components/data/BaseCardKPI.vue';
 import BaseDato from '@/shared/components/data/BaseDato.vue';
 import BaseAlerta from '@/shared/components/feedback/BaseAlerta.vue';
 import BaseLoader from '@/shared/components/feedback/BaseLoader.vue';
+import BotonVolver from '@/shared/components/layout/BotonVolver.vue';
 import BaseBoton from '@/shared/components/forms/BaseBoton.vue';
 import { useErrorApi } from '@/shared/composables/useErrorApi';
 import {
@@ -48,24 +49,19 @@ onMounted(async () => {
 
 <template>
   <section class="pagina">
-    <RouterLink :to="{ name: 'director-pagos' }" class="volver">
-      <ArrowLeft aria-hidden="true" /> Volver al reporte de pagos
-    </RouterLink>
+    <BotonVolver
+      :destino="{ name: 'director-pagos' }"
+      texto="Volver al reporte de pagos"
+    />
 
     <BaseAlerta v-if="mensaje" :tipo="tipoAlerta">{{ mensaje }}</BaseAlerta>
     <BaseLoader v-if="cargando" texto="Cargando el detalle financiero..." />
 
     <template v-if="detalle">
-      <header class="pagina__encabezado">
-        <div>
-          <p class="pagina__antetitulo">DETALLE FINANCIERO {{ detalle.anio }}</p>
-          <h1 class="pagina__titulo">Detalle financiero de estudiante</h1>
-        </div>
-      </header>
-
       <BaseCabeceraEntidad
         :nombre="detalle.estudiante"
         :metadatos="[
+          { texto: `Periodo ${detalle.anio}` },
           { texto: detalle.codigoEstudiante },
           { texto: `DNI ${detalle.dni}` },
           { texto: `${detalle.grado} — Sección ${detalle.seccion}` },

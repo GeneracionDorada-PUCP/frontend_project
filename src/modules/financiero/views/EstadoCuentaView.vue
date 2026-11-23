@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { BookOpen, CalendarDays, ClipboardList, Info } from '@lucide/vue';
+import { ArrowLeft, BookOpen, CalendarDays, ClipboardList, Info } from '@lucide/vue';
+import BaseBoton from '@/shared/components/forms/BaseBoton.vue';
 
 import BaseCabeceraEntidad from '@/shared/components/data/BaseCabeceraEntidad.vue';
 import BaseAlerta from '@/shared/components/feedback/BaseAlerta.vue';
+import BaseLoader from '@/shared/components/feedback/BaseLoader.vue';
 import { useErrorApi } from '@/shared/composables/useErrorApi';
 import TablaCobros from '@/modules/financiero/components/TablaCobros.vue';
 import type { Cobro, EstadoCuenta } from '@/modules/financiero/types/Pago';
@@ -211,25 +213,11 @@ onMounted(async () => {
       </label>
     </div>
 
-    <header>
-      <h1 class="estado-cuenta__titulo">
-        {{ viendoPensionesPagadas ? 'Pensiones pagadas' : 'Estado de cuenta' }}
-      </h1>
-
-      <p v-if="cuenta" class="estado-cuenta__subtitulo">
-        {{
-          viendoPensionesPagadas
-            ? `Consulta el historial de pensiones pagadas de ${cuenta.nombres} ${cuenta.apellidoPaterno}.`
-            : `Consulta y realiza los pagos de ${cuenta.nombres} ${cuenta.apellidoPaterno}.`
-        }}
-      </p>
-    </header>
-
     <BaseAlerta v-if="mensaje" :tipo="tipoAlerta">
       {{ mensaje }}
     </BaseAlerta>
 
-    <p v-if="cargando" class="estado-cuenta__nota">Cargando estado de cuenta…</p>
+    <BaseLoader v-if="cargando" texto="Cargando estado de cuenta…" tamano="seccion" />
 
     <BaseAlerta v-else-if="opciones.length === 0 && !mensaje" tipo="info">
       Aún no tiene estudiantes vinculados a su cuenta.
@@ -253,9 +241,13 @@ onMounted(async () => {
       <!-- VISTA: PENSIONES PAGADAS -->
       <template v-if="viendoPensionesPagadas">
         <div class="estado-cuenta__volver">
-          <button type="button" class="estado-cuenta__historial-boton" @click="volverAEstadoCuenta">
-            ← Volver al estado de cuenta
-          </button>
+          <BaseBoton
+            variante="texto"
+            :icono="ArrowLeft"
+            @click="volverAEstadoCuenta"
+          >
+            Volver al estado de cuenta
+          </BaseBoton>
         </div>
 
         <TablaCobros
@@ -389,19 +381,9 @@ onMounted(async () => {
   outline-offset: 2px;
 }
 
-.estado-cuenta__titulo {
-  font-size: var(--fuente-titulo-1);
-  font-weight: var(--peso-fuerte);
-  line-height: 1.3;
-}
-
-.estado-cuenta__subtitulo,
-.estado-cuenta__nota {
-  color: var(--color-texto-secundario);
-}
-
 .estado-cuenta__nota {
   font-size: var(--fuente-secundario);
+  color: var(--color-texto-secundario);
 }
 
 .estado-cuenta__estudiante {

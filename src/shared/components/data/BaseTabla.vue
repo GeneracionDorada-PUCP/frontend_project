@@ -277,6 +277,7 @@ function handleOrdenar(columna: ColumnaTabla): void {
 .base-tabla__contenedor {
   width: 100%;
   overflow-x: auto;
+  padding-bottom: var(--espaciado-xs);
   background-color: var(--color-superficie);
   border: none;
   border-radius: 0;

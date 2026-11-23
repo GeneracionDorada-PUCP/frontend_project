@@ -12,6 +12,7 @@ import type {
   PersonaRegistrada,
 } from '../../types/usuarios';
 import { vinculoVacio, type Vinculo } from '../../utils/vinculos';
+import BotonVolver from '@/shared/components/layout/BotonVolver.vue';
 import RegistrarPersonaView from '../RegistrarPersonaView.vue';
 
 const push = vi.hoisted(() => vi.fn<(destino: unknown) => Promise<void>>());
@@ -149,10 +150,8 @@ describe('RegistrarPersonaView', () => {
   it('CA-21: el enlace de volver y «Cancelar» llevan a la lista de personal administrativo', async () => {
     const wrapper = montar();
 
-    const enlace = wrapper
-      .findAllComponents(RouterLinkStub)
-      .find((e) => e.text().includes('Volver a Personal administrativo'))!;
-    expect(enlace.props('to')).toEqual({ name: 'admin-personal-administrativo' });
+    const enlace = wrapper.findComponent(BotonVolver);
+    expect(enlace.props('destino')).toEqual({ name: 'admin-personal-administrativo' });
 
     await boton(wrapper, 'Cancelar').trigger('click');
     expect(push).toHaveBeenCalledWith({ name: 'admin-personal-administrativo' });

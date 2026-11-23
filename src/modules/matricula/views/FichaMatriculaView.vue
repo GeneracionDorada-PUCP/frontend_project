@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { ArrowLeft, CheckCircle2, FileText, Lock, Save, Check } from '@lucide/vue';
+import { CheckCircle2, FileText, Lock, Save, Check } from '@lucide/vue';
 
 import BaseAlerta from '@/shared/components/feedback/BaseAlerta.vue';
 import BotonVolver from '@/shared/components/layout/BotonVolver.vue';

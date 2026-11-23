@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, useId, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { ArrowLeft, Send, Users } from '@lucide/vue';
+import { Send, Users } from '@lucide/vue';
 
 import BaseAlerta from '@/shared/components/feedback/BaseAlerta.vue';
 import BaseLoader from '@/shared/components/feedback/BaseLoader.vue';

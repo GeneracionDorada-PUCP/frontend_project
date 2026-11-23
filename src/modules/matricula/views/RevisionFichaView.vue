@@ -2,7 +2,6 @@
 import { computed, onMounted, ref, useId, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import {
-  ArrowLeft,
   CheckCircle2,
   Clock,
   Download,

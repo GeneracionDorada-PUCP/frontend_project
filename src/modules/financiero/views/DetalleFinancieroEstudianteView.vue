@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { ArrowLeft, Receipt } from '@lucide/vue';
+import { Receipt } from '@lucide/vue';
 
 import BaseCabeceraEntidad from '@/shared/components/data/BaseCabeceraEntidad.vue';
 import BaseCardKPI from '@/shared/components/data/BaseCardKPI.vue';

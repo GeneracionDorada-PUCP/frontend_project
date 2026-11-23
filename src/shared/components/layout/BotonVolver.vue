@@ -18,7 +18,9 @@ const props = withDefaults(defineProps<Props>(), { texto: 'Volver', deshabilitad
 const router = useRouter();
 
 function volver(): void {
-  if (props.deshabilitado) return;
+  if (props.deshabilitado) {
+    return;
+  }
   void router.push(props.destino);
 }
 </script>

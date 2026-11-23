@@ -5,7 +5,6 @@ import { useRoute, useRouter } from 'vue-router';
 import { useErrorApi } from '@/shared/composables/useErrorApi';
 import { useAuthStore } from '@/modules/auth/stores/authStore';
 import {
-  ArrowLeft,
   BookOpen,
   Briefcase,
   ChartColumn,

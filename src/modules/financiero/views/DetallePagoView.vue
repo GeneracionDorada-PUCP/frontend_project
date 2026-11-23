@@ -48,12 +48,6 @@ const textoPlazo = computed(() => {
   return dias === 1 ? 'Queda 1 día' : `Quedan ${dias} días`;
 });
 
-function volverAPagos(): void {
-  router.push({
-    name: 'apoderado-pagos',
-    query: cobro.value ? { estudiante: cobro.value.estudianteId } : {},
-  });
-}
 
 function handlePagar(): void {
   router.push({ name: 'apoderado-pago-realizar', params: { obligacionId: obligacionId.value } });

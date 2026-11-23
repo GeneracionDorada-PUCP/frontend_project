@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, reactive, ref, watch } from 'vue';
 import { storeToRefs } from 'pinia';
-import { ArrowLeft, CircleCheck, ClipboardPlus } from '@lucide/vue';
+import { CircleCheck, ClipboardPlus } from '@lucide/vue';
 import { useRoute, useRouter } from 'vue-router';
 
 import BaseAlerta from '@/shared/components/feedback/BaseAlerta.vue';

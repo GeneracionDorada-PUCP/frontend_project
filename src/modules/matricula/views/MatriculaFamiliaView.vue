@@ -27,7 +27,9 @@ const router = useRouter();
 const { mensaje, tipoAlerta, manejarError, limpiarError } = useErrorApi();
 
 const tituloMatricula = computed(() => {
-  if (representadoEgresado.value) return 'EL ESTUDIANTE HA EGRESADO';
+  if (representadoEgresado.value) {
+    return 'EL ESTUDIANTE HA EGRESADO';
+  }
   if (representado.value?.estado === 'RETIRADO') {
     const anio = representado.value.fechaRetiro ? ` (${new Date(representado.value.fechaRetiro).getFullYear()})` : '';
     return `ALUMNO RETIRADO${anio}`;

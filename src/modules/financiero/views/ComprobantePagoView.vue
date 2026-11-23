@@ -47,7 +47,7 @@ onMounted(async () => {
 .vista-comprobante {
   display: flex;
   flex-direction: column;
-  gap: var(--espacio-xl);
+  gap: var(--espaciado-xl);
   width: 100%;
   max-width: none;
   min-width: 0;
@@ -56,7 +56,7 @@ onMounted(async () => {
 
 .vista-comprobante__acciones {
   display: flex;
-  gap: var(--espacio-sm);
+  gap: var(--espaciado-sm);
 }
 
 @media print {

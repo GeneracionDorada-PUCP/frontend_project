@@ -47,52 +47,53 @@ const modalidad = computed(() => nombreModalidad(props.periodos.length));
 .selector-periodos__contenedor {
   display: inline-flex;
   flex-wrap: wrap;
-  gap: var(--espacio-xs);
-  padding: var(--espacio-xs);
-  background: var(--color-superficie);
+  gap: var(--espaciado-xs);
+  padding: var(--espaciado-xs);
+  background: var(--color-superficie-neutra);
   border: 1px solid var(--color-borde);
-  border-radius: var(--radio);
+  border-radius: var(--radio-md);
 }
 .selector-periodos__tab {
   display: flex;
   flex-direction: column;
   align-items: center;
   min-width: 76px;
-  padding: 3px var(--espacio-md);
+  padding: var(--espaciado-xs) var(--espaciado-md);
   border: 0;
-  border-radius: 6px;
+  border-radius: var(--radio-sm);
   background: transparent;
   color: var(--color-texto-secundario);
   cursor: pointer;
 }
 .selector-periodos__tab:hover:not(:disabled):not(.selector-periodos__tab--activo) {
-  background: var(--color-primario-suave);
+  background: var(--color-primario-10);
 }
 .selector-periodos__tab:disabled {
-  opacity: 0.6;
+  color: var(--color-deshabilitado-texto);
   cursor: not-allowed;
 }
 .selector-periodos__tab--activo {
   background: var(--color-primario);
   color: var(--color-texto-inverso);
+  box-shadow: var(--sombra-sm);
 }
 .selector-periodos__titulo {
-  font-size: 11px;
-  font-weight: 500;
+  font-size: var(--fuente-pequeno);
+  font-weight: var(--peso-medio);
 }
 .selector-periodos__orden {
-  font-size: 14px;
-  font-weight: 700;
+  font-size: var(--fuente-secundario);
+  font-weight: var(--peso-fuerte);
   line-height: 1.2;
 }
 .selector-periodos__estado {
   margin-top: 2px;
-  font-size: 10px;
-  font-weight: 600;
+  font-size: var(--fuente-pequeno);
+  font-weight: var(--peso-enfasis);
   line-height: 1.1;
 }
-.selector-periodos__estado--abierto { color: #15803d; }
-.selector-periodos__estado--cerrado { color: #64748b; }
-.selector-periodos__estado--por_abrir { color: #b45309; }
-.selector-periodos__tab--activo .selector-periodos__estado { color: inherit; opacity: 0.9; }
+.selector-periodos__estado--abierto { color: var(--color-exito); }
+.selector-periodos__estado--cerrado { color: var(--color-texto-secundario); }
+.selector-periodos__estado--por_abrir { color: var(--color-advertencia-texto); }
+.selector-periodos__tab--activo .selector-periodos__estado { color: inherit; }
 </style>

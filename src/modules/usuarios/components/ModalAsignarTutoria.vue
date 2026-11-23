@@ -417,7 +417,7 @@ async function removerTutoria(): Promise<void> {
   align-items: center;
   gap: var(--espacio-md);
   padding: var(--espacio-md) var(--espacio-lg);
-  background: rgba(147, 51, 234, 0.05);
+  background: var(--color-primario-5);
   border: 1px solid var(--color-borde);
   border-radius: var(--radio-modal);
 }
@@ -428,8 +428,8 @@ async function removerTutoria(): Promise<void> {
   justify-content: center;
   width: 44px;
   height: 44px;
-  background: #7c3aed;
-  color: #ffffff;
+  background: var(--color-primario);
+  color: var(--color-texto-inverso);
   border-radius: var(--radio);
   flex-shrink: 0;
 }
@@ -470,7 +470,7 @@ async function removerTutoria(): Promise<void> {
   padding: var(--espacio-md) var(--espacio-lg);
   background: rgba(34, 197, 94, 0.08);
   border: 1px solid rgba(34, 197, 94, 0.3);
-  border-radius: var(--radio-lg);
+  border-radius: var(--radio-md);
 }
 
 @media (min-width: 640px) {
@@ -492,7 +492,7 @@ async function removerTutoria(): Promise<void> {
 }
 
 .text-success {
-  color: #16a34a;
+  color: var(--color-exito);
 }
 
 .tutoria-actual-datos {
@@ -502,21 +502,20 @@ async function removerTutoria(): Promise<void> {
 }
 
 .etiqueta-sub {
-  font-size: 11px;
+  font-size: var(--fuente-pequeno);
   font-weight: 600;
-  color: #16a34a;
-  text-transform: uppercase;
+  color: var(--color-exito);
   letter-spacing: 0.5px;
 }
 
 .seccion-destacada {
-  font-size: var(--fuente-tamano-base);
+  font-size: var(--fuente-cuerpo);
   font-weight: 700;
   color: var(--color-texto);
 }
 
 .aforo-text {
-  font-size: var(--fuente-tamano-xs);
+  font-size: var(--fuente-pequeno);
   color: var(--color-texto-secundario);
 }
 
@@ -528,7 +527,7 @@ async function removerTutoria(): Promise<void> {
   background: var(--color-fondo);
   border-left: 3px solid var(--color-primario);
   border-radius: var(--radio-sm);
-  font-size: var(--fuente-tamano-xs);
+  font-size: var(--fuente-pequeno);
   color: var(--color-texto-secundario);
   line-height: 1.4;
 }
@@ -569,7 +568,7 @@ async function removerTutoria(): Promise<void> {
 
 .subtitulo {
   margin: 0;
-  font-size: var(--fuente-tamano-sm);
+  font-size: var(--fuente-secundario);
   font-weight: 600;
   color: var(--color-texto);
   letter-spacing: 0.01em;
@@ -596,7 +595,7 @@ async function removerTutoria(): Promise<void> {
   color: var(--color-texto-secundario);
   text-align: center;
   gap: var(--espacio-sm);
-  font-size: var(--fuente-tamano-sm);
+  font-size: var(--fuente-secundario);
 }
 
 .spinner {
@@ -667,7 +666,7 @@ async function removerTutoria(): Promise<void> {
 .radio-indicador {
   width: 20px;
   height: 20px;
-  border-radius: var(--radio-full);
+  border-radius: var(--radio-pill);
   border: 2px solid var(--color-borde);
   display: flex;
   align-items: center;
@@ -683,7 +682,7 @@ async function removerTutoria(): Promise<void> {
 .radio-punto {
   width: 10px;
   height: 10px;
-  border-radius: var(--radio-full);
+  border-radius: var(--radio-pill);
   background: transparent;
   transition: background 0.15s ease;
 }
@@ -711,13 +710,13 @@ async function removerTutoria(): Promise<void> {
   background: var(--color-fondo);
   padding: 2px 8px;
   border-radius: var(--radio-sm);
-  font-size: 11px;
+  font-size: var(--fuente-pequeno);
   font-weight: 600;
   color: var(--color-texto);
 }
 
 .seccion-nombre {
-  font-size: var(--fuente-tamano-sm);
+  font-size: var(--fuente-secundario);
   font-weight: 600;
   color: var(--color-texto);
   overflow-wrap: anywhere;
@@ -727,7 +726,7 @@ async function removerTutoria(): Promise<void> {
   display: flex;
   align-items: center;
   gap: var(--espacio-xs);
-  font-size: var(--fuente-tamano-xs);
+  font-size: var(--fuente-pequeno);
   color: var(--color-texto-secundario);
   overflow-wrap: anywhere;
 }

@@ -6,7 +6,13 @@ import { useDialogoModal } from '@/shared/composables/useDialogoModal';
 
 interface Props {
   titulo?: string;
-  tamano?: 'estandar' | 'amplio' | 'tutoria';
+  /**
+   * Tamaños oficiales v4.0 (Sección 7.1.2):
+   * - `sm`: 480 px
+   * - `md` (alias `estandar`, `tutoria`): 640 px
+   * - `lg` (alias `amplio`): 800 px
+   */
+  tamano?: 'sm' | 'md' | 'lg' | 'estandar' | 'amplio' | 'tutoria';
   /** No se cierra con Esc, con la X ni con un clic en el fondo: solo con los botones del pie. */
   persistente?: boolean;
   rol?: 'dialog' | 'alertdialog';
@@ -94,34 +100,43 @@ function handleClicFondo(): void {
 .base-modal__fondo {
   position: fixed;
   inset: 0;
-  z-index: var(--z-modal);
+  z-index: var(--capa-modal);
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: var(--espacio-lg);
-  background-color: rgba(15, 23, 42, 0.45);
-  backdrop-filter: blur(2px);
+  padding: var(--espaciado-lg);
+  background-color: var(--color-overlay);
+  backdrop-filter: blur(4px);
+  animation: base-modal-fondo-entrada var(--transicion-entrada) ease-out;
 }
 
 .base-modal {
   display: flex;
   flex-direction: column;
-  gap: var(--espacio-lg);
-  width: 500px;
+  gap: var(--espaciado-lg);
+  width: var(--modal-ancho-md);
   max-width: 90vw;
   max-height: 90vh;
-  padding: var(--espacio-xxl);
+  padding: var(--espaciado-2xl);
   background-color: var(--color-superficie);
-  border-radius: var(--radio-modal);
+  border-radius: var(--radio-md);
   box-shadow: var(--sombra-modal);
+  animation: base-modal-entrada var(--transicion-entrada) ease-out;
 }
 
-.base-modal--amplio {
-  width: 760px;
+.base-modal--sm {
+  width: var(--modal-ancho-sm);
 }
 
+.base-modal--md,
+.base-modal--estandar,
 .base-modal--tutoria {
-  width: 700px;
+  width: var(--modal-ancho-md);
+}
+
+.base-modal--lg,
+.base-modal--amplio {
+  width: var(--modal-ancho-lg);
 }
 
 .base-modal:focus {
@@ -130,53 +145,101 @@ function handleClicFondo(): void {
 
 .base-modal__cabecera {
   display: flex;
-  gap: var(--espacio-lg);
-  align-items: flex-start;
+  gap: var(--espaciado-lg);
+  align-items: center;
   justify-content: space-between;
 }
 
 .base-modal__titulo {
-  font-size: var(--texto-seccion);
-  font-weight: 700;
-  line-height: 1.3;
+  font-size: var(--fuente-titulo-2);
+  font-weight: var(--peso-enfasis);
+  line-height: var(--interlineado-base);
   color: var(--color-texto);
 }
 
 .base-modal__cerrar {
-  display: flex;
+  display: inline-flex;
   flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: var(--alto-control-sm);
+  height: var(--alto-control-sm);
   padding: 0;
   color: var(--color-texto-secundario);
   cursor: pointer;
   background: none;
   border: none;
+  border-radius: var(--radio-sm);
+  transition:
+    background-color var(--transicion-hover) ease-out,
+    color var(--transicion-hover) ease-out;
 }
 
 .base-modal__cerrar:hover {
   color: var(--color-texto);
+  background-color: var(--color-superficie-neutra);
 }
 
 .base-modal__cerrar:focus-visible {
-  outline: 2px solid var(--color-primario);
+  outline: var(--contorno-foco);
   outline-offset: 2px;
 }
 
 .base-modal__icono-cerrar {
-  width: var(--tamano-icono);
-  height: var(--tamano-icono);
+  width: var(--icono-md);
+  height: var(--icono-md);
 }
 
 .base-modal__cuerpo {
   min-height: 0;
   overflow-y: auto;
-  font-size: var(--texto-normal);
+  font-size: var(--fuente-cuerpo);
+  line-height: var(--interlineado-base);
   color: var(--color-texto);
 }
 
 .base-modal__pie {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--espacio-md);
+  gap: var(--espaciado-sm);
   justify-content: flex-end;
+  padding-top: var(--espaciado-md);
+  border-top: 1px solid var(--color-borde);
+}
+
+@keyframes base-modal-fondo-entrada {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes base-modal-entrada {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@media (max-width: 639px) {
+  .base-modal {
+    width: 100%;
+    max-width: calc(100vw - 2 * var(--espaciado-lg));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .base-modal__fondo,
+  .base-modal,
+  .base-modal__cerrar {
+    animation: none;
+    transition: none;
+  }
 }
 </style>

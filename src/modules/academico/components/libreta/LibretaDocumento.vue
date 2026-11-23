@@ -189,7 +189,7 @@ function obtenerApreciacionPeriodo(periodoId: string): string | null {
       </tbody>
       <tfoot>
         <tr>
-          <td colspan="2" style="background: #f8fafc; font-weight: 600;">
+          <td colspan="2" class="documento__tutor-pie">
             NOMBRE DEL TUTOR: {{ libreta.tutor || 'Docente Tutor No Asignado' }}
           </td>
         </tr>
@@ -206,18 +206,18 @@ function obtenerApreciacionPeriodo(periodoId: string): string | null {
 <style scoped>
 .documento {
   width: 1040px;
-  padding: 32px;
-  background: #ffffff;
-  color: #0f172a;
-  font-size: 13px;
+  padding: var(--espaciado-3xl);
+  background: var(--color-superficie);
+  color: var(--color-texto);
+  font-size: var(--fuente-secundario);
 }
 .documento__tabla-asistencia,
 .documento__tabla-comportamiento,
 .documento__tabla-apreciaciones {
   width: 100%;
-  margin-top: 16px;
+  margin-top: var(--espaciado-lg);
   border-collapse: collapse;
-  border: 1px solid #334155;
+  border: 1px solid var(--color-texto);
 }
 .documento__tabla-asistencia th,
 .documento__tabla-asistencia td,
@@ -225,39 +225,42 @@ function obtenerApreciacionPeriodo(periodoId: string): string | null {
 .documento__tabla-comportamiento td,
 .documento__tabla-apreciaciones th,
 .documento__tabla-apreciaciones td {
-  border: 1px solid #334155;
-  padding: 6px 8px;
-  font-size: 11px;
+  border: 1px solid var(--color-texto);
+  padding: var(--espaciado-xs) var(--espaciado-sm);
+  font-size: var(--fuente-pequeno);
+}
+.documento__tutor-pie {
+  background: var(--color-fondo);
+  font-weight: var(--peso-enfasis);
 }
 .documento__cabecera {
   display: flex;
   justify-content: space-between;
-  padding-bottom: 12px;
-  border-bottom: 3px solid #1e40af;
+  padding-bottom: var(--espaciado-md);
+  border-bottom: 3px solid var(--color-primario);
 }
 .documento__cabecera strong {
   display: block;
-  font-size: 18px;
+  font-size: var(--fuente-titulo-3);
 }
 .documento__datos {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
-  gap: 12px;
-  margin: 16px 0;
+  gap: var(--espaciado-md);
+  margin: var(--espaciado-lg) 0;
 }
 .documento__datos dt {
-  color: #64748b;
-  font-size: 11px;
-  text-transform: uppercase;
+  color: var(--color-texto-secundario);
+  font-size: var(--fuente-pequeno);
 }
 .documento__datos dd {
   margin: 0;
-  font-weight: 600;
+  font-weight: var(--peso-enfasis);
 }
 h2 {
-  margin: 16px 0 8px;
-  color: #1e40af;
-  font-size: 14px;
+  margin: var(--espaciado-lg) 0 var(--espaciado-sm);
+  color: var(--color-primario);
+  font-size: var(--fuente-secundario);
 }
 table {
   width: 100%;
@@ -265,23 +268,23 @@ table {
 }
 th,
 td {
-  padding: 6px 8px;
-  border: 1px solid #cbd5e1;
+  padding: var(--espaciado-xs) var(--espaciado-sm);
+  border: 1px solid var(--color-borde-campo);
   text-align: center;
 }
 th {
-  background: #f1f5f9;
-  font-size: 11px;
+  background: var(--color-superficie-neutra);
+  font-size: var(--fuente-pequeno);
 }
 .izquierda {
   text-align: left;
 }
 .final {
-  font-weight: 700;
+  font-weight: var(--peso-fuerte);
 }
 .documento__nota {
-  margin: 16px 0 0;
-  color: #64748b;
-  font-size: 11px;
+  margin: var(--espaciado-lg) 0 0;
+  color: var(--color-texto-secundario);
+  font-size: var(--fuente-pequeno);
 }
 </style>

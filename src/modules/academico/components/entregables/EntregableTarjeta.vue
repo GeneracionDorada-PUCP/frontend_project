@@ -140,33 +140,33 @@ const fechaVisible = computed(() => {
 .entregable-tarjeta {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  padding: 14px 18px;
-  background: #ffffff;
-  border: 1px solid #e2e8f0;
-  border-radius: 10px;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.03);
+  gap: var(--espaciado-sm);
+  padding: var(--espaciado-md) var(--espaciado-lg);
+  background: var(--color-superficie);
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio-md);
+  box-shadow: var(--sombra-sm);
   min-width: 0;
-  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  transition: border-color var(--transicion-hover) ease, box-shadow var(--transicion-hover) ease;
 }
 
 .entregable-tarjeta:hover {
-  border-color: #cbd5e1;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.05);
+  border-color: var(--color-borde-campo);
+  box-shadow: var(--sombra-md);
 }
 
 .entregable-tarjeta--hijo {
-  background: #f8fafc;
-  border: 1px solid #e2e8f0;
-  border-left: 3px solid #3b82f6;
-  padding: 11px 15px;
-  border-radius: 8px;
+  background: var(--color-fondo);
+  border: 1px solid var(--color-borde);
+  border-left: 3px solid var(--color-primario);
+  padding: var(--espaciado-sm) var(--espaciado-md);
+  border-radius: var(--radio-md);
   box-shadow: none;
 }
 
 .entregable-tarjeta--hijo:hover {
-  background: #ffffff;
-  border-left-color: #2563eb;
+  background: var(--color-superficie);
+  border-left-color: var(--color-secundario);
 }
 
 .tarjeta-cabecera {
@@ -174,34 +174,34 @@ const fechaVisible = computed(() => {
   flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
-  gap: 10px;
+  gap: var(--espaciado-sm);
 }
 
 .tarjeta-titulos {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: var(--espaciado-sm);
 }
 
 .tarjeta-nombre {
-  font-size: 15px;
-  font-weight: 700;
-  color: #0f172a;
+  font-size: var(--fuente-cuerpo);
+  font-weight: var(--peso-fuerte);
+  color: var(--color-texto);
   margin: 0;
   overflow-wrap: anywhere;
 }
 
 .entregable-tarjeta--hijo .tarjeta-nombre {
-  font-size: 14px;
-  font-weight: 600;
-  color: #1e293b;
+  font-size: var(--fuente-secundario);
+  font-weight: var(--peso-enfasis);
+  color: var(--color-texto);
 }
 
 .descripcion {
-  color: #64748b;
-  font-size: 13px;
-  line-height: 1.45;
+  color: var(--color-texto-secundario);
+  font-size: var(--fuente-secundario);
+  line-height: var(--interlineado-base);
   overflow-wrap: anywhere;
   white-space: pre-wrap;
   margin: 0;
@@ -211,61 +211,61 @@ const fechaVisible = computed(() => {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: var(--espaciado-sm);
   margin-top: 2px;
 }
 
 .detalle-chip {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  font-size: 12px;
-  padding: 3px 9px;
-  border-radius: 6px;
+  gap: var(--espaciado-xs);
+  font-size: var(--fuente-pequeno);
+  padding: var(--espaciado-xs) var(--espaciado-sm);
+  border-radius: var(--radio-sm);
   line-height: 1.35;
 }
 
 .detalle-chip--peso {
-  background-color: #eff6ff;
-  color: #1d4ed8;
-  border: 1px solid #dbeafe;
-  font-weight: 600;
+  background-color: var(--color-primario-10);
+  color: var(--color-primario);
+  border: 1px solid var(--color-primario-15);
+  font-weight: var(--peso-enfasis);
 }
 
 .detalle-chip--fecha {
-  background-color: #f1f5f9;
-  color: #475569;
-  border: 1px solid #e2e8f0;
+  background-color: var(--color-superficie-neutra);
+  color: var(--color-icono-utilitario);
+  border: 1px solid var(--color-borde);
 }
 
 .detalle-chip--hijos {
-  background-color: #f0f9ff;
-  color: #0369a1;
-  border: 1px solid #bae6fd;
-  font-weight: 600;
+  background-color: var(--color-info-10);
+  color: var(--color-info);
+  border: 1px solid var(--color-info-15);
+  font-weight: var(--peso-enfasis);
 }
 
 .detalle-chip--competencia {
-  background-color: #f0fdf4;
-  color: #15803d;
-  border: 1px solid #bbf7d0;
-  font-weight: 500;
+  background-color: var(--color-exito-10);
+  color: var(--color-exito);
+  border: 1px solid var(--color-exito-15);
+  font-weight: var(--peso-medio);
 }
 
 .check-icono {
-  color: #15803d;
+  color: var(--color-exito);
   stroke-width: 2.5;
   flex-shrink: 0;
 }
 
 .competencia-etiqueta {
-  color: #15803d;
-  font-weight: 600;
+  color: var(--color-exito);
+  font-weight: var(--peso-enfasis);
 }
 
 .competencia-nombre-extra {
-  color: #166534;
-  font-weight: 400;
+  color: var(--color-exito);
+  font-weight: var(--peso-normal);
   max-width: 340px;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -275,14 +275,14 @@ const fechaVisible = computed(() => {
 .acciones-tarjeta {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--espacio-xs, 6px);
+  gap: var(--espaciado-xs);
   align-items: center;
   margin-left: auto;
 }
 
 @media (max-width: 600px) {
   .entregable-tarjeta {
-    padding: 12px;
+    padding: var(--espaciado-md);
   }
   .acciones-tarjeta {
     width: 100%;

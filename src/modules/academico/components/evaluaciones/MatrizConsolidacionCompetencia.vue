@@ -413,7 +413,7 @@ function handleCambioNivel(est: EstudianteConsolidacionCompetencia, nivel: Nivel
             <!-- Acciones -->
             <td class="matriz-comp__col-acciones">
               <BaseBoton
-                tamano="pequeno"
+                tamano="sm"
                 :variante="est.estadoValidacion === 'EMPATE_CRITICO' ? 'primario' : 'secundario'"
                 :icono="est.estadoValidacion === 'EMPATE_CRITICO' ? AlertTriangle : Eye"
                 @click="emit('abrirDetalle', est)"
@@ -431,7 +431,7 @@ function handleCambioNivel(est: EstudianteConsolidacionCompetencia, nivel: Nivel
 <style scoped>
 .matriz-comp {
   display: grid;
-  gap: var(--espacio-lg);
+  gap: var(--espaciado-lg);
 }
 
 .matriz-comp__header {
@@ -439,23 +439,23 @@ function handleCambioNivel(est: EstudianteConsolidacionCompetencia, nivel: Nivel
   justify-content: space-between;
   align-items: flex-start;
   flex-wrap: wrap;
-  gap: var(--espacio-md);
-  padding-bottom: 0.75rem;
+  gap: var(--espaciado-md);
+  padding-bottom: var(--espaciado-md);
   border-bottom: 1px solid var(--color-borde);
 }
 
 .matriz-comp__btn-volver {
   display: inline-flex;
   align-items: center;
-  gap: 0.375rem;
+  gap: var(--espaciado-xs);
   padding: 0;
   border: 0;
   background: transparent;
   color: var(--color-primario);
-  font-size: 0.8125rem;
-  font-weight: 600;
+  font-size: var(--fuente-secundario);
+  font-weight: var(--peso-enfasis);
   cursor: pointer;
-  margin-bottom: 0.5rem;
+  margin-bottom: var(--espaciado-sm);
 }
 .matriz-comp__btn-volver:hover {
   text-decoration: underline;
@@ -464,37 +464,36 @@ function handleCambioNivel(est: EstudianteConsolidacionCompetencia, nivel: Nivel
 .matriz-comp__etiqueta-fila {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
-  margin-bottom: 0.25rem;
+  gap: var(--espaciado-sm);
+  margin-bottom: var(--espaciado-xs);
 }
 
 .matriz-comp__badge-codigo {
   display: inline-flex;
-  padding: 0.125rem 0.5rem;
-  background: #eff6ff;
-  color: #1d4ed8;
-  font-weight: 700;
-  font-size: 0.75rem;
-  border-radius: 4px;
+  padding: 2px var(--espaciado-sm);
+  background: var(--color-primario-10);
+  color: var(--color-primario);
+  font-weight: var(--peso-fuerte);
+  font-size: var(--fuente-pequeno);
+  border-radius: var(--radio-xs);
 }
 
 .matriz-comp__tag-colegiada {
-  font-size: 0.75rem;
-  color: #64748b;
-  font-weight: 600;
-  text-transform: uppercase;
+  font-size: var(--fuente-pequeno);
+  color: var(--color-texto-secundario);
+  font-weight: var(--peso-enfasis);
 }
 
 .matriz-comp__titulo {
   margin: 0;
-  font-size: 1.25rem;
-  font-weight: 700;
+  font-size: var(--fuente-titulo-2);
+  font-weight: var(--peso-enfasis);
   color: var(--color-texto);
 }
 
 .matriz-comp__subtexto {
-  margin: 0.25rem 0 0;
-  font-size: 0.8125rem;
+  margin: var(--espaciado-xs) 0 0;
+  font-size: var(--fuente-pequeno);
   color: var(--color-texto-secundario);
 }
 
@@ -502,49 +501,49 @@ function handleCambioNivel(est: EstudianteConsolidacionCompetencia, nivel: Nivel
 .matriz-comp__kpis {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-  gap: var(--espacio-md);
+  gap: var(--espaciado-md);
 }
 
 .kpi-card {
   display: flex;
   flex-direction: column;
-  padding: 1rem 1.25rem;
+  padding: var(--espaciado-lg) var(--espaciado-xl);
   background: var(--color-superficie);
   border: 1px solid var(--color-borde);
-  border-radius: 10px;
+  border-radius: var(--radio-md);
+  box-shadow: var(--sombra-sm);
 }
 
 .kpi-card__label {
-  font-size: 0.75rem;
-  font-weight: 600;
+  font-size: var(--fuente-pequeno);
+  font-weight: var(--peso-medio);
   color: var(--color-texto-secundario);
-  text-transform: uppercase;
 }
 
 .kpi-card__value {
-  font-size: 1.375rem;
-  font-weight: 700;
+  font-size: var(--fuente-titulo-2);
+  font-weight: var(--peso-fuerte);
   color: var(--color-texto);
   line-height: 1.3;
 }
 
 .kpi-card__pct {
-  font-size: 0.875rem;
-  font-weight: 600;
-  color: #15803d;
+  font-size: var(--fuente-secundario);
+  font-weight: var(--peso-enfasis);
+  color: var(--color-exito);
 }
 
 .kpi-card__sub {
-  font-size: 0.75rem;
+  font-size: var(--fuente-pequeno);
   color: var(--color-texto-secundario);
 }
 
 .kpi-card--exito {
-  border-left: 4px solid #16a34a;
+  border-left: 4px solid var(--color-exito);
 }
 .kpi-card--alerta {
-  border-left: 4px solid #ea580c;
-  background: #fffaf5;
+  border-left: 4px solid var(--color-advertencia);
+  background: var(--color-advertencia-8);
 }
 
 /* Barra de herramientas */
@@ -553,44 +552,45 @@ function handleCambioNivel(est: EstudianteConsolidacionCompetencia, nivel: Nivel
   justify-content: space-between;
   align-items: center;
   flex-wrap: wrap;
-  gap: var(--espacio-md);
+  gap: var(--espaciado-md);
 }
 
 .matriz-comp__filtros {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.375rem;
+  gap: var(--espaciado-xs);
 }
 
 .matriz-comp__filtro-btn {
   display: inline-flex;
   align-items: center;
-  gap: 0.375rem;
-  padding: 0.375rem 0.75rem;
+  gap: var(--espaciado-xs);
+  min-height: var(--alto-control-sm);
+  padding: var(--espaciado-xs) var(--espaciado-md);
   background: var(--color-superficie);
   border: 1px solid var(--color-borde);
-  border-radius: 6px;
-  font-size: 0.8125rem;
-  font-weight: 600;
+  border-radius: var(--radio-sm);
+  font-size: var(--fuente-pequeno);
+  font-weight: var(--peso-enfasis);
   color: var(--color-texto-secundario);
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: all var(--transicion-hover) ease;
 }
 .matriz-comp__filtro-btn:hover {
-  background: #f8fafc;
+  background: var(--color-fondo);
   color: var(--color-texto);
 }
 .matriz-comp__filtro-btn--activo {
-  background: #eff6ff;
-  color: #1d4ed8;
-  border-color: #bfdbfe;
+  background: var(--color-primario-10);
+  color: var(--color-primario);
+  border-color: var(--color-primario-35);
 }
 .matriz-comp__filtro-btn--empate {
-  color: #c2410c;
+  color: var(--color-advertencia-texto);
 }
 .matriz-comp__filtro-btn--empate.matriz-comp__filtro-btn--activo {
-  background: #fff7ed;
-  border-color: #fed7aa;
+  background: var(--color-advertencia-10);
+  border-color: var(--color-advertencia-35);
 }
 
 .matriz-comp__buscador {
@@ -599,49 +599,49 @@ function handleCambioNivel(est: EstudianteConsolidacionCompetencia, nivel: Nivel
 }
 .matriz-comp__buscador-icono {
   position: absolute;
-  left: 0.75rem;
+  left: var(--espaciado-md);
   top: 50%;
   transform: translateY(-50%);
-  color: #94a3b8;
+  color: var(--color-placeholder);
   pointer-events: none;
 }
 .matriz-comp__buscador-input {
   width: 100%;
-  padding: 0.4375rem 0.75rem 0.4375rem 2.25rem;
-  border: 1px solid var(--color-borde);
-  border-radius: 6px;
-  font-size: 0.8125rem;
+  min-height: var(--alto-control);
+  padding: var(--espaciado-sm) var(--espaciado-md) var(--espaciado-sm) var(--espaciado-3xl);
+  border: 1px solid var(--color-borde-campo);
+  border-radius: var(--radio-sm);
+  font-size: var(--fuente-secundario);
   background: var(--color-superficie);
 }
 .matriz-comp__buscador-input:focus {
   outline: none;
   border-color: var(--color-primario);
+  box-shadow: var(--anillo-foco);
 }
 
 /* Tabla */
 .matriz-comp__tabla-wrap {
   background: var(--color-superficie);
   border: 1px solid var(--color-borde);
-  border-radius: 10px;
+  border-radius: var(--radio-md);
   overflow-x: auto;
 }
 
 .matriz-comp__tabla {
   width: 100%;
   border-collapse: collapse;
-  font-size: 0.875rem;
+  font-size: var(--fuente-secundario);
 }
 
 .matriz-comp__tabla th {
-  padding: 0.75rem 1rem;
+  padding: var(--espaciado-md) var(--espaciado-lg);
   text-align: left;
-  font-size: 0.75rem;
-  font-weight: 700;
-  color: #475569;
-  background: #f8fafc;
+  font-size: var(--fuente-secundario);
+  font-weight: var(--peso-enfasis);
+  color: var(--color-texto-secundario);
+  background: var(--color-superficie-neutra);
   border-bottom: 1px solid var(--color-borde);
-  text-transform: uppercase;
-  letter-spacing: 0.03em;
   white-space: nowrap;
 }
 
@@ -655,8 +655,8 @@ function handleCambioNivel(est: EstudianteConsolidacionCompetencia, nivel: Nivel
 }
 
 .matriz-comp__fila td {
-  padding: 0.75rem 1rem;
-  border-bottom: 1px solid #f1f5f9;
+  padding: var(--espaciado-md) var(--espaciado-lg);
+  border-bottom: 1px solid var(--color-borde);
   vertical-align: middle;
 }
 
@@ -696,29 +696,30 @@ function handleCambioNivel(est: EstudianteConsolidacionCompetencia, nivel: Nivel
 }
 
 .matriz-comp__fila:hover {
-  background: #fafafa;
+  background: var(--color-fondo);
 }
 .matriz-comp__fila--empate {
-  background: #fffbf5;
+  background: var(--color-advertencia-8);
 }
 
 .matriz-comp__celda-est {
   display: flex;
   align-items: center;
-  gap: 0.625rem;
+  gap: var(--espaciado-sm);
 }
 
 .matriz-comp__avatar {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 32px;
-  height: 32px;
-  border-radius: 50%;
-  background: #e0e7ff;
-  color: #4338ca;
-  font-size: 0.75rem;
-  font-weight: 700;
+  width: var(--alto-control-sm);
+  height: var(--alto-control-sm);
+  border-radius: var(--radio-circulo);
+  background: var(--color-primario-15);
+  color: var(--color-primario);
+  font-size: var(--fuente-pequeno);
+  font-weight: var(--peso-fuerte);
+  text-transform: uppercase;
   flex-shrink: 0;
 }
 
@@ -728,14 +729,14 @@ function handleCambioNivel(est: EstudianteConsolidacionCompetencia, nivel: Nivel
 }
 
 .matriz-comp__est-nombre {
-  font-size: 0.875rem;
-  font-weight: 600;
+  font-size: var(--fuente-secundario);
+  font-weight: var(--peso-enfasis);
   color: var(--color-texto);
   line-height: 1.25;
 }
 
 .matriz-comp__est-doc {
-  font-size: 0.75rem;
+  font-size: var(--fuente-pequeno);
   color: var(--color-texto-secundario);
   white-space: nowrap;
 }
@@ -744,51 +745,51 @@ function handleCambioNivel(est: EstudianteConsolidacionCompetencia, nivel: Nivel
 .matriz-comp__aportes-chips {
   display: grid;
   grid-template-columns: repeat(2, minmax(105px, 120px));
-  gap: 0.25rem 0.5rem;
+  gap: var(--espaciado-xs) var(--espaciado-sm);
 }
 
 .matriz-comp__chip-aporte {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 0.25rem;
-  padding: 0.175rem 0.45rem;
-  background: #f8fafc;
-  border: 1px solid #e2e8f0;
-  border-radius: 5px;
-  font-size: 0.75rem;
-  color: #334155;
+  gap: var(--espaciado-xs);
+  padding: 2px var(--espaciado-sm);
+  background: var(--color-fondo);
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio-xs);
+  font-size: var(--fuente-pequeno);
+  color: var(--color-texto);
   white-space: nowrap;
 }
 .matriz-comp__chip-curso {
-  font-weight: 700;
-  color: #475569;
+  font-weight: var(--peso-fuerte);
+  color: var(--color-icono-utilitario);
 }
 .matriz-comp__chip-nivel {
-  font-weight: 700;
-  color: #1e293b;
+  font-weight: var(--peso-fuerte);
+  color: var(--color-texto);
 }
 .matriz-comp__chip-nota {
-  font-size: 0.6875rem;
-  color: #64748b;
+  font-size: var(--fuente-pequeno);
+  color: var(--color-texto-secundario);
 }
 .matriz-comp__chip-exon {
-  font-size: 0.6875rem;
-  color: #991b1b;
-  font-weight: 600;
+  font-size: var(--fuente-pequeno);
+  color: var(--color-error);
+  font-weight: var(--peso-enfasis);
 }
 .matriz-comp__chip-pend {
-  font-size: 0.6875rem;
-  color: #854d0e;
-  font-weight: 600;
+  font-size: var(--fuente-pequeno);
+  color: var(--color-advertencia-texto);
+  font-weight: var(--peso-enfasis);
 }
 .matriz-comp__chip-aporte--exonerado {
-  background: #fef2f2;
-  border-color: #fecaca;
+  background: var(--color-error-10);
+  border-color: var(--color-error-35);
 }
 .matriz-comp__chip-aporte--pendiente {
-  background: #fefce8;
-  border-color: #fef08a;
+  background: var(--color-advertencia-10);
+  border-color: var(--color-advertencia-35);
 }
 
 /* Moda */
@@ -796,65 +797,64 @@ function handleCambioNivel(est: EstudianteConsolidacionCompetencia, nivel: Nivel
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 0.25rem;
-  padding: 0.25rem 0.5rem;
-  border-radius: 6px;
-  font-size: 0.75rem;
-  font-weight: 600;
+  gap: var(--espaciado-xs);
+  padding: var(--espaciado-xs) var(--espaciado-sm);
+  border-radius: var(--radio-pill);
+  font-size: var(--fuente-pequeno);
+  font-weight: var(--peso-enfasis);
+  text-transform: uppercase;
   white-space: nowrap;
 }
 .matriz-comp__moda-badge--ok {
-  background: #eff6ff;
-  color: #1d4ed8;
-  border: 1px solid #bfdbfe;
+  background: var(--color-primario-15);
+  color: var(--color-primario);
 }
 .matriz-comp__moda-badge--empate {
-  background: #fff7ed;
-  color: #c2410c;
-  border: 1px solid #fed7aa;
+  background: var(--estado-pendiente-fondo);
+  color: var(--estado-pendiente-texto);
 }
 .matriz-comp__moda-badge--vacio {
-  background: #f1f5f9;
-  color: #64748b;
+  background: var(--estado-inactivo-fondo);
+  color: var(--estado-inactivo-texto);
 }
 
 /* Selector Nivel */
 .matriz-comp__selector-nivel {
   display: inline-flex;
   border: 1px solid var(--color-borde);
-  border-radius: 6px;
+  border-radius: var(--radio-sm);
   overflow: hidden;
 }
 
 .matriz-comp__btn-nivel {
-  padding: 0.25rem 0.5rem;
+  padding: var(--espaciado-xs) var(--espaciado-sm);
   border: 0;
   background: var(--color-superficie);
-  font-size: 0.75rem;
-  font-weight: 700;
-  color: #475569;
+  font-size: var(--fuente-pequeno);
+  font-weight: var(--peso-fuerte);
+  color: var(--color-icono-utilitario);
   cursor: pointer;
-  transition: all 0.15s ease;
-  border-right: 1px solid #e2e8f0;
+  transition: all var(--transicion-hover) ease;
+  border-right: 1px solid var(--color-borde);
 }
 .matriz-comp__btn-nivel:last-child {
   border-right: 0;
 }
 .matriz-comp__btn-nivel:hover:not(:disabled) {
-  background: #f8fafc;
+  background: var(--color-fondo);
 }
 .matriz-comp__btn-nivel--activo {
-  background: #2563eb !important;
-  color: #ffffff !important;
+  background: var(--color-primario) !important;
+  color: var(--color-texto-inverso) !important;
 }
 .matriz-comp__btn-nivel--sugerido:not(.matriz-comp__btn-nivel--activo) {
-  background: #f0fdf4;
-  color: #16a34a;
+  background: var(--color-exito-10);
+  color: var(--color-exito);
 }
 .matriz-comp__nivel-bloqueado {
-  color: #94a3b8;
+  color: var(--color-deshabilitado-texto);
   font-style: italic;
-  font-size: 0.75rem;
+  font-size: var(--fuente-pequeno);
 }
 
 .matriz-comp__obs-texto {
@@ -863,12 +863,12 @@ function handleCambioNivel(est: EstudianteConsolidacionCompetencia, nivel: Nivel
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  font-size: 0.75rem;
-  color: #475569;
+  font-size: var(--fuente-pequeno);
+  color: var(--color-icono-utilitario);
 }
 .matriz-comp__obs-vacia {
-  font-size: 0.75rem;
-  color: #94a3b8;
+  font-size: var(--fuente-pequeno);
+  color: var(--color-deshabilitado-texto);
   font-style: italic;
 }
 
@@ -876,31 +876,32 @@ function handleCambioNivel(est: EstudianteConsolidacionCompetencia, nivel: Nivel
 .badge-estado {
   display: inline-flex;
   align-items: center;
-  gap: 0.25rem;
-  padding: 0.25rem 0.5rem;
-  border-radius: 999px;
-  font-size: 0.75rem;
-  font-weight: 600;
+  gap: var(--espaciado-xs);
+  padding: var(--espaciado-xs) var(--espaciado-sm);
+  border-radius: var(--radio-pill);
+  font-size: var(--fuente-pequeno);
+  font-weight: var(--peso-enfasis);
+  text-transform: uppercase;
 }
 .badge-estado--val {
-  background: #dcfce7;
-  color: #15803d;
+  background: var(--estado-activo-fondo);
+  color: var(--estado-activo-texto);
 }
 .badge-estado--auto {
-  background: #e0f2fe;
-  color: #0369a1;
+  background: var(--color-info-15);
+  color: var(--color-info);
 }
 .badge-estado--empate {
-  background: #ffedd5;
-  color: #c2410c;
+  background: var(--estado-pendiente-fondo);
+  color: var(--estado-pendiente-texto);
 }
 .badge-estado--pend {
-  background: #f1f5f9;
-  color: #475569;
+  background: var(--estado-inactivo-fondo);
+  color: var(--estado-inactivo-texto);
 }
 .badge-estado--exon {
-  background: #f3f4f6;
-  color: #6b7280;
+  background: var(--logro-exonerado-fondo);
+  color: var(--logro-exonerado-texto);
 }
 
 .matriz-comp__docente-box {
@@ -908,17 +909,17 @@ function handleCambioNivel(est: EstudianteConsolidacionCompetencia, nivel: Nivel
   flex-direction: column;
 }
 .matriz-comp__docente-nom {
-  font-size: 0.75rem;
-  font-weight: 600;
-  color: #334155;
+  font-size: var(--fuente-pequeno);
+  font-weight: var(--peso-enfasis);
+  color: var(--color-texto);
 }
 .matriz-comp__docente-fecha {
-  font-size: 0.6875rem;
-  color: #94a3b8;
+  font-size: var(--fuente-pequeno);
+  color: var(--color-texto-secundario);
 }
 .matriz-comp__sin-registro {
-  font-size: 0.75rem;
-  color: #94a3b8;
+  font-size: var(--fuente-pequeno);
+  color: var(--color-deshabilitado-texto);
 }
 </style>
 

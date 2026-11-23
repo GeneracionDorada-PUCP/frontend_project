@@ -119,43 +119,45 @@ watch(busqueda, () => {
 <style scoped>
 .nomina {
   display: grid;
-  gap: var(--espacio-md);
-  padding: var(--espacio-xl);
+  gap: var(--espaciado-md);
+  padding: var(--espaciado-xl);
   border: 1px solid var(--color-borde);
-  border-radius: var(--radio-modal);
+  border-radius: var(--radio-md);
   background: var(--color-superficie);
+  box-shadow: var(--sombra-sm);
 }
 .nomina__cabecera {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--espacio-sm);
+  gap: var(--espaciado-sm);
   align-items: center;
   justify-content: space-between;
 }
 .nomina__cabecera h3 {
   display: flex;
-  gap: var(--espacio-sm);
+  gap: var(--espaciado-sm);
   align-items: center;
   margin: 0;
-  font-size: 16px;
+  font-size: var(--fuente-cuerpo);
+  font-weight: var(--peso-enfasis);
 }
 .nomina__cabecera span {
   color: var(--color-texto-secundario);
-  font-size: var(--texto-secundario);
+  font-size: var(--fuente-secundario);
 }
 .nomina__buscador {
   display: flex;
-  gap: var(--espacio-sm);
+  gap: var(--espaciado-sm);
   align-items: center;
-  padding: 0 var(--espacio-md);
-  border: 1px solid var(--color-campo-borde);
-  border-radius: var(--radio);
+  padding: 0 var(--espaciado-md);
+  border: 1px solid var(--color-borde-campo);
+  border-radius: var(--radio-sm);
   color: var(--color-texto-secundario);
 }
 .nomina__buscador input {
   flex: 1;
   min-width: 0;
-  height: 40px;
+  height: var(--alto-control);
   border: 0;
   outline: none;
   background: transparent;
@@ -168,46 +170,46 @@ table {
   border-collapse: collapse;
 }
 th {
-  padding: var(--espacio-sm) var(--espacio-md);
-  background: #f8fafc;
+  padding: var(--espaciado-md) var(--espaciado-lg);
+  background: var(--color-superficie-neutra);
   color: var(--color-texto-secundario);
-  font-size: var(--texto-pequeno);
-  font-weight: 600;
+  font-size: var(--fuente-secundario);
+  font-weight: var(--peso-enfasis);
   text-align: left;
-  text-transform: uppercase;
 }
 td {
-  padding: var(--espacio-md);
+  padding: var(--espaciado-md) var(--espaciado-lg);
   border-top: 1px solid var(--color-borde);
-  font-size: var(--texto-secundario);
+  font-size: var(--fuente-secundario);
 }
 small {
   display: block;
   color: var(--color-texto-secundario);
-  font-size: var(--texto-pequeno);
+  font-size: var(--fuente-pequeno);
 }
 .nomina__persona {
   display: flex;
-  gap: var(--espacio-md);
+  gap: var(--espaciado-md);
   align-items: center;
 }
 .nomina__avatar {
   display: grid;
   flex: none;
   place-items: center;
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  background: var(--color-primario-suave);
+  width: var(--alto-control-sm);
+  height: var(--alto-control-sm);
+  border-radius: var(--radio-circulo);
+  background: var(--color-primario-10);
   color: var(--color-primario);
-  font-size: var(--texto-pequeno);
-  font-weight: 700;
+  font-size: var(--fuente-pequeno);
+  font-weight: var(--peso-fuerte);
+  text-transform: uppercase;
 }
 .nomina__accion {
   text-align: right;
 }
 .nomina__vacio {
-  padding: var(--espacio-xl);
+  padding: var(--espaciado-xl);
   color: var(--color-texto-secundario);
   text-align: center;
 }

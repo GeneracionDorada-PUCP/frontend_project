@@ -139,17 +139,17 @@ const aporteUnidad = computed<number | null>(() => {
 <style scoped>
 .libreta-unidad-acordion {
   border: 1px solid var(--color-borde);
-  border-radius: var(--radio);
+  border-radius: var(--radio-md);
   overflow: hidden;
   background: var(--color-superficie);
 }
 
 .libreta-unidad-acordion--sub {
-  margin: var(--espacio-sm) var(--espacio-md) var(--espacio-md) var(--espacio-md);
-  border: 1px solid #cbd5e1;
+  margin: var(--espaciado-sm) var(--espaciado-md) var(--espaciado-md) var(--espaciado-md);
+  border: 1px solid var(--color-borde-campo);
   border-left: 4px solid var(--color-primario);
-  border-radius: calc(var(--radio) - 2px);
-  background: #ffffff;
+  border-radius: var(--radio-sm);
+  background: var(--color-superficie);
 }
 
 .libreta-unidad-header {
@@ -157,33 +157,33 @@ const aporteUnidad = computed<number | null>(() => {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--espacio-md);
-  padding: var(--espacio-md) var(--espacio-lg);
+  gap: var(--espaciado-md);
+  padding: var(--espaciado-md) var(--espaciado-lg);
   border: 0;
-  background: #f8fafc;
+  background: var(--color-fondo);
   cursor: pointer;
   text-align: left;
-  transition: background 0.15s ease;
+  transition: background var(--transicion-hover) ease;
 }
 
 .libreta-unidad-header:hover {
-  background: #f1f5f9;
+  background: var(--color-superficie-neutra);
 }
 
 .libreta-unidad-header--sub {
-  padding: var(--espacio-sm) var(--espacio-md);
-  background: #f1f5f9;
+  padding: var(--espaciado-sm) var(--espaciado-md);
+  background: var(--color-superficie-neutra);
 }
 
 .libreta-unidad-header--sub:hover {
-  background: #e2e8f0;
+  background: var(--color-borde);
 }
 
 .libreta-unidad-header__izq {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: var(--espacio-sm);
+  gap: var(--espaciado-sm);
 }
 
 .libreta-unidad-icono {
@@ -192,54 +192,53 @@ const aporteUnidad = computed<number | null>(() => {
 }
 
 .libreta-unidad-titulo {
-  font-weight: 700;
-  font-size: 14px;
+  font-weight: var(--peso-fuerte);
+  font-size: var(--fuente-secundario);
   color: var(--color-primario);
-  text-transform: uppercase;
 }
 
 .libreta-unidad-titulo--sub {
-  font-size: 13px;
-  color: #1e3a8a;
+  font-size: var(--fuente-secundario);
+  color: var(--color-secundario);
 }
 
 .libreta-unidad-peso {
-  font-size: var(--texto-pequeno);
+  font-size: var(--fuente-pequeno);
   color: var(--color-texto-secundario);
 }
 
 .libreta-unidad-aporte-badge {
   display: inline-flex;
   align-items: center;
-  padding: 2px 8px;
-  border-radius: 9999px;
-  background: #eff6ff;
-  color: #1d4ed8;
-  font-size: 11px;
-  font-weight: 700;
-  border: 1px solid #bfdbfe;
+  padding: 2px var(--espaciado-sm);
+  border-radius: var(--radio-pill);
+  background: var(--color-primario-10);
+  color: var(--color-primario);
+  font-size: var(--fuente-pequeno);
+  font-weight: var(--peso-fuerte);
+  border: 1px solid var(--color-primario-15);
 }
 
 .libreta-unidad-header__der {
   display: flex;
   align-items: center;
-  gap: var(--espacio-sm);
+  gap: var(--espaciado-sm);
   flex-shrink: 0;
 }
 
 .libreta-unidad-resultado {
-  font-size: var(--texto-pequeno);
+  font-size: var(--fuente-pequeno);
   color: var(--color-texto-secundario);
 }
 
 .libreta-unidad-resultado strong {
-  font-size: 15px;
+  font-size: var(--fuente-cuerpo);
   color: var(--color-texto);
-  margin-left: 4px;
+  margin-left: var(--espaciado-xs);
 }
 
 .libreta-unidad-sin-resultado {
-  font-size: var(--texto-pequeno);
+  font-size: var(--fuente-pequeno);
   color: var(--color-texto-secundario);
   font-style: italic;
 }
@@ -262,15 +261,15 @@ const aporteUnidad = computed<number | null>(() => {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--espacio-md);
-  padding: var(--espacio-md) var(--espacio-lg);
+  gap: var(--espaciado-md);
+  padding: var(--espaciado-md) var(--espaciado-lg);
   border-bottom: 1px solid var(--color-borde);
   background: var(--color-superficie);
 }
 
 .libreta-hoja-item--sub {
-  padding: var(--espacio-sm) var(--espacio-md);
-  background: #fafafa;
+  padding: var(--espaciado-sm) var(--espaciado-md);
+  background: var(--color-fondo);
 }
 
 .libreta-hoja-item:last-child {
@@ -285,14 +284,14 @@ const aporteUnidad = computed<number | null>(() => {
 }
 
 .libreta-hoja-item__titulo {
-  font-size: 14px;
-  font-weight: 600;
+  font-size: var(--fuente-secundario);
+  font-weight: var(--peso-enfasis);
   color: var(--color-texto);
 }
 
 .libreta-hoja-item__descripcion {
   margin: 0;
-  font-size: var(--texto-secundario);
+  font-size: var(--fuente-secundario);
   color: var(--color-texto-secundario);
   line-height: 1.4;
 }
@@ -301,8 +300,8 @@ const aporteUnidad = computed<number | null>(() => {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
-  font-size: var(--texto-pequeno);
+  gap: var(--espaciado-xs);
+  font-size: var(--fuente-pequeno);
   color: var(--color-texto-secundario);
 }
 
@@ -311,7 +310,7 @@ const aporteUnidad = computed<number | null>(() => {
 }
 
 .libreta-hoja-item__separador {
-  color: #cbd5e1;
+  color: var(--color-borde-campo);
 }
 
 .libreta-hoja-item__competencia,
@@ -328,16 +327,16 @@ const aporteUnidad = computed<number | null>(() => {
 .libreta-subunidades-lista {
   display: flex;
   flex-direction: column;
-  gap: var(--espacio-sm);
-  padding: var(--espacio-sm) 0;
+  gap: var(--espaciado-sm);
+  padding: var(--espaciado-sm) 0;
   border-top: 1px solid var(--color-borde);
-  background: #f8fafc;
+  background: var(--color-fondo);
 }
 
 .libreta-hoja-item--vacia {
-  padding: var(--espacio-md);
+  padding: var(--espaciado-md);
   text-align: center;
-  font-size: var(--texto-pequeno);
+  font-size: var(--fuente-pequeno);
   color: var(--color-texto-secundario);
 }
 </style>

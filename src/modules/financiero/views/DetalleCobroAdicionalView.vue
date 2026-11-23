@@ -1,10 +1,15 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { ArrowLeft, Receipt, Search } from '@lucide/vue';
+import { ArrowLeft, Receipt } from '@lucide/vue';
 
+import BaseAvatar from '@/shared/components/data/BaseAvatar.vue';
+import BaseCardKPI from '@/shared/components/data/BaseCardKPI.vue';
+import BaseDato from '@/shared/components/data/BaseDato.vue';
 import BaseAlerta from '@/shared/components/feedback/BaseAlerta.vue';
 import BaseLoader from '@/shared/components/feedback/BaseLoader.vue';
+import BaseBoton from '@/shared/components/forms/BaseBoton.vue';
+import BaseInput from '@/shared/components/forms/BaseInput.vue';
 import { useErrorApi } from '@/shared/composables/useErrorApi';
 import {
   formatearFecha,
@@ -109,58 +114,47 @@ onMounted(async () => {
       </header>
 
       <section class="panel">
-        <dl class="datos">
-          <div>
-            <dt>Monto por alumno</dt>
-            <dd>{{ formatearSoles(cobro.monto) }}</dd>
-          </div>
-          <div>
-            <dt>Periodo de pago</dt>
-            <dd>
-              {{ formatearFecha(cobro.fechaInicioPago) }} al
-              {{ formatearFecha(cobro.fechaLimitePago) }}
-            </dd>
-          </div>
-          <div>
-            <dt>Secciones</dt>
-            <dd>{{ cobro.secciones.map((s) => `${s.grado} ${s.nombre}`).join(', ') }}</dd>
-          </div>
-          <div>
-            <dt>Publicado</dt>
-            <dd>{{ formatearFechaDeInstante(cobro.fechaCreacion) }}</dd>
-          </div>
-        </dl>
+        <div class="datos">
+          <BaseDato etiqueta="Monto por alumno" :valor="formatearSoles(cobro.monto)" />
+          <BaseDato
+            etiqueta="Periodo de pago"
+            :valor="`${formatearFecha(cobro.fechaInicioPago)} al ${formatearFecha(cobro.fechaLimitePago)}`"
+          />
+          <BaseDato
+            etiqueta="Secciones"
+            :valor="cobro.secciones.map((s) => `${s.grado} ${s.nombre}`).join(', ')"
+          />
+          <BaseDato etiqueta="Publicado" :valor="formatearFechaDeInstante(cobro.fechaCreacion)" />
+        </div>
       </section>
 
       <div class="indicadores">
-        <article class="indicador indicador--exito">
-          <h2 class="indicador__titulo">Pagaron</h2>
-          <p class="indicador__valor">{{ cobro.pagados }} de {{ cobro.totalAlumnos }}</p>
-          <p class="indicador__detalle">
-            {{ porcentaje(cobro.pagados, cobro.totalAlumnos) }} % ·
-            {{ formatearSoles(cobro.montoRecaudado) }} recaudado
-          </p>
-        </article>
-        <article class="indicador indicador--advertencia">
-          <h2 class="indicador__titulo">Pendientes</h2>
-          <p class="indicador__valor">{{ cobro.pendientes }}</p>
-          <p class="indicador__detalle">{{ formatearSoles(cobro.montoPorCobrar) }} por cobrar</p>
-        </article>
-        <article class="indicador">
-          <h2 class="indicador__titulo">No participan</h2>
-          <p class="indicador__valor">{{ cobro.noParticipantes }}</p>
-          <p class="indicador__detalle">Venció el plazo sin pago (sin mora)</p>
-        </article>
+        <BaseCardKPI
+          etiqueta="Pagaron"
+          :valor="`${cobro.pagados} de ${cobro.totalAlumnos}`"
+          :pie="`${porcentaje(cobro.pagados, cobro.totalAlumnos)} % · ${formatearSoles(cobro.montoRecaudado)} recaudado`"
+        />
+        <BaseCardKPI
+          etiqueta="Pendientes"
+          :valor="cobro.pendientes"
+          tono-icono="advertencia"
+          :pie="`${formatearSoles(cobro.montoPorCobrar)} por cobrar`"
+        />
+        <BaseCardKPI
+          etiqueta="No participan"
+          :valor="cobro.noParticipantes"
+          pie="Venció el plazo sin pago (sin mora)"
+        />
       </div>
 
       <section class="panel" aria-labelledby="titulo-alumnos">
         <header class="panel__encabezado">
           <h2 id="titulo-alumnos" class="panel__titulo">Alumnos</h2>
-          <label class="buscador">
-            <Search aria-hidden="true" />
-            <span class="visualmente-oculto">Buscar alumno</span>
-            <input v-model="buscar" type="search" placeholder="Buscar por nombre o código" />
-          </label>
+          <BaseInput
+            v-model="buscar"
+            tipo="search"
+            placeholder="Buscar por nombre o código"
+          />
         </header>
         <nav class="pestanas" aria-label="Filtrar alumnos por estado">
           <button
@@ -188,8 +182,13 @@ onMounted(async () => {
             <tbody>
               <tr v-for="alumno in alumnosFiltrados" :key="alumno.obligacionId">
                 <td>
-                  {{ alumno.estudiante }}
-                  <span class="tabla__secundario">{{ alumno.codigoEstudiante }}</span>
+                  <div class="tabla__persona">
+                    <BaseAvatar :nombre="alumno.estudiante" tamano="md" />
+                    <div>
+                      <span class="tabla__persona-nombre">{{ alumno.estudiante }}</span>
+                      <span class="tabla__secundario">{{ alumno.codigoEstudiante }}</span>
+                    </div>
+                  </div>
                 </td>
                 <td>{{ alumno.grado }} — {{ alumno.seccion }}</td>
                 <td>
@@ -202,14 +201,16 @@ onMounted(async () => {
                 </td>
                 <td>{{ formatearFechaDeInstante(alumno.fechaPago) }}</td>
                 <td>
-                  <button
+                  <BaseBoton
                     v-if="alumno.comprobanteId"
-                    type="button"
+                    variante="secundario"
+                    tamano="sm"
                     class="boton-tabla"
+                    :icono="Receipt"
                     @click="handleVerComprobante(alumno.comprobanteId)"
                   >
-                    <Receipt aria-hidden="true" /> Comprobante
-                  </button>
+                    Comprobante
+                  </BaseBoton>
                 </td>
               </tr>
               <tr v-if="alumnosFiltrados.length === 0">
@@ -227,18 +228,18 @@ onMounted(async () => {
 <style scoped>
 .buscador {
   display: flex;
-  gap: var(--espacio-sm);
+  gap: var(--espaciado-sm);
   align-items: center;
   min-width: 260px;
   height: var(--alto-control);
-  padding: 0 var(--espacio-md);
-  border: 1px solid var(--color-campo-borde);
-  border-radius: var(--radio);
+  padding: 0 var(--espaciado-md);
+  border: 1px solid var(--color-borde-campo);
+  border-radius: var(--radio-sm);
 }
 
 .buscador svg {
-  width: 16px;
-  height: 16px;
+  width: var(--icono-sm);
+  height: var(--icono-sm);
   color: var(--color-texto-secundario);
 }
 
@@ -265,7 +266,6 @@ onMounted(async () => {
 }
 
 .datos dd {
-  margin-top: 6px;
+  margin-top: var(--espaciado-xs);
 }
-
 </style>

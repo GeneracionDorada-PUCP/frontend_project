@@ -63,31 +63,35 @@ function iniciales(opcion: OpcionRepresentado): string {
 .selector-representado {
   display: inline-flex;
   flex-direction: column;
-  gap: var(--espacio-xs);
+  gap: var(--espaciado-xs);
   max-width: 100%;
 }
 
 .selector-representado__etiqueta {
-  font-size: var(--texto-pequeno);
-  color: var(--color-texto-secundario);
+  font-size: var(--fuente-secundario);
+  font-weight: var(--peso-normal);
+  color: var(--color-texto);
 }
 
 .selector-representado__control {
   position: relative;
   display: flex;
-  gap: var(--espacio-sm);
+  gap: var(--espaciado-sm);
   align-items: center;
   min-width: 260px;
   max-width: 100%;
-  padding: var(--espacio-xs) var(--espacio-md) var(--espacio-xs) var(--espacio-sm);
+  padding: var(--espaciado-xs) var(--espaciado-md) var(--espaciado-xs) var(--espaciado-sm);
   background-color: var(--color-superficie);
-  border: 1px solid var(--color-campo-borde);
-  border-radius: var(--radio);
+  border: 1px solid var(--color-borde-campo);
+  border-radius: var(--radio-sm);
+  transition:
+    border-color var(--transicion-foco) ease-out,
+    box-shadow var(--transicion-foco) ease-out;
 }
 
 .selector-representado__control:focus-within {
   border-color: var(--color-primario);
-  box-shadow: 0 0 0 3px var(--color-primario-suave);
+  box-shadow: var(--anillo-foco);
 }
 
 .selector-representado__avatar {
@@ -95,13 +99,13 @@ function iniciales(opcion: OpcionRepresentado): string {
   flex-shrink: 0;
   align-items: center;
   justify-content: center;
-  width: 32px;
-  height: 32px;
-  font-size: var(--texto-pequeno);
-  font-weight: 700;
-  color: var(--color-primario);
-  background-color: var(--color-primario-suave);
-  border-radius: var(--radio);
+  width: var(--alto-control-sm);
+  height: var(--alto-control-sm);
+  font-size: var(--fuente-pequeno);
+  font-weight: var(--peso-enfasis);
+  color: var(--color-texto-inverso);
+  background-color: var(--color-primario);
+  border-radius: var(--radio-circulo);
 }
 
 .selector-representado__textos {
@@ -113,15 +117,16 @@ function iniciales(opcion: OpcionRepresentado): string {
 
 .selector-representado__nombre {
   overflow: hidden;
-  font-size: var(--texto-secundario);
-  font-weight: 700;
+  font-size: var(--fuente-secundario);
+  font-weight: var(--peso-enfasis);
+  color: var(--color-texto);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .selector-representado__detalle {
   overflow: hidden;
-  font-size: var(--texto-pequeno);
+  font-size: var(--fuente-pequeno);
   color: var(--color-texto-secundario);
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -129,8 +134,8 @@ function iniciales(opcion: OpcionRepresentado): string {
 
 .selector-representado__icono {
   flex-shrink: 0;
-  width: 18px;
-  height: 18px;
+  width: var(--icono-md);
+  height: var(--icono-md);
   color: var(--color-texto-secundario);
 }
 

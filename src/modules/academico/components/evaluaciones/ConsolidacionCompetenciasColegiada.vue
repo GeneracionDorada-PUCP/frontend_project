@@ -791,20 +791,20 @@ watch(
 <style scoped>
 .colegiada {
   display: grid;
-  gap: var(--espacio-lg);
+  gap: var(--espaciado-lg);
 }
 
 .colegiada__cargando {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: var(--espacio-sm);
-  padding: 3rem;
+  gap: var(--espaciado-sm);
+  padding: var(--espaciado-5xl);
   background: var(--color-superficie);
   border: 1px dashed var(--color-borde);
-  border-radius: 12px;
+  border-radius: var(--radio-md);
   color: var(--color-texto-secundario);
-  font-size: 0.875rem;
+  font-size: var(--fuente-secundario);
 }
 
 .icono-giratorio {

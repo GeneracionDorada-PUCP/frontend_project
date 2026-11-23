@@ -415,7 +415,7 @@ function alternarPrincipal(evento: Event): void {
 }
 
 .quitar:disabled {
-  color: var(--color-texto-deshabilitado, #94a3b8);
+  color: var(--color-texto-deshabilitado);
   cursor: not-allowed;
 }
 
@@ -426,7 +426,7 @@ function alternarPrincipal(evento: Event): void {
 .bloqueo {
   margin: 0;
   font-size: var(--texto-pequeno);
-  color: #b45309;
+  color: var(--color-advertencia);
 }
 
 .enlace {

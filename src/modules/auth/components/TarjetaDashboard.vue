@@ -29,34 +29,39 @@ function handleClick(): void {
 </template>
 
 <style scoped>
+/* 5.3.2 Tarjeta de acceso rápido (Dashboard) */
 .tarjeta-dashboard {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
   width: 100%;
-  padding: var(--espacio-xl);
+  padding: var(--espaciado-2xl);
   text-align: left;
   cursor: pointer;
   background-color: var(--color-superficie);
-  border: 1px solid var(--color-borde);
-  border-radius: var(--radio);
-  box-shadow: var(--sombra-tarjeta);
+  border: none;
+  border-radius: var(--radio-md);
+  box-shadow: var(--sombra-sm);
   transition:
-    transform 0.15s ease,
-    border-color 0.15s ease,
-    box-shadow 0.15s ease;
+    transform var(--transicion-elevacion, 200ms ease-out),
+    box-shadow var(--transicion-elevacion, 200ms ease-out);
 }
 
 .tarjeta-dashboard:hover {
-  border-color: var(--color-primario);
-  box-shadow:
-    0 10px 15px -3px rgba(0, 0, 0, 0.1),
-    0 4px 6px -4px rgba(0, 0, 0, 0.1);
-  transform: translateY(-2px);
+  box-shadow: var(--sombra-md);
+  transform: translateY(var(--desplazamiento-elevacion, -2px));
+}
+
+.tarjeta-dashboard:hover .tarjeta-dashboard__icono-contenedor {
+  background-color: var(--color-primario);
+}
+
+.tarjeta-dashboard:hover .tarjeta-dashboard__icono {
+  color: var(--color-texto-inverso);
 }
 
 .tarjeta-dashboard:focus-visible {
-  outline: 2px solid var(--color-primario);
+  outline: var(--contorno-foco);
   outline-offset: 2px;
 }
 
@@ -64,37 +69,40 @@ function handleClick(): void {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 40px;
-  height: 40px;
-  margin-bottom: var(--espacio-md);
-  background-color: var(--color-primario-suave);
-  border-radius: var(--radio);
+  width: var(--icono-xl);
+  height: var(--icono-xl);
+  margin-bottom: var(--espaciado-md);
+  background-color: var(--color-primario-10);
+  border-radius: var(--radio-md);
 }
 
 .tarjeta-dashboard__icono {
-  width: var(--tamano-icono);
-  height: var(--tamano-icono);
+  width: var(--icono-lg);
+  height: var(--icono-lg);
   color: var(--color-primario);
 }
 
 .tarjeta-dashboard__cuerpo {
   display: flex;
   flex-direction: column;
-  gap: var(--espacio-xs);
+  gap: var(--espaciado-xs);
 }
 
 .tarjeta-dashboard__titulo {
   display: block;
-  font-size: var(--texto-subtitulo);
-  font-weight: 600;
-  line-height: 1.4;
+  font-size: var(--fuente-titulo-3);
+  font-weight: var(--peso-enfasis);
+  line-height: var(--interlineado-base);
   color: var(--color-texto);
 }
 
 .tarjeta-dashboard__descripcion {
-  display: block;
-  font-size: var(--texto-secundario);
-  line-height: 1.5;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  font-size: var(--fuente-secundario);
+  line-height: var(--interlineado-base);
   color: var(--color-texto-secundario);
 }
 </style>

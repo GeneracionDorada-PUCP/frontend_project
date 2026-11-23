@@ -314,8 +314,9 @@ onMounted(async () => {
   padding: var(--espacio-lg);
   margin-bottom: var(--espacio-xl);
   background-color: var(--color-superficie);
-  border: 1px solid var(--color-borde);
-  border-radius: var(--radio);
+  border: none;
+  border-radius: var(--radio-md);
+  box-shadow: var(--sombra-sm);
 }
 
 @media (max-width: 899px) {
@@ -360,13 +361,14 @@ onMounted(async () => {
 .secciones__tabla-contenedor {
   overflow-x: auto;
   background-color: var(--color-superficie);
-  border: 1px solid var(--color-borde);
-  border-radius: var(--radio);
+  border: none;
+  border-radius: var(--radio-md);
+  box-shadow: var(--sombra-sm);
 }
 
 .secciones__paginacion {
   padding: var(--espacio-md) var(--espacio-lg);
-  border-top: 1px solid var(--color-borde);
+  border-top: 1px solid var(--color-borde-suave);
 }
 
 .secciones__tabla {
@@ -378,17 +380,19 @@ onMounted(async () => {
 
 .secciones__tabla th,
 .secciones__tabla td {
-  height: var(--alto-fila-tabla);
+  height: var(--alto-fila-tabla, 56px);
   padding: var(--espacio-sm) var(--espacio-lg);
   text-align: left;
-  border-bottom: 1px solid var(--color-borde);
+  border-bottom: 1px solid var(--color-borde-suave);
 }
 
 .secciones__tabla th {
+  height: 48px;
   font-size: var(--texto-secundario);
-  font-weight: 700;
+  font-weight: 600;
   color: var(--color-texto-secundario);
-  background-color: var(--color-fondo);
+  background-color: transparent;
+  border-bottom: 1px solid var(--color-borde);
 }
 
 .secciones__tabla tbody tr:last-child td {

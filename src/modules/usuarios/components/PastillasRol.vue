@@ -51,42 +51,49 @@ const visibles = computed<RolNombre[]>(() =>
 .pastilla-rol {
   --pastilla-color: var(--color-texto-secundario);
   --pastilla-texto: var(--color-texto);
+  --pastilla-fondo: var(--color-superficie-neutra);
   padding: 1px 8px;
   font-size: var(--texto-pequeno);
   font-weight: 600;
   line-height: 1.5;
   color: var(--pastilla-texto);
-  background-color: color-mix(in srgb, var(--pastilla-color) 14%, transparent);
+  background-color: var(--pastilla-fondo);
   border-radius: var(--radio-pildora);
 }
 
 .pastilla-rol--director {
   --pastilla-color: var(--color-primario);
   --pastilla-texto: var(--color-primario);
+  --pastilla-fondo: var(--color-primario-15);
 }
 
 .pastilla-rol--administrador {
   --pastilla-color: var(--color-secundario);
   --pastilla-texto: var(--color-secundario);
+  --pastilla-fondo: var(--color-primario-15);
 }
 
 .pastilla-rol--docente {
   --pastilla-color: var(--color-exito);
   --pastilla-texto: var(--color-exito-texto);
+  --pastilla-fondo: var(--color-exito-15);
 }
 
 .pastilla-rol--tutor {
   --pastilla-color: var(--color-info);
   --pastilla-texto: var(--color-info);
+  --pastilla-fondo: var(--color-info-15);
 }
 
 .pastilla-rol--apoderado {
   --pastilla-color: var(--color-advertencia);
   --pastilla-texto: var(--color-advertencia-texto);
+  --pastilla-fondo: var(--color-advertencia-15);
 }
 
 .pastilla-rol--estudiante {
   --pastilla-color: var(--color-texto-secundario);
   --pastilla-texto: var(--color-texto);
+  --pastilla-fondo: var(--color-superficie-neutra);
 }
 </style>

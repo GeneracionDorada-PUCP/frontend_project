@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Eye } from '@lucide/vue';
 
+import BaseAvatar from '@/shared/components/data/BaseAvatar.vue';
 import BaseBoton from '@/shared/components/forms/BaseBoton.vue';
 import BaseEstadoVacio from '@/shared/components/feedback/BaseEstadoVacio.vue';
 
@@ -78,9 +79,11 @@ function accionesDe(docente: DocenteItem): AccionMenu[] {
         <tr v-for="doc in docentes" :key="doc.id" class="fila-interactiva">
           <td>
             <div class="celda-persona">
-              <div class="avatar-circulo doc-bg">
-                {{ doc.persona.nombres.charAt(0) }}{{ doc.persona.apellidoPaterno.charAt(0) }}
-              </div>
+              <BaseAvatar
+                :nombre="formatearNombre(doc.persona)"
+                :iniciales="`${doc.persona.nombres.charAt(0)}${doc.persona.apellidoPaterno.charAt(0)}`"
+                tamano="md"
+              />
               <div class="datos-persona">
                 <span class="nombre-persona">{{ formatearNombre(doc.persona) }}</span>
                 <PastillasRol :roles="doc.roles ?? []" :ocultar="ROLES_OCULTOS" />

@@ -53,8 +53,8 @@ const grupos = computed(() => {
 </template>
 
 <style scoped>
-.detalle { display: grid; gap: var(--espacio-md); }
+.detalle { display: grid; gap: var(--espaciado-md); }
 h3, h4, p { margin: 0; }
-section { padding: var(--espacio-md); border: 1px solid var(--color-borde); border-radius: var(--radio); }
-li { margin-top: var(--espacio-xs); }
+section { padding: var(--espaciado-md); border: 1px solid var(--color-borde); border-radius: var(--radio-sm); }
+li { margin-top: var(--espaciado-xs); }
 </style>

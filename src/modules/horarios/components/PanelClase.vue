@@ -748,7 +748,7 @@ onMounted(() => {
   gap: var(--espacio-md);
   padding: var(--espacio-lg);
   background-color: var(--color-primario-suave);
-  border: 1px solid color-mix(in srgb, var(--color-primario) 25%, transparent);
+  border: 1px solid var(--color-primario-35);
   border-radius: var(--radio);
 }
 

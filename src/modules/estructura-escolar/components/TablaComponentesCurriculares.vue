@@ -141,11 +141,10 @@ th {
   padding: var(--espacio-sm) var(--espacio-md);
   border-bottom: 1px solid var(--color-borde);
   color: var(--color-texto-secundario);
-  font-size: 11px;
+  font-size: var(--fuente-pequeno);
   font-weight: 700;
   letter-spacing: 0.04em;
   text-align: left;
-  text-transform: uppercase;
 }
 
 td {

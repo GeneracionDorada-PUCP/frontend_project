@@ -36,19 +36,19 @@ const ancestros = computed(() => {
 .ruta-entregable {
   max-height: 6rem;
   overflow: auto;
-  font-size: var(--texto-secundario);
+  font-size: var(--fuente-secundario);
 }
 ol {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--espacio-xs) var(--espacio-sm);
+  gap: var(--espaciado-xs) var(--espaciado-sm);
   list-style: none;
   padding: 0;
   margin: 0;
 }
 li {
   display: inline-flex;
-  gap: var(--espacio-sm);
+  gap: var(--espaciado-sm);
   align-items: baseline;
   min-width: 0;
   max-width: 100%;
@@ -64,16 +64,16 @@ button {
   border: 0;
   background: transparent;
   text-decoration: underline;
-  padding: var(--espacio-xs);
+  padding: var(--espaciado-xs);
   cursor: pointer;
 }
 button:focus-visible {
-  outline: 2px solid var(--color-primario);
+  outline: var(--contorno-foco);
   outline-offset: -2px;
-  border-radius: var(--radio);
+  border-radius: var(--radio-sm);
 }
 [aria-current] {
-  font-weight: 500;
+  font-weight: var(--peso-medio);
   color: var(--color-texto);
 }
 .separador {

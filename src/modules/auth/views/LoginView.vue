@@ -76,7 +76,7 @@ async function handleSubmit(): Promise<void> {
         {{ mensaje }}
       </BaseAlerta>
 
-      <BaseBoton tipo="submit" :cargando="cargando">Ingresar</BaseBoton>
+      <BaseBoton tipo="submit" bloque :cargando="cargando">Ingresar</BaseBoton>
 
       <RouterLink class="login__enlace" to="/recuperar-contrasena">
         ¿Olvidó su contraseña?
@@ -89,26 +89,30 @@ async function handleSubmit(): Promise<void> {
 .login__form {
   display: flex;
   flex-direction: column;
-  gap: var(--espacio-lg);
+  gap: var(--espaciado-lg);
 }
 
 .login__titulo {
-  font-size: var(--texto-titulo);
+  font-size: var(--fuente-titulo-2);
+  font-weight: var(--peso-enfasis);
+  line-height: var(--interlineado-base);
   color: var(--color-texto);
   text-align: center;
 }
 
 .login__subtitulo {
-  margin-top: calc(var(--espacio-sm) * -1);
+  margin-top: calc(var(--espaciado-sm) * -1);
+  font-size: var(--fuente-secundario);
   color: var(--color-texto-secundario);
   text-align: center;
 }
 
 .login__enlace {
-  font-size: var(--texto-secundario);
+  font-size: var(--fuente-secundario);
   color: var(--color-primario);
   text-align: center;
   text-decoration: none;
+  border-radius: var(--radio-xs);
 }
 
 .login__enlace:hover {
@@ -116,7 +120,7 @@ async function handleSubmit(): Promise<void> {
 }
 
 .login__enlace:focus-visible {
-  outline: 2px solid var(--color-primario);
+  outline: var(--contorno-foco);
   outline-offset: 2px;
 }
 </style>

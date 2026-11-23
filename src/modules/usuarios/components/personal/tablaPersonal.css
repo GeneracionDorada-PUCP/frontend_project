@@ -28,23 +28,26 @@
 .tabla-moderna th,
 .tabla-moderna td {
   padding: var(--espacio-lg) var(--espacio-xl);
-  border-bottom: 1px solid var(--color-borde);
+  border-bottom: 1px solid var(--color-borde-suave);
   vertical-align: middle;
 }
 .tabla-moderna th {
-  background: var(--color-fondo);
+  background: transparent;
   color: var(--color-texto-secundario);
   font-weight: 600;
   white-space: nowrap;
+  height: 48px;
+  border-bottom: 1px solid var(--color-borde);
 }
 .tabla-moderna td {
   color: var(--color-texto);
+  min-height: var(--alto-fila-persona, 64px);
 }
 .tabla-moderna tbody tr:last-child td {
   border-bottom: 0;
 }
 .fila-interactiva:hover td {
-  background: var(--color-fondo);
+  background: var(--color-primario-8);
 }
 .celda-persona {
   display: flex;
@@ -68,11 +71,11 @@
   color: var(--color-primario);
 }
 .est-bg {
-  background: color-mix(in srgb, var(--color-info) 12%, transparent);
+  background: var(--color-info-15);
   color: var(--color-info);
 }
 .apod-bg {
-  background: color-mix(in srgb, var(--color-exito) 12%, transparent);
+  background: var(--color-exito-15);
   color: var(--color-exito-texto);
 }
 .datos-persona,

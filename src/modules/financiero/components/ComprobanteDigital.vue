@@ -132,29 +132,29 @@ const mora = computed(() => {
 .comprobante {
   display: flex;
   flex-direction: column;
-  gap: var(--espacio-lg);
-  padding: var(--espacio-xl);
+  gap: var(--espaciado-lg);
+  padding: var(--espaciado-xl);
   background-color: var(--color-superficie);
   border: 1px solid var(--color-borde);
   border-top: 4px solid var(--color-secundario);
-  border-radius: var(--radio-modal);
-  box-shadow: var(--sombra-tarjeta);
+  border-radius: var(--radio-md);
+  box-shadow: var(--sombra-sm);
 }
 
 .comprobante__encabezado {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--espacio-md);
+  gap: var(--espaciado-md);
   align-items: center;
   justify-content: space-between;
-  padding: var(--espacio-md);
-  background-color: color-mix(in srgb, var(--color-primario) 6%, var(--color-superficie));
-  border-radius: var(--radio);
+  padding: var(--espaciado-md);
+  background-color: var(--color-primario-8);
+  border-radius: var(--radio-sm);
 }
 
 .comprobante__emisor {
   display: flex;
-  gap: var(--espacio-md);
+  gap: var(--espaciado-md);
   align-items: center;
 }
 
@@ -162,89 +162,83 @@ const mora = computed(() => {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 40px;
-  height: 40px;
+  width: var(--icono-xl);
+  height: var(--icono-xl);
   color: var(--color-texto-inverso);
   background-color: var(--color-secundario);
-  border-radius: var(--radio);
+  border-radius: var(--radio-sm);
 }
 
 .comprobante__logo svg {
-  width: 22px;
-  height: 22px;
+  width: var(--icono-lg);
+  height: var(--icono-lg);
 }
 
 .comprobante__institucion {
-  font-weight: 700;
+  font-weight: var(--peso-fuerte);
 }
 
 .comprobante__nota,
 .comprobante__secundario {
-  font-size: var(--texto-pequeno);
+  font-size: var(--fuente-pequeno);
   color: var(--color-texto-secundario);
 }
 
 .comprobante__estado {
-  padding: 2px var(--espacio-md);
-  font-size: var(--texto-pequeno);
-  font-weight: 500;
-  color: var(--color-exito);
-  background-color: color-mix(in srgb, var(--color-exito) 10%, transparent);
-  border: 1px solid color-mix(in srgb, var(--color-exito) 35%, transparent);
-  border-radius: 999px;
-}
-
-.comprobante__estado::before {
-  content: '● ';
+  padding: var(--espaciado-xs) var(--espaciado-sm);
+  font-size: var(--fuente-pequeno);
+  font-weight: var(--peso-enfasis);
+  text-transform: uppercase;
+  color: var(--estado-pagado-texto);
+  background-color: var(--estado-pagado-fondo);
+  border-radius: var(--radio-pill);
 }
 
 .comprobante__datos {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-  gap: var(--espacio-lg) var(--espacio-xl);
+  gap: var(--espaciado-lg) var(--espaciado-xl);
   margin: 0;
 }
 
 .comprobante__datos dt {
   margin-bottom: 2px;
-  font-size: var(--texto-pequeno);
-  font-weight: 500;
+  font-size: var(--fuente-pequeno);
+  font-weight: var(--peso-medio);
   color: var(--color-texto-secundario);
-  text-transform: uppercase;
-  letter-spacing: 0.02em;
 }
 
 .comprobante__datos dd {
   margin: 0;
-  font-weight: 500;
+  font-weight: var(--peso-medio);
   overflow-wrap: anywhere;
 }
 
 .comprobante__medio {
   display: flex;
-  gap: var(--espacio-xs);
+  gap: var(--espaciado-xs);
   align-items: center;
 }
 
 .comprobante__medio svg {
   flex-shrink: 0;
-  width: 18px;
-  height: 18px;
+  width: var(--icono-md);
+  height: var(--icono-md);
   color: var(--color-primario);
 }
 
 .comprobante__desglose {
   width: 100%;
   border-collapse: collapse;
-  background-color: color-mix(in srgb, var(--color-primario) 5%, var(--color-superficie));
-  border-radius: var(--radio);
+  background-color: var(--color-primario-8);
+  border-radius: var(--radio-sm);
 }
 
 .comprobante__desglose th,
 .comprobante__desglose td {
-  padding: var(--espacio-sm) var(--espacio-md);
-  font-size: var(--texto-secundario);
-  font-weight: 400;
+  padding: var(--espaciado-sm) var(--espaciado-md);
+  font-size: var(--fuente-secundario);
+  font-weight: var(--peso-normal);
   text-align: left;
   border-bottom: 1px solid var(--color-borde);
 }
@@ -261,34 +255,34 @@ const mora = computed(() => {
 
 .comprobante__total th,
 .comprobante__total td {
-  font-weight: 700;
+  font-weight: var(--peso-fuerte);
   color: var(--color-primario);
   border-bottom: none;
 }
 
 .comprobante__total td {
-  font-size: var(--texto-subtitulo);
+  font-size: var(--fuente-titulo-3);
 }
 
 .comprobante__info {
   display: flex;
-  gap: var(--espacio-sm);
-  padding: var(--espacio-md);
-  font-size: var(--texto-secundario);
-  background-color: color-mix(in srgb, var(--color-primario) 5%, var(--color-superficie));
-  border-radius: var(--radio);
+  gap: var(--espaciado-sm);
+  padding: var(--espaciado-md);
+  font-size: var(--fuente-secundario);
+  background-color: var(--color-primario-8);
+  border-radius: var(--radio-sm);
 }
 
 .comprobante__info svg {
   flex-shrink: 0;
-  width: 18px;
-  height: 18px;
+  width: var(--icono-md);
+  height: var(--icono-md);
   margin-top: 2px;
   color: var(--color-primario);
 }
 
 .comprobante__info-titulo {
-  font-weight: 500;
+  font-weight: var(--peso-medio);
 }
 
 .sr-only {

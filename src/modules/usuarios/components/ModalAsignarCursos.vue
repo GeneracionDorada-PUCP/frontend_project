@@ -371,7 +371,7 @@ async function guardar(): Promise<void> {
   width: 44px;
   height: 44px;
   background: var(--color-primario);
-  color: #ffffff;
+  color: var(--color-texto-inverso);
   border-radius: var(--radio);
   flex-shrink: 0;
 }
@@ -401,18 +401,18 @@ async function guardar(): Promise<void> {
 .meta-badge {
   padding: 2px 8px;
   border-radius: var(--radio-pildora);
-  font-size: 11px;
+  font-size: var(--fuente-pequeno);
   font-weight: 600;
 }
 
 .badge-activo {
-  background: rgba(34, 197, 94, 0.15);
-  color: #15803d;
+  background: var(--color-exito-15, rgba(34, 197, 94, 0.15));
+  color: var(--color-exito);
 }
 
 .badge-inactivo {
-  background: rgba(239, 68, 68, 0.15);
-  color: #b91c1c;
+  background: var(--color-error-15, rgba(239, 68, 68, 0.15));
+  color: var(--color-error);
 }
 
 .toolbar {
@@ -472,7 +472,7 @@ async function guardar(): Promise<void> {
   background: none;
   border: none;
   color: var(--color-primario);
-  font-size: var(--fuente-tamano-xs);
+  font-size: var(--fuente-pequeno);
   font-weight: 500;
   cursor: pointer;
   padding: 0;
@@ -491,18 +491,18 @@ async function guardar(): Promise<void> {
 
 .separador {
   color: var(--color-borde);
-  font-size: var(--fuente-tamano-xs);
+  font-size: var(--fuente-pequeno);
 }
 
 .contador-badge {
   display: inline-flex;
   align-items: center;
-  gap: var(--espacio-2);
-  padding: var(--espacio-2) var(--espacio-3);
+  gap: var(--espaciado-sm);
+  padding: var(--espaciado-sm) var(--espaciado-md);
   background: rgba(37, 99, 235, 0.05);
   border: 1px solid rgba(37, 99, 235, 0.15);
   border-radius: var(--radio);
-  font-size: var(--fuente-tamano-xs);
+  font-size: var(--fuente-pequeno);
   color: var(--color-primario);
   width: fit-content;
 }
@@ -513,10 +513,10 @@ async function guardar(): Promise<void> {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: var(--espacio-8) var(--espacio-4);
+  padding: var(--espaciado-3xl) var(--espaciado-lg);
   color: var(--color-texto-secundario);
   text-align: center;
-  gap: var(--espacio-2);
+  gap: var(--espaciado-sm);
 }
 
 .spinner {
@@ -549,7 +549,7 @@ async function guardar(): Promise<void> {
 .curso-fila {
   display: flex;
   align-items: center;
-  gap: var(--espacio-3);
+  gap: var(--espaciado-md);
   min-width: 0;
   padding: var(--espacio-md) var(--espacio-lg);
   background: var(--color-superficie);
@@ -588,14 +588,14 @@ async function guardar(): Promise<void> {
 }
 
 .curso-codigo-tag {
-  font-size: 11px;
+  font-size: var(--fuente-pequeno);
   font-weight: 600;
   color: var(--color-primario);
   letter-spacing: 0.5px;
 }
 
 .curso-titulo {
-  font-size: var(--fuente-tamano-sm);
+  font-size: var(--fuente-secundario);
   font-weight: 600;
   color: var(--color-texto);
   line-height: 1.35;
@@ -605,9 +605,9 @@ async function guardar(): Promise<void> {
 .curso-detalles {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--espacio-2);
+  gap: var(--espaciado-sm);
   margin-top: 3px;
-  font-size: var(--fuente-tamano-xs);
+  font-size: var(--fuente-pequeno);
   color: var(--color-texto-secundario);
 }
 

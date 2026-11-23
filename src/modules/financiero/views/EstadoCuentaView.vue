@@ -3,6 +3,7 @@ import { computed, onMounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { BookOpen, CalendarDays, ClipboardList, Info } from '@lucide/vue';
 
+import BaseCabeceraEntidad from '@/shared/components/data/BaseCabeceraEntidad.vue';
 import BaseAlerta from '@/shared/components/feedback/BaseAlerta.vue';
 import { useErrorApi } from '@/shared/composables/useErrorApi';
 import TablaCobros from '@/modules/financiero/components/TablaCobros.vue';
@@ -236,30 +237,18 @@ onMounted(async () => {
 
     <template v-else-if="cuenta">
       <!-- Datos del estudiante -->
-      <article class="estado-cuenta__estudiante">
-        <span class="estado-cuenta__avatar" aria-hidden="true">
-          {{ iniciales(cuenta) }}
-        </span>
-
-        <div>
-          <p class="estado-cuenta__nombre">
-            {{ nombreCompleto(cuenta) }}
-
-            <span v-if="ubicacion" class="estado-cuenta__chip">
-              {{ ubicacion }}
-            </span>
-          </p>
-
-          <p class="estado-cuenta__nota">
-            Código de estudiante:
-            {{ cuenta.codigoEstudiante }}
-          </p>
-          <p v-if="cuenta.porcentajeDescuento > 0" class="estado-cuenta__nota">
-            Descuento: <strong>{{ cuenta.porcentajeDescuento }} %</strong>
-            <template v-if="cuenta.motivoDescuento"> · {{ cuenta.motivoDescuento }}</template>
-          </p>
-        </div>
-      </article>
+      <BaseCabeceraEntidad
+        class="estado-cuenta__estudiante"
+        :nombre="nombreCompleto(cuenta)"
+        :iniciales="iniciales(cuenta)"
+        :metadatos="[
+          ...(ubicacion ? [{ texto: ubicacion }] : []),
+          { texto: `Código de estudiante: ${cuenta.codigoEstudiante}` },
+          ...(cuenta.porcentajeDescuento > 0
+            ? [{ texto: `Descuento: ${cuenta.porcentajeDescuento} %${cuenta.motivoDescuento ? ` · ${cuenta.motivoDescuento}` : ''}` }]
+            : []),
+        ]"
+      />
 
       <!-- VISTA: PENSIONES PAGADAS -->
       <template v-if="viendoPensionesPagadas">
@@ -369,7 +358,7 @@ onMounted(async () => {
 .estado-cuenta {
   display: flex;
   flex-direction: column;
-  gap: var(--espacio-xl);
+  gap: var(--espaciado-xl);
   width: 100%;
   max-width: none;
   min-width: 0;
@@ -379,30 +368,30 @@ onMounted(async () => {
 .estado-cuenta__filtros {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--espacio-md);
+  gap: var(--espaciado-md);
   align-items: flex-end;
 }
 
 .estado-cuenta__periodo select {
   min-height: var(--alto-control);
-  padding: 0 var(--espacio-xl) 0 var(--espacio-md);
+  padding: 0 var(--espaciado-xl) 0 var(--espaciado-md);
   font: inherit;
-  font-weight: 500;
+  font-weight: var(--peso-medio);
   color: var(--color-primario);
   cursor: pointer;
-  background-color: var(--color-primario-suave);
-  border: 1px solid color-mix(in srgb, var(--color-primario) 30%, transparent);
-  border-radius: var(--radio);
+  background-color: var(--color-primario-10);
+  border: 1px solid var(--color-primario-35);
+  border-radius: var(--radio-sm);
 }
 
 .estado-cuenta__periodo select:focus-visible {
-  outline: 2px solid var(--color-primario);
+  outline: var(--contorno-foco);
   outline-offset: 2px;
 }
 
 .estado-cuenta__titulo {
-  font-size: var(--texto-titulo);
-  font-weight: 700;
+  font-size: var(--fuente-titulo-1);
+  font-weight: var(--peso-fuerte);
   line-height: 1.3;
 }
 
@@ -412,19 +401,19 @@ onMounted(async () => {
 }
 
 .estado-cuenta__nota {
-  font-size: var(--texto-secundario);
+  font-size: var(--fuente-secundario);
 }
 
 .estado-cuenta__estudiante {
   display: flex;
-  gap: var(--espacio-md);
+  gap: var(--espaciado-md);
   align-items: center;
-  padding: var(--espacio-lg);
+  padding: var(--espaciado-lg);
   background-color: var(--color-superficie);
   border: 1px solid var(--color-borde);
   border-left: 4px solid var(--color-primario);
-  border-radius: var(--radio-modal);
-  box-shadow: var(--sombra-tarjeta);
+  border-radius: var(--radio-md);
+  box-shadow: var(--sombra-sm);
 }
 
 .estado-cuenta__avatar {
@@ -432,46 +421,47 @@ onMounted(async () => {
   flex-shrink: 0;
   align-items: center;
   justify-content: center;
-  width: 48px;
-  height: 48px;
-  font-weight: 700;
+  width: var(--espaciado-5xl);
+  height: var(--espaciado-5xl);
+  font-weight: var(--peso-fuerte);
   color: var(--color-primario);
-  background-color: var(--color-primario-suave);
-  border-radius: 50%;
+  background-color: var(--color-primario-10);
+  border-radius: var(--radio-circulo);
 }
 
 .estado-cuenta__nombre {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--espacio-sm);
+  gap: var(--espaciado-sm);
   align-items: center;
-  font-size: var(--texto-subtitulo);
-  font-weight: 700;
+  font-size: var(--fuente-titulo-3);
+  font-weight: var(--peso-fuerte);
 }
 
 .estado-cuenta__chip {
-  padding: 2px var(--espacio-sm);
-  font-size: var(--texto-pequeno);
-  font-weight: 500;
+  padding: var(--espaciado-xs) var(--espaciado-sm);
+  font-size: var(--fuente-pequeno);
+  font-weight: var(--peso-enfasis);
   color: var(--color-primario);
-  background-color: var(--color-primario-suave);
-  border-radius: 999px;
+  background-color: var(--color-primario-10);
+  border-radius: var(--radio-pill);
 }
 
 .estado-cuenta__aviso {
   display: flex;
-  gap: var(--espacio-sm);
+  gap: var(--espaciado-sm);
   align-items: flex-start;
-  padding: var(--espacio-md) var(--espacio-lg);
-  background-color: color-mix(in srgb, var(--color-info) 7%, var(--color-superficie));
-  border: 1px solid color-mix(in srgb, var(--color-info) 30%, transparent);
-  border-radius: var(--radio);
+  padding: var(--espaciado-md) var(--espaciado-lg);
+  background-color: var(--color-info-10);
+  border: 1px solid var(--color-info-35);
+  border-left: 4px solid var(--color-info);
+  border-radius: var(--radio-sm);
 }
 
 .estado-cuenta__aviso svg {
   flex-shrink: 0;
-  width: 20px;
-  height: 20px;
+  width: var(--icono-md);
+  height: var(--icono-md);
   margin-top: 2px;
   color: var(--color-info);
 }
@@ -491,23 +481,25 @@ onMounted(async () => {
 }
 
 .estado-cuenta__historial-boton {
-  padding: var(--espacio-sm) var(--espacio-lg);
+  min-height: var(--alto-control);
+  padding: var(--espaciado-sm) var(--espaciado-lg);
   font: inherit;
-  font-size: var(--texto-secundario);
-  font-weight: 500;
+  font-size: var(--fuente-secundario);
+  font-weight: var(--peso-medio);
   color: var(--color-primario);
   background-color: var(--color-superficie);
-  border: 1px solid var(--color-borde);
-  border-radius: var(--radio);
+  border: 1px solid var(--color-primario);
+  border-radius: var(--radio-sm);
   cursor: pointer;
+  transition: background-color var(--transicion-hover) ease;
 }
 
 .estado-cuenta__historial-boton:hover {
-  background-color: var(--color-primario-suave);
+  background-color: var(--color-primario-10);
 }
 
 .estado-cuenta__historial-boton:focus-visible {
-  outline: 2px solid var(--color-primario);
+  outline: var(--contorno-foco);
   outline-offset: 2px;
 }
 

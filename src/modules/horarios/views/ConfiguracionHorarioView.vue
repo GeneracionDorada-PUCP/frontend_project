@@ -311,15 +311,17 @@ onMounted(async () => {
               :deshabilitado="!editable"
               @update:model-value="receso.duracionMin = Number($event)"
             />
-            <button
+            <BaseBoton
               class="quitar"
-              type="button"
-              :disabled="!editable"
+              variante="eliminar"
+              tamano="sm"
+              :deshabilitado="!editable"
               :aria-label="`Quitar receso ${indice + 1}`"
+              :icono="Trash2"
               @click="handleQuitarReceso(receso.clave)"
             >
-              <Trash2 aria-hidden="true" /><span>Quitar</span>
-            </button>
+              Quitar
+            </BaseBoton>
           </div>
           <p v-if="!hayConfiguracion && !store.cargando" class="estado-vacio">
             Aún no hay una jornada definida para {{ anioSeleccionado?.anio }}. Revise los valores

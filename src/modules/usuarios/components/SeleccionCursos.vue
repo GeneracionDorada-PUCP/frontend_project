@@ -67,7 +67,6 @@ function alternar(id: string): void {
   font-size: var(--texto-pequeno);
   font-weight: 700;
   color: var(--color-texto-secundario);
-  text-transform: uppercase;
   letter-spacing: 0.04em;
 }
 

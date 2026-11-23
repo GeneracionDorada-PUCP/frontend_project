@@ -64,14 +64,15 @@ onMounted(async () => {
 
 <template>
   <section class="realizar-pago">
-    <button
-      type="button"
+    <BaseBoton
+      variante="secundario"
+      tamano="sm"
       class="realizar-pago__volver"
+      :icono="ArrowLeft"
       @click="router.push({ name: 'apoderado-pago-detalle', params: { obligacionId } })"
     >
-      <ArrowLeft aria-hidden="true" />
       Volver al detalle
-    </button>
+    </BaseBoton>
 
     <header>
       <h1 class="realizar-pago__titulo">Realizar pago</h1>
@@ -187,9 +188,9 @@ onMounted(async () => {
 .realizar-pago {
   display: flex;
   flex-direction: column;
-  gap: var(--espacio-lg);
+  gap: var(--espaciado-lg);
   width: 100%;
-  max-width: 1240px;
+  max-width: var(--ancho-contenido-max);
   min-width: 0;
   margin-inline: auto;
   box-sizing: border-box;
@@ -197,12 +198,13 @@ onMounted(async () => {
 
 .realizar-pago__volver {
   display: inline-flex;
-  gap: var(--espacio-xs);
+  gap: var(--espaciado-xs);
   align-items: center;
   align-self: flex-start;
   padding: 0;
   font: inherit;
-  font-size: var(--texto-secundario);
+  font-size: var(--fuente-secundario);
+  font-weight: var(--peso-medio);
   color: var(--color-primario);
   cursor: pointer;
   background: none;
@@ -210,30 +212,30 @@ onMounted(async () => {
 }
 
 .realizar-pago__volver svg {
-  width: 16px;
-  height: 16px;
+  width: var(--icono-sm);
+  height: var(--icono-sm);
 }
 
 .realizar-pago__volver:focus-visible {
-  outline: 2px solid var(--color-primario);
+  outline: var(--contorno-foco);
   outline-offset: 2px;
 }
 
 .realizar-pago__titulo {
-  font-size: var(--texto-titulo);
-  font-weight: 700;
+  font-size: var(--fuente-titulo-1);
+  font-weight: var(--peso-fuerte);
   line-height: 1.3;
 }
 
 .realizar-pago__subtitulo {
-  font-size: var(--texto-secundario);
+  font-size: var(--fuente-secundario);
   color: var(--color-texto-secundario);
 }
 
 .realizar-pago__columnas {
   display: grid;
   grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
-  gap: var(--espacio-lg);
+  gap: var(--espaciado-lg);
   align-items: start;
 }
 
@@ -246,46 +248,46 @@ onMounted(async () => {
 .realizar-pago__tarjeta {
   display: flex;
   flex-direction: column;
-  gap: var(--espacio-lg);
-  padding: var(--espacio-xl);
+  gap: var(--espaciado-lg);
+  padding: var(--espaciado-xl);
   background-color: var(--color-superficie);
   border: 1px solid var(--color-borde);
-  border-radius: var(--radio-modal);
-  box-shadow: var(--sombra-tarjeta);
+  border-radius: var(--radio-md);
+  box-shadow: var(--sombra-sm);
 }
 
 .realizar-pago__tarjeta-encabezado {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--espacio-sm);
+  gap: var(--espaciado-sm);
   align-items: center;
   justify-content: space-between;
 }
 
 .realizar-pago__subtitulo-tarjeta {
   display: flex;
-  gap: var(--espacio-sm);
+  gap: var(--espaciado-sm);
   align-items: center;
-  font-size: var(--texto-subtitulo);
-  font-weight: 700;
+  font-size: var(--fuente-titulo-3);
+  font-weight: var(--peso-fuerte);
 }
 
 .realizar-pago__subtitulo-tarjeta svg {
-  width: 20px;
-  height: 20px;
+  width: var(--icono-md);
+  height: var(--icono-md);
   color: var(--color-primario);
 }
 
 .realizar-pago__resumen {
   display: grid;
-  gap: var(--espacio-sm);
+  gap: var(--espaciado-sm);
   margin: 0;
-  font-size: var(--texto-secundario);
+  font-size: var(--fuente-secundario);
 }
 
 .realizar-pago__resumen div {
   display: flex;
-  gap: var(--espacio-md);
+  gap: var(--espaciado-md);
   justify-content: space-between;
 }
 
@@ -295,13 +297,13 @@ onMounted(async () => {
 
 .realizar-pago__resumen dd {
   margin: 0;
-  font-weight: 500;
+  font-weight: var(--peso-medio);
   text-align: right;
 }
 
 .realizar-pago__resumen .realizar-pago__separador {
-  padding-top: var(--espacio-md);
-  margin-top: var(--espacio-sm);
+  padding-top: var(--espaciado-md);
+  margin-top: var(--espaciado-sm);
   border-top: 1px solid var(--color-borde);
 }
 
@@ -312,38 +314,38 @@ onMounted(async () => {
 
 .realizar-pago__resumen .realizar-pago__total {
   align-items: baseline;
-  padding-top: var(--espacio-md);
-  margin-top: var(--espacio-sm);
+  padding-top: var(--espaciado-md);
+  margin-top: var(--espaciado-sm);
   border-top: 1px solid var(--color-borde);
 }
 
 .realizar-pago__total dt {
-  font-size: var(--texto-normal);
-  font-weight: 700;
+  font-size: var(--fuente-cuerpo);
+  font-weight: var(--peso-fuerte);
   color: var(--color-texto);
 }
 
 .realizar-pago__total dd {
-  font-size: var(--texto-titulo);
-  font-weight: 700;
+  font-size: var(--fuente-titulo-1);
+  font-weight: var(--peso-fuerte);
   color: var(--color-primario);
   white-space: nowrap;
 }
 
 .realizar-pago__marcas {
   display: flex;
-  gap: var(--espacio-xs);
+  gap: var(--espaciado-xs);
   padding: 0;
   margin: 0;
   list-style: none;
 }
 
 .realizar-pago__marcas li {
-  padding: 2px var(--espacio-sm);
-  font-size: var(--texto-pequeno);
-  font-weight: 700;
+  padding: 2px var(--espaciado-sm);
+  font-size: var(--fuente-pequeno);
+  font-weight: var(--peso-fuerte);
   border: 1px solid currentcolor;
-  border-radius: var(--radio);
+  border-radius: var(--radio-sm);
 }
 
 .realizar-pago__marca--visa {
@@ -360,26 +362,26 @@ onMounted(async () => {
 
 .realizar-pago__pasos {
   display: grid;
-  gap: var(--espacio-sm);
-  padding-left: var(--espacio-xl);
+  gap: var(--espaciado-sm);
+  padding-left: var(--espaciado-xl);
   margin: 0;
-  font-size: var(--texto-secundario);
+  font-size: var(--fuente-secundario);
 }
 
 .realizar-pago__seguridad {
   display: flex;
-  gap: var(--espacio-sm);
-  padding: var(--espacio-md);
-  font-size: var(--texto-pequeno);
-  background-color: var(--color-primario-suave);
-  border: 1px solid color-mix(in srgb, var(--color-primario) 20%, transparent);
-  border-radius: var(--radio);
+  gap: var(--espaciado-sm);
+  padding: var(--espaciado-md);
+  font-size: var(--fuente-pequeno);
+  background-color: var(--color-primario-10);
+  border: 1px solid var(--color-primario-35);
+  border-radius: var(--radio-sm);
 }
 
 .realizar-pago__seguridad svg {
   flex-shrink: 0;
-  width: 18px;
-  height: 18px;
+  width: var(--icono-md);
+  height: var(--icono-md);
   color: var(--color-primario);
 }
 

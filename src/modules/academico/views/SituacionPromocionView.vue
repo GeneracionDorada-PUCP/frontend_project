@@ -9,7 +9,6 @@ import {
   Check,
   CheckCircle2,
   ChevronDown,
-  ChevronRight,
   ChevronUp,
   FileText,
   Globe,
@@ -22,6 +21,10 @@ import {
   XCircle,
 } from '@lucide/vue';
 import PageHeader from '@/shared/components/layout/PageHeader.vue';
+import BaseCard from '@/shared/components/data/BaseCard.vue';
+import BaseCardKPI from '@/shared/components/data/BaseCardKPI.vue';
+import BaseTabla from '@/shared/components/data/BaseTabla.vue';
+import BaseAvatar from '@/shared/components/data/BaseAvatar.vue';
 import { usePromocionStore } from '../stores/promocionStore';
 import type { AreaPromocion, SituacionAcademica, SituacionPromocion } from '../types/Promocion';
 
@@ -111,7 +114,6 @@ const nominaFiltrada = computed(() => {
 });
 
 // Paginación sobre la nómina filtrada
-const totalPaginas = computed(() => Math.max(1, Math.ceil(nominaFiltrada.value.length / elementosPorPagina)));
 const nominaPaginada = computed(() => {
   const inicio = (paginaActual.value - 1) * elementosPorPagina;
   return nominaFiltrada.value.slice(inicio, inicio + elementosPorPagina);
@@ -387,196 +389,178 @@ const fechaCalculoFormateada = computed(() => {
       </div>
     </div>
 
-    <!-- Tarjetas de Resumen KPI -->
+    <!-- Tarjetas de Resumen KPI con BaseCardKPI -->
     <div class="promocion__kpi-grid">
       <!-- Promovidos -->
-      <article class="promocion__kpi-card" :class="{ 'promocion__kpi-card--seleccionado': filtroRapido === 'TODOS' }"
-        @click="cambiarFiltroRapido('TODOS')">
-        <div class="promocion__kpi-icono promocion__kpi-icono--promovido">
-          <Check :size="18" :stroke-width="3" />
-        </div>
-        <div class="promocion__kpi-info">
-          <span class="promocion__kpi-label">PROMOVIDOS</span>
-          <strong class="promocion__kpi-valor">
-            {{ kpis.promovidos.cantidad }}
-            <span class="promocion__kpi-porcentaje">({{ kpis.promovidos.porcentaje }}%)</span>
-          </strong>
-        </div>
-        <ChevronRight :size="18" class="promocion__kpi-flecha" />
-      </article>
+      <BaseCardKPI
+        etiqueta="Promovidos"
+        :valor="kpis.promovidos.cantidad"
+        :pie="`(${kpis.promovidos.porcentaje}%)`"
+        :icono="Check"
+        clicable
+        class="promocion__kpi-card"
+        :class="{ 'promocion__kpi-card--seleccionado': filtroRapido === 'TODOS' }"
+        @click="cambiarFiltroRapido('TODOS')"
+      />
 
-      <!-- Requieren recuperación -->
-      <article class="promocion__kpi-card promocion__kpi-card--alerta"
+      <!-- Requieren recuperación (Semántica: advertencia) -->
+      <BaseCardKPI
+        etiqueta="Requieren recuperación"
+        :valor="kpis.recuperacion.cantidad"
+        :pie="`(${kpis.recuperacion.porcentaje}%)`"
+        :icono="AlertCircle"
+        tono-icono="advertencia"
+        clicable
+        class="promocion__kpi-card promocion__kpi-card--alerta"
         :class="{ 'promocion__kpi-card--seleccionado': filtroRapido === 'RECUPERACION' }"
-        @click="cambiarFiltroRapido('RECUPERACION')">
-        <div class="promocion__kpi-icono promocion__kpi-icono--recuperacion">
-          <AlertCircle :size="18" />
-        </div>
-        <div class="promocion__kpi-info">
-          <span class="promocion__kpi-label">REQUIEREN RECUPERACIÓN</span>
-          <strong class="promocion__kpi-valor">
-            {{ kpis.recuperacion.cantidad }}
-            <span class="promocion__kpi-porcentaje">({{ kpis.recuperacion.porcentaje }}%)</span>
-          </strong>
-        </div>
-        <ChevronRight :size="18" class="promocion__kpi-flecha" />
-      </article>
+        @click="cambiarFiltroRapido('RECUPERACION')"
+      />
 
-      <!-- Permanecen en el grado -->
-      <article class="promocion__kpi-card"
+      <!-- Permanecen en el grado (Semántica: error) -->
+      <BaseCardKPI
+        etiqueta="Permanecen en el grado"
+        :valor="kpis.permanece.cantidad"
+        :pie="`(${kpis.permanece.porcentaje}%)`"
+        :icono="XCircle"
+        tono-icono="error"
+        clicable
+        class="promocion__kpi-card"
         :class="{ 'promocion__kpi-card--seleccionado': filtroRapido === 'PERMANENCIA' }"
-        @click="cambiarFiltroRapido('PERMANENCIA')">
-        <div class="promocion__kpi-icono promocion__kpi-icono--permanece">
-          <XCircle :size="18" />
-        </div>
-        <div class="promocion__kpi-info">
-          <span class="promocion__kpi-label">PERMANECEN EN EL GRADO</span>
-          <strong class="promocion__kpi-valor">
-            {{ kpis.permanece.cantidad }}
-            <span class="promocion__kpi-porcentaje">({{ kpis.permanece.porcentaje }}%)</span>
-          </strong>
-        </div>
-        <ChevronRight :size="18" class="promocion__kpi-flecha" />
-      </article>
+        @click="cambiarFiltroRapido('PERMANENCIA')"
+      />
 
-      <!-- Pendientes de validación -->
-      <article class="promocion__kpi-card"
+      <!-- Pendientes de validación (Estándar: primario) -->
+      <BaseCardKPI
+        etiqueta="Pendientes de validación"
+        :valor="kpis.pendientes.cantidad"
+        :pie="`(${kpis.pendientes.porcentaje}%)`"
+        :icono="FileText"
+        tono-icono="primario"
+        clicable
+        class="promocion__kpi-card"
         :class="{ 'promocion__kpi-card--seleccionado': filtroRapido === 'PENDIENTES' }"
-        @click="cambiarFiltroRapido('PENDIENTES')">
-        <div class="promocion__kpi-icono promocion__kpi-icono--pendiente">
-          <FileText :size="18" />
-        </div>
-        <div class="promocion__kpi-info">
-          <span class="promocion__kpi-label">PENDIENTES DE VALIDACIÓN</span>
-          <strong class="promocion__kpi-valor">
-            {{ kpis.pendientes.cantidad }}
-            <span class="promocion__kpi-porcentaje">({{ kpis.pendientes.porcentaje }}%)</span>
-          </strong>
-        </div>
-        <ChevronRight :size="18" class="promocion__kpi-flecha" />
-      </article>
+        @click="cambiarFiltroRapido('PENDIENTES')"
+      />
     </div>
 
     <!-- Contenido Principal: Nómina a la izquierda, Detalle a la derecha -->
     <div class="promocion__cuerpo-grid">
-      <!-- PANEL IZQUIERDO: Nómina de Matrícula -->
-      <div class="academico-panel promocion__panel-nomina">
-        <div class="promocion__nomina-header">
-          <div class="promocion__nomina-titulo-grupo">
-            <h2>Nómina de matricula</h2>
-            <span class="promocion__badge-contador">{{ totalEstudiantes }} estudiantes</span>
+      <!-- PANEL IZQUIERDO: Nómina de Matrícula con BaseTabla -->
+      <BaseTabla
+        class="promocion__panel-nomina"
+        :columnas="[
+          { clave: 'estudiante', titulo: 'ESTUDIANTE' },
+          { clave: 'codigo', titulo: 'CÓDIGO MATRÍCULA' },
+          { clave: 'situacion', titulo: 'SITUACIÓN ACADÉMICA' },
+          { clave: 'estadoCalculo', titulo: 'ESTADO CÁLCULO' },
+          { clave: 'accion', titulo: 'ACCIÓN', alineacion: 'derecha' },
+        ]"
+        :datos="nominaPaginada"
+        :cargando="store.cargando"
+        clave-fila="matriculaId"
+        :pagina="paginaActual"
+        :total="nominaFiltrada.length"
+        :tamano-pagina="elementosPorPagina"
+        @update:pagina="(p) => (paginaActual = p)"
+      >
+        <template #toolbar>
+          <div class="promocion__nomina-header">
+            <div class="promocion__nomina-titulo-grupo">
+              <h2>Nómina de matrícula</h2>
+              <span class="promocion__badge-contador">{{ totalEstudiantes }} estudiantes</span>
+            </div>
+
+            <!-- Filtros rápidos de nómina -->
+            <div class="promocion__filtros-rapidos">
+              <span class="promocion__filtros-rapidos-label">Filtro:</span>
+              <button
+                type="button"
+                :class="['promocion__pill-filtro', { 'promocion__pill-filtro--activo': filtroRapido === 'TODOS' }]"
+                @click="cambiarFiltroRapido('TODOS')"
+              >
+                Todos ({{ totalEstudiantes }})
+              </button>
+              <button
+                type="button"
+                :class="['promocion__pill-filtro', { 'promocion__pill-filtro--activo': filtroRapido === 'RECUPERACION' }]"
+                @click="cambiarFiltroRapido('RECUPERACION')"
+              >
+                Recuperación ({{ kpis.recuperacion.cantidad }})
+              </button>
+              <button
+                type="button"
+                :class="['promocion__pill-filtro', { 'promocion__pill-filtro--activo': filtroRapido === 'PERMANENCIA' }]"
+                @click="cambiarFiltroRapido('PERMANENCIA')"
+              >
+                Permanencia ({{ kpis.permanece.cantidad }})
+              </button>
+            </div>
           </div>
+        </template>
 
-          <!-- Filtros rápidos de nómina -->
-          <div class="promocion__filtros-rapidos">
-            <span class="promocion__filtros-rapidos-label">Filtro:</span>
-            <button type="button"
-              :class="['promocion__pill-filtro', { 'promocion__pill-filtro--activo': filtroRapido === 'TODOS' }]"
-              @click="cambiarFiltroRapido('TODOS')">
-              Todos ({{ totalEstudiantes }})
-            </button>
-            <button type="button"
-              :class="['promocion__pill-filtro', { 'promocion__pill-filtro--activo': filtroRapido === 'RECUPERACION' }]"
-              @click="cambiarFiltroRapido('RECUPERACION')">
-              Recuperación ({{ kpis.recuperacion.cantidad }})
-            </button>
-            <button type="button"
-              :class="['promocion__pill-filtro', { 'promocion__pill-filtro--activo': filtroRapido === 'PERMANENCIA' }]"
-              @click="cambiarFiltroRapido('PERMANENCIA')">
-              Permanencia ({{ kpis.permanece.cantidad }})
-            </button>
-          </div>
-        </div>
+        <template #row="{ fila }">
+          <tr
+            :class="{ 'promocion__fila--seleccionada': (fila as any).matriculaId === seleccion?.matriculaId }"
+            @click="seleccionarEstudiante(fila as any)"
+          >
+            <!-- Estudiante: Avatar 40px + Nombre + Grado/Sección -->
+            <td>
+              <div class="promocion__estudiante-celda">
+                <BaseAvatar :nombre="(fila as any).estudiante.nombre" tamano="md" />
+                <div class="promocion__estudiante-datos">
+                  <strong class="promocion__estudiante-nombre">{{ (fila as any).estudiante.nombre }}</strong>
+                  <small class="promocion__estudiante-grado">{{ (fila as any).grado }} - {{ (fila as any).seccion }}</small>
+                </div>
+              </div>
+            </td>
 
-        <p v-if="store.cargando" class="promocion__cargando-texto">
-          Determinando situaciones académicas…
-        </p>
+            <!-- Código -->
+            <td class="promocion__codigo-celda">{{ (fila as any).estudiante.codigo }}</td>
 
-        <div v-else class="promocion__tabla-wrapper">
-          <table class="promocion__tabla">
-            <thead>
-              <tr>
-                <th>ESTUDIANTE</th>
-                <th>CÓDIGO MATRÍCULA</th>
-                <th>SITUACIÓN ACADÉMICA</th>
-                <th>ESTADO CÁLCULO</th>
-                <th class="promocion__th-accion">ACCIÓN</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr v-for="fila in nominaPaginada" :key="fila.matriculaId"
-                :class="{ 'promocion__fila--seleccionada': fila.matriculaId === seleccion?.matriculaId }"
-                @click="seleccionarEstudiante(fila)">
-                <!-- Estudiante -->
-                <td>
-                  <strong class="promocion__estudiante-nombre">{{ fila.estudiante.nombre }}</strong>
-                  <small class="promocion__estudiante-grado">{{ fila.grado }} - {{ fila.seccion }}</small>
-                </td>
+            <!-- Situación -->
+            <td>
+              <span :class="['promocion__badge-situacion', `promocion__badge-situacion--${(fila as any).situacion}`]">
+                <span class="promocion__badge-dot"></span>
+                {{ etiquetas[(fila as any).situacion as SituacionPromocion] }}
+              </span>
+            </td>
 
-                <!-- Código -->
-                <td class="promocion__codigo-celda">{{ fila.estudiante.codigo }}</td>
+            <!-- Estado Cálculo -->
+            <td>
+              <span v-if="(fila as any).situacion !== 'PENDIENTE_VALIDACION'" class="promocion__estado-calculo promocion__estado-calculo--completo">
+                <CheckCircle2 :size="15" />
+                <span>Completo</span>
+              </span>
+              <span v-else class="promocion__estado-calculo promocion__estado-calculo--pendiente">
+                <AlertCircle :size="15" />
+                <span>Pendiente</span>
+              </span>
+            </td>
 
-                <!-- Situación -->
-                <td>
-                  <span :class="['promocion__badge-situacion', `promocion__badge-situacion--${fila.situacion}`]">
-                    <span class="promocion__badge-dot"></span>
-                    {{ etiquetas[fila.situacion] }}
-                  </span>
-                </td>
-
-                <!-- Estado Cálculo -->
-                <td>
-                  <span v-if="fila.situacion !== 'PENDIENTE_VALIDACION'"
-                    class="promocion__estado-calculo promocion__estado-calculo--completo">
-                    <CheckCircle2 :size="15" />
-                    <span>Completo</span>
-                  </span>
-                  <span v-else class="promocion__estado-calculo promocion__estado-calculo--pendiente">
-                    <AlertCircle :size="15" />
-                    <span>Pendiente</span>
-                  </span>
-                </td>
-
-                <!-- Acción -->
-                <td class="promocion__td-accion">
-                  <button v-if="fila.matriculaId === seleccion?.matriculaId" type="button"
-                    class="promocion__btn-seleccionado">
-                    Seleccionado →
-                  </button>
-                  <button v-else type="button" class="promocion__btn-ver-detalle"
-                    @click.stop="seleccionarEstudiante(fila)">
-                    Ver detalle >
-                  </button>
-                </td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-
-        <!-- Paginación -->
-        <div class="promocion__paginacion">
-          <span class="promocion__paginacion-resumen">
-            Mostrando {{ nominaPaginada.length }} de {{ nominaFiltrada.length }} estudiantes
-          </span>
-          <div class="promocion__paginacion-controles">
-            <button type="button" class="promocion__pag-btn" :disabled="paginaActual <= 1" @click="paginaActual--">
-              Anterior
-            </button>
-            <button v-for="pag in totalPaginas" :key="pag" type="button"
-              :class="['promocion__pag-btn', 'promocion__pag-num', { 'promocion__pag-btn--activo': pag === paginaActual }]"
-              @click="paginaActual = pag">
-              {{ pag }}
-            </button>
-            <button type="button" class="promocion__pag-btn" :disabled="paginaActual >= totalPaginas"
-              @click="paginaActual++">
-              Siguiente
-            </button>
-          </div>
-        </div>
-      </div>
+            <!-- Acción -->
+            <td class="promocion__td-accion">
+              <button
+                v-if="(fila as any).matriculaId === seleccion?.matriculaId"
+                type="button"
+                class="promocion__btn-seleccionado"
+              >
+                Seleccionado →
+              </button>
+              <button
+                v-else
+                type="button"
+                class="promocion__btn-ver-detalle"
+                @click.stop="seleccionarEstudiante(fila as any)"
+              >
+                Ver detalle >
+              </button>
+            </td>
+          </tr>
+        </template>
+      </BaseTabla>
 
       <!-- PANEL DERECHO: Detalle de Situación Académica -->
-      <aside v-if="seleccion" id="ficha-promocion" class="academico-panel promocion__panel-detalle">
+      <BaseCard v-if="seleccion" id="ficha-promocion" class="promocion__panel-detalle promocion__panel-detalle--tintado">
         <!-- Barra superior del detalle -->
         <div class="promocion__detalle-topbar">
           <div class="promocion__detalle-topbar-titulo">
@@ -586,9 +570,13 @@ const fechaCalculoFormateada = computed(() => {
             <h3>Detalle de situación académica</h3>
           </div>
           <div class="promocion__detalle-topbar-acciones" data-html2canvas-ignore>
-            <button type="button" class="promocion__btn-actualizar"
+            <button
+              type="button"
+              class="promocion__btn-actualizar"
               :disabled="actualizandoEstudiante || procesandoDecision"
-              title="Actualizar notas y situación del estudiante" @click="handleActualizarEstudiante">
+              title="Actualizar notas y situación del estudiante"
+              @click="handleActualizarEstudiante"
+            >
               <RefreshCw :size="14" :class="{ 'promocion__icono--girando': actualizandoEstudiante }" />
               <span>{{ actualizandoEstudiante ? 'Actualizando…' : 'Actualizar datos' }}</span>
             </button>
@@ -777,7 +765,7 @@ const fechaCalculoFormateada = computed(() => {
             </strong>
           </span>
         </div>
-      </aside>
+      </BaseCard>
     </div>
   </section>
 </template>
@@ -813,17 +801,26 @@ const fechaCalculoFormateada = computed(() => {
 .promocion__select {
   height: 40px;
   padding: 0 12px;
-  background: white;
-  border: 1px solid var(--color-borde);
-  border-radius: var(--radio);
-  font-size: 13.5px;
+  background-color: var(--color-fondo);
+  border: 1px solid var(--color-borde-campo);
+  border-radius: var(--radio-sm);
+  font-size: var(--fuente-secundario);
   color: var(--color-texto);
   cursor: pointer;
+  transition:
+    background-color var(--transicion-foco),
+    border-color var(--transicion-foco);
+}
+
+.promocion__select:hover {
+  border-color: var(--color-primario-35);
 }
 
 .promocion__select:focus {
   outline: none;
+  background-color: var(--color-superficie);
   border-color: var(--color-primario);
+  box-shadow: var(--anillo-foco);
 }
 
 .promocion__buscador {
@@ -832,18 +829,26 @@ const fechaCalculoFormateada = computed(() => {
   gap: 8px;
   height: 40px;
   padding: 0 12px;
-  background: white;
-  border: 1px solid var(--color-borde);
-  border-radius: var(--radio);
+  background-color: var(--color-fondo);
+  border: 1px solid var(--color-borde-campo);
+  border-radius: var(--radio-sm);
+  transition:
+    background-color var(--transicion-foco),
+    border-color var(--transicion-foco);
+}
+
+.promocion__buscador:hover {
+  border-color: var(--color-primario-35);
 }
 
 .promocion__buscador:focus-within {
+  background-color: var(--color-superficie);
   border-color: var(--color-primario);
-  box-shadow: 0 0 0 2px rgba(30, 64, 175, 0.1);
+  box-shadow: var(--anillo-foco);
 }
 
 .promocion__buscador-icono {
-  color: #94a3b8;
+  color: var(--color-deshabilitado-texto);
   flex-shrink: 0;
 }
 
@@ -851,26 +856,26 @@ const fechaCalculoFormateada = computed(() => {
   width: 100%;
   border: none;
   outline: none;
-  font-size: 13.5px;
+  font-size: var(--fuente-secundario);
   color: var(--color-texto);
   background: transparent;
 }
 
 .promocion__buscador input::placeholder {
-  color: #94a3b8;
+  color: var(--color-deshabilitado-texto);
 }
 
 .promocion__subfiltros-fila {
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  border-top: 1px solid #f1f5f9;
+  border-top: 1px solid var(--color-superficie-neutra);
   padding-top: 10px;
 }
 
 .promocion__total-label {
-  font-size: 12.5px;
-  color: #64748b;
+  font-size: var(--fuente-pequeno);
+  color: var(--color-texto-secundario);
 }
 
 /* ==========================================================================
@@ -879,32 +884,11 @@ const fechaCalculoFormateada = computed(() => {
 .promocion__kpi-grid {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
-  gap: 14px;
-}
-
-.promocion__kpi-card {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  padding: 14px 18px;
-  background: white;
-  border: 1px solid #e2e8f0;
-  border-radius: 12px;
-  cursor: pointer;
-  transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
-}
-
-.promocion__kpi-card:hover {
-  transform: translateY(-1px);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.04);
-}
-
-.promocion__kpi-card--alerta {
-  border-color: #fde68a;
+  gap: var(--espaciado-xl);
 }
 
 .promocion__kpi-card--seleccionado {
-  box-shadow: 0 0 0 2px var(--color-primario);
+  box-shadow: 0 0 0 2px var(--color-primario) !important;
 }
 
 .promocion__kpi-icono {
@@ -913,28 +897,28 @@ const fechaCalculoFormateada = computed(() => {
   justify-content: center;
   width: 36px;
   height: 36px;
-  border-radius: 50%;
+  border-radius: var(--radio-circulo);
   flex-shrink: 0;
 }
 
 .promocion__kpi-icono--promovido {
-  background: #dcfce7;
-  color: #16a34a;
+  background: var(--color-exito-15);
+  color: var(--color-exito);
 }
 
 .promocion__kpi-icono--recuperacion {
-  background: #fef9c3;
-  color: #ca8a04;
+  background: var(--color-advertencia-15);
+  color: var(--color-advertencia-texto);
 }
 
 .promocion__kpi-icono--permanece {
-  background: #fee2e2;
-  color: #dc2626;
+  background: var(--color-error-15);
+  color: var(--color-error);
 }
 
 .promocion__kpi-icono--pendiente {
-  background: #e0e7ff;
-  color: #4f46e5;
+  background: var(--color-info-15);
+  color: var(--color-info);
 }
 
 .promocion__kpi-info {
@@ -944,27 +928,26 @@ const fechaCalculoFormateada = computed(() => {
 }
 
 .promocion__kpi-label {
-  font-size: 11px;
+  font-size: var(--fuente-pequeno);
   font-weight: 700;
-  letter-spacing: 0.4px;
-  color: #64748b;
+  color: var(--color-texto-secundario);
 }
 
 .promocion__kpi-valor {
-  font-size: 20px;
+  font-size: var(--fuente-titulo-2);
   font-weight: 700;
-  color: #0f172a;
+  color: var(--color-texto);
 }
 
 .promocion__kpi-porcentaje {
-  font-size: 12.5px;
+  font-size: var(--fuente-pequeno);
   font-weight: 500;
-  color: #64748b;
+  color: var(--color-texto-secundario);
   margin-left: 4px;
 }
 
 .promocion__kpi-flecha {
-  color: #cbd5e1;
+  color: var(--color-borde-campo);
 }
 
 /* ==========================================================================
@@ -981,7 +964,19 @@ const fechaCalculoFormateada = computed(() => {
    Panel Izquierdo: Nómina de Matrícula
    ========================================================================== */
 .promocion__panel-nomina {
-  padding: 20px;
+  /* Envoltorio provisto por BaseTabla */
+}
+
+.promocion__estudiante-celda {
+  display: flex;
+  align-items: center;
+  gap: var(--espaciado-md);
+}
+
+.promocion__estudiante-datos {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
 }
 
 .promocion__nomina-header {
@@ -1000,19 +995,19 @@ const fechaCalculoFormateada = computed(() => {
 }
 
 .promocion__nomina-titulo-grupo h2 {
-  font-size: 17px;
+  font-size: var(--fuente-titulo-3);
   font-weight: 700;
-  color: #0f172a;
+  color: var(--color-texto);
   margin: 0;
 }
 
 .promocion__badge-contador {
   display: inline-flex;
   padding: 3px 8px;
-  border-radius: 999px;
-  background: #e0e7ff;
-  color: #3730a3;
-  font-size: 11.5px;
+  border-radius: var(--radio-pill);
+  background: var(--color-info-15);
+  color: var(--color-info);
+  font-size: var(--fuente-pequeno);
   font-weight: 600;
 }
 
@@ -1023,37 +1018,37 @@ const fechaCalculoFormateada = computed(() => {
 }
 
 .promocion__filtros-rapidos-label {
-  font-size: 12px;
-  color: #64748b;
+  font-size: var(--fuente-pequeno);
+  color: var(--color-texto-secundario);
   margin-right: 2px;
 }
 
 .promocion__pill-filtro {
   padding: 4px 10px;
-  border-radius: 6px;
-  font-size: 12px;
+  border-radius: var(--radio-sm);
+  font-size: var(--fuente-pequeno);
   font-weight: 500;
-  border: 1px solid #e2e8f0;
-  background: white;
-  color: #475569;
+  border: 1px solid var(--color-borde);
+  background: var(--color-superficie);
+  color: var(--color-icono-utilitario);
   cursor: pointer;
   transition: all 0.15s ease;
 }
 
 .promocion__pill-filtro:hover {
-  background: #f8fafc;
+  background: var(--color-fondo);
 }
 
 .promocion__pill-filtro--activo {
-  background: #1e3a8a;
-  color: white;
-  border-color: #1e3a8a;
+  background: var(--color-secundario);
+  color: var(--color-superficie);
+  border-color: var(--color-secundario);
 }
 
 .promocion__cargando-texto {
   padding: 30px;
   text-align: center;
-  color: #64748b;
+  color: var(--color-texto-secundario);
 }
 
 .promocion__tabla-wrapper {
@@ -1068,11 +1063,10 @@ const fechaCalculoFormateada = computed(() => {
 .promocion__tabla th {
   padding: 10px 8px;
   text-align: left;
-  font-size: 11px;
+  font-size: var(--fuente-pequeno);
   font-weight: 700;
-  letter-spacing: 0.5px;
-  color: #64748b;
-  border-bottom: 1px solid #e2e8f0;
+  color: var(--color-texto-secundario);
+  border-bottom: 1px solid var(--color-borde);
   background: transparent;
 }
 
@@ -1082,32 +1076,32 @@ const fechaCalculoFormateada = computed(() => {
 
 .promocion__tabla td {
   padding: 13px 8px;
-  font-size: 13px;
-  border-bottom: 1px solid #f1f5f9;
+  font-size: var(--fuente-secundario);
+  border-bottom: 1px solid var(--color-superficie-neutra);
   vertical-align: middle;
 }
 
 .promocion__fila--seleccionada {
-  background: #f0f7ff;
+  background: var(--color-primario-10);
 }
 
 .promocion__estudiante-nombre {
   display: block;
-  font-size: 13.5px;
+  font-size: var(--fuente-secundario);
   font-weight: 600;
-  color: #0f172a;
+  color: var(--color-texto);
 }
 
 .promocion__estudiante-grado {
   display: block;
-  font-size: 12px;
-  color: #64748b;
+  font-size: var(--fuente-pequeno);
+  color: var(--color-texto-secundario);
   margin-top: 2px;
 }
 
 .promocion__codigo-celda {
-  font-size: 12.5px;
-  color: #64748b;
+  font-size: var(--fuente-pequeno);
+  color: var(--color-texto-secundario);
   font-family: inherit;
 }
 
@@ -1117,8 +1111,8 @@ const fechaCalculoFormateada = computed(() => {
   align-items: center;
   gap: 6px;
   padding: 4px 10px;
-  border-radius: 999px;
-  font-size: 12px;
+  border-radius: var(--radio-pill);
+  font-size: var(--fuente-pequeno);
   font-weight: 600;
   white-space: nowrap;
 }
@@ -1126,23 +1120,23 @@ const fechaCalculoFormateada = computed(() => {
 .promocion__badge-dot {
   width: 6px;
   height: 6px;
-  border-radius: 50%;
+  border-radius: var(--radio-circulo);
   background: currentColor;
 }
 
 .promocion__badge-situacion--PROMOVIDO {
-  background: #dcfce7;
-  color: #15803d;
+  background: var(--color-exito-15);
+  color: var(--color-exito);
 }
 
 .promocion__badge-situacion--REQUIERE_RECUPERACION {
-  background: #fef3c7;
-  color: #b45309;
+  background: var(--color-advertencia-15);
+  color: var(--color-advertencia-texto);
 }
 
 .promocion__badge-situacion--PERMANECE {
-  background: #fee2e2;
-  color: #b91c1c;
+  background: var(--color-error-15);
+  color: var(--color-error);
 }
 
 .promocion__badge-situacion--NO_PROMOVIDO {
@@ -1151,8 +1145,8 @@ const fechaCalculoFormateada = computed(() => {
 }
 
 .promocion__badge-situacion--PENDIENTE_VALIDACION {
-  background: #e0e7ff;
-  color: #4338ca;
+  background: var(--color-info-15);
+  color: var(--color-info);
 }
 
 /* Estado Cálculo */
@@ -1160,16 +1154,16 @@ const fechaCalculoFormateada = computed(() => {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  font-size: 12.5px;
+  font-size: var(--fuente-pequeno);
   font-weight: 500;
 }
 
 .promocion__estado-calculo--completo {
-  color: #15803d;
+  color: var(--color-exito);
 }
 
 .promocion__estado-calculo--pendiente {
-  color: #b45309;
+  color: var(--color-advertencia-texto);
 }
 
 /* Acciones en tabla */
@@ -1182,10 +1176,10 @@ const fechaCalculoFormateada = computed(() => {
   display: inline-flex;
   align-items: center;
   padding: 6px 12px;
-  border-radius: 6px;
-  background: #e2e8f0;
-  color: #1e293b;
-  font-size: 12px;
+  border-radius: var(--radio-sm);
+  background: var(--color-borde);
+  color: var(--color-texto);
+  font-size: var(--fuente-pequeno);
   font-weight: 600;
   border: none;
   cursor: default;
@@ -1195,10 +1189,10 @@ const fechaCalculoFormateada = computed(() => {
   display: inline-flex;
   align-items: center;
   padding: 6px 12px;
-  border-radius: 6px;
+  border-radius: var(--radio-sm);
   background: transparent;
-  color: #475569;
-  font-size: 12px;
+  color: var(--color-icono-utilitario);
+  font-size: var(--fuente-pequeno);
   font-weight: 500;
   border: none;
   cursor: pointer;
@@ -1216,12 +1210,12 @@ const fechaCalculoFormateada = computed(() => {
   justify-content: space-between;
   margin-top: 16px;
   padding-top: 12px;
-  border-top: 1px solid #f1f5f9;
+  border-top: 1px solid var(--color-superficie-neutra);
 }
 
 .promocion__paginacion-resumen {
-  font-size: 12.5px;
-  color: #64748b;
+  font-size: var(--fuente-pequeno);
+  color: var(--color-texto-secundario);
 }
 
 .promocion__paginacion-controles {
@@ -1232,12 +1226,12 @@ const fechaCalculoFormateada = computed(() => {
 
 .promocion__pag-btn {
   padding: 5px 10px;
-  border-radius: 6px;
-  font-size: 12.5px;
+  border-radius: var(--radio-sm);
+  font-size: var(--fuente-pequeno);
   font-weight: 500;
-  border: 1px solid #e2e8f0;
-  background: white;
-  color: #334155;
+  border: 1px solid var(--color-borde);
+  background: var(--color-superficie);
+  color: var(--color-texto);
   cursor: pointer;
 }
 
@@ -1252,20 +1246,26 @@ const fechaCalculoFormateada = computed(() => {
 }
 
 .promocion__pag-btn--activo {
-  background: #1e3a8a;
-  border-color: #1e3a8a;
-  color: white;
+  background: var(--color-secundario);
+  border-color: var(--color-secundario);
+  color: var(--color-superficie);
 }
 
 /* ==========================================================================
    Panel Derecho: Detalle de Situación Académica
    ========================================================================== */
 .promocion__panel-detalle {
-  padding: 20px;
   display: flex;
   flex-direction: column;
   gap: 14px;
-  border: 1px solid #e2e8f0;
+}
+
+.promocion__panel-detalle--tintado {
+  background-color: var(--color-primario-5) !important;
+  border: none !important;
+  box-shadow: var(--sombra-sm) !important;
+  border-radius: var(--radio-md);
+  padding: var(--espaciado-xl);
 }
 
 .promocion__detalle-topbar {
@@ -1286,15 +1286,15 @@ const fechaCalculoFormateada = computed(() => {
   justify-content: center;
   width: 26px;
   height: 26px;
-  border-radius: 50%;
-  background: #e0e7ff;
-  color: #3730a3;
+  border-radius: var(--radio-circulo);
+  background: var(--color-info-15);
+  color: var(--color-info);
 }
 
 .promocion__detalle-topbar-titulo h3 {
-  font-size: 14.5px;
+  font-size: var(--fuente-secundario);
   font-weight: 600;
-  color: #0f172a;
+  color: var(--color-texto);
   margin: 0;
 }
 
@@ -1347,7 +1347,7 @@ const fechaCalculoFormateada = computed(() => {
 .promocion__enlace-continuidad {
   display: inline-block;
   margin-top: var(--espacio-sm);
-  font-size: var(--texto-pequeno);
+  font-size: var(--fuente-pequeno);
   font-weight: 600;
   color: var(--color-primario);
   text-decoration: underline;
@@ -1358,19 +1358,19 @@ const fechaCalculoFormateada = computed(() => {
   align-items: center;
   gap: 6px;
   padding: 6px 12px;
-  border-radius: 6px;
-  background: white;
-  border: 1px solid #cbd5e1;
-  font-size: 12px;
+  border-radius: var(--radio-sm);
+  background: var(--color-superficie);
+  border: 1px solid var(--color-borde-campo);
+  font-size: var(--fuente-pequeno);
   font-weight: 600;
-  color: #334155;
+  color: var(--color-texto);
   cursor: pointer;
   transition: all 0.15s ease;
 }
 
 .promocion__btn-imprimir:hover {
-  background: #f8fafc;
-  border-color: #94a3b8;
+  background: var(--color-fondo);
+  border-color: var(--color-deshabilitado-texto);
 }
 
 .promocion__btn-cerrar {
@@ -1379,16 +1379,16 @@ const fechaCalculoFormateada = computed(() => {
   justify-content: center;
   width: 28px;
   height: 28px;
-  border-radius: 6px;
+  border-radius: var(--radio-sm);
   background: transparent;
   border: none;
-  color: #94a3b8;
+  color: var(--color-deshabilitado-texto);
   cursor: pointer;
 }
 
 .promocion__btn-cerrar:hover {
-  background: #f1f5f9;
-  color: #334155;
+  background: var(--color-superficie-neutra);
+  color: var(--color-texto);
 }
 
 /* Ficha del Estudiante */
@@ -1399,15 +1399,15 @@ const fechaCalculoFormateada = computed(() => {
 }
 
 .promocion__ficha-nombre {
-  font-size: 18px;
+  font-size: var(--fuente-titulo-3);
   font-weight: 700;
-  color: #0f172a;
+  color: var(--color-texto);
   margin: 0;
 }
 
 .promocion__ficha-meta {
-  font-size: 12.5px;
-  color: #64748b;
+  font-size: var(--fuente-pequeno);
+  color: var(--color-texto-secundario);
   display: flex;
   align-items: center;
   flex-wrap: wrap;
@@ -1415,13 +1415,13 @@ const fechaCalculoFormateada = computed(() => {
 }
 
 .promocion__meta-sep {
-  color: #cbd5e1;
+  color: var(--color-borde-campo);
 }
 
 /* Banner de Situación */
 .promocion__banner-situacion {
   padding: 12px 14px;
-  border-radius: 8px;
+  border-radius: var(--radio-md);
   border: 1px solid transparent;
   display: flex;
   flex-direction: column;
@@ -1429,21 +1429,21 @@ const fechaCalculoFormateada = computed(() => {
 }
 
 .promocion__banner-situacion--PROMOVIDO {
-  background: #f0fdf4;
-  border-color: #bbf7d0;
-  color: #166534;
+  background: var(--color-exito-8);
+  border-color: var(--color-exito-35);
+  color: var(--color-exito);
 }
 
 .promocion__banner-situacion--REQUIERE_RECUPERACION {
-  background: #fffbeb;
-  border-color: #fef08a;
-  color: #854d0e;
+  background: var(--color-advertencia-8);
+  border-color: var(--color-advertencia-35);
+  color: var(--color-advertencia-texto);
 }
 
 .promocion__banner-situacion--PERMANECE {
-  background: #fef2f2;
-  border-color: #fecaca;
-  color: #991b1b;
+  background: var(--color-error-8);
+  border-color: var(--color-error-35);
+  color: var(--color-error);
 }
 
 .promocion__banner-situacion--NO_PROMOVIDO {
@@ -1453,9 +1453,9 @@ const fechaCalculoFormateada = computed(() => {
 }
 
 .promocion__banner-situacion--PENDIENTE_VALIDACION {
-  background: #eff6ff;
-  border-color: #bfdbfe;
-  color: #1e40af;
+  background: var(--color-primario-10);
+  border-color: var(--color-primario-35);
+  color: var(--color-primario);
 }
 
 .promocion__banner-fila-estado {
@@ -1468,20 +1468,20 @@ const fechaCalculoFormateada = computed(() => {
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  font-size: 13px;
+  font-size: var(--fuente-secundario);
   font-weight: 700;
 }
 
 .promocion__banner-dot {
   width: 7px;
   height: 7px;
-  border-radius: 50%;
+  border-radius: var(--radio-circulo);
   background: currentColor;
 }
 
 .promocion__banner-descripcion {
   margin: 0;
-  font-size: 12.5px;
+  font-size: var(--fuente-pequeno);
   line-height: 1.45;
 }
 
@@ -1521,28 +1521,27 @@ const fechaCalculoFormateada = computed(() => {
 }
 
 .promocion__areas-titulo {
-  font-size: 11px;
+  font-size: var(--fuente-pequeno);
   font-weight: 700;
-  letter-spacing: 0.6px;
-  color: #64748b;
+  color: var(--color-texto-secundario);
 }
 
 .promocion__badge-atencion {
   display: inline-flex;
   padding: 3px 8px;
-  border-radius: 999px;
-  font-size: 11.5px;
+  border-radius: var(--radio-pill);
+  font-size: var(--fuente-pequeno);
   font-weight: 600;
 }
 
 .promocion__badge-atencion--alerta {
-  background: #fef3c7;
-  color: #92400e;
+  background: var(--color-advertencia-15);
+  color: var(--color-advertencia-texto);
 }
 
 .promocion__badge-atencion--ok {
-  background: #f0fdf4;
-  color: #166534;
+  background: var(--color-exito-8);
+  color: var(--color-exito);
 }
 
 /* Acordeones/Droppers de Cursos - Estilo Reducido y Compacto */
@@ -1553,15 +1552,15 @@ const fechaCalculoFormateada = computed(() => {
 }
 
 .promocion__acordeon-curso {
-  border: 1px solid #e2e8f0;
-  border-radius: 7px;
-  background: white;
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio-md);
+  background: var(--color-superficie);
   overflow: hidden;
   transition: border-color 0.15s ease;
 }
 
 .promocion__acordeon-curso:hover {
-  border-color: #cbd5e1;
+  border-color: var(--color-borde-campo);
 }
 
 .promocion__curso-header {
@@ -1570,7 +1569,7 @@ const fechaCalculoFormateada = computed(() => {
   justify-content: space-between;
   padding: 9px 12px;
   cursor: pointer;
-  background: white;
+  background: var(--color-superficie);
   user-select: none;
 }
 
@@ -1586,9 +1585,9 @@ const fechaCalculoFormateada = computed(() => {
   justify-content: center;
   width: 28px;
   height: 28px;
-  border-radius: 6px;
-  background: #f1f5f9;
-  color: #475569;
+  border-radius: var(--radio-sm);
+  background: var(--color-superficie-neutra);
+  color: var(--color-icono-utilitario);
   flex-shrink: 0;
 }
 
@@ -1599,15 +1598,15 @@ const fechaCalculoFormateada = computed(() => {
 
 .promocion__curso-nombre {
   display: block;
-  font-size: 13px;
+  font-size: var(--fuente-secundario);
   font-weight: 600;
-  color: #0f172a;
+  color: var(--color-texto);
 }
 
 .promocion__curso-resumen {
   display: block;
-  font-size: 11px;
-  color: #64748b;
+  font-size: var(--fuente-pequeno);
+  color: var(--color-texto-secundario);
   margin-top: 1px;
 }
 
@@ -1619,19 +1618,19 @@ const fechaCalculoFormateada = computed(() => {
 
 .promocion__badge-curso {
   padding: 2px 7px;
-  border-radius: 999px;
-  font-size: 10.5px;
+  border-radius: var(--radio-pill);
+  font-size: var(--fuente-pequeno);
   font-weight: 600;
 }
 
 .promocion__badge-curso--atencion {
-  background: #fef3c7;
-  color: #92400e;
+  background: var(--color-advertencia-15);
+  color: var(--color-advertencia-texto);
 }
 
 .promocion__badge-curso--ok {
-  background: #f0fdf4;
-  color: #166534;
+  background: var(--color-exito-8);
+  color: var(--color-exito);
 }
 
 .promocion__badge-curso--exonerado {
@@ -1641,17 +1640,17 @@ const fechaCalculoFormateada = computed(() => {
 }
 
 .promocion__curso-chevron {
-  color: #94a3b8;
+  color: var(--color-deshabilitado-texto);
 }
 
 /* Cuerpo de Competencias */
 .promocion__curso-cuerpo {
   padding: 6px 12px 10px 12px;
-  border-top: 1px solid #f1f5f9;
+  border-top: 1px solid var(--color-superficie-neutra);
   display: flex;
   flex-direction: column;
   gap: 6px;
-  background: #fafafa;
+  background: var(--color-fondo);
 }
 
 .promocion__competencia-fila {
@@ -1660,7 +1659,7 @@ const fechaCalculoFormateada = computed(() => {
   justify-content: space-between;
   gap: 14px;
   padding: 5px 0;
-  border-bottom: 1px solid #f1f5f9;
+  border-bottom: 1px solid var(--color-superficie-neutra);
 }
 
 .promocion__competencia-fila:last-child {
@@ -1668,8 +1667,8 @@ const fechaCalculoFormateada = computed(() => {
 }
 
 .promocion__competencia-nombre {
-  font-size: 12px;
-  color: #334155;
+  font-size: var(--fuente-pequeno);
+  color: var(--color-texto);
   line-height: 1.35;
   flex: 1;
 }
@@ -1684,37 +1683,36 @@ const fechaCalculoFormateada = computed(() => {
   align-items: center;
   justify-content: center;
   padding: 2px 10px;
-  border-radius: 999px;
-  font-size: 11px;
+  border-radius: var(--radio-pill);
+  font-size: var(--fuente-pequeno);
   font-weight: 700;
   white-space: nowrap;
 }
 
 .promocion__pill-nivel--falta {
-  background: #fee2e2;
-  color: #dc2626;
-  border: 1px solid #fca5a5;
-  letter-spacing: 0.3px;
+  background: var(--color-error-15);
+  color: var(--color-error);
+  border: 1px solid var(--color-error-35);
 }
 
 .promocion__pill-nivel--a {
-  background: #dcfce7;
-  color: #15803d;
+  background: var(--color-exito-15);
+  color: var(--color-exito);
 }
 
 .promocion__pill-nivel--b {
-  background: #dbeafe;
-  color: #1d4ed8;
+  background: var(--color-primario-15);
+  color: var(--color-primario);
 }
 
 .promocion__pill-nivel--c {
-  background: #ffedd5;
-  color: #c2410c;
+  background: var(--color-error-15);
+  color: var(--color-error);
 }
 
 .promocion__pill-nivel--ad {
-  background: #ede9fe;
-  color: #6d28d9;
+  background: var(--color-info-15);
+  color: var(--color-info);
 }
 
 .promocion__pill-nivel--exonerado {
@@ -1866,9 +1864,9 @@ const fechaCalculoFormateada = computed(() => {
   align-items: center;
   justify-content: space-between;
   padding-top: 12px;
-  border-top: 1px solid #f1f5f9;
-  font-size: 11px;
-  color: #94a3b8;
+  border-top: 1px solid var(--color-superficie-neutra);
+  font-size: var(--fuente-pequeno);
+  color: var(--color-deshabilitado-texto);
 }
 
 .promocion__pie-estado {
@@ -1876,11 +1874,11 @@ const fechaCalculoFormateada = computed(() => {
 }
 
 .promocion__pie-estado--completo {
-  color: #15803d;
+  color: var(--color-exito);
 }
 
 .promocion__pie-estado--pendiente {
-  color: #b45309;
+  color: var(--color-advertencia-texto);
 }
 
 /* ==========================================================================

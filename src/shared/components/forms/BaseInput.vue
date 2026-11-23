@@ -96,40 +96,63 @@ function handleAlternarVisibilidad(): void {
   position: relative;
 }
 
+/* Anexo v4.1 §3.3.1 Campo «relleno suave»: fondo gris muy claro en reposo, blanco en foco */
 .base-input {
   width: 100%;
   height: var(--alto-control);
-  padding: 0 var(--espacio-md);
-  font-size: var(--texto-normal);
+  padding: 0 var(--espaciado-md);
+  font-family: var(--fuente-base);
+  font-size: var(--fuente-cuerpo);
   color: var(--color-texto);
-  background-color: var(--color-superficie);
-  border: 1px solid var(--color-campo-borde);
-  border-radius: var(--radio);
+  background-color: var(--color-fondo);
+  border: 1px solid var(--color-borde-campo);
+  border-radius: var(--radio-sm);
+  transition:
+    background-color var(--transicion-foco) ease-out,
+    border-color var(--transicion-foco) ease-out,
+    box-shadow var(--transicion-foco) ease-out;
 }
 
 .base-input--con-boton {
-  padding-right: calc(var(--alto-control) + var(--espacio-xs));
+  padding-right: calc(var(--alto-control) + var(--espaciado-xs));
 }
 
 .base-input::placeholder {
   color: var(--color-placeholder);
 }
 
+.base-input:hover:not(:disabled):not(:focus) {
+  border-color: var(--color-primario-35);
+}
+
 .base-input:focus {
   outline: none;
+  background-color: var(--color-superficie);
   border-color: var(--color-primario);
-  box-shadow: 0 0 0 3px var(--color-primario-suave);
+  box-shadow: var(--anillo-foco);
 }
 
 .base-input--error,
-.base-input--error:focus {
+.base-input--error:hover:not(:disabled):not(:focus) {
+  background-color: var(--color-error-5);
   border-color: var(--color-error);
 }
 
+.base-input--error:focus {
+  background-color: var(--color-error-5);
+  border-color: var(--color-error);
+  box-shadow: 0 0 0 3px var(--color-error-15);
+}
+
 .base-input:disabled {
-  color: var(--color-texto-deshabilitado);
+  color: var(--color-deshabilitado-texto);
   cursor: not-allowed;
-  background-color: var(--color-campo-deshabilitado);
+  background-color: var(--color-superficie-neutra);
+  border-color: var(--color-borde);
+}
+
+.base-input:disabled::placeholder {
+  color: var(--color-deshabilitado-texto);
 }
 
 .base-input__ver {
@@ -146,7 +169,7 @@ function handleAlternarVisibilidad(): void {
   cursor: pointer;
   background: none;
   border: none;
-  border-radius: var(--radio);
+  border-radius: var(--radio-sm);
 }
 
 .base-input__ver:hover:not(:disabled) {
@@ -154,17 +177,23 @@ function handleAlternarVisibilidad(): void {
 }
 
 .base-input__ver:focus-visible {
-  outline: 2px solid var(--color-primario);
+  outline: var(--contorno-foco);
   outline-offset: -2px;
 }
 
 .base-input__ver:disabled {
-  color: var(--color-texto-deshabilitado);
+  color: var(--color-deshabilitado-texto);
   cursor: not-allowed;
 }
 
 .base-input__icono {
-  width: var(--tamano-icono);
-  height: var(--tamano-icono);
+  width: var(--icono-md);
+  height: var(--icono-md);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .base-input {
+    transition: none;
+  }
 }
 </style>

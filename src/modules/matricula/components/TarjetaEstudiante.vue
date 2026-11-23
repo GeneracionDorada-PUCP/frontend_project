@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import BaseCabeceraEntidad from '@/shared/components/data/BaseCabeceraEntidad.vue';
+
 interface Props {
   nombre: string;
   dni: string;
@@ -9,47 +11,43 @@ withDefaults(defineProps<Props>(), { grado: null });
 </script>
 
 <template>
-  <dl class="tarjeta-estudiante">
-    <div>
-      <dt>Estudiante:</dt>
-      <dd>{{ nombre }}</dd>
-    </div>
-    <div>
-      <dt>DNI:</dt>
-      <dd>{{ dni }}</dd>
-    </div>
-    <div v-if="grado">
-      <dt>Grado:</dt>
-      <dd>{{ grado }}</dd>
-    </div>
-  </dl>
+  <BaseCabeceraEntidad
+    class="tarjeta-estudiante"
+    :nombre="nombre"
+    :metadatos="[
+      { texto: `DNI: ${dni}` },
+      ...(grado ? [{ texto: `Grado: ${grado}` }] : []),
+    ]"
+  />
 </template>
 
 <style scoped>
 .tarjeta-estudiante {
   display: flex;
   flex-direction: column;
-  gap: var(--espacio-sm);
-  padding: var(--espacio-xl);
+  gap: var(--espaciado-sm);
+  padding: var(--espaciado-2xl);
   margin: 0;
-  font-size: var(--texto-subtitulo);
+  font-size: var(--fuente-titulo-3);
   background-color: var(--color-superficie);
   border: 1px solid var(--color-borde);
-  border-radius: var(--radio-modal);
-  box-shadow: var(--sombra-tarjeta);
+  border-radius: var(--radio-md);
+  box-shadow: var(--sombra-sm);
 }
 
 .tarjeta-estudiante div {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--espacio-xs);
+  gap: var(--espaciado-xs);
 }
 
 .tarjeta-estudiante dt {
-  font-weight: 700;
+  font-weight: var(--peso-enfasis);
+  color: var(--color-texto);
 }
 
 .tarjeta-estudiante dd {
   margin: 0;
+  color: var(--color-texto);
 }
 </style>

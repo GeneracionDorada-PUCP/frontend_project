@@ -135,111 +135,196 @@ function handleNavegar(): void {
 
 .app-sidebar__institucion {
   display: flex;
-  flex-direction: column;
+  flex-direction: row;
   align-items: center;
-  justify-content: center;
-  gap: var(--espacio-sm);
+  gap: var(--espaciado-sm);
   height: var(--alto-header);
-  padding: var(--espacio-xl);
+  padding: 0 var(--espaciado-lg);
   background-color: var(--color-superficie);
 }
 
 .app-sidebar__logo {
-  width: 24px;
-  height: 24px;
+  flex-shrink: 0;
+  width: var(--icono-lg);
+  height: var(--icono-lg);
   color: var(--color-primario);
 }
 
 .app-sidebar__nombre {
-  font-size: var(--texto-subtitulo);
-  font-weight: 600;
-  line-height: 1.5;
-  color: var(--color-texto);
-  text-align: center;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  font-size: var(--fuente-cuerpo);
+  font-weight: var(--peso-enfasis);
+  line-height: 1.25;
+  color: var(--color-primario);
 }
 
 .app-sidebar__menu {
   display: flex;
   flex: 1;
   flex-direction: column;
-  padding: var(--espacio-xs) 0;
+  gap: var(--espaciado-xs);
+  padding: var(--espaciado-md);
   overflow-y: auto;
 }
 
+.app-sidebar__grupo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espaciado-xs);
+}
+
 .app-sidebar__enlace {
+  position: relative;
   display: flex;
   align-items: center;
-  gap: var(--espacio-md);
-  padding: var(--espacio-md) var(--espacio-lg);
-  font-size: var(--texto-normal);
-  color: var(--color-texto-inverso);
+  gap: var(--espaciado-md);
+  min-height: 40px;
+  padding: 0 var(--espaciado-md) 0 20px;
+  font-size: var(--fuente-cuerpo);
+  color: var(--color-menu-texto);
   text-decoration: none;
+  border-radius: var(--radio-sm);
+  transition:
+    background-color var(--transicion-hover) ease,
+    color var(--transicion-hover) ease,
+    box-shadow var(--transicion-hover) ease;
 }
+
 .app-sidebar__fila-grupo {
   display: flex;
   align-items: stretch;
+  gap: var(--espaciado-xs);
 }
+
 .app-sidebar__enlace--grupo {
   flex: 1;
 }
+
 .app-sidebar__expansor {
   display: grid;
   place-items: center;
-  width: 44px;
-  color: var(--color-texto-inverso);
+  width: 40px;
+  color: var(--color-menu-texto);
   background: transparent;
   border: 0;
+  border-radius: var(--radio-sm);
   cursor: pointer;
+  transition:
+    background-color var(--transicion-hover) ease,
+    color var(--transicion-hover) ease;
 }
+
 .app-sidebar__expansor:hover,
 .app-sidebar__expansor:focus-visible {
-  background: var(--color-menu-activo);
+  color: var(--color-texto-inverso);
+  background: var(--color-menu-hover);
 }
+
 .app-sidebar__expansor:focus-visible {
   outline: 2px solid var(--color-texto-inverso);
   outline-offset: -2px;
 }
+
 .app-sidebar__expansor svg {
-  width: 18px;
-  height: 18px;
+  width: var(--icono-sm);
+  height: var(--icono-sm);
 }
+
 .app-sidebar__submenu {
   display: flex;
   flex-direction: column;
-  padding: 0 0 var(--espacio-xs) var(--espacio-lg);
+  gap: var(--espaciado-xs);
+  margin-left: 20px;
+  padding-left: var(--espaciado-xs);
+  border-left: 2px solid var(--color-menu-linea);
+  transition: border-color var(--transicion-hover) ease;
 }
+
+.app-sidebar__submenu:has(.router-link-active) {
+  border-left-color: var(--color-texto-inverso, #ffffff);
+}
+
 .app-sidebar__subenlace {
+  position: relative;
   display: flex;
   align-items: center;
-  gap: var(--espacio-sm);
-  padding: var(--espacio-sm) var(--espacio-md);
-  color: var(--color-texto-inverso);
-  font-size: var(--texto-secundario);
+  gap: var(--espaciado-sm);
+  min-height: 40px;
+  padding: 0 var(--espaciado-md) 0 20px;
+  font-size: var(--fuente-secundario);
+  color: var(--color-menu-texto);
   text-decoration: none;
-  border-left: 2px solid transparent;
+  border-radius: var(--radio-sm);
+  transition:
+    background-color var(--transicion-hover) ease,
+    color var(--transicion-hover) ease,
+    box-shadow var(--transicion-hover) ease;
 }
-.app-sidebar__subenlace:hover,
+
+.app-sidebar__subenlace:hover {
+  color: var(--color-texto-inverso);
+  background: var(--color-menu-hover);
+}
+
 .app-sidebar__subenlace.router-link-active {
-  background: var(--color-menu-activo);
-  border-left-color: var(--color-texto-inverso);
+  color: var(--color-texto-inverso);
+  background: var(--color-primario);
+  box-shadow:
+    inset 0 0 0 1px var(--color-menu-activo-borde),
+    var(--sombra-menu-activo);
 }
+
+.app-sidebar__subenlace.router-link-active::before {
+  content: '';
+  position: absolute;
+  left: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: var(--indicador-menu-ancho, 4px);
+  height: var(--indicador-menu-alto, 20px);
+  background-color: var(--color-texto-inverso, #ffffff);
+  border-radius: var(--radio-pill);
+}
+
 .app-sidebar__subenlace--deshabilitado {
   justify-content: space-between;
   opacity: 0.55;
   cursor: not-allowed;
 }
+
 .app-sidebar__subenlace small {
-  font-size: 0.7rem;
+  font-size: var(--fuente-pequeno);
 }
 
 .app-sidebar__enlace:hover {
-  background-color: var(--color-menu-activo);
+  color: var(--color-texto-inverso);
+  background-color: var(--color-menu-hover);
 }
 
 .app-sidebar__enlace.router-link-active,
 .app-sidebar__enlace--activo {
-  background-color: var(--color-menu-activo);
-  border-left: 4px solid var(--color-texto-inverso);
+  color: var(--color-texto-inverso);
+  background-color: var(--color-primario);
+  border-radius: var(--radio-sm);
+  box-shadow:
+    inset 0 0 0 1px var(--color-menu-activo-borde),
+    var(--sombra-menu-activo);
+}
+
+.app-sidebar__enlace.router-link-active::before,
+.app-sidebar__enlace--activo::before {
+  content: '';
+  position: absolute;
+  left: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: var(--indicador-menu-ancho, 4px);
+  height: var(--indicador-menu-alto, 20px);
+  background-color: var(--color-texto-inverso, #ffffff);
+  border-radius: var(--radio-pill);
 }
 
 .app-sidebar__enlace:focus-visible {
@@ -249,7 +334,7 @@ function handleNavegar(): void {
 
 .app-sidebar__icono {
   flex-shrink: 0;
-  width: var(--tamano-icono-menu);
-  height: var(--tamano-icono-menu);
+  width: var(--icono-md);
+  height: var(--icono-md);
 }
 </style>

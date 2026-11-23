@@ -5,6 +5,7 @@
 .tabla-contenedor {
   overflow-x: auto;
   scrollbar-gutter: stable;
+  padding-bottom: var(--espaciado-xs);
 }
 .tabla-moderna {
   width: 100%;

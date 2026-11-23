@@ -4,7 +4,9 @@ import { useRoute, useRouter } from 'vue-router';
 import { ArrowLeft, Check, Download, RefreshCw } from '@lucide/vue';
 
 import BaseAlerta from '@/shared/components/feedback/BaseAlerta.vue';
+import BaseLoader from '@/shared/components/feedback/BaseLoader.vue';
 import BaseBoton from '@/shared/components/forms/BaseBoton.vue';
+import PageHeader from '@/shared/components/layout/PageHeader.vue';
 import { useErrorApi } from '@/shared/composables/useErrorApi';
 import ComprobanteDigital from '@/modules/financiero/components/ComprobanteDigital.vue';
 import { pagoService } from '@/modules/financiero/services/pagoService';
@@ -81,7 +83,7 @@ onBeforeUnmount(() => clearTimeout(temporizador));
       role="status"
       aria-live="polite"
     >
-      <span class="resultado-pago__spinner" aria-hidden="true"></span>
+      <BaseLoader tamano="grande" texto="" />
 
       <h2>Estamos verificando tu pago</h2>
 
@@ -103,15 +105,11 @@ onBeforeUnmount(() => clearTimeout(temporizador));
 
     <!-- ESTADO 4: Pago confirmado -->
     <template v-if="comprobante">
-      <header class="resultado-pago__encabezado no-imprimir">
-        <p class="resultado-pago__anio">Año académico {{ comprobante.anio }}</p>
-
-        <h1 class="resultado-pago__titulo">
-          {{
-            esMatricula ? `Proceso de Matrícula ${comprobante.anio} Finalizado` : 'Pago registrado'
-          }}
-        </h1>
-      </header>
+      <PageHeader
+        :titulo="esMatricula ? `Proceso de Matrícula ${comprobante.anio} Finalizado` : 'Pago registrado'"
+        :subtitulo="`Año académico ${comprobante.anio}`"
+        class="no-imprimir"
+      />
 
       <!-- Mensaje de éxito -->
       <div class="resultado-pago__exito no-imprimir">

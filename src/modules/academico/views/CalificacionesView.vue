@@ -3,6 +3,7 @@ import { computed, onMounted, ref } from 'vue';
 import { useRoute } from 'vue-router';
 
 import BaseAlerta from '@/shared/components/feedback/BaseAlerta.vue';
+import BaseLoader from '@/shared/components/feedback/BaseLoader.vue';
 import BaseEstadoVacio from '@/shared/components/feedback/BaseEstadoVacio.vue';
 import BaseInput from '@/shared/components/forms/BaseInput.vue';
 import BaseSelect from '@/shared/components/forms/BaseSelect.vue';
@@ -212,9 +213,7 @@ onMounted(() =>
         </div>
       </div>
 
-      <div v-if="store.cargando" class="evaluaciones__vacio" role="status">
-        Cargando cursos asignados…
-      </div>
+      <BaseLoader v-if="store.cargando" texto="Cargando cursos asignados…" tamano="seccion" />
       <div v-else class="evaluaciones__lista">
         <TarjetaCursoNotas
           v-for="curso in cursosFiltrados"

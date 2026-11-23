@@ -178,7 +178,6 @@ onMounted(async () => {
     <PageHeader
       titulo="Justificaciones de asistencia"
       subtitulo="Registre o modifique el motivo de las inasistencias y tardanzas de su sección."
-      :migas="[{ etiqueta: 'Inicio', destino: { name: 'inicio' } }, { etiqueta: 'Asistencia' }]"
     />
     <PestanasAsistencia />
 
@@ -251,53 +250,56 @@ onMounted(async () => {
       descripcion="Las incidencias de su sección aparecerán aquí."
     />
 
-    <div v-else class="justificaciones__tabla-contenedor">
-      <table class="justificaciones__tabla">
-        <thead>
-          <tr>
-            <th scope="col">Fecha</th>
-            <th scope="col">Estudiante</th>
-            <th scope="col">Incidencia</th>
-            <th scope="col">Motivo</th>
-            <th scope="col" class="justificaciones__columna-acciones">Acción</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr v-for="item in incidenciasPagina" :key="item.registroAsistenciaId">
-            <td>{{ fecha(item.fecha) }}</td>
-            <td>
-              <BasePersona :persona="item" :subtitulo="`DNI ${item.dni}`" />
-            </td>
-            <td><BaseBadgeEstado v-bind="badgeIncidencia(item)" /></td>
-            <td>
-              <template v-if="item.justificacion">
-                {{ etiquetaMotivo(item.justificacion.motivo) }}
-                <small>
-                  Registrada {{ fecha(item.justificacion.fecha) }} por
-                  {{ item.justificacion.justificadaPor }}
-                </small>
-              </template>
-              <span v-else>Sin justificar</span>
-            </td>
-            <td class="justificaciones__columna-acciones">
-              <BaseBoton
-                :variante="item.justificacion ? 'secundario' : 'primario'"
-                :icono="item.justificacion ? Pencil : Plus"
-                @click="abrir(item)"
-              >
-                {{ item.justificacion ? 'Editar' : 'Justificar' }}
-              </BaseBoton>
-            </td>
-          </tr>
-        </tbody>
-      </table>
-      <BasePaginacion
-        v-model:pagina="pagina"
-        :total="totalIncidencias"
-        :tamano-pagina="tamanoPagina"
-        nombre="incidencias"
-        class="justificaciones__paginacion"
-      />
+    <div v-else class="justificaciones__panel">
+      <div class="justificaciones__tabla-contenedor">
+        <table class="justificaciones__tabla">
+          <thead>
+            <tr>
+              <th scope="col">Fecha</th>
+              <th scope="col">Estudiante</th>
+              <th scope="col">Incidencia</th>
+              <th scope="col">Motivo</th>
+              <th scope="col" class="justificaciones__columna-acciones">Acción</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="item in incidenciasPagina" :key="item.registroAsistenciaId">
+              <td>{{ fecha(item.fecha) }}</td>
+              <td>
+                <BasePersona :persona="item" :subtitulo="`DNI ${item.dni}`" />
+              </td>
+              <td><BaseBadgeEstado v-bind="badgeIncidencia(item)" /></td>
+              <td>
+                <template v-if="item.justificacion">
+                  {{ etiquetaMotivo(item.justificacion.motivo) }}
+                  <small>
+                    Registrada {{ fecha(item.justificacion.fecha) }} por
+                    {{ item.justificacion.justificadaPor }}
+                  </small>
+                </template>
+                <span v-else>Sin justificar</span>
+              </td>
+              <td class="justificaciones__columna-acciones">
+                <BaseBoton
+                  :variante="item.justificacion ? 'secundario' : 'primario'"
+                  :icono="item.justificacion ? Pencil : Plus"
+                  @click="abrir(item)"
+                >
+                  {{ item.justificacion ? 'Editar' : 'Justificar' }}
+                </BaseBoton>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <footer class="justificaciones__pie-paginacion">
+        <BasePaginacion
+          v-model:pagina="pagina"
+          :total="totalIncidencias"
+          :tamano-pagina="tamanoPagina"
+          nombre="incidencias"
+        />
+      </footer>
     </div>
 
     <BaseModal
@@ -437,16 +439,23 @@ onMounted(async () => {
   }
 }
 
-.justificaciones__tabla-contenedor {
-  overflow-x: auto;
+.justificaciones__panel {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
   background-color: var(--color-superficie);
   border: none;
   border-radius: var(--radio-md);
   box-shadow: var(--sombra-sm);
 }
 
-.justificaciones__paginacion {
-  padding: var(--espacio-md) var(--espacio-lg);
+.justificaciones__tabla-contenedor {
+  overflow-x: auto;
+  padding-bottom: var(--espaciado-xs);
+}
+
+.justificaciones__pie-paginacion {
+  padding: var(--espaciado-lg) var(--espacio-lg);
   border-top: 1px solid var(--color-borde-suave);
 }
 

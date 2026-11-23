@@ -17,6 +17,7 @@ import BaseAlerta from '@/shared/components/feedback/BaseAlerta.vue';
 import BaseLoader from '@/shared/components/feedback/BaseLoader.vue';
 import BaseSelect from '@/shared/components/forms/BaseSelect.vue';
 import BotonVolver from '@/shared/components/layout/BotonVolver.vue';
+import PageHeader from '@/shared/components/layout/PageHeader.vue';
 import type { OpcionSelect, ValorSelect } from '@/shared/components/forms/tipos';
 import { useErrorApi } from '@/shared/composables/useErrorApi';
 import { useToast } from '@/shared/composables/useToast';
@@ -108,26 +109,23 @@ function handleFinalizado(): void {
 
 <template>
   <div class="configuracion">
-    <header class="configuracion__cabecera">
-      <div>
-        <h1 class="configuracion__titulo">
-          Configuración académica
-          <BaseBadgeEstado v-if="store.configuracion?.bloqueado" estado="inactivo" etiqueta="Solo lectura" />
-          <BaseBadgeEstado v-else-if="estadoAnio === 'POR_ABRIR'" estado="pendiente" etiqueta="Edición en curso" />
-        </h1>
-        <p class="configuracion__subtitulo">
-          Configura el sistema de calificación institucional, la tabla de equivalencias y la
-          estructura de cursos y competencias.
-        </p>
-      </div>
-
-      <div class="configuracion__acciones">
-        <BaseSelect v-if="store.anios.length" :model-value="store.anioSeleccionadoId" :opciones="opcionesAnio"
-          etiqueta="Año escolar" placeholder="Seleccione un año" :deshabilitado="store.cargando || store.guardando"
-          @update:model-value="handleCambiarAnio" />
-        <BotonVolver :destino="{ name: 'director-administracion' }" texto="Volver a Configuración" />
-      </div>
-    </header>
+    <PageHeader
+      titulo="Configuración académica"
+      subtitulo="Configura el sistema de calificación institucional, la tabla de equivalencias y la estructura de cursos y competencias."
+    >
+      <template v-if="store.configuracion?.bloqueado || estadoAnio === 'POR_ABRIR'" #badge>
+        <BaseBadgeEstado v-if="store.configuracion?.bloqueado" estado="inactivo" etiqueta="Solo lectura" />
+        <BaseBadgeEstado v-else-if="estadoAnio === 'POR_ABRIR'" estado="pendiente" etiqueta="Edición en curso" />
+      </template>
+      <template #acciones>
+        <div class="configuracion__acciones">
+          <BaseSelect v-if="store.anios.length" :model-value="store.anioSeleccionadoId" :opciones="opcionesAnio"
+            etiqueta="Año escolar" placeholder="Seleccione un año" :deshabilitado="store.cargando || store.guardando"
+            @update:model-value="handleCambiarAnio" />
+          <BotonVolver :destino="{ name: 'director-administracion' }" texto="Volver a Configuración" />
+        </div>
+      </template>
+    </PageHeader>
 
     <BaseAlerta v-if="mensaje" :tipo="tipoAlerta">{{ mensaje }}</BaseAlerta>
 

@@ -110,7 +110,6 @@ function ir(pagina: number): void {
   gap: var(--espaciado-lg);
   align-items: center;
   justify-content: space-between;
-  margin-top: var(--espaciado-lg);
 }
 
 .base-paginacion__contador {

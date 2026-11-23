@@ -260,7 +260,6 @@ function handleClick(evento: MouseEvent | KeyboardEvent): void {
 
 .base-card__pie {
   padding-top: var(--espaciado-lg);
-  margin-top: var(--espaciado-lg);
   border-top: 1px solid var(--color-borde-suave);
 }
 

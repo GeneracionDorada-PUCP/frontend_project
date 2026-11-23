@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { Ban, Ellipsis, LoaderCircle, LockOpen } from '@lucide/vue';
+import { Ban, Ellipsis, LockOpen } from '@lucide/vue';
+import BaseLoader from '@/shared/components/feedback/BaseLoader.vue';
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue';
 
 import { useBloqueoUsuario } from '../composables/useBloqueoUsuario';
@@ -182,8 +183,7 @@ onBeforeUnmount(cerrar);
               disabled
               aria-busy="true"
             >
-              <LoaderCircle aria-hidden="true" class="menu-acciones__icono menu-acciones__giro" />
-              Verificando…
+              <BaseLoader tamano="pequeno" texto="Verificando…" />
             </button>
           </li>
         </template>

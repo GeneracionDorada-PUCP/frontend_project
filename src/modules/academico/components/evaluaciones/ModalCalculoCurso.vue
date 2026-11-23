@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
+import BaseLoader from '@/shared/components/feedback/BaseLoader.vue';
 import {
   AlertCircle,
   BookOpen,
@@ -370,10 +371,11 @@ watch(
       </div>
 
       <!-- Tabla de nómina consolidada del curso -->
-      <div v-if="cargando" class="calculo-curso__cargando" role="status">
-        <span class="calculo-curso__spinner" aria-hidden="true" />
-        Calculando consolidación general del curso…
-      </div>
+      <BaseLoader
+        v-if="cargando"
+        texto="Calculando consolidación general del curso…"
+        tamano="grande"
+      />
 
       <div
         v-else-if="estudiantesFiltrados.length === 0"

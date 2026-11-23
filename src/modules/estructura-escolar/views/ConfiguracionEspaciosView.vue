@@ -202,11 +202,6 @@ function textoClases(cantidad: number): string {
     <PageHeader
       titulo="Configuración de espacios"
       subtitulo="Registre las aulas y salas del colegio, su capacidad y para qué se usan."
-      :migas="[
-        { etiqueta: 'Inicio', destino: { name: 'inicio' } },
-        { etiqueta: 'Configuración', destino: { name: 'director-administracion' } },
-        { etiqueta: 'Configuración de espacios' },
-      ]"
     >
       <template #acciones>
         <BotonVolver
@@ -268,70 +263,74 @@ function textoClases(cantidad: number): string {
           : 'Agregue el primero con «Agregar espacio».'
       "
     />
-    <div v-else-if="store.cargada" class="espacios__tabla-contenedor">
-      <table class="espacios__tabla" aria-label="Espacios del colegio">
-        <thead>
-          <tr>
-            <th scope="col">Nombre</th>
-            <th scope="col">Tipo</th>
-            <th scope="col">Capacidad</th>
-            <th scope="col">Uso</th>
-            <th scope="col">Estado</th>
-            <th scope="col">Acciones</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr v-for="espacio in espaciosPagina" :key="espacio.id">
-            <td class="espacios__nombre">{{ espacio.nombre }}</td>
-            <td>{{ ETIQUETAS_TIPO_ESPACIO[espacio.tipo] }}</td>
-            <td>{{ espacio.capacidad }}</td>
-            <td class="espacios__uso">{{ espacio.descripcion ?? '—' }}</td>
-            <td>
-              <BaseBadgeEstado :estado="espacio.activo ? 'activo' : 'inactivo'" />
-            </td>
-            <td>
-              <div class="espacios__fila-acciones">
-                <BaseBoton
-                  variante="secundario"
-                  :icono="Pencil"
-                  :aria-label="`Editar ${espacio.nombre}`"
-                  @click="abrirFormulario(espacio)"
-                >
-                  Editar
-                </BaseBoton>
-                <BaseBoton
-                  v-if="espacio.activo"
-                  variante="secundario"
-                  :icono="Ban"
-                  :aria-label="`Desactivar ${espacio.nombre}`"
-                  :cargando="espacioEnAccion === espacio.id"
-                  :deshabilitado="espacioEnAccion !== null"
-                  @click="desactivar(espacio)"
-                >
-                  Desactivar
-                </BaseBoton>
-                <BaseBoton
-                  v-else
-                  variante="secundario"
-                  :icono="Undo2"
-                  :aria-label="`Reactivar ${espacio.nombre}`"
-                  :cargando="espacioEnAccion === espacio.id"
-                  :deshabilitado="espacioEnAccion !== null"
-                  @click="reactivar(espacio)"
-                >
-                  Reactivar
-                </BaseBoton>
-              </div>
-            </td>
-          </tr>
-        </tbody>
-      </table>
-      <BasePaginacion
-        v-model:pagina="pagina"
-        :total="total"
-        :tamano-pagina="tamanoPagina"
-        nombre="espacios"
-      />
+    <div v-else-if="store.cargada" class="espacios__panel">
+      <div class="espacios__tabla-contenedor">
+        <table class="espacios__tabla" aria-label="Espacios del colegio">
+          <thead>
+            <tr>
+              <th scope="col">Nombre</th>
+              <th scope="col">Tipo</th>
+              <th scope="col">Capacidad</th>
+              <th scope="col">Uso</th>
+              <th scope="col">Estado</th>
+              <th scope="col">Acciones</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="espacio in espaciosPagina" :key="espacio.id">
+              <td class="espacios__nombre">{{ espacio.nombre }}</td>
+              <td>{{ ETIQUETAS_TIPO_ESPACIO[espacio.tipo] }}</td>
+              <td>{{ espacio.capacidad }}</td>
+              <td class="espacios__uso">{{ espacio.descripcion ?? '—' }}</td>
+              <td>
+                <BaseBadgeEstado :estado="espacio.activo ? 'activo' : 'inactivo'" />
+              </td>
+              <td>
+                <div class="espacios__fila-acciones">
+                  <BaseBoton
+                    variante="secundario"
+                    :icono="Pencil"
+                    :aria-label="`Editar ${espacio.nombre}`"
+                    @click="abrirFormulario(espacio)"
+                  >
+                    Editar
+                  </BaseBoton>
+                  <BaseBoton
+                    v-if="espacio.activo"
+                    variante="secundario"
+                    :icono="Ban"
+                    :aria-label="`Desactivar ${espacio.nombre}`"
+                    :cargando="espacioEnAccion === espacio.id"
+                    :deshabilitado="espacioEnAccion !== null"
+                    @click="desactivar(espacio)"
+                  >
+                    Desactivar
+                  </BaseBoton>
+                  <BaseBoton
+                    v-else
+                    variante="secundario"
+                    :icono="Undo2"
+                    :aria-label="`Reactivar ${espacio.nombre}`"
+                    :cargando="espacioEnAccion === espacio.id"
+                    :deshabilitado="espacioEnAccion !== null"
+                    @click="reactivar(espacio)"
+                  >
+                    Reactivar
+                  </BaseBoton>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <footer class="espacios__pie-paginacion">
+        <BasePaginacion
+          v-model:pagina="pagina"
+          :total="total"
+          :tamano-pagina="tamanoPagina"
+          nombre="espacios"
+        />
+      </footer>
     </div>
 
     <FormularioEspacio
@@ -409,12 +408,24 @@ function textoClases(cantidad: number): string {
   gap: var(--espacio-md);
 }
 
-.espacios__tabla-contenedor {
-  overflow-x: auto;
+.espacios__panel {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
   background-color: var(--color-superficie);
   border: none;
   border-radius: var(--radio-md);
   box-shadow: var(--sombra-sm);
+}
+
+.espacios__tabla-contenedor {
+  overflow-x: auto;
+  padding-bottom: var(--espaciado-xs);
+}
+
+.espacios__pie-paginacion {
+  padding: var(--espaciado-lg) var(--espacio-lg);
+  border-top: 1px solid var(--color-borde-suave);
 }
 
 .espacios__tabla {

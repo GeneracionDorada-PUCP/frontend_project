@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
+import BaseLoader from '@/shared/components/feedback/BaseLoader.vue';
 import {
   ArrowLeft,
   BookOpen,
@@ -280,9 +281,7 @@ watch(
     <template v-else>
       <div class="curso__barra">
         <BaseBoton
-          variante="secundario"
-          tamano="sm"
-          class="curso__volver"
+          variante="texto"
           :icono="ArrowLeft"
           @click="emit('volver')"
         >
@@ -412,9 +411,11 @@ watch(
             </div>
           </header>
 
-          <div v-if="cargando && !hojas.length" class="curso__vacio" role="status">
-            Cargando entregables…
-          </div>
+          <BaseLoader
+            v-if="cargando && !hojas.length"
+            texto="Cargando entregables…"
+            tamano="seccion"
+          />
           <div v-else-if="!hojas.length" class="curso__vacio">
             Este curso aún no tiene entregables hoja habilitados en este periodo.
           </div>

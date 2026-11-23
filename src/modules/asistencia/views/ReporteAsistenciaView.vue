@@ -140,7 +140,6 @@ onMounted(() => cargar());
     <PageHeader
       titulo="Reporte de Inasistencias y Tardanzas"
       subtitulo="Consolidado oficial de incidencias acumuladas del aula asignada para el periodo lectivo."
-      :migas="[{ etiqueta: 'Inicio', destino: { name: 'inicio' } }, { etiqueta: 'Asistencia' }]"
     >
       <template #acciones>
         <BaseBadgeEstado estado="justificado" etiqueta="Vista de solo lectura" />

@@ -201,11 +201,6 @@ onMounted(async () => {
     <PageHeader
       titulo="Configuración de horario"
       subtitulo="Define la jornada escolar: inicio, duración de la hora pedagógica y recesos."
-      :migas="[
-        { etiqueta: 'Inicio', destino: { name: 'inicio' } },
-        { etiqueta: 'Configuración', destino: { name: 'director-administracion' } },
-        { etiqueta: 'Configuración de horario' },
-      ]"
     >
       <template #acciones>
         <BotonVolver

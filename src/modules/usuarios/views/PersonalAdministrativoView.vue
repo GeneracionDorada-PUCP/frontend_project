@@ -735,13 +735,14 @@ const pestanas = computed<Pestana[]>(() => [
         @bloqueo-cambiado="recargarLista('apoderado')"
       />
 
-      <BasePaginacion
-        v-if="!cargando"
-        v-model:pagina="pagina"
-        :total="conteoFiltrado"
-        :tamano-pagina="tamanoPagina"
-        :etiqueta="`Paginación de ${tabActivo === 'docente' ? 'docentes' : tabActivo === 'estudiante' ? 'estudiantes' : 'apoderados'}`"
-      />
+      <footer v-if="!cargando" class="registros-panel__pie">
+        <BasePaginacion
+          v-model:pagina="pagina"
+          :total="conteoFiltrado"
+          :tamano-pagina="tamanoPagina"
+          :etiqueta="`Paginación de ${tabActivo === 'docente' ? 'docentes' : tabActivo === 'estudiante' ? 'estudiantes' : 'apoderados'}`"
+        />
+      </footer>
     </div>
 
     <!-- Modales del Módulo -->
@@ -888,6 +889,10 @@ const pestanas = computed<Pestana[]>(() => [
   border-radius: var(--radio-md);
   box-shadow: var(--sombra-sm);
   overflow: hidden;
+}
+.registros-panel__pie {
+  padding: var(--espaciado-lg) var(--espacio-xl);
+  border-top: 1px solid var(--color-borde-suave);
 }
 @media (max-width: 640px) {
   .filtros-panel {

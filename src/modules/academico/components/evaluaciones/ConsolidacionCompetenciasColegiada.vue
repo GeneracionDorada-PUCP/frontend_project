@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
-import { RefreshCw } from '@lucide/vue';
+import BaseLoader from '@/shared/components/feedback/BaseLoader.vue';
 import BaseAlerta from '@/shared/components/feedback/BaseAlerta.vue';
 import { useErrorApi } from '@/shared/composables/useErrorApi';
 import { calificacionesService } from '../../services/calificacionesService';
@@ -727,10 +727,11 @@ watch(
       Fase de competencias colegiada finalizada en modo solo lectura. Las notas y observaciones están protegidas contra modificaciones.
     </BaseAlerta>
 
-    <div v-if="cargando" class="colegiada__cargando" role="status">
-      <RefreshCw :size="18" class="icono-giratorio" aria-hidden="true" />
-      <span>Consolidando resultados colegiados de competencias…</span>
-    </div>
+    <BaseLoader
+      v-if="cargando"
+      texto="Consolidando resultados colegiados de competencias…"
+      tamano="seccion"
+    />
 
     <template v-else>
       <!-- VISTA 1: Lista de Tarjetas de Competencias del Bimestre (Mockup Pág. 10) -->

@@ -424,7 +424,7 @@ const listaEstudiantesApoderado = computed(() => {
             </BaseBoton>
           </div>
 
-          <div v-if="cargandoExtras" class="vacio-mensaje">Consultando registros de tutoría...</div>
+          <BaseLoader v-if="cargandoExtras" texto="Consultando registros de tutoría..." tamano="seccion" />
           <div v-else-if="tutorias.length === 0" class="vacio-mensaje">
             El docente actualmente no es tutor de ninguna sección.
           </div>
@@ -446,9 +446,7 @@ const listaEstudiantesApoderado = computed(() => {
             <Calendar :size="18" />
             Cursos Asignados en Secciones (Horarios)
           </h3>
-          <div v-if="cargandoExtras" class="vacio-mensaje">
-            Consultando asignaciones lectivas...
-          </div>
+          <BaseLoader v-if="cargandoExtras" texto="Consultando asignaciones lectivas..." tamano="seccion" />
           <div v-else-if="asignaciones.length === 0" class="vacio-mensaje">
             No tiene asignaciones lectivas en horarios activas.
           </div>

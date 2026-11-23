@@ -21,6 +21,7 @@ import type {
   ComponenteCurricularFormularioDto,
 } from '@/modules/estructura-escolar/types/ComponenteCurricular';
 import BaseAlerta from '@/shared/components/feedback/BaseAlerta.vue';
+import BaseLoader from '@/shared/components/feedback/BaseLoader.vue';
 import BaseBoton from '@/shared/components/forms/BaseBoton.vue';
 import { useErrorApi } from '@/shared/composables/useErrorApi';
 
@@ -311,9 +312,11 @@ async function handleEliminarComponente(componente: ComponenteCurricular): Promi
 
     <!-- CONTENIDO PESTAÑA 1: ÁREAS Y COMPETENCIAS MINEDU -->
     <div v-show="pestanaActiva === 'areas-minedu'" class="paso__pestana">
-      <p v-if="areasStore.cargando && !areasStore.areas.length" class="estado" role="status">
-        Cargando áreas curriculares y competencias…
-      </p>
+      <BaseLoader
+        v-if="areasStore.cargando && !areasStore.areas.length"
+        texto="Cargando áreas curriculares y competencias…"
+        tamano="seccion"
+      />
 
       <template v-else>
         <!-- Formulario de creación/edición de área curricular (solo cuando no es solo lectura) -->
@@ -389,7 +392,7 @@ async function handleEliminarComponente(componente: ComponenteCurricular): Promi
 
     <!-- Navegación del asistente -->
     <div class="acciones">
-      <BaseBoton variante="secundario" :icono="ArrowLeft" @click="emit('anterior')">
+      <BaseBoton variante="texto" :icono="ArrowLeft" @click="emit('anterior')">
         Paso anterior: Periodos académicos
       </BaseBoton>
       <BaseBoton :icono="ArrowRight" posicion-icono="derecha" @click="emit('siguiente')">

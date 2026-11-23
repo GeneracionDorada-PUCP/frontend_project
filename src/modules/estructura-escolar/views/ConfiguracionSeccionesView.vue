@@ -10,6 +10,7 @@ import BaseSelect from '@/shared/components/forms/BaseSelect.vue';
 import BaseBadgeEstado from '@/shared/components/data/BaseBadgeEstado.vue';
 import BaseCard from '@/shared/components/data/BaseCard.vue';
 import BaseAlerta from '@/shared/components/feedback/BaseAlerta.vue';
+import BaseLoader from '@/shared/components/feedback/BaseLoader.vue';
 import BaseEstadoVacio from '@/shared/components/feedback/BaseEstadoVacio.vue';
 import type { OpcionSelect, ValorSelect } from '@/shared/components/forms/tipos';
 import { useErrorApi } from '@/shared/composables/useErrorApi';
@@ -324,7 +325,7 @@ async function guardar(datos: DatosFormulario): Promise<void> {
           }}</strong>
         </BaseCard>
       </div>
-      <p v-if="cargando" role="status" class="secciones-cargando">Cargando estructura escolar…</p>
+      <BaseLoader v-if="cargando" texto="Cargando estructura escolar…" tamano="pagina" />
       <BaseEstadoVacio
         v-else-if="catalogosListos && !store.anios.length"
         mensaje="No hay años escolares registrados"

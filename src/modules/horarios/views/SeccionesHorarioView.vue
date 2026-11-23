@@ -183,7 +183,6 @@ onMounted(async () => {
     <PageHeader
       titulo="Horario Escolar Semanal"
       subtitulo="Planificación académica por sección y asignación de bloques horarios."
-      :migas="[{ etiqueta: 'Inicio', destino: { name: 'inicio' } }, { etiqueta: 'Horarios' }]"
     />
 
     <BaseAlerta v-if="mensaje" :tipo="tipoAlerta" class="secciones__alerta">
@@ -257,39 +256,42 @@ onMounted(async () => {
       mensaje="No hay secciones para los filtros elegidos."
     />
 
-    <div v-else class="secciones__tabla-contenedor">
-      <table class="secciones__tabla">
-        <thead>
-          <tr>
-            <th scope="col">Sección</th>
-            <th scope="col">Aforo</th>
-            <th scope="col">Horario</th>
-            <th scope="col" class="secciones__columna-acciones">Acciones</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr v-for="fila in seccionesPagina" :key="fila.seccion.id">
-            <td>{{ fila.seccion.gradoNombre }} · Sección {{ fila.seccion.nombre }}</td>
-            <td>{{ fila.seccion.aforo }}</td>
-            <td><BaseBadgeEstado v-bind="badgeDe(fila.estadoHorario)" /></td>
-            <td class="secciones__columna-acciones">
-              <BaseBoton
-                :variante="fila.estadoHorario === null ? 'primario' : 'secundario'"
-                @click="handleAbrir(fila.seccion.id)"
-              >
-                {{ textoAccion(fila.estadoHorario) }}
-              </BaseBoton>
-            </td>
-          </tr>
-        </tbody>
-      </table>
-      <BasePaginacion
-        v-model:pagina="pagina"
-        :total="totalSecciones"
-        :tamano-pagina="tamanoPagina"
-        nombre="secciones"
-        class="secciones__paginacion"
-      />
+    <div v-else class="secciones__panel">
+      <div class="secciones__tabla-contenedor">
+        <table class="secciones__tabla">
+          <thead>
+            <tr>
+              <th scope="col">Sección</th>
+              <th scope="col">Aforo</th>
+              <th scope="col">Horario</th>
+              <th scope="col" class="secciones__columna-acciones">Acciones</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="fila in seccionesPagina" :key="fila.seccion.id">
+              <td>{{ fila.seccion.gradoNombre }} · Sección {{ fila.seccion.nombre }}</td>
+              <td>{{ fila.seccion.aforo }}</td>
+              <td><BaseBadgeEstado v-bind="badgeDe(fila.estadoHorario)" /></td>
+              <td class="secciones__columna-acciones">
+                <BaseBoton
+                  :variante="fila.estadoHorario === null ? 'primario' : 'secundario'"
+                  @click="handleAbrir(fila.seccion.id)"
+                >
+                  {{ textoAccion(fila.estadoHorario) }}
+                </BaseBoton>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <footer class="secciones__pie-paginacion">
+        <BasePaginacion
+          v-model:pagina="pagina"
+          :total="totalSecciones"
+          :tamano-pagina="tamanoPagina"
+          nombre="secciones"
+        />
+      </footer>
     </div>
   </div>
 </template>
@@ -358,16 +360,23 @@ onMounted(async () => {
   }
 }
 
-.secciones__tabla-contenedor {
-  overflow-x: auto;
+.secciones__panel {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
   background-color: var(--color-superficie);
   border: none;
   border-radius: var(--radio-md);
   box-shadow: var(--sombra-sm);
 }
 
-.secciones__paginacion {
-  padding: var(--espacio-md) var(--espacio-lg);
+.secciones__tabla-contenedor {
+  overflow-x: auto;
+  padding-bottom: var(--espaciado-xs);
+}
+
+.secciones__pie-paginacion {
+  padding: var(--espaciado-lg) var(--espacio-lg);
   border-top: 1px solid var(--color-borde-suave);
 }
 

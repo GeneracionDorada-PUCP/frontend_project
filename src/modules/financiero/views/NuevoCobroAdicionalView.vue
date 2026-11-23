@@ -1,13 +1,15 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, useId, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { ArrowLeft, Send, Users } from '@lucide/vue';
+import { Send, Users } from '@lucide/vue';
 
 import BaseAlerta from '@/shared/components/feedback/BaseAlerta.vue';
 import BaseLoader from '@/shared/components/feedback/BaseLoader.vue';
+import PageHeader from '@/shared/components/layout/PageHeader.vue';
 import BaseBoton from '@/shared/components/forms/BaseBoton.vue';
 import BaseCampo from '@/shared/components/forms/BaseCampo.vue';
 import BaseInput from '@/shared/components/forms/BaseInput.vue';
+import BotonVolver from '@/shared/components/layout/BotonVolver.vue';
 import BaseModalConfirmacion from '@/shared/components/overlays/BaseModalConfirmacion.vue';
 import { useErrorApi } from '@/shared/composables/useErrorApi';
 import { useToast } from '@/shared/composables/useToast';
@@ -250,21 +252,15 @@ onMounted(async () => {
 
 <template>
   <section class="pagina">
-    <RouterLink :to="{ name: 'admin-pagos', query: { vista: 'cobros' } }" class="volver">
-      <ArrowLeft aria-hidden="true" /> Volver a cobros adicionales
-    </RouterLink>
+    <BotonVolver
+      :destino="{ name: 'admin-pagos', query: { vista: 'cobros' } }"
+      texto="Volver a cobros adicionales"
+    />
 
-    <header class="pagina__encabezado">
-      <div>
-        <p class="pagina__antetitulo">COBROS ADICIONALES</p>
-        <h1 class="pagina__titulo">Nuevo cobro por actividad</h1>
-        <p class="pagina__subtitulo">
-          Al publicarlo, el cobro aparece en «Pagos y pensiones» de los apoderados de los alumnos
-          seleccionados. Si vence sin pago, el alumno queda como no participante y no se genera
-          mora.
-        </p>
-      </div>
-    </header>
+    <PageHeader
+      titulo="Nuevo cobro por actividad"
+      subtitulo="Al publicarlo, el cobro aparece en «Pagos y pensiones» de los apoderados de los alumnos seleccionados. Si vence sin pago, el alumno queda como no participante y no se genera mora."
+    />
 
     <BaseAlerta v-if="mensaje" :tipo="tipoAlerta">
       {{ mensaje }}

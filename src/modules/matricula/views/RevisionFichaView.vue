@@ -27,6 +27,7 @@ import BaseInput from '@/shared/components/forms/BaseInput.vue';
 import { useErrorApi } from '@/shared/composables/useErrorApi';
 import EtiquetaEstado from '@/modules/matricula/components/EtiquetaEstado.vue';
 import TablaObligaciones from '@/modules/matricula/components/TablaObligaciones.vue';
+import SelectorSeccion from '@/modules/matricula/components/SelectorSeccion.vue';
 import TarjetaSeccion from '@/modules/matricula/components/TarjetaSeccion.vue';
 import { matriculaService } from '@/modules/matricula/services/matriculaService';
 import type {
@@ -110,15 +111,27 @@ const errorMotivoDescuento = computed(() =>
 const porcentajeNumero = computed(() =>
   errorPorcentaje.value ? (revision.value?.porcentajeDescuento ?? 0) : Number(porcentaje.value),
 );
+/** El derecho de matrícula es igual para todos: el descuento solo se aplica a las pensiones. */
 const vistaPrevia = computed(() =>
-  revision.value?.tarifas
-    ? calcularLiquidacion(revision.value.tarifas.montoMatricula, porcentajeNumero.value)
-    : null,
+  revision.value?.tarifas ? calcularLiquidacion(revision.value.tarifas.montoMatricula, 0) : null,
 );
 const pensionPrevia = computed(() =>
   revision.value?.tarifas
     ? calcularLiquidacion(revision.value.tarifas.montoPension, porcentajeNumero.value)
     : null,
+);
+
+/** Sección que elige el encargado; no hay asignación automática. */
+const seccionElegida = ref('');
+const intentoAprobar = ref(false);
+const errorSeccion = computed(() =>
+  intentoAprobar.value && !seccionElegida.value
+    ? 'Elija la sección antes de emitir la orden de pago.'
+    : undefined,
+);
+const nombreSeccionElegida = computed(
+  () =>
+    revision.value?.seccionesDisponibles.find((s) => s.id === seccionElegida.value)?.nombre ?? '',
 );
 
 const hayVacantesDisponibles = computed(() =>
@@ -129,6 +142,7 @@ const puedeAprobar = computed(
   () =>
     pendiente.value &&
     hayVacantesDisponibles.value &&
+    Boolean(seccionElegida.value) &&
     !errorPorcentaje.value &&
     !errorMotivoDescuento.value &&
     revision.value?.tarifas !== null &&
@@ -177,6 +191,7 @@ watch([porcentaje, observacion], () => {
 });
 
 async function handleAprobar(): Promise<void> {
+  intentoAprobar.value = true;
   if (!puedeAprobar.value) {
     return;
   }
@@ -190,13 +205,13 @@ async function confirmarAprobacion(): Promise<void> {
   try {
     aplicarRevision(
       await matriculaService.aprobar(matriculaId.value, {
+        seccionGradoAnioId: seccionElegida.value,
         porcentajeDescuento: Number(porcentaje.value),
         motivoDescuento: motivoDescuento.value.trim() || undefined,
       }),
     );
     await cargarCobros();
-    exito.value =
-      'Ficha aprobada. Se asignó la sección con mayor disponibilidad y se emitió la orden de pago.';
+    exito.value = `Ficha aprobada. Se asignó la Sección ${revision.value?.seccionAsignada?.nombre ?? ''} y se emitió la orden de pago.`;
     aprobacionCompletada.value = true;
   } catch (error: unknown) {
     manejarError(error);
@@ -287,10 +302,7 @@ onMounted(cargar);
 
 <template>
   <section class="revision">
-    <BotonVolver
-      :destino="{ name: 'admin-matricula' }"
-      texto="Volver a Solicitudes de Matrícula"
-    />
+    <BotonVolver :destino="{ name: 'admin-matricula' }" texto="Volver a Solicitudes de Matrícula" />
 
     <BaseLoader v-if="cargando" texto="Cargando la ficha..." />
     <BaseAlerta v-if="mensaje" :tipo="tipoAlerta">
@@ -307,7 +319,9 @@ onMounted(cargar);
           { texto: `Solicitud #${revision.codigoSolicitud}` },
           { texto: `DNI: ${revision.estudiante.dni}` },
           { texto: `Grado: ${revision.gradoDestino?.nombre ?? '—'}` },
-          ...(revision.apoderadoPrincipal ? [{ texto: `Apoderado: ${revision.apoderadoPrincipal}` }] : []),
+          ...(revision.apoderadoPrincipal
+            ? [{ texto: `Apoderado: ${revision.apoderadoPrincipal}` }]
+            : []),
         ]"
       >
         <template #estado>
@@ -367,18 +381,18 @@ onMounted(cargar);
             titulo="Asignación de sección"
             :descripcion="`Aula del ${revision.gradoDestino?.nombre ?? 'grado destino'} en ${revision.anio}`"
           >
-            <template #acciones><span class="revision__insignia">AUTOMÁTICA</span></template>
+            <template #acciones><span class="revision__insignia">OBLIGATORIA</span></template>
             <div v-if="pendiente" class="revision__seccion">
-              <BaseInput
-                model-value="Asignación automática (sección con mayor cantidad de vacantes libres)"
-                etiqueta="Criterio de asignación"
-                deshabilitado
-              />
               <p class="revision__nota">
-                Al aprobar la ficha, el sistema asignará automáticamente la sección del
-                {{ revision.gradoDestino?.nombre ?? 'grado destino' }} con mayor disponibilidad de
-                cupos.
+                Elija el aula del {{ revision.gradoDestino?.nombre ?? 'grado destino' }} según su
+                ocupación. La orden de pago se emite con la sección elegida.
               </p>
+              <SelectorSeccion
+                v-model="seccionElegida"
+                :secciones="revision.seccionesDisponibles"
+                :deshabilitado="procesando"
+                :error="errorSeccion"
+              />
             </div>
             <BaseInput
               v-else
@@ -544,11 +558,11 @@ onMounted(cargar);
             <template v-if="!aprobada && vistaPrevia">
               <dl class="orden__montos">
                 <div>
-                  <dt>Monto original:</dt>
+                  <dt>Derecho de matrícula:</dt>
                   <dd>{{ formatearSoles(vistaPrevia.montoBase) }}</dd>
                 </div>
                 <div class="orden__descuento">
-                  <dt>Descuento aplicado:</dt>
+                  <dt>Descuento en pensiones:</dt>
                   <dd>
                     <label
                       class="orden__porcentaje"
@@ -579,9 +593,9 @@ onMounted(cargar);
                     :error="errorMotivoDescuento"
                   />
                 </div>
-                <div>
-                  <dt>Monto descontado:</dt>
-                  <dd>- {{ formatearSoles(vistaPrevia.descuento) }}</dd>
+                <div v-if="pensionPrevia && pensionPrevia.descuento > 0">
+                  <dt>Descuento por pensión:</dt>
+                  <dd>- {{ formatearSoles(pensionPrevia.descuento) }}</dd>
                 </div>
               </dl>
               <p class="orden__total">
@@ -592,7 +606,8 @@ onMounted(cargar);
                 Pensión mensual: {{ formatearSoles(pensionPrevia.montoNeto) }} ({{
                   revision.tarifas.numeroPensiones
                 }}
-                cuotas)
+                cuotas). El derecho de matrícula es igual para todos; el descuento se aplica a las
+                pensiones.
               </p>
               <p v-if="pendiente && !hayVacantesDisponibles" class="orden__aviso">
                 <Info aria-hidden="true" />
@@ -609,8 +624,11 @@ onMounted(cargar);
               </div>
               <p class="orden__info">
                 <Info aria-hidden="true" />
-                Al confirmar, se asignará automáticamente la sección con mayor disponibilidad y se
-                generará la orden de pago oficial.
+                <template v-if="nombreSeccionElegida">
+                  Al confirmar, el estudiante quedará en la Sección {{ nombreSeccionElegida }} y se
+                  generará la orden de pago oficial.
+                </template>
+                <template v-else>Elija la sección para poder emitir la orden de pago.</template>
               </p>
             </template>
 
@@ -622,8 +640,8 @@ onMounted(cargar);
                   <dd>{{ formatearSoles(revision.ordenPago.montoBase) }}</dd>
                 </div>
                 <div>
-                  <dt>Descuento ({{ revision.porcentajeDescuento }} %):</dt>
-                  <dd>- {{ formatearSoles(revision.ordenPago.descuento) }}</dd>
+                  <dt>Descuento en pensiones:</dt>
+                  <dd>{{ revision.porcentajeDescuento }} %</dd>
                 </div>
                 <div v-if="revision.motivoDescuento">
                   <dt>Motivo del descuento:</dt>

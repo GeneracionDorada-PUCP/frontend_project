@@ -9,6 +9,7 @@ import BotonVolver from '@/shared/components/layout/BotonVolver.vue';
 import BaseLoader from '@/shared/components/feedback/BaseLoader.vue';
 import BaseBoton from '@/shared/components/forms/BaseBoton.vue';
 import BaseInput from '@/shared/components/forms/BaseInput.vue';
+import CampoFecha from '@/modules/matricula/components/CampoFecha.vue';
 import BaseSelect from '@/shared/components/forms/BaseSelect.vue';
 import PageHeader from '@/shared/components/layout/PageHeader.vue';
 import type { OpcionSelect } from '@/shared/components/forms/tipos';
@@ -123,7 +124,7 @@ function validar(): Record<string, string> {
     errores.dni = 'El DNI debe contener exactamente 8 dígitos.';
   }
   if (!esFechaValida(formulario.fechaNacimiento.trim())) {
-    errores.fechaNacimiento = 'La fecha de nacimiento debe tener el formato AAAA-MM-DD.';
+    errores.fechaNacimiento = 'Ingrese una fecha de nacimiento válida (DD/MM/AAAA).';
   }
   if (esAdministrativo.value && !correo) {
     errores.correo = 'Debe ingresar el correo de acceso.';
@@ -254,7 +255,11 @@ async function guardar(): Promise<void> {
 
     <PageHeader
       :titulo="tipo ? TITULO_POR_TIPO[tipo] : 'Editar persona'"
-      :subtitulo="formulario.nombres ? `${formulario.nombres} ${formulario.apellidoPaterno}${esDocente && formulario.codigoDocente ? ` · ${formulario.codigoDocente}` : ''}` : undefined"
+      :subtitulo="
+        formulario.nombres
+          ? `${formulario.nombres} ${formulario.apellidoPaterno}${esDocente && formulario.codigoDocente ? ` · ${formulario.codigoDocente}` : ''}`
+          : undefined
+      "
     />
 
     <BaseAlerta v-if="!tipo" tipo="error"
@@ -321,12 +326,11 @@ async function guardar(): Promise<void> {
               :error="errores.dni"
               :deshabilitado="guardando"
             />
-            <BaseInput
+            <CampoFecha
               id="edicion-fecha-nacimiento"
               v-model="formulario.fechaNacimiento"
               etiqueta="Fecha de nacimiento"
               obligatorio
-              placeholder="AAAA-MM-DD"
               :error="errores.fechaNacimiento"
               :deshabilitado="guardando"
             />
@@ -383,11 +387,10 @@ async function guardar(): Promise<void> {
               etiqueta="Código de docente"
               :deshabilitado="guardando"
             />
-            <BaseInput
+            <CampoFecha
               id="edicion-fecha-ingreso"
               v-model="formulario.fechaIngreso"
               etiqueta="Fecha de ingreso"
-              placeholder="AAAA-MM-DD"
               :deshabilitado="guardando"
             />
             <label class="estado">

@@ -76,7 +76,7 @@ async function obtenerRevision(matriculaId: string): Promise<RevisionSolicitud> 
 /** Aprueba la ficha y emite la orden de pago (AD-H01, AD-H02, AD-H04). */
 async function aprobar(
   matriculaId: string,
-  datos: { seccionGradoAnioId?: string; porcentajeDescuento: number; motivoDescuento?: string },
+  datos: { seccionGradoAnioId: string; porcentajeDescuento: number; motivoDescuento?: string },
 ): Promise<RevisionSolicitud> {
   const respuesta = await http.post<RevisionSolicitud>(`/matriculas/${matriculaId}/aprobar`, datos);
   return respuesta.data;
@@ -242,6 +242,18 @@ async function consultarSituacionEstudiantes(
 }
 
 /** Inicia la matrícula de un estudiante registrado en el año y grado elegidos (admisión). */
+/** Asigna la sección de una matrícula antes de emitir su orden de pago (bandeja de descuentos). */
+async function asignarSeccion(
+  matriculaId: string,
+  seccionGradoAnioId: string,
+): Promise<{ matriculaId: string; seccion: { id: string; nombre: string } }> {
+  const respuesta = await http.patch<{
+    matriculaId: string;
+    seccion: { id: string; nombre: string };
+  }>(`/matriculas/${matriculaId}/seccion`, { seccionGradoAnioId });
+  return respuesta.data;
+}
+
 async function iniciarMatriculaEstudiante(
   estudianteId: string,
   datos: { anioEscolarId: string; gradoId: string },
@@ -275,4 +287,5 @@ export const matriculaService = {
   revertirRetiro,
   consultarSituacionEstudiantes,
   iniciarMatriculaEstudiante,
+  asignarSeccion,
 };

@@ -3,6 +3,7 @@ import { onBeforeUnmount, ref } from 'vue';
 
 import BaseAlerta from '@/shared/components/feedback/BaseAlerta.vue';
 import BaseInput from '@/shared/components/forms/BaseInput.vue';
+import CampoFecha from '@/modules/matricula/components/CampoFecha.vue';
 import BaseSelect from '@/shared/components/forms/BaseSelect.vue';
 import type { OpcionSelect } from '@/shared/components/forms/tipos';
 
@@ -241,12 +242,11 @@ function alternarPrincipal(evento: Event): void {
         :deshabilitado="deshabilitado"
         @update:model-value="actualizarDato('dni', $event)"
       />
-      <BaseInput
+      <CampoFecha
         :id="`${prefijo}-fecha-nacimiento`"
         :model-value="vinculo.datos.fechaNacimiento"
         etiqueta="Fecha de nacimiento"
         obligatorio
-        placeholder="AAAA-MM-DD"
         :error="error('fechaNacimiento')"
         :deshabilitado="deshabilitado"
         @update:model-value="actualizarDato('fechaNacimiento', $event)"

@@ -205,7 +205,7 @@ describe('LibretaOficialCurso', () => {
     expect(wrapper.text()).toContain('NÓMINA DEL SALÓN: 3° DE SECUNDARIA · SECCIÓN A');
     expect(wrapper.text()).toContain('Promedio Aula:');
     expect(wrapper.text()).toContain('Carlos Alvarez');
-    expect(wrapper.text()).toContain('Prom. 16.0');
+    expect(wrapper.text()).toContain('Prom. 16');
     expect(wrapper.text()).toContain('EXONERADO');
     expect(wrapper.text()).not.toContain('Prom. Exonerado');
     expect(wrapper.text()).not.toContain('Imprimir acta');

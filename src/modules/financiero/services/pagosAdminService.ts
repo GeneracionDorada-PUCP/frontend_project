@@ -7,8 +7,10 @@ import type {
   DetalleCobroAdicional,
   DetalleFinancieroEstudiante,
   FiltroReportePagos,
+  PagoManual,
   ReportePagos,
 } from '@/modules/financiero/types/PagosAdmin';
+import type { ComprobantePago } from '@/modules/financiero/types/Pago';
 
 /** Tiempo de espera para exportar: armar el libro de Excel tarda más que una consulta. */
 const TIEMPO_ESPERA_EXPORTAR_MS = 60000;
@@ -83,6 +85,18 @@ async function obtenerDetalleEstudiante(matriculaId: string): Promise<DetalleFin
   return respuesta.data;
 }
 
+/** Registra el pago de un cobro hecho en el colegio (efectivo, transferencia o depósito). */
+async function registrarPagoManual(
+  obligacionId: string,
+  pago: PagoManual,
+): Promise<ComprobantePago> {
+  const respuesta = await http.post<ComprobantePago>(
+    `/pagos/cobros/${obligacionId}/pago-manual`,
+    pago,
+  );
+  return respuesta.data;
+}
+
 /** Pagos del administrador: cobros adicionales (AD-H11) y reporte de pagos (AD-H12). */
 export const pagosAdminService = {
   listarAnios,
@@ -93,4 +107,5 @@ export const pagosAdminService = {
   generarReporte,
   exportarReporte,
   obtenerDetalleEstudiante,
+  registrarPagoManual,
 };

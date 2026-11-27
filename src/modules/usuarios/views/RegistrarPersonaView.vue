@@ -8,6 +8,7 @@ import BaseAlerta from '@/shared/components/feedback/BaseAlerta.vue';
 import BotonVolver from '@/shared/components/layout/BotonVolver.vue';
 import BaseBoton from '@/shared/components/forms/BaseBoton.vue';
 import BaseInput from '@/shared/components/forms/BaseInput.vue';
+import CampoFecha from '@/modules/matricula/components/CampoFecha.vue';
 import BaseSelect from '@/shared/components/forms/BaseSelect.vue';
 import PageHeader from '@/shared/components/layout/PageHeader.vue';
 import type { OpcionSelect } from '@/shared/components/forms/tipos';
@@ -146,7 +147,7 @@ function validar(): Record<string, string> {
     errores.dni = 'El DNI debe contener exactamente 8 dígitos.';
   }
   if (!esFechaValida(formulario.fechaNacimiento.trim())) {
-    errores.fechaNacimiento = 'La fecha de nacimiento debe tener el formato AAAA-MM-DD.';
+    errores.fechaNacimiento = 'Ingrese una fecha de nacimiento válida (DD/MM/AAAA).';
   }
   if (!correo && !esEstudiante.value) {
     errores.correo = 'Debe ingresar el correo electrónico.';
@@ -322,7 +323,11 @@ function volverALaListaConPersona(): void {
 
     <PageHeader
       :titulo="modoEstudiante ? 'Registrar estudiante' : 'Registrar persona'"
-      :subtitulo="esEstudiante ? 'Se registra al estudiante, sin cuenta de acceso, y se asocia a sus apoderados.' : 'Se crea su cuenta con los roles que elija y, si un rol lo requiere, su perfil.'"
+      :subtitulo="
+        esEstudiante
+          ? 'Se registra al estudiante, sin cuenta de acceso, y se asocia a sus apoderados.'
+          : 'Se crea su cuenta con los roles que elija y, si un rol lo requiere, su perfil.'
+      "
     />
 
     <div v-if="estudianteRegistrado" class="confirmacion">
@@ -428,12 +433,11 @@ function volverALaListaConPersona(): void {
               :error="errores.dni"
               :deshabilitado="guardando"
             />
-            <BaseInput
+            <CampoFecha
               id="registro-fecha-nacimiento"
               v-model="formulario.fechaNacimiento"
               etiqueta="Fecha de nacimiento"
               obligatorio
-              placeholder="AAAA-MM-DD"
               :error="errores.fechaNacimiento"
               :deshabilitado="guardando"
             />

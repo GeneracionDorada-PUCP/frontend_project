@@ -12,8 +12,10 @@ import type {
   DetalleCobroAdicional,
   DetalleFinancieroEstudiante,
   FiltroReportePagos,
+  PagoManual,
   ReportePagos,
 } from '@/modules/financiero/types/PagosAdmin';
+import type { ComprobantePago } from '@/modules/financiero/types/Pago';
 
 /**
  * Estado y acciones de Pagos del administrador: cobros adicionales (AD-H11) y reporte de pagos
@@ -67,6 +69,11 @@ export const usePagosAdminStore = defineStore('pagosAdmin', () => {
     return pagosAdminService.obtenerDetalleEstudiante(matriculaId);
   }
 
+  /** Registra un pago hecho en el colegio y devuelve el comprobante emitido. */
+  function registrarPagoManual(obligacionId: string, pago: PagoManual): Promise<ComprobantePago> {
+    return pagosAdminService.registrarPagoManual(obligacionId, pago);
+  }
+
   return {
     anios,
     cargarAnios,
@@ -78,5 +85,6 @@ export const usePagosAdminStore = defineStore('pagosAdmin', () => {
     generarReporte,
     exportarReporte,
     obtenerDetalleEstudiante,
+    registrarPagoManual,
   };
 });

@@ -44,9 +44,9 @@ const grupos = computed(() => {
         <h4>{{ fila.configuracion === 'INCOMPLETA' ? 'Configuración que requiere atención' : 'Observaciones informativas' }}</h4>
         <ul><li v-for="(observacion, indice) in fila.observaciones" :key="indice">{{ textoLegible(observacion) }}</li></ul>
       </section>
-      <p v-if="!grupos.length">El backend no reportó pendientes académicos detallados para esta asignación.</p>
+      <p v-if="!grupos.length">No se registraron pendientes detallados para este curso.</p>
       <p v-if="!ultimoPeriodo">Una competencia no trabajada no exige por defecto un instrumento en este bimestre. Un resultado pendiente sin instrumento requiere revisión; no equivale automáticamente a una competencia no trabajada.</p>
-      <p>Consulta de solo lectura. El docente registra y valida sus notas; el Director realiza el cierre institucional cuando el backend lo permita.</p>
+      <p>Consulta de solo lectura. El docente registra y valida sus notas; el Director realiza el cierre institucional cuando se cumplan todos los requisitos del periodo.</p>
       <p>Los detalles son diagnósticos del seguimiento; no sustituyen la validación de finalización docente.</p>
     </div>
   </BaseModal>

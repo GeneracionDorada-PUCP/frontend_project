@@ -25,6 +25,7 @@ import type { ConsolidacionAnualRespuesta } from '../types/ConsolidacionAnual';
 import type { PeriodoAcademicoApiDto } from '../types/EntregablesApi';
 import type { AnioLibreta } from '../types/LibretaNotas';
 import { etiquetaPeriodo, formatearFecha } from '../utils/periodosEtiquetas';
+import { resumirPendientesAnuales } from '../utils/resumirConsolidacionAnual';
 
 type TipoBloqueoAnual = 'SIN_NIVEL' | 'COBERTURA' | 'OTRO';
 type GrupoBloqueoAnual = {
@@ -154,12 +155,15 @@ const porFinalizar = computed(() => (verificacion.value?.asignaciones ?? [])
   .filter(f => f.estadoFinalizacion !== 'FINALIZADO' && f.configuracion !== 'NO_EVALUABLE').length);
 const progreso = computed(() => verificacion.value?.resumen.total
   ? Math.round(100 * verificacion.value.resumen.finalizadas / verificacion.value.resumen.total) : 0);
+const gruposAnualesPendientes = computed(() =>
+  resumirPendientesAnuales(consolidacionAnual.value?.resultados ?? []),
+);
 const mensajePreparacion = computed(() => {
   const dato = verificacion.value;
   if (!dato) {return '';}
   if (dato.estado === 'CERRADO') {return 'Periodo cerrado. Los resultados están disponibles para consulta.';}
   if (dato.estado === 'POR_ABRIR') {return 'Este bimestre aún no está abierto, así que todavía no se puede cerrar.';}
-  if (dato.puedeCerrar) {return 'El backend confirma que el Director puede cerrar el bimestre.';}
+  if (dato.puedeCerrar) {return 'Todos los requisitos están completos. Ya puedes cerrar el bimestre.';}
   const configuracion = dato.asignaciones.filter(f => f.bloquea && f.configuracion === 'INCOMPLETA').length;
   const consolidacion = dato.asignaciones.filter(f => f.bloquea && f.estadoFinalizacion === 'FINALIZADO').length;
   return [
@@ -167,7 +171,7 @@ const mensajePreparacion = computed(() => {
     configuracion ? `${configuracion} configuración(es) curriculares requieren atención.` : '',
     consolidacion ? `${consolidacion} asignación(es) finalizadas tienen consolidación oficial por revisar.` : '',
     dato.bloqueosAnuales.length ? `${dato.bloqueosAnuales.length} validación(es) anuales bloquean el cierre.` : '',
-  ].filter(Boolean).join(' ') || 'El backend aún no autoriza el cierre. Consulta los detalles de las asignaciones.';
+  ].filter(Boolean).join(' ') || 'Aún existen requisitos pendientes para cerrar el bimestre. Revisa el detalle de los cursos.';
 });
 const puedeCerrar = computed(
   () => verificacion.value?.estado === 'ABIERTO' && verificacion.value.puedeCerrar,
@@ -370,12 +374,32 @@ onMounted(async () => {
                 Bloqueadas <strong>{{ consolidacionAnual.resumen.bloqueadas }}</strong>
               </span>
             </div>
-            <details v-if="consolidacionAnual.resumen.bloqueadas > 0" open>
-              <summary>Ver competencias que faltan</summary>
-              <ul>
-                <li v-for="(item, indice) in consolidacionAnual.resultados.filter(r => r.estado === 'BLOQUEADA').slice(0, 20)" :key="`${item.matriculaId}:${item.competenciaId}:${indice}`">
-                  <strong>{{ item.estudiante }}</strong> · {{ item.area }} · {{ item.competencia }}
-                  <small>{{ item.bloqueos.join(' ') }}</small>
+            <details v-if="consolidacionAnual.resumen.bloqueadas > 0" class="cierre-general__anual-pendientes">
+              <summary>
+                Ver competencias pendientes ({{ gruposAnualesPendientes.length }}
+                {{ gruposAnualesPendientes.length === 1 ? 'competencia' : 'competencias' }} ·
+                {{ consolidacionAnual.resumen.bloqueadas }}
+                {{ consolidacionAnual.resumen.bloqueadas === 1 ? 'registro' : 'registros' }})
+              </summary>
+              <ul class="cierre-general__anual-lista">
+                <li v-for="grupo in gruposAnualesPendientes" :key="grupo.clave" class="cierre-general__anual-item">
+                  <div class="cierre-general__anual-fila">
+                    <strong>{{ grupo.area }}</strong> · {{ grupo.competencia }}
+                    <span class="cierre-general__anual-conteo">
+                      {{ grupo.totalEstudiantes }}
+                      {{ grupo.totalEstudiantes === 1 ? 'estudiante' : 'estudiantes' }}
+                      <template v-if="grupo.resumenSecciones">({{ grupo.resumenSecciones }})</template>
+                    </span>
+                  </div>
+                  <small class="cierre-general__anual-motivo">{{ grupo.motivo }}</small>
+                  <details class="cierre-general__anual-estudiantes">
+                    <summary>Ver estudiantes ({{ grupo.totalEstudiantes }})</summary>
+                    <ul>
+                      <li v-for="(est, idx) in grupo.estudiantes" :key="`${grupo.clave}:${idx}`">
+                        {{ est.nombre }} <small>({{ est.seccion }})</small>
+                      </li>
+                    </ul>
+                  </details>
                 </li>
               </ul>
             </details>
@@ -698,5 +722,43 @@ td {
   padding: var(--espacio-xxl);
   color: var(--color-texto-secundario);
   text-align: center;
+}
+.cierre-general__anual-pendientes > summary {
+  cursor: pointer;
+  font-weight: var(--peso-medio);
+}
+.cierre-general__anual-lista {
+  display: grid;
+  gap: var(--espacio-sm);
+  margin: var(--espacio-sm) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.cierre-general__anual-item {
+  display: grid;
+  gap: 4px;
+  padding: var(--espacio-sm) var(--espacio-md);
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio-md);
+  background: var(--color-superficie);
+}
+.cierre-general__anual-conteo {
+  margin-left: var(--espacio-xs);
+  color: var(--color-advertencia-texto);
+  font-size: var(--fuente-pequeno);
+  font-weight: var(--peso-medio);
+}
+.cierre-general__anual-motivo {
+  color: var(--color-texto-secundario);
+}
+.cierre-general__anual-estudiantes > summary {
+  cursor: pointer;
+  color: var(--color-primario);
+  font-size: var(--fuente-pequeno);
+}
+.cierre-general__anual-estudiantes ul {
+  margin: var(--espacio-xs) 0 0;
+  padding-left: var(--espacio-lg);
+  font-size: var(--fuente-pequeno);
 }
 </style>

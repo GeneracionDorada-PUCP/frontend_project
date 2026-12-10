@@ -10,6 +10,7 @@ import type {
   SituacionCurso,
 } from '../../types/EvaluacionesNotas';
 import { conteo, formatearFecha } from '../../utils/periodosEtiquetas';
+import { resumirCoberturaAnual } from '../../utils/resumirMotivosCierre';
 import { situacionCurso } from '../../utils/situacionCurso';
 
 interface Props {
@@ -93,6 +94,10 @@ const primerMotivo = computed(() => {
   if (tieneExoneraciones) {
     return 'Existen estudiantes con exoneraciones que requieren regularización.';
   }
+  const resumenCobertura = resumirCoberturaAnual(motivos);
+  if (resumenCobertura) {
+    return resumenCobertura;
+  }
   return motivos[0]?.mensaje ?? null;
 });
 const pendientesEstudiantes = computed(
@@ -149,6 +154,10 @@ const motivoNoFinalizable = computed<string | null>(() => {
       const tieneExoneraciones = motivos.some((m) => m.codigo === 'EXONERACION_NO_VERIFICABLE');
       if (tieneExoneraciones) {
         return 'No se pueden cerrar las notas: existen estudiantes con exoneraciones que requieren regularización.';
+      }
+      const resumenCobertura = resumirCoberturaAnual(motivos);
+      if (resumenCobertura) {
+        return resumenCobertura;
       }
       return motivos[0]?.mensaje ?? 'No se pueden cerrar las notas: existen requisitos pendientes.';
     }
@@ -214,7 +223,12 @@ const mensajeConsolidacion = computed(() => {
       </ul>
 
       <p v-if="primerMotivo" class="tarjeta-curso__motivo">{{ primerMotivo }}</p>
-      <p v-if="motivoNoFinalizable" class="tarjeta-curso__motivo">{{ motivoNoFinalizable }}</p>
+      <p
+        v-if="motivoNoFinalizable && motivoNoFinalizable !== primerMotivo"
+        class="tarjeta-curso__motivo"
+      >
+        {{ motivoNoFinalizable }}
+      </p>
       <p v-if="mensajeConsolidacion" class="tarjeta-curso__motivo">
         {{ mensajeConsolidacion }}
       </p>

@@ -6,6 +6,7 @@ import BaseBoton from '@/shared/components/forms/BaseBoton.vue';
 import BaseModal from '@/shared/components/overlays/BaseModal.vue';
 import type { ValidacionFinalizacion } from '../../types/FinalizacionCurso';
 import type { ResumenCursoNotas } from '../../types/EvaluacionesNotas';
+import { resumirCoberturaAnual } from '../../utils/resumirMotivosCierre';
 
 interface Props {
   curso: ResumenCursoNotas;
@@ -19,6 +20,14 @@ const abierto = defineModel<boolean>({ default: false });
 const emit = defineEmits<{ confirmar: [] }>();
 
 const pendientes = computed(() => props.curso.registrosExigidos - props.curso.registrosCalificados);
+const mensajeBloqueo = computed(() => {
+  const motivos = props.validacion?.motivos ?? [];
+  return (
+    resumirCoberturaAnual(motivos) ??
+    motivos[0]?.mensaje ??
+    'Existen notas pendientes o requisitos sin completar.'
+  );
+});
 </script>
 
 <template>
@@ -28,7 +37,7 @@ const pendientes = computed(() => props.curso.registrosExigidos - props.curso.re
         <span class="cierre__icono"><ShieldCheck :size="24" aria-hidden="true" /></span>
         <p>
           Al cerrar los contenidos del <strong>{{ periodoNombre }} ({{ curso.anio }})</strong>, las
-          las hojas y notas del curso pasarán a modo solo lectura. La nota final por competencia se
+          hojas y notas del curso pasarán a modo solo lectura. La nota final por competencia se
           consolidará posteriormente con los aportes de todos los cursos del área.
         </p>
       </div>
@@ -78,7 +87,7 @@ const pendientes = computed(() => props.curso.registrosExigidos - props.curso.re
         <AlertTriangle :size="18" aria-hidden="true" />
         <span>
           <strong>No se pueden cerrar las notas:</strong>
-          {{ validacion.motivos[0]?.mensaje ?? 'Existen notas pendientes o requisitos sin completar.' }}
+          {{ mensajeBloqueo }}
         </span>
       </div>
 

@@ -364,7 +364,7 @@ const describidoPor = computed(() =>
 }
 
 .campo-fecha__casilla--dos {
-  width: 2.4ch;
+  width: 3.2ch;
 }
 
 .campo-fecha__casilla--cuatro {

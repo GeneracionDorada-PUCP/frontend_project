@@ -302,7 +302,9 @@ onMounted(async () => {
   </section>
 </template>
 
-<style scoped src="../styles/pagosAdmin.css">
+<style scoped src="../styles/pagosAdmin.css"></style>
+
+<style scoped>
 .registro-pago {
   display: flex;
   flex-direction: column;

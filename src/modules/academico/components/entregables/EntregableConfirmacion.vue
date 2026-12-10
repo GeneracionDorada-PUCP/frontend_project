@@ -15,11 +15,14 @@ interface Props {
   mensajeError: string | null;
   padre?: ContextoPadreEntregable | null;
   competenciaNombre?: string | null;
+  /** Nombre del tipo existente elegido en el formulario. */
+  tipoNombre?: string | null;
 }
 
 const props = withDefaults(defineProps<Props>(), {
   padre: null,
   competenciaNombre: null,
+  tipoNombre: null,
 });
 
 const emit = defineEmits<{
@@ -115,7 +118,13 @@ function handleConfirmar(): void {
           </div>
 
           <div v-if="datos.competenciaId">
-            <dt>Competencia curricular</dt>
+            <dt>
+              {{
+                (datos.competenciasIds?.length ?? 0) > 1
+                  ? 'Competencias curriculares'
+                  : 'Competencia curricular'
+              }}
+            </dt>
             <dd>{{ competenciaNombre || 'Competencia seleccionada' }}</dd>
           </div>
           <div v-else-if="padre?.competenciaId">
@@ -136,7 +145,23 @@ function handleConfirmar(): void {
         <dl>
           <div>
             <dt>Nivel</dt>
-            <dd>{{ padre ? padre.nivelHijo : 'Entregable raíz (sin padre)' }}</dd>
+            <dd>
+              {{
+                padre
+                  ? padre.nivelHijo
+                  : datos.tipoNuevo || tipoNombre
+                    ? 2
+                    : 'Entregable raíz (sin padre)'
+              }}
+            </dd>
+          </div>
+
+          <div v-if="datos.tipoNuevo || tipoNombre">
+            <dt>Tipo de entregable</dt>
+            <dd v-if="datos.tipoNuevo">
+              {{ datos.tipoNuevo.nombre }} (nuevo, peso {{ datos.tipoNuevo.peso }} en el curso)
+            </dd>
+            <dd v-else>{{ tipoNombre }}</dd>
           </div>
 
           <div v-if="padre">

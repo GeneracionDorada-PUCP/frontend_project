@@ -10,11 +10,13 @@ import {
 describe('Cálculo de Moda y Consolidación de Competencia (AC-H11)', () => {
   it('determina niveles CNEB correctos según la escala oficial', () => {
     expect(determinarNivelCNEB(18)).toBe('AD');
-    expect(determinarNivelCNEB(17.99)).toBe('A');
+    expect(determinarNivelCNEB(17.99)).toBe('AD');
+    expect(determinarNivelCNEB(17.49)).toBe('A');
     expect(determinarNivelCNEB(15.0)).toBe('A');
     expect(determinarNivelCNEB(14.0)).toBe('A');
     expect(determinarNivelCNEB(12.0)).toBe('B');
-    expect(determinarNivelCNEB(10.99)).toBe('C');
+    expect(determinarNivelCNEB(10.99)).toBe('B');
+    expect(determinarNivelCNEB(10.49)).toBe('C');
     expect(determinarNivelCNEB(11.0)).toBe('B');
     expect(determinarNivelCNEB(8.0)).toBe('C');
     expect(determinarNivelCNEB(null)).toBeNull();

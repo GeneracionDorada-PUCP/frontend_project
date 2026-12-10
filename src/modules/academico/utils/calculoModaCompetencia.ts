@@ -5,21 +5,24 @@ import type {
   ModaSugerida,
   NivelLogroCNEB,
 } from '../types/ConsolidacionCompetencias';
+import { redondearNota } from './redondeoNota';
 
 /**
- * Escala institucional CNEB para convertir promedios numéricos a nivel cualitativo.
+ * Escala institucional CNEB para convertir promedios numéricos a nivel cualitativo. Se convierte
+ * la nota redondeada, la misma que se muestra (10.5 → 11 → B).
  */
 export function determinarNivelCNEB(nota: number | null | undefined): NivelLogroCNEB | null {
   if (nota === null || nota === undefined || Number.isNaN(nota)) {
     return null;
   }
-  if (nota >= 18) {
+  const redondeada = redondearNota(nota);
+  if (redondeada >= 18) {
     return 'AD';
   }
-  if (nota >= 14) {
+  if (redondeada >= 14) {
     return 'A';
   }
-  if (nota >= 11) {
+  if (redondeada >= 11) {
     return 'B';
   }
   return 'C';

@@ -174,9 +174,9 @@ describe('ModalCalculoPadre (AC-H16 UX Pág. 11)', () => {
     const wrapper = montarModal();
     await flushPromises();
 
-    // Carlos Alvarado: (16*10 + 18*90) / 100 = (160 + 1620) / 100 = 17.80 -> Nivel AD
+    // Carlos Alvarado: (16*10 + 18*90) / 100 = (160 + 1620) / 100 = 17.80 -> se muestra 18 (Nivel AD)
     expect(wrapper.text()).toContain('Alvarado Gómez, Carlos');
-    expect(wrapper.text()).toContain('17.80');
+    expect(wrapper.text()).toContain('18');
     expect(wrapper.text()).toContain('AD');
 
     // Diana Benítez: tiene H2 pendiente -> Estado PENDIENTE, promedio '—'

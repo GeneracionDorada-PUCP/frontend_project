@@ -17,6 +17,8 @@ export interface ItemArbolEntregable {
   peso: number;
   pesoCursoPorcentaje: number;
   competenciaNombre?: string | null;
+  /** Competencias asociadas al propio elemento, no a sus hijos. */
+  competencias?: { id: string; nombre: string }[];
   hijos?: HojaCursoNotas[];
   total: number;
   calificados: number;

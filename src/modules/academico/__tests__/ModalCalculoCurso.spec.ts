@@ -192,13 +192,14 @@ describe('ModalCalculoCurso (Consolidación general del curso AC-H16)', () => {
     const wrapper = montarModal();
     await flushPromises();
 
-    // Carlos Alvarado: (16*1 + 18*1) / 2 = 34 / 2 = 17.00 -> Nivel A
+    // Carlos Alvarado: (16*1 + 18*1) / 2 = 34 / 2 = 17.00 -> se muestra 17 (Nivel A)
     expect(wrapper.text()).toContain('Alvarado Gómez, Carlos');
-    expect(wrapper.text()).toContain('17.00');
+    expect(wrapper.text()).not.toContain('17.00');
+    expect(wrapper.text()).toContain('17');
 
-    // Diana Benítez: (14*1 + 10*1) / 2 = 24 / 2 = 12.00 -> Nivel B
+    // Diana Benítez: (14*1 + 10*1) / 2 = 24 / 2 = 12.00 -> se muestra 12 (Nivel B)
     expect(wrapper.text()).toContain('Benítez Ramos, Diana');
-    expect(wrapper.text()).toContain('12.00');
+    expect(wrapper.text()).toContain('12');
   });
 
   it('despliega y contrae la fila compacta con la fórmula formal del curso', async () => {

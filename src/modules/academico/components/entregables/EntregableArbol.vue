@@ -5,6 +5,7 @@ import BaseEstadoVacio from '@/shared/components/feedback/BaseEstadoVacio.vue';
 import EntregableTarjeta from './EntregableTarjeta.vue';
 import type { Entregable } from '../../types/Entregable';
 import type { JerarquiaEntregables, NodoEntregable } from '../../utils/jerarquiaEntregables';
+import { nombresCompetencias } from '../../utils/competenciasEntregable';
 import { obtenerRutaEntregable } from '../../utils/jerarquiaEntregables';
 
 const props = withDefaults(
@@ -222,7 +223,7 @@ function manejarTecla(evento: KeyboardEvent, nodo: NodoEntregable, indice: numbe
             <FileText v-else :size="13" aria-hidden="true" />
             {{
               nodo.hijos.length
-                ? `Padre · ${nodo.hijos.length} ${nodo.hijos.length === 1 ? 'hijo directo' : 'hijos directos'}`
+                ? `${nodo.nivel === 1 ? 'Tipo de entregable' : 'Padre'} · ${nodo.hijos.length} ${nodo.hijos.length === 1 ? 'hijo directo' : 'hijos directos'}`
                 : 'Hoja'
             }}
             · Nivel {{ nodo.nivel }}
@@ -236,11 +237,7 @@ function manejarTecla(evento: KeyboardEvent, nodo: NodoEntregable, indice: numbe
           :es-hoja="nodo.hijos.length === 0"
           :cantidad-hijos="nodo.hijos.length"
           :publicable="editable && (puedePublicar?.(nodo.entregable.id) ?? false)"
-          :competencia-nombre="
-            nodo.entregable.competenciaId
-              ? (competenciasMap[nodo.entregable.competenciaId] ?? null)
-              : null
-          "
+          :competencia-nombre="nombresCompetencias(nodo.entregable, competenciasMap)"
           @ver-detalle="emit('verDetalle', $event)"
           @editar="emit('editar', $event)"
           @eliminar="emit('eliminar', $event)"

@@ -167,3 +167,11 @@ export interface DetalleFinancieroEstudiante {
   totales: TotalesReporte;
   obligaciones: ObligacionReporte[];
 }
+
+/** Medio con el que la familia pagó en el colegio (sin pasar por la pasarela). */
+export type MedioPagoManual = 'EFECTIVO' | 'TRANSFERENCIA' | 'DEPOSITO';
+
+export interface PagoManual {
+  medioPago: MedioPagoManual;
+  numeroOperacion?: string;
+}

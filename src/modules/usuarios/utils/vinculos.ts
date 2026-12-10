@@ -143,7 +143,7 @@ function erroresDePersonaNueva(tipo: TipoVinculo, indice: number, d: DatosVincul
     falta('dni', 'El DNI debe contener exactamente 8 dígitos.');
   }
   if (!esFechaValida(d.fechaNacimiento.trim())) {
-    falta('fechaNacimiento', 'La fecha de nacimiento debe tener el formato AAAA-MM-DD.');
+    falta('fechaNacimiento', 'Ingrese una fecha de nacimiento válida (DD/MM/AAAA).');
   }
   if (tipo === 'apoderados' && !FORMATO_CORREO.test(d.correoAcceso.trim())) {
     falta('correoAcceso', 'Debe ingresar un correo de acceso válido.');

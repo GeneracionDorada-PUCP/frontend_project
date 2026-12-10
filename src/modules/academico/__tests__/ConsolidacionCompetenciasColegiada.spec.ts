@@ -361,9 +361,10 @@ describe('ConsolidacionCompetenciasColegiada (AC-H11)', () => {
     expect(wrapper.text()).toContain('Zavala Algo, Juan');
     expect(wrapper.text()).toContain('Alvarez Rosas, Belen');
 
-    // Juan Zavala debe tener sus notas reales: 16.00 (A) y 12.00 (B)
-    expect(wrapper.text()).toContain('16.00');
-    expect(wrapper.text()).toContain('12.00');
+    // Juan Zavala debe tener sus notas reales, sin decimales: 16 (A) y 12 (B)
+    expect(wrapper.text()).toContain('(16)');
+    expect(wrapper.text()).toContain('(12)');
+    expect(wrapper.text()).not.toContain('16.00');
 
     // Juan Zavala tiene 1 A y 1 B -> Empate bimodal detectado
     expect(wrapper.text()).toContain('Sin moda (Empate)');

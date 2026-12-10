@@ -251,6 +251,50 @@ function errorMotivoItem(item: { porcentaje: number; motivo: string }): string |
 }
 const mostrarConfirmarAprobarDescuentos = ref(false);
 
+// --- Sección de cada estudiante: la elige el encargado antes de generar la orden de pago ---
+const asignandoSeccion = ref<string | null>(null);
+
+/** Secciones del grado del estudiante con su ocupación, para elegir el aula. */
+function opcionesSeccionAlumno(alumno: FilaProceso): OpcionSeleccion[] {
+  const secciones = seccionesAnio.value.filter((s) => s.gradoId === alumno.gradoDestino?.id);
+  return [
+    { valor: '', texto: 'Elegir sección' },
+    ...secciones.map((s) => ({
+      valor: s.id,
+      texto: `Sección ${s.nombre} · ${s.matriculados}/${s.aforo} (${s.vacantes} libres)`,
+      deshabilitada: s.vacantes === 0 && !(alumno.seccionConfirmada && s.id === alumno.seccion?.id),
+    })),
+  ];
+}
+
+const sinSeccionEnBandeja = computed(
+  () => alumnosDescuentos.value.filter((a) => !a.seccion || !a.seccionConfirmada).length,
+);
+
+async function handleAsignarSeccion(alumno: FilaProceso, seccionId: string): Promise<void> {
+  if (
+    !alumno.matriculaId ||
+    !seccionId ||
+    (alumno.seccionConfirmada && seccionId === alumno.seccion?.id)
+  ) {
+    return;
+  }
+  asignandoSeccion.value = alumno.matriculaId;
+  limpiarError();
+  try {
+    const { seccion } = await store.asignarSeccion(alumno.matriculaId, seccionId);
+    alumno.seccion = { id: seccion.id, nombre: seccion.nombre };
+    alumno.seccionConfirmada = true;
+    if (anioId.value) {
+      seccionesAnio.value = await store.listarSeccionesConVacantes(anioId.value);
+    }
+  } catch (error: unknown) {
+    manejarError(error);
+  } finally {
+    asignandoSeccion.value = null;
+  }
+}
+
 const alumnosDescuentos = computed(() => {
   const mapaEtapaListado = new Map<string, string>();
   if (listado.value?.elementos) {
@@ -906,7 +950,11 @@ onMounted(async () => {
                 <tr v-for="fila in pendientesVisibles" :key="fila.estudianteId">
                   <td>
                     <span class="tabla__persona">
-                      <BaseAvatar :nombre="nombreCompleto(fila)" :iniciales="iniciales(fila)" tamano="md" />
+                      <BaseAvatar
+                        :nombre="nombreCompleto(fila)"
+                        :iniciales="iniciales(fila)"
+                        tamano="md"
+                      />
                       {{ nombreCompleto(fila) }}
                     </span>
                   </td>
@@ -986,7 +1034,12 @@ onMounted(async () => {
                 Modificar descuento ({{ seleccionadosDescuentos.length }} seleccionados)
               </BaseBoton>
               <BaseBoton
-                :deshabilitado="alumnosDescuentos.length === 0"
+                :deshabilitado="alumnosDescuentos.length === 0 || sinSeccionEnBandeja > 0"
+                :title="
+                  sinSeccionEnBandeja > 0
+                    ? `Falta asignar la sección de ${sinSeccionEnBandeja} estudiante(s)`
+                    : undefined
+                "
                 @click="mostrarConfirmarAprobarDescuentos = true"
               >
                 Generar órdenes de pago para todos ({{ alumnosDescuentos.length }})
@@ -1027,6 +1080,7 @@ onMounted(async () => {
                     <th scope="col">Estudiante</th>
                     <th scope="col">DNI</th>
                     <th scope="col">Grado</th>
+                    <th scope="col">Sección</th>
                     <th scope="col">Descuento (%)</th>
                   </tr>
                 </thead>
@@ -1053,12 +1107,26 @@ onMounted(async () => {
                     </td>
                     <td>
                       <span class="tabla__persona">
-                        <BaseAvatar :nombre="nombreCompleto(alumno)" :iniciales="iniciales(alumno)" tamano="md" />
+                        <BaseAvatar
+                          :nombre="nombreCompleto(alumno)"
+                          :iniciales="iniciales(alumno)"
+                          tamano="md"
+                        />
                         {{ nombreCompleto(alumno) }}
                       </span>
                     </td>
                     <td class="tabla__dni">{{ alumno.dni }}</td>
                     <td>{{ alumno.gradoDestino?.nombre ?? '—' }}</td>
+                    <td class="tabla__seccion">
+                      <CampoSeleccion
+                        :model-value="alumno.seccionConfirmada ? (alumno.seccion?.id ?? '') : ''"
+                        :aria-label="`Sección de ${nombreCompleto(alumno)}`"
+                        :opciones="opcionesSeccionAlumno(alumno)"
+                        :deshabilitado="asignandoSeccion === alumno.matriculaId"
+                        :error="alumno.seccionConfirmada ? undefined : 'Elija la sección'"
+                        @update:model-value="handleAsignarSeccion(alumno, $event)"
+                      />
+                    </td>
                     <td>
                       <strong>{{ alumno.porcentajeDescuento ?? 0 }} %</strong>
                       <span v-if="alumno.motivoDescuento" class="tabla__secundario">
@@ -1067,7 +1135,7 @@ onMounted(async () => {
                     </td>
                   </tr>
                   <tr v-if="alumnosDescuentosFiltrados.length === 0">
-                    <td colspan="5" class="tabla__vacio">
+                    <td colspan="6" class="tabla__vacio">
                       No hay alumnos en validación de descuento.
                     </td>
                   </tr>
@@ -1163,7 +1231,11 @@ onMounted(async () => {
                 <tr v-for="fila in listado?.elementos ?? []" :key="fila.estudianteId">
                   <td>
                     <span class="tabla__persona">
-                      <BaseAvatar :nombre="nombreCompleto(fila)" :iniciales="iniciales(fila)" tamano="md" />
+                      <BaseAvatar
+                        :nombre="nombreCompleto(fila)"
+                        :iniciales="iniciales(fila)"
+                        tamano="md"
+                      />
                       {{ nombreCompleto(fila) }}
                     </span>
                   </td>
@@ -1359,7 +1431,8 @@ onMounted(async () => {
         </div>
 
         <p class="edicion-descuentos__intro">
-          Ajuste el porcentaje de descuento (0% - 100%) para cada alumno seleccionado:
+          Ajuste el porcentaje de descuento sobre las pensiones (0% - 100%) para cada alumno
+          seleccionado. El derecho de matrícula es igual para todos:
         </p>
 
         <div class="edicion-descuentos__lista">
@@ -1444,8 +1517,9 @@ onMounted(async () => {
         <BaseLoader tamano="grande" texto="Confirmando descuentos y generando órdenes de pago..." />
       </div>
       <p v-else class="modal-confirmacion-texto">
-        ¿Está seguro de confirmar los descuentos de todos los alumnos en esta etapa? Se asignarán
-        sus secciones equilibrando el aforo y se generarán las órdenes de pago correspondientes.
+        ¿Está seguro de confirmar los descuentos de todos los alumnos en esta etapa? Cada estudiante
+        quedará en la sección elegida y se generarán las órdenes de pago correspondientes. El
+        descuento se aplica a las pensiones; el derecho de matrícula es igual para todos.
       </p>
 
       <template v-if="!procesandoDescuentos" #pie>

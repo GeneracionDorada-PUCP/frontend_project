@@ -20,6 +20,7 @@ import type {
   HojaCursoNotas,
   ResumenCursoNotas,
 } from '../../types/EvaluacionesNotas';
+import { etiquetaCompetencias } from '../../utils/competenciasEntregable';
 
 interface Props {
   curso: ResumenCursoNotas;
@@ -221,7 +222,7 @@ function handleProcederFinalizacion(): void {
                 </td>
                 <td>
                   <span v-if="hoja.competencia" class="revision-contenidos__tag-comp">
-                    <Award :size="13" /> {{ hoja.competencia.nombre }}
+                    <Award :size="13" /> {{ etiquetaCompetencias(hoja)?.nombre }}
                   </span>
                   <span v-else class="texto-apagado">Sin competencia directa</span>
                 </td>

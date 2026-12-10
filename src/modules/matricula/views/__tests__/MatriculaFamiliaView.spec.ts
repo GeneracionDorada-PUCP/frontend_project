@@ -54,6 +54,8 @@ function familia(representado: RepresentadoMatricula): MatriculaFamilia {
     anioEscolarId: 'a27',
     anio: 2027,
     admisionHabilitada: true,
+    periodoMatricula: null,
+    motivoPeriodo: null,
     representados: [representado],
   };
 }
@@ -78,7 +80,7 @@ describe('MatriculaFamiliaView', () => {
     const boton = wrapper.findAll('button').find((b) => b.text() === 'INICIAR MATRÍCULA');
     await boton!.trigger('click');
     expect(push).toHaveBeenCalledWith(
-    expect.objectContaining({
+      expect.objectContaining({
         name: 'apoderado-matricula-ficha',
         params: { estudianteId: expect.any(String) },
       }),

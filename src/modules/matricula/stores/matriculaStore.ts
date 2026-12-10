@@ -78,6 +78,14 @@ export const useMatriculaStore = defineStore('matricula', () => {
     return matriculaService.iniciarMatriculaEstudiante(estudianteId, datos);
   }
 
+  /** Asigna la sección elegida por el encargado antes de emitir la orden de pago. */
+  function asignarSeccion(
+    matriculaId: string,
+    seccionGradoAnioId: string,
+  ): Promise<{ matriculaId: string; seccion: { id: string; nombre: string } }> {
+    return matriculaService.asignarSeccion(matriculaId, seccionGradoAnioId);
+  }
+
   /** Secciones de un año con sus vacantes; de aquí salen los grados disponibles. */
   function listarSeccionesConVacantes(anioEscolarId: string): Promise<SeccionVacantes[]> {
     return matriculaService.listarSeccionesConVacantes(anioEscolarId);
@@ -94,6 +102,7 @@ export const useMatriculaStore = defineStore('matricula', () => {
     obtenerResumenApoderado,
     consultarSituacionEstudiantes,
     iniciarMatriculaEstudiante,
+    asignarSeccion,
     listarSeccionesConVacantes,
   };
 });

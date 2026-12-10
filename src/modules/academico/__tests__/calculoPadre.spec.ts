@@ -48,10 +48,11 @@ describe('Cálculo ponderado jerárquico de entregables padre (AC-H16)', () => {
 
     const resultado = consolidarEstudiantePadre(estudianteMock, notas, 'CUANTITATIVO');
     expect(resultado.estado).toBe('COMPLETO');
-    expect(resultado.promedioPonderado).toBe(17.7);
-    expect(resultado.promedioFormateado).toBe('17.70');
-    expect(resultado.nivelLogro).toBe('A');
-    expect(resultado.desgloseFormula).toContain('17.70');
+    // La nota se muestra y se convierte redondeada: 17.70 → 18 (AD)
+    expect(resultado.promedioPonderado).toBe(18);
+    expect(resultado.promedioFormateado).toBe('18');
+    expect(resultado.nivelLogro).toBe('AD');
+    expect(resultado.desgloseFormula).toContain('17.70 → 18');
   });
 
   it('excluye hojas exoneradas y normaliza pesos válidos restantes', () => {
@@ -88,11 +89,11 @@ describe('Cálculo ponderado jerárquico de entregables padre (AC-H16)', () => {
       },
     };
 
-    // (15*1 + 18*8) / 9 = (15 + 144) / 9 = 159 / 9 = 17.6666... -> 17.67
+    // (15*1 + 18*8) / 9 = (15 + 144) / 9 = 159 / 9 = 17.6666... -> 17.67 -> se muestra 18
     const resultado = consolidarEstudiantePadre(estudianteMock, notas, 'CUANTITATIVO');
     expect(resultado.estado).toBe('COMPLETO');
-    expect(resultado.promedioPonderado).toBe(17.67);
-    expect(resultado.promedioFormateado).toBe('17.67');
+    expect(resultado.promedioPonderado).toBe(18);
+    expect(resultado.promedioFormateado).toBe('18');
   });
 
   it('un hijo obligatorio pendiente impide declarar completo al padre', () => {

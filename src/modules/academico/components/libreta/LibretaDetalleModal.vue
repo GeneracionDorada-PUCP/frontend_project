@@ -21,6 +21,7 @@ import type {
 } from '../../types/LibretaNotas';
 import { formatearFecha, porcentajePeso } from '../../utils/periodosEtiquetas';
 import LibretaCelda from './LibretaCelda.vue';
+import { etiquetaCompetencias, etiquetaCompetenciasGrupo } from '../../utils/competenciasEntregable';
 
 interface Props {
   titulo: string;
@@ -80,7 +81,7 @@ const elementosArbol = computed<NodoArbolLibreta[]>(() => {
           descripcion: h.descripcion,
           peso: h.pesoComponente,
           pesoPorcentaje: 0,
-          competencia: h.competencia,
+          competencia: etiquetaCompetencias(h),
           fechaLimite: h.fechaLimite,
           resultado: h.resultado,
           estadoResultado: h.estadoResultado,
@@ -189,7 +190,7 @@ const filasArbol = computed<NodoArbolLibreta[]>(() => {
         descripcion: hoja.descripcion,
         peso: hoja.pesoComponente,
         pesoPorcentaje: porcentajePeso(hoja.pesoComponente, pesosDirectos),
-        competencia: hoja.competencia,
+        competencia: etiquetaCompetencias(hoja),
         fechaLimite: hoja.fechaLimite,
         resultado: hoja.resultado,
         estadoResultado: hoja.estadoResultado,
@@ -281,12 +282,12 @@ const filasArbol = computed<NodoArbolLibreta[]>(() => {
 
                 <div class="arbol-fila__col-comp">
                   <span
-                    v-if="item.hijos?.[0]?.competencia"
+                    v-if="etiquetaCompetenciasGrupo(item.hijos)"
                     class="arbol-fila__tag-comp"
-                    :title="item.hijos[0].competencia.nombre"
+                    :title="etiquetaCompetenciasGrupo(item.hijos) ?? undefined"
                   >
                     <Award :size="12" aria-hidden="true" />
-                    {{ item.hijos[0].competencia.nombre }}
+                    {{ etiquetaCompetenciasGrupo(item.hijos) }}
                   </span>
                   <span v-else class="texto-apagado">—</span>
                 </div>

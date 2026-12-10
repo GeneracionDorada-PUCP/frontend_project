@@ -18,6 +18,7 @@ import {
   formatearCodigoEstudiante,
   formatearFechaDocente,
 } from '../../utils/calculoModaCompetencia';
+import { formatearNotaRedondeada } from '../../utils/redondeoNota';
 
 interface Props {
   competenciaNombre: string;
@@ -291,7 +292,7 @@ function handleCambioNivel(est: EstudianteConsolidacionCompetencia, nivel: Nivel
                   >
                     <span class="matriz-comp__chip-curso">{{ aporte.cursoNombre ? aporte.cursoNombre.slice(0, 3) : 'Cur' }}:</span>
                     <strong class="matriz-comp__chip-nivel">{{ aporte.nivelLogro }}</strong>
-                    <small class="matriz-comp__chip-nota">({{ aporte.notaOriginal !== null ? aporte.notaOriginal.toFixed(2) : '—' }})</small>
+                    <small class="matriz-comp__chip-nota">({{ aporte.notaOriginal !== null ? formatearNotaRedondeada(aporte.notaOriginal) : '—' }})</small>
                   </span>
                   <span
                     v-else-if="aporte.estado === 'EXONERADO'"

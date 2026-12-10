@@ -14,6 +14,7 @@ import {
 import BaseBoton from '@/shared/components/forms/BaseBoton.vue';
 import type { ItemArbolEntregable } from '../../types/CalculoPadre';
 import type { HojaCursoNotas } from '../../types/EvaluacionesNotas';
+import { etiquetaCompetencias } from '../../utils/competenciasEntregable';
 import { porcentajePeso } from '../../utils/periodosEtiquetas';
 
 export interface GrupoEntregables {
@@ -305,7 +306,15 @@ function handleVerCalculoPadre(item: ItemArbolEntregable): void {
                   </td>
 
                   <td class="arbol-entregables__col-competencia">
-                    <span class="texto-apagado">Sin competencia directa</span>
+                    <span
+                      v-if="hijo.competenciaPropia && hijo.competencia"
+                      class="arbol-entregables__tag-competencia"
+                      :title="etiquetaCompetencias(hijo)?.nombre"
+                    >
+                      <Award :size="13" aria-hidden="true" />
+                      {{ etiquetaCompetencias(hijo)?.nombre }}
+                    </span>
+                    <span v-else class="texto-apagado">Sin competencia directa</span>
                   </td>
 
                   <td class="arbol-entregables__col-estado">

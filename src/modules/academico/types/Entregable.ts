@@ -10,6 +10,8 @@ export interface Entregable {
   estado: 'BORRADOR' | 'HABILITADO' | 'CERRADO';
   /** undefined indica que la API no permitió verificar esta asociación. */
   competenciaId?: string | null;
+  /** Todas las competencias que evalúa; la primera es `competenciaId`, la principal. */
+  competenciasIds?: string[];
   /** False si la respuesta no identifica de forma explícita su padre o raíz. */
   jerarquiaVerificable?: boolean;
   /** Referencias de hijos activos declaradas por el servidor, para detectar respuestas incompletas. */
@@ -28,7 +30,7 @@ export interface ContextoPadreEntregable {
 
 export type EditarEntregablePayload = Pick<
   Entregable,
-  'nombre' | 'descripcion' | 'fechaLimite' | 'competenciaId'
+  'nombre' | 'descripcion' | 'fechaLimite' | 'competenciaId' | 'competenciasIds'
 > & {
   peso?: number;
 };
@@ -47,8 +49,23 @@ export interface ReponderarEntregablesPayload {
 
 export type DatosFormularioEntregable = Pick<
   Entregable,
-  'nombre' | 'descripcion' | 'fechaLimite' | 'peso' | 'competenciaId'
->;
+  'nombre' | 'descripcion' | 'fechaLimite' | 'peso' | 'competenciaId' | 'competenciasIds'
+> & {
+  /** Tipo de entregable existente (entregable raíz que agrupa a otros) donde se registra. */
+  tipoId?: string | null;
+  /** Tipo de entregable que se crea junto con este. */
+  tipoNuevo?: { nombre: string; peso: number };
+};
+
+/** Tipo de entregable (Prácticas, Exámenes...): entregable raíz que agrupa a los de su clase. */
+export interface TipoEntregable {
+  id: string;
+  nombre: string;
+  /** Falso si ya se publicó: su estructura está bloqueada y no admite más entregables. */
+  disponible: boolean;
+  competenciaId?: string | null;
+  competenciaNombre?: string | null;
+}
 
 export interface CompetenciaCurso {
   id: string;

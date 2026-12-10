@@ -5,6 +5,7 @@ import { ChevronDown, ChevronRight } from '@lucide/vue';
 import type { UnidadLibreta } from '../../types/LibretaNotas';
 import { formatearFecha, porcentajePeso } from '../../utils/periodosEtiquetas';
 import LibretaCelda from './LibretaCelda.vue';
+import { etiquetaCompetencias } from '../../utils/competenciasEntregable';
 
 interface Props {
   unidad: UnidadLibreta;
@@ -98,7 +99,7 @@ const aporteUnidad = computed<number | null>(() => {
               </span>
               <span class="libreta-hoja-item__separador">·</span>
               <span class="libreta-hoja-item__competencia">
-                Competencia: {{ hoja.competencia?.nombre || 'Sin competencia asociada' }}
+                Competencia: {{ etiquetaCompetencias(hoja)?.nombre || 'Sin competencia asociada' }}
               </span>
               <span class="libreta-hoja-item__separador">·</span>
               <span class="libreta-hoja-item__fecha">

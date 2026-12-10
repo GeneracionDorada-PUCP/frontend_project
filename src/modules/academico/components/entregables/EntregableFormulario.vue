@@ -10,7 +10,9 @@ import type {
   DatosFormularioEntregable,
   EditarEntregablePayload,
   Entregable,
+  TipoEntregable,
 } from '../../types/Entregable';
+import { idsCompetencias } from '../../utils/competenciasEntregable';
 import { esPesoValido } from '../../utils/ponderacionesEntregables';
 import EntregableRuta from './EntregableRuta.vue';
 
@@ -27,6 +29,8 @@ interface Props {
   competencias?: CompetenciaCurso[];
   esHoja?: boolean;
   hijosTienenCompetencia?: boolean;
+  /** Tipos de entregable del periodo (Prácticas, Exámenes...); solo se eligen al crear. */
+  tipos?: TipoEntregable[];
 }
 
 const props = withDefaults(defineProps<Props>(), {
@@ -38,6 +42,7 @@ const props = withDefaults(defineProps<Props>(), {
   competencias: () => [],
   esHoja: true,
   hijosTienenCompetencia: false,
+  tipos: () => [],
 });
 
 const emit = defineEmits<{
@@ -52,19 +57,55 @@ const campoNombre = ref<HTMLInputElement | null>(null);
 const nombre = ref(props.valoresIniciales?.nombre ?? '');
 const descripcion = ref(props.valoresIniciales?.descripcion ?? '');
 const fechaLimite = ref(props.valoresIniciales?.fechaLimite?.slice(0, 10) ?? '');
-const competenciaId = ref<string | null>(props.valoresIniciales?.competenciaId ?? null);
+const competenciasIniciales = props.valoresIniciales ? idsCompetencias(props.valoresIniciales) : [];
+const competenciasElegidas = ref<string[]>([...competenciasIniciales]);
 const errorFormulario = ref<string | null>(null);
 const peso = ref<number | string>(props.valoresIniciales?.peso ?? 1);
 
-const padreTieneCompetencia = computed(() => Boolean(props.padre?.competenciaId));
+// --- Tipo de entregable: agrupa a los de su clase (Prácticas: Práctica 1, Práctica 2...) ---
+const SIN_TIPO = '';
+const TIPO_NUEVO = 'nuevo';
+const SUGERENCIAS_TIPO = ['Prácticas', 'Exámenes', 'Trabajos', 'Proyectos', 'Exposiciones'];
+const puedeElegirTipo = computed(() => props.modo === 'crear' && !props.padre);
+const tipoElegido = ref<string>(
+  props.valoresIniciales?.tipoNuevo ? TIPO_NUEVO : (props.valoresIniciales?.tipoId ?? SIN_TIPO),
+);
+const nombreTipo = ref(props.valoresIniciales?.tipoNuevo?.nombre ?? '');
+const pesoTipo = ref<number | string>(props.valoresIniciales?.tipoNuevo?.peso ?? 1);
+
+/** Entregable que contiene al actual: su padre o el tipo elegido en el formulario. */
+const contenedor = computed(
+  () =>
+    props.padre ??
+    (puedeElegirTipo.value
+      ? (props.tipos.find((tipo) => tipo.id === tipoElegido.value) ?? null)
+      : null),
+);
+const estaAgrupado = computed(() => Boolean(props.padre) || tipoElegido.value !== SIN_TIPO);
+
+/** Competencias elegidas en el orden del currículo; la primera es la principal. */
+const competenciasOrdenadas = computed(() => {
+  const orden = props.competencias.map(({ id }) => id);
+  return [
+    ...orden.filter((id) => competenciasElegidas.value.includes(id)),
+    ...competenciasElegidas.value.filter((id) => !orden.includes(id)),
+  ];
+});
+const cambiaronCompetencias = computed(
+  () =>
+    competenciasOrdenadas.value.length !== competenciasIniciales.length ||
+    competenciasOrdenadas.value.some((id) => !competenciasIniciales.includes(id)),
+);
+
+const padreTieneCompetencia = computed(() => Boolean(contenedor.value?.competenciaId));
 const padreCompetenciaNombre = computed(() => {
-  if (!props.padre?.competenciaId) {
+  if (!contenedor.value?.competenciaId) {
     return '';
   }
-  if (props.padre.competenciaNombre) {
-    return props.padre.competenciaNombre;
+  if (contenedor.value.competenciaNombre) {
+    return contenedor.value.competenciaNombre;
   }
-  const comp = props.competencias.find((c) => c.id === props.padre?.competenciaId);
+  const comp = props.competencias.find((c) => c.id === contenedor.value?.competenciaId);
   return comp?.nombre ?? 'Competencia asociada al padre';
 });
 
@@ -77,6 +118,31 @@ onBeforeUnmount(() => {
   dialogo.value?.close();
 });
 
+/** Campos de competencia del contrato: la lista completa y su principal. */
+function asociacion(ids: string[]): { competenciaId: string | null; competenciasIds: string[] } {
+  return { competenciaId: ids[0] ?? null, competenciasIds: ids };
+}
+
+/** Mensaje si falta algún dato del tipo nuevo. */
+function errorDelTipo(): string | null {
+  if (!puedeElegirTipo.value || tipoElegido.value !== TIPO_NUEVO) {
+    return null;
+  }
+  const texto = nombreTipo.value.trim();
+  if (!texto) {
+    return 'Ingresa el nombre del tipo de entregable.';
+  }
+  const repetido = props.tipos.some(
+    (tipo) => tipo.nombre.trim().toLocaleLowerCase() === texto.toLocaleLowerCase(),
+  );
+  if (repetido) {
+    return `Ya existe el tipo «${texto}» en este periodo. Elígelo de la lista.`;
+  }
+  return typeof pesoTipo.value === 'number' && esPesoValido(pesoTipo.value)
+    ? null
+    : 'El peso del tipo debe ser un número entre 0 y 100.';
+}
+
 function handleCancelar(): void {
   if (props.guardando) {
     return;
@@ -87,10 +153,11 @@ function handleCancelar(): void {
       descripcion: descripcion.value,
       fechaLimite: fechaLimite.value || null,
       peso: Number(peso.value) || (props.valoresIniciales?.peso ?? 1),
-      competenciaId:
+      ...asociacion(
         padreTieneCompetencia.value || props.hijosTienenCompetencia
-          ? null
-          : competenciaId.value || null,
+          ? []
+          : competenciasOrdenadas.value,
+      ),
     });
   } else {
     emit('cancelar');
@@ -118,6 +185,11 @@ function handleContinuar(): void {
     return;
   }
 
+  errorFormulario.value = errorDelTipo();
+  if (errorFormulario.value) {
+    return;
+  }
+
   const datosBase = {
     nombre: nombre.value.trim(),
     descripcion: descripcion.value.trim(),
@@ -132,20 +204,22 @@ function handleContinuar(): void {
         : {}),
     };
     if (padreTieneCompetencia.value || props.hijosTienenCompetencia) {
-      datosEdicion.competenciaId = null;
-    } else if (competenciaId.value !== (props.valoresIniciales?.competenciaId ?? null)) {
-      datosEdicion.competenciaId = competenciaId.value || null;
+      Object.assign(datosEdicion, asociacion([]));
+    } else if (cambiaronCompetencias.value) {
+      Object.assign(datosEdicion, asociacion(competenciasOrdenadas.value));
     }
     emit('guardar', datosEdicion);
   } else {
-    const compFinal =
-      !padreTieneCompetencia.value && props.esHoja && competenciaId.value
-        ? competenciaId.value
-        : undefined;
+    const competenciasFinales =
+      !padreTieneCompetencia.value && props.esHoja ? competenciasOrdenadas.value : [];
     emit('continuar', {
       ...datosBase,
       peso: Number(peso.value),
-      ...(compFinal ? { competenciaId: compFinal } : {}),
+      ...(competenciasFinales.length ? asociacion(competenciasFinales) : {}),
+      ...(puedeElegirTipo.value && tipoElegido.value === TIPO_NUEVO
+        ? { tipoNuevo: { nombre: nombreTipo.value.trim(), peso: Number(pesoTipo.value) } }
+        : {}),
+      ...(puedeElegirTipo.value && contenedor.value ? { tipoId: tipoElegido.value } : {}),
     });
   }
 }
@@ -209,6 +283,64 @@ function handleContinuar(): void {
           </p>
         </section>
 
+        <fieldset v-if="puedeElegirTipo" class="grupo-tipo">
+          <div class="campo">
+            <label for="entregable-tipo">Tipo de entregable</label>
+            <select
+              id="entregable-tipo"
+              v-model="tipoElegido"
+              class="campo-select"
+              aria-describedby="entregable-tipo-pista"
+              :disabled="guardando"
+            >
+              <option :value="SIN_TIPO">Sin tipo (entregable independiente)</option>
+              <option
+                v-for="tipo in tipos"
+                :key="tipo.id"
+                :value="tipo.id"
+                :disabled="!tipo.disponible"
+              >
+                {{ tipo.nombre }}{{ tipo.disponible ? '' : ' (publicado, no admite más entregables)' }}
+              </option>
+              <option :value="TIPO_NUEVO">+ Nuevo tipo de entregable...</option>
+            </select>
+            <span id="entregable-tipo-pista" class="pista-campo">
+              Agrupa los entregables de la misma clase. Ejemplo: Prácticas → Práctica 1, Práctica 2.
+            </span>
+          </div>
+          <div v-if="tipoElegido === TIPO_NUEVO" class="campos-dobles">
+            <div class="campo">
+              <label for="entregable-tipo-nombre">
+                Nombre del tipo <span class="obligatorio">*</span>
+              </label>
+              <input
+                id="entregable-tipo-nombre"
+                v-model="nombreTipo"
+                type="text"
+                list="entregable-tipo-sugerencias"
+                placeholder="Ej. Prácticas"
+                maxlength="150"
+                :disabled="guardando"
+              />
+              <datalist id="entregable-tipo-sugerencias">
+                <option v-for="sugerencia in SUGERENCIAS_TIPO" :key="sugerencia" :value="sugerencia" />
+              </datalist>
+            </div>
+            <div class="campo">
+              <label for="entregable-tipo-peso">Peso del tipo en el curso</label>
+              <input
+                id="entregable-tipo-peso"
+                v-model.number="pesoTipo"
+                type="number"
+                min="0"
+                max="100"
+                step="1"
+                :disabled="guardando"
+              />
+            </div>
+          </div>
+        </fieldset>
+
         <div class="campo">
           <label for="entregable-nombre">
             Nombre del entregable <span class="obligatorio">*</span>
@@ -219,7 +351,7 @@ function handleContinuar(): void {
             ref="campoNombre"
             v-model="nombre"
             type="text"
-            placeholder="Ej. Unidad 1 — Genética"
+            :placeholder="estaAgrupado ? 'Ej. Práctica 1' : 'Ej. Unidad 1 — Genética'"
             required
             maxlength="150"
             :disabled="guardando"
@@ -276,6 +408,10 @@ function handleContinuar(): void {
             Indica la importancia del subentregable dentro del grupo de hijos de su padre. El valor
             inicial es 1. Los pesos de los hermanos no necesitan sumar 100.
           </p>
+          <p v-else-if="estaAgrupado">
+            Indica la importancia del entregable dentro de su tipo. El peso del tipo determina cuánto
+            aporta todo el grupo al promedio del curso. Los pesos no necesitan sumar 100.
+          </p>
           <p v-else>
             Determina la importancia relativa del entregable en el promedio del curso. El
             valor inicial es 1. No necesita sumar 100 con los demás entregables.
@@ -308,22 +444,29 @@ function handleContinuar(): void {
 
         <!-- Caso C: Selector disponible para entregables hoja -->
         <div v-else-if="competencias.length > 0" class="campo">
-          <label for="entregable-competencia">
-            Competencia curricular (opcional para entregables hoja)
-          </label>
-          <select
-            id="entregable-competencia"
-            v-model="competenciaId"
-            :disabled="guardando"
-            class="campo-select"
-          >
-            <option :value="null">Sin competencia asociada</option>
-            <option v-for="comp in competencias" :key="comp.id" :value="comp.id">
-              {{ comp.nombre }}
-            </option>
-          </select>
+          <fieldset id="entregable-competencias" class="grupo-competencias">
+            <legend>Competencias curriculares (opcional, puedes elegir más de una)</legend>
+            <label v-for="comp in competencias" :key="comp.id" class="opcion-competencia">
+              <input
+                v-model="competenciasElegidas"
+                type="checkbox"
+                name="entregable-competencias"
+                :value="comp.id"
+                :disabled="guardando"
+              />
+              <span>{{ comp.nombre }}</span>
+            </label>
+            <p class="pista-campo">
+              {{
+                competenciasElegidas.length === 0
+                  ? 'Sin competencia asociada.'
+                  : competenciasElegidas.length === 1
+                    ? '1 competencia elegida.'
+                    : `${competenciasElegidas.length} competencias elegidas: la nota del entregable aporta a cada una.`
+              }}
+            </p>
+          </fieldset>
         </div>
-
 
         <BaseAlerta v-if="errorFormulario" tipo="error">
           {{ errorFormulario }}
@@ -386,6 +529,45 @@ function handleContinuar(): void {
   border-color: var(--color-primario);
   box-shadow: var(--anillo-foco);
 }
+.grupo-tipo,
+.grupo-competencias {
+  display: grid;
+  gap: var(--espaciado-sm);
+  min-width: 0;
+  padding: 0;
+  margin: 0;
+  border: 0;
+}
+
+.grupo-competencias legend {
+  padding: 0;
+  margin-bottom: var(--espaciado-xs);
+  font-weight: 600;
+}
+
+.campo .opcion-competencia {
+  display: flex;
+  gap: var(--espaciado-sm);
+  align-items: flex-start;
+  padding: var(--espaciado-sm);
+  font-weight: 400;
+  cursor: pointer;
+  border: 1px solid var(--color-borde-campo);
+  border-radius: var(--radio-sm);
+}
+
+.campo .opcion-competencia:has(input:checked) {
+  background-color: var(--color-primario-suave);
+  border-color: var(--color-primario);
+}
+
+.campo .opcion-competencia input {
+  flex-shrink: 0;
+  width: auto;
+  height: auto;
+  margin-top: 0.2rem;
+}
+
 .pista-campo {
   font-size: var(--fuente-pequeno);
   color: var(--color-texto-secundario);

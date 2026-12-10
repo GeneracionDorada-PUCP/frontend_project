@@ -31,6 +31,7 @@ import LibretaCelda from './LibretaCelda.vue';
 import LibretaDetalleModal from './LibretaDetalleModal.vue';
 import LibretaDocumento from './LibretaDocumento.vue';
 import LibretaUnidadAcordion from './LibretaUnidadAcordion.vue';
+import { competenciasDeHoja } from '../../utils/competenciasEntregable';
 
 interface Props {
   libreta: LibretaNotas;
@@ -238,7 +239,9 @@ const seccionesModal = computed<SeccionDetalleLibreta[]>(() => {
 
     const hojas = bimestre.unidades
       .flatMap(obtenerTodasLasHojas)
-      .filter((hoja) => hoja.competencia?.id === competencia.competenciaId);
+      .filter((hoja) =>
+        competenciasDeHoja(hoja).some(({ id }) => id === competencia.competenciaId),
+      );
 
     if (hojas.length > 0) {
       secciones.push({

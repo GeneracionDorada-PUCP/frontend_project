@@ -61,7 +61,14 @@ const padre = computed(() => props.ruta[props.ruta.length - 2]);
 const hijosDirectos = computed(() =>
   props.hijos.filter((hijo) => hijo.entregablePadreId === props.entregable.id),
 );
-const tipo = computed(() => (hijosDirectos.value.length ? 'Entregable padre' : 'Entregable hoja'));
+const tipo = computed(() => {
+  if (!hijosDirectos.value.length) {
+    return 'Entregable hoja';
+  }
+  return props.entregable.entregablePadreId === null
+    ? 'Entregable padre (tipo de entregable)'
+    : 'Entregable padre';
+});
 const fechaVisible = computed(() => {
   if (!props.entregable.fechaLimite) {
     return 'Sin fecha límite';

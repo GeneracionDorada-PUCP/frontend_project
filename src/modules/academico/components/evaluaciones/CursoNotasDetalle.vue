@@ -37,6 +37,7 @@ import ModalCalculoCurso from './ModalCalculoCurso.vue';
 import ModalRevisionContenidos from './ModalRevisionContenidos.vue';
 import RegistroNotasEntregable from './RegistroNotasEntregable.vue';
 import type { ItemArbolEntregable } from '../../types/CalculoPadre';
+import { competenciasDeHoja, etiquetaCompetencias } from '../../utils/competenciasEntregable';
 
 interface Props {
   /** Curso con el que se entra; el bimestre puede cambiarse dentro de la pantalla. */
@@ -184,7 +185,10 @@ const itemsArbol = computed<ItemArbolEntregable[]>(() => {
           titulo: hoja.unidad.titulo,
           peso: hoja.unidad.pesoComponente,
           pesoCursoPorcentaje: 0,
-          competenciaNombre: hoja.competencia?.nombre ?? null,
+          // Si la competencia es de cada hoja, el padre (por ejemplo «Prácticas») no tiene una propia
+          competenciaNombre:
+            hoja.competenciaPropia === true ? null : (etiquetaCompetencias(hoja)?.nombre ?? null),
+          competencias: hoja.competenciaPropia === true ? [] : competenciasDeHoja(hoja),
           hijos: [],
           total: 0,
           calificados: 0,
@@ -197,8 +201,9 @@ const itemsArbol = computed<ItemArbolEntregable[]>(() => {
       padre.total += hoja.total;
       padre.calificados += hoja.calificados;
       padre.porcentaje = padre.total ? Math.floor((padre.calificados * 100) / padre.total) : 0;
-      if (!padre.competenciaNombre && hoja.competencia?.nombre) {
-        padre.competenciaNombre = hoja.competencia.nombre;
+      if (!padre.competenciaNombre && hoja.competencia && hoja.competenciaPropia !== true) {
+        padre.competenciaNombre = etiquetaCompetencias(hoja)?.nombre ?? null;
+        padre.competencias = competenciasDeHoja(hoja);
       }
     } else {
       lista.push({
@@ -208,7 +213,8 @@ const itemsArbol = computed<ItemArbolEntregable[]>(() => {
         descripcion: hoja.descripcion,
         peso: hoja.pesoComponente,
         pesoCursoPorcentaje: 0,
-        competenciaNombre: hoja.competencia?.nombre ?? null,
+        competenciaNombre: etiquetaCompetencias(hoja)?.nombre ?? null,
+        competencias: competenciasDeHoja(hoja),
         total: hoja.total,
         calificados: hoja.calificados,
         porcentaje: hoja.total ? Math.floor((hoja.calificados * 100) / hoja.total) : 0,

@@ -47,14 +47,14 @@ describe('AC-H09 y AC-H10: Asociación de competencias a entregables', () => {
         },
       });
 
-      const select = wrapper.find('#entregable-competencia');
-      expect(select.exists()).toBe(true);
+      const grupo = wrapper.find('#entregable-competencias');
+      expect(grupo.exists()).toBe(true);
 
-      const options = select.findAll('option');
-      expect(options).toHaveLength(3); // Sin competencia + 2 competencias
-      expect(options[0]!.text()).toBe('Sin competencia asociada');
-      expect(options[1]!.text()).toBe(competenciasPrueba[0]!.nombre);
-      expect(options[2]!.text()).toBe(competenciasPrueba[1]!.nombre);
+      const opciones = grupo.findAll('.opcion-competencia');
+      expect(opciones.map((opcion) => opcion.text())).toEqual(
+        competenciasPrueba.map(({ nombre }) => nombre),
+      );
+      expect(grupo.text()).toContain('Sin competencia asociada');
     });
 
     it('no muestra el selector cuando no es hoja e indica que las competencias solo corresponden a hojas', () => {
@@ -69,7 +69,7 @@ describe('AC-H09 y AC-H10: Asociación de competencias a entregables', () => {
         },
       });
 
-      expect(wrapper.find('#entregable-competencia').exists()).toBe(false);
+      expect(wrapper.find('#entregable-competencias').exists()).toBe(false);
       expect(wrapper.text()).toContain('solo pueden asociarse a entregables hoja');
     });
 
@@ -87,7 +87,7 @@ describe('AC-H09 y AC-H10: Asociación de competencias a entregables', () => {
 
       await wrapper.find('#entregable-nombre').setValue('Práctica Calificada');
       await wrapper.find('#entregable-descripcion').setValue('Resolver la guía de ejercicios');
-      await wrapper.find('#entregable-competencia').setValue('comp-1');
+      await wrapper.find('input[value="comp-1"]').setValue(true);
 
       await wrapper.find('form').trigger('submit');
 
@@ -97,6 +97,63 @@ describe('AC-H09 y AC-H10: Asociación de competencias a entregables', () => {
         nombre: 'Práctica Calificada',
         descripcion: 'Resolver la guía de ejercicios',
         competenciaId: 'comp-1',
+        competenciasIds: ['comp-1'],
+      });
+    });
+
+    it('permite elegir varias competencias y las envía una sola vez en el orden del currículo', async () => {
+      const wrapper = mount(EntregableFormulario, {
+        props: {
+          valoresIniciales: null,
+          cursoNombre: 'Biología',
+          seccionNombre: '5A',
+          periodoNombre: 'Periodo 1',
+          esHoja: true,
+          competencias: competenciasPrueba,
+        },
+      });
+
+      await wrapper.find('#entregable-nombre').setValue('Examen parcial');
+      await wrapper.find('#entregable-descripcion').setValue('Evalúa la unidad');
+      await wrapper.find('input[value="comp-2"]').setValue(true);
+      await wrapper.find('input[value="comp-1"]').setValue(true);
+      expect(wrapper.text()).toContain('2 competencias elegidas');
+      await wrapper.find('form').trigger('submit');
+
+      expect(wrapper.emitted('continuar')![0]![0]).toMatchObject({
+        competenciaId: 'comp-1',
+        competenciasIds: ['comp-1', 'comp-2'],
+      });
+    });
+
+    it('al editar marca todas las competencias asociadas y permite quitar una', async () => {
+      const wrapper = mount(EntregableFormulario, {
+        props: {
+          modo: 'editar',
+          valoresIniciales: {
+            nombre: 'Examen parcial',
+            descripcion: 'Evalúa la unidad',
+            fechaLimite: null,
+            peso: 1,
+            competenciaId: 'comp-1',
+            competenciasIds: ['comp-1', 'comp-2'],
+          },
+          cursoNombre: 'Biología',
+          seccionNombre: '5A',
+          periodoNombre: 'Periodo 1',
+          esHoja: true,
+          competencias: competenciasPrueba,
+        },
+      });
+
+      const casillas = wrapper.findAll<HTMLInputElement>('input[name="entregable-competencias"]');
+      expect(casillas.map(({ element }) => element.checked)).toEqual([true, true]);
+      await casillas[0]!.setValue(false);
+      await wrapper.find('form').trigger('submit');
+
+      expect(wrapper.emitted('guardar')![0]![0]).toMatchObject({
+        competenciaId: 'comp-2',
+        competenciasIds: ['comp-2'],
       });
     });
 
@@ -119,10 +176,11 @@ describe('AC-H09 y AC-H10: Asociación de competencias a entregables', () => {
         },
       });
 
-      const select = wrapper.get('#entregable-competencia');
-      expect((select.element as HTMLSelectElement).value).toBe('comp-1');
+      const anterior = wrapper.get<HTMLInputElement>('input[value="comp-1"]');
+      expect(anterior.element.checked).toBe(true);
 
-      await select.setValue('comp-2');
+      await anterior.setValue(false);
+      await wrapper.get('input[value="comp-2"]').setValue(true);
       await wrapper.find('form').trigger('submit');
 
       const emitido = wrapper.emitted('guardar');
@@ -153,8 +211,7 @@ describe('AC-H09 y AC-H10: Asociación de competencias a entregables', () => {
         },
       });
 
-      const select = wrapper.get('#entregable-competencia');
-      await select.setValue('');
+      await wrapper.get('input[value="comp-1"]').setValue(false);
       await wrapper.find('form').trigger('submit');
 
       const emitido = wrapper.emitted('guardar');

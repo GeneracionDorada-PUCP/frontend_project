@@ -401,6 +401,21 @@ function handleNavegarPublicacion(entregable: Entregable): void {
   retornoPublicacionId.value = null;
   handleVerDetalle(entregable);
 }
+async function cargarAdvertenciasCobertura(
+  asignacionCursoId: string,
+  periodoAcademicoId: string,
+): Promise<void> {
+  try {
+    const advertencias = await entregablesService.obtenerAdvertenciasCoberturaMinima(
+      asignacionCursoId,
+      periodoAcademicoId,
+    );
+    advertenciasCobertura.value = advertencias.advertencias.map((item) => item.mensaje);
+  } catch {
+    advertenciasCobertura.value = [];
+  }
+}
+
 async function handleConfirmarPublicacion(): Promise<void> {
   const actual = entregableAPublicar.value;
   if (!actual || cargando.value || !elegibilidadConfirmacion.value.elegible) {
@@ -417,6 +432,7 @@ async function handleConfirmarPublicacion(): Promise<void> {
     retornoPublicacionId.value = null;
     entregableSeleccionadoId.value = actual.id;
     delete edicionesPendientes.value[actual.id];
+    await cargarAdvertenciasCobertura(actual.asignacionCursoId, actual.periodoAcademicoId);
   }
 }
 const puedeAgregarHijo = computed(
@@ -725,13 +741,9 @@ watch(
       }
       cursoFinalizadoEnPeriodo.value = finalizado;
       contextoPeriodo.value = contexto;
-      try {
-        const advertencias = await entregablesService.obtenerAdvertenciasCoberturaMinima(
-          curso.id,
-          contexto.periodo.id,
-        );
-        advertenciasCobertura.value = advertencias.advertencias.map((item) => item.mensaje);
-      } catch {
+      if (!finalizado && contexto.puedeEditar) {
+        await cargarAdvertenciasCobertura(curso.id, contexto.periodo.id);
+      } else {
         advertenciasCobertura.value = [];
       }
     } catch (error) {
@@ -783,13 +795,9 @@ async function handleSeleccionarPeriodo(idPeriodo: string): Promise<void> {
     }
     cursoFinalizadoEnPeriodo.value = finalizado;
     contextoPeriodo.value = contexto;
-    try {
-      const advertencias = await entregablesService.obtenerAdvertenciasCoberturaMinima(
-        curso.id,
-        contexto.periodo.id,
-      );
-      advertenciasCobertura.value = advertencias.advertencias.map((item) => item.mensaje);
-    } catch {
+    if (!finalizado && contexto.puedeEditar) {
+      await cargarAdvertenciasCobertura(curso.id, contexto.periodo.id);
+    } else {
       advertenciasCobertura.value = [];
     }
   } catch (error) {
@@ -1103,9 +1111,16 @@ async function handleConfirmarGuardar(): Promise<void> {
       <BaseAlerta v-if="errorResumen" tipo="error"
         >No se pudo consultar el resumen: {{ errorResumen }}</BaseAlerta
       >
-      <BaseAlerta v-for="advertencia in advertenciasCobertura" :key="advertencia" tipo="advertencia">
-        {{ advertencia }} Puedes crear el entregable y registrar notas; esta advertencia es preventiva.
-      </BaseAlerta>
+      <template v-if="puedeEditarPeriodo && !cursoFinalizadoEnPeriodo">
+        <BaseAlerta
+          v-for="advertencia in advertenciasCobertura"
+          :key="advertencia"
+          tipo="advertencia"
+        >
+          {{ advertencia }} Puedes crear el entregable y registrar notas; esta advertencia es
+          preventiva.
+        </BaseAlerta>
+      </template>
       <EntregableResumenPonderaciones v-if="resumen" :resumen="resumen">
         <template #acciones>
           <div class="acciones-distribucion">

@@ -10,6 +10,24 @@ export interface GrupoPendienteAnual {
   estudiantes: Array<{ nombre: string; seccion: string }>;
 }
 
+/** Resume la cantidad de casos agrupados por grado y sección. */
+export function resumirSeccionesCasos(
+  casos: Array<{ grado: string; seccion: string }>,
+): string {
+  const conteos = new Map<string, number>();
+  for (const caso of casos) {
+    const etiqueta = `${caso.grado} ${caso.seccion}`.trim();
+    if (!etiqueta) {
+      continue;
+    }
+    conteos.set(etiqueta, (conteos.get(etiqueta) ?? 0) + 1);
+  }
+  return [...conteos.entries()]
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([sec, cant]) => `${sec}: ${cant}`)
+    .join(' · ');
+}
+
 /** Traduce un código o mensaje técnico de bloqueo anual a lenguaje claro para el colegio. */
 export function describirMotivoAnual(bloqueos: string[]): string {
   const motivos = new Set<string>();

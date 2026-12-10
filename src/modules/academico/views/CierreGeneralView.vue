@@ -25,7 +25,10 @@ import type { ConsolidacionAnualRespuesta } from '../types/ConsolidacionAnual';
 import type { PeriodoAcademicoApiDto } from '../types/EntregablesApi';
 import type { AnioLibreta } from '../types/LibretaNotas';
 import { etiquetaPeriodo, formatearFecha } from '../utils/periodosEtiquetas';
-import { resumirPendientesAnuales } from '../utils/resumirConsolidacionAnual';
+import {
+  resumirPendientesAnuales,
+  resumirSeccionesCasos,
+} from '../utils/resumirConsolidacionAnual';
 
 type TipoBloqueoAnual = 'SIN_NIVEL' | 'COBERTURA' | 'OTRO';
 type GrupoBloqueoAnual = {
@@ -35,6 +38,7 @@ type GrupoBloqueoAnual = {
   descripcion: string;
   area: string;
   competencia: string;
+  resumenSecciones: string;
   casos: Array<{ estudiante: string; grado: string; seccion: string }>;
 };
 
@@ -132,6 +136,7 @@ const gruposBloqueosAnuales = computed<GrupoBloqueoAnual[]>(() => {
         ...textos,
         area: bloqueo.area,
         competencia: bloqueo.competencia,
+        resumenSecciones: '',
         casos: [],
       };
       grupo.casos.push({
@@ -142,9 +147,11 @@ const gruposBloqueosAnuales = computed<GrupoBloqueoAnual[]>(() => {
       grupos.set(clave, grupo);
     }
   }
-  return [...grupos.values()].sort((a, b) =>
-    a.tipo.localeCompare(b.tipo) || a.area.localeCompare(b.area) || a.competencia.localeCompare(b.competencia),
-  );
+  return [...grupos.values()]
+    .map((grupo) => ({ ...grupo, resumenSecciones: resumirSeccionesCasos(grupo.casos) }))
+    .sort((a, b) =>
+      a.tipo.localeCompare(b.tipo) || a.area.localeCompare(b.area) || a.competencia.localeCompare(b.competencia),
+    );
 });
 const totalMotivosAnuales = computed(() => gruposBloqueosAnuales.value.reduce((total, grupo) => total + grupo.casos.length, 0));
 const conteosBloqueosAnuales = computed(() => gruposBloqueosAnuales.value.reduce<Record<TipoBloqueoAnual, number>>((conteos, grupo) => {
@@ -494,17 +501,22 @@ onMounted(async () => {
               v-for="grupo in gruposBloqueosAnuales"
               :key="grupo.clave"
               class="cierre-general__bloqueo-grupo"
-              open
             >
               <summary>
                 <span>
                   <strong>{{ grupo.titulo }}</strong>
                   <small>{{ grupo.area }}<template v-if="grupo.competencia"> · {{ grupo.competencia }}</template></small>
+                  <small v-if="grupo.resumenSecciones" class="cierre-general__bloqueo-secciones">
+                    {{ grupo.resumenSecciones }}
+                  </small>
                 </span>
-                <strong>{{ grupo.casos.length }}</strong>
+                <strong class="cierre-general__bloqueo-badge">
+                  {{ grupo.casos.length }}
+                  {{ grupo.casos.length === 1 ? 'estudiante' : 'estudiantes' }}
+                </strong>
               </summary>
               <p>{{ grupo.descripcion }}</p>
-              <ul>
+              <ul class="cierre-general__bloqueo-lista">
                 <li v-for="(caso, indice) in grupo.casos" :key="`${grupo.clave}:${caso.estudiante}:${indice}`">
                   <strong v-if="caso.estudiante">{{ caso.estudiante }}</strong>
                   <span v-if="caso.grado"> · {{ caso.grado }} {{ caso.seccion }}</span>
@@ -626,12 +638,30 @@ onMounted(async () => {
 .cierre-general__bloqueo-grupo summary small {
   color: var(--color-texto-secundario);
 }
+.cierre-general__bloqueo-secciones {
+  color: var(--color-advertencia-texto) !important;
+  font-weight: var(--peso-medio);
+}
+.cierre-general__bloqueo-badge {
+  white-space: nowrap;
+  padding: 2px var(--espacio-sm);
+  border-radius: var(--radio-completo, 999px);
+  background: var(--color-advertencia-15);
+  color: var(--color-advertencia-texto);
+  font-size: var(--fuente-pequeno);
+}
 .cierre-general__bloqueo-grupo p {
   margin: var(--espacio-sm) 0;
+  color: var(--color-texto-secundario);
+  font-size: var(--fuente-pequeno);
 }
-.cierre-general__bloqueo-grupo ul {
+.cierre-general__bloqueo-lista {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 4px var(--espacio-md);
   margin: 0;
   padding-left: var(--espacio-lg);
+  font-size: var(--fuente-pequeno);
 }
 .cierre-general__filtros {
   display: flex;

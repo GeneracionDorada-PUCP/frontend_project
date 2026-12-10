@@ -347,8 +347,12 @@ function handleGuardar(): void {
 
       <!-- Pie de acciones -->
       <footer class="drawer-panel__footer">
-        <BaseBoton v-if="estudiante.estadoValidacion === 'EXONERADO'" variante="primario" @click="cerrar">
-          Entendido
+        <BaseBoton
+          v-if="estudiante.estadoValidacion === 'EXONERADO' || finalizada"
+          variante="primario"
+          @click="cerrar"
+        >
+          {{ finalizada ? 'Cerrar' : 'Entendido' }}
         </BaseBoton>
         <template v-else>
           <BaseBoton variante="cancelar" @click="cerrar">
@@ -357,7 +361,7 @@ function handleGuardar(): void {
           <BaseBoton
             variante="primario"
             :icono="CheckCircle2"
-            :deshabilitado="finalizada || estudiante.bloqueadoPorPendiente || guardando"
+            :deshabilitado="estudiante.bloqueadoPorPendiente || guardando"
             :cargando="guardando"
             @click="handleGuardar"
           >

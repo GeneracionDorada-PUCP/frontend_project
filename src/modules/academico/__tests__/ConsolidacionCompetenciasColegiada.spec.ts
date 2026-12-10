@@ -474,7 +474,7 @@ describe('ConsolidacionCompetenciasColegiada (AC-H11)', () => {
     });
     await flushPromises();
 
-    // Verificar que se invocó guardar con el payload de validación
+    // Verificar que se invocó guardar con el payload de validación sin sellar todavía el curso
     expect(consolidacionNotasService.guardar).toHaveBeenCalledWith(
       {
         asignacionCursoId: 'asig-1',
@@ -488,6 +488,7 @@ describe('ConsolidacionCompetenciasColegiada (AC-H11)', () => {
           observacion: 'Participación destacada en clase',
         },
       ],
+      { confirmarCierre: false },
     );
 
     // Debe mostrar la alerta de éxito
@@ -839,6 +840,42 @@ describe('ConsolidacionCompetenciasColegiada (AC-H11)', () => {
           observacion: 'Acordado en reunión de área',
         },
       ],
+      { confirmarCierre: false },
     );
+  });
+
+  it('bloquea la edición en modo solo lectura cuando previsualizar devuelve consolidacionConfirmada=true', async () => {
+    vi.mocked(consolidacionNotasService.previsualizar).mockResolvedValueOnce({
+      asignacionCursoId: 'asig-1',
+      periodoAcademicoId: 'per-1',
+      anioEscolarId: 'anio-1',
+      anio: 2026,
+      tipoRegistro: 'CUALITATIVO',
+      periodoEstado: 'ABIERTO',
+      notasPersistidas: 2,
+      completo: true,
+      consolidacionConfirmada: true,
+      contenidoAreaCompleto: true,
+      origen: 'CALCULADO',
+      observaciones: [],
+      resultados: [],
+    });
+
+    const wrapper = mount(ConsolidacionCompetenciasColegiada, {
+      props: {
+        curso: cursoMock,
+        periodoId: 'per-1',
+        periodoNombre: 'Bimestre 2',
+        cobertura: coberturaMock,
+        itemsArbol: [],
+        hojas: [],
+      },
+    });
+
+    await flushPromises();
+
+    expect(wrapper.text()).toContain('modo solo lectura');
+    const lista = wrapper.findComponent({ name: 'CompetenciasListaTarjetas' });
+    expect(lista.props('finalizada')).toBe(true);
   });
 });

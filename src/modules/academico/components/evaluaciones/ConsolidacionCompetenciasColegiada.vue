@@ -107,10 +107,10 @@ async function cargarDatos(): Promise<void> {
       .filter((curso) => curso.estadoContenido !== 'FINALIZADO')
       .map((curso) => curso.nombre);
 
-    // El cierre de contenido de una asignacion no equivale al sellado colegiado. La fase de
-    // competencias solo queda en lectura cuando el backend devuelve resultados persistidos o el
-    // periodo ya fue cerrado institucionalmente.
-    finalizada.value = props.curso.periodoEstado === 'CERRADO';
+    // La fase de competencias queda en modo solo lectura cuando el periodo fue cerrado
+    // institucionalmente o cuando la consolidación del curso ya fue confirmada/sellada.
+    finalizada.value =
+      props.curso.periodoEstado === 'CERRADO' || preview?.consolidacionConfirmada === true;
 
     const validacionesPersistidasMap = new Map<
       string,
@@ -546,7 +546,7 @@ function handleActualizarNivelEstudiante(payload: {
   nivel: NivelLogroCNEB;
   observacion?: string;
 }): void {
-  if (!competenciaSeleccionadaId.value) {
+  if (finalizada.value || !competenciaSeleccionadaId.value) {
     return;
   }
   const lista = estudiantesMap.value.get(competenciaSeleccionadaId.value);
@@ -581,6 +581,9 @@ async function handleGuardarDesdeDrawer(payload: {
   nivel: NivelLogroCNEB;
   observacion: string;
 }): Promise<void> {
+  if (finalizada.value) {
+    return;
+  }
   handleActualizarNivelEstudiante(payload);
   const guardado = await handleGuardarCompetencia();
   if (guardado) {
@@ -609,7 +612,7 @@ function actualizarResumenCompetencia(compId: string): void {
 }
 
 async function handleGuardarCompetencia(): Promise<boolean> {
-  if (!competenciaSeleccionadaId.value || !competenciaActiva.value) {
+  if (finalizada.value || !competenciaSeleccionadaId.value || !competenciaActiva.value) {
     return false;
   }
   guardandoCompetencia.value = true;
@@ -638,6 +641,7 @@ async function handleGuardarCompetencia(): Promise<boolean> {
         periodoAcademicoId: props.periodoId,
       },
       validaciones,
+      { confirmarCierre: false },
     );
 
     for (const validacion of validaciones) {
@@ -658,6 +662,10 @@ async function handleGuardarCompetencia(): Promise<boolean> {
 }
 
 async function handleConfirmarFinalizacionFase(): Promise<void> {
+  if (finalizada.value) {
+    modalFinalizarAbierto.value = false;
+    return;
+  }
   guardando.value = true;
   limpiarError();
   mensajeExito.value = '';
@@ -691,11 +699,14 @@ async function handleConfirmarFinalizacionFase(): Promise<void> {
         periodoAcademicoId: props.periodoId,
       },
       todasValidaciones,
+      { confirmarCierre: true },
     );
 
+    cambiosPendientes.value.clear();
+    finalizada.value = true;
     modalFinalizarAbierto.value = false;
     mensajeExito.value =
-      'Consolidación de competencias guardada. La nota por periodo sigue editable hasta el cierre institucional.';
+      'Consolidación de competencias guardada. Los resultados quedaron sellados en modo solo lectura.';
   } catch (error) {
     modalFinalizarAbierto.value = false;
     manejarError(error);

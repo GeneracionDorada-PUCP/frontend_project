@@ -1432,7 +1432,7 @@ async function handleConfirmarGuardar(): Promise<void> {
 
     <EntregablePonderaciones
       v-if="ponderacionesAbiertas"
-      :entregables="entregablesRaiz"
+      :entregables="entregables"
       :curso-nombre="`${cursoSeleccionado.nombre} — ${cursoSeleccionado.grado} ${cursoSeleccionado.seccion}`"
       :periodo-nombre="cursoSeleccionado.periodoNombre"
       :periodo-activo="puedeEditarPeriodo"

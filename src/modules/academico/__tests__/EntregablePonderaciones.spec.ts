@@ -140,4 +140,72 @@ describe('EntregablePonderaciones', () => {
     await wrapper.setProps({ guardando: false, mensajeError: 'No se pudo guardar' });
     expect(wrapper.text()).toContain('No se pudo guardar');
   });
+
+  it('permite editar pesos de subentregables hijos y calcula porcentajes respecto a su padre', async () => {
+    const jerarquicos: Entregable[] = [
+      {
+        id: 'p1',
+        asignacionCursoId: 'A',
+        periodoAcademicoId: 'periodo',
+        entregablePadreId: null,
+        nombre: 'Proyecto Final',
+        descripcion: 'Padre',
+        fechaLimite: null,
+        peso: 100,
+        estado: 'HABILITADO',
+      },
+      {
+        id: 'h1',
+        asignacionCursoId: 'A',
+        periodoAcademicoId: 'periodo',
+        entregablePadreId: 'p1',
+        nombre: 'Parte Experimental',
+        descripcion: 'Hijo 1',
+        fechaLimite: null,
+        peso: 60,
+        estado: 'HABILITADO',
+      },
+      {
+        id: 'h2',
+        asignacionCursoId: 'A',
+        periodoAcademicoId: 'periodo',
+        entregablePadreId: 'p1',
+        nombre: 'Sustentación',
+        descripcion: 'Hijo 2',
+        fechaLimite: null,
+        peso: 40,
+        estado: 'HABILITADO',
+      },
+    ];
+    const wrapper = mount(EntregablePonderaciones, {
+      props: {
+        entregables: jerarquicos,
+        cursoNombre: 'Física A',
+        periodoNombre: 'Bimestre 4',
+        periodoActivo: true,
+        guardando: false,
+        mensajeError: null,
+      },
+    });
+    desmontar.push(() => wrapper.unmount());
+
+    const inputs = wrapper.findAll('input');
+    expect(inputs).toHaveLength(3);
+    await inputs[1]!.setValue('70');
+    await inputs[2]!.setValue('30');
+    expect(wrapper.get('.formula').text()).toBe('(100 × N1) / 100');
+    expect(wrapper.text()).toContain('70.00 %');
+    expect(wrapper.text()).toContain('30.00 %');
+    await wrapper.get('form').trigger('submit');
+    await wrapper.get('form').trigger('submit');
+    expect(wrapper.emitted('confirmar')).toEqual([
+      [
+        [
+          { entregableId: 'p1', peso: 100 },
+          { entregableId: 'h1', peso: 70 },
+          { entregableId: 'h2', peso: 30 },
+        ],
+      ],
+    ]);
+  });
 });

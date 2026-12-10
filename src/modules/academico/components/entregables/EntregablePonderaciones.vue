@@ -6,7 +6,11 @@ import BaseAlerta from '@/shared/components/feedback/BaseAlerta.vue';
 import BaseBoton from '@/shared/components/forms/BaseBoton.vue';
 import BaseInput from '@/shared/components/forms/BaseInput.vue';
 import type { Entregable, PonderacionEntregable } from '../../types/Entregable';
-import { esPesoValido } from '../../utils/ponderacionesEntregables';
+import {
+  construirFilasPonderacion,
+  esPesoValido,
+  type FilaPonderacionJerarquica,
+} from '../../utils/ponderacionesEntregables';
 
 const props = defineProps<{
   entregables: Entregable[];
@@ -25,17 +29,8 @@ const dialogo = ref<HTMLDialogElement | null>(null);
 const tituloId = useId();
 const confirmando = ref(false);
 // Copia local: ni los inputs ni Cancelar modifican los objetos del store.
-const filas = ref(
-  props.entregables
-    .filter((e) => e.entregablePadreId === null)
-    .map((e) => ({
-      id: e.id,
-      nombre: e.nombre,
-      estado: e.estado,
-      anterior: e.peso,
-      nuevo: String(e.peso),
-    })),
-);
+const filas = ref<FilaPonderacionJerarquica[]>(construirFilasPonderacion(props.entregables));
+const filasRaiz = computed(() => filas.value.filter((f) => f.padreId === null));
 const hayBorradores = computed(() => filas.value.some((f) => f.estado === 'BORRADOR'));
 const pesosValidos = computed(
   () =>
@@ -46,12 +41,26 @@ const pesosValidos = computed(
 );
 const hayCambios = computed(() => filas.value.some((fila) => Number(fila.nuevo) !== fila.anterior));
 const sumaPesos = computed(() =>
-  filas.value.reduce((total, fila) => total + Number(fila.nuevo), 0),
+  filasRaiz.value.reduce((total, fila) => total + Number(fila.nuevo), 0),
 );
+const sumasPorPadre = computed(() => {
+  const mapa = new Map<string | null, number>();
+  for (const fila of filas.value) {
+    mapa.set(fila.padreId, (mapa.get(fila.padreId) ?? 0) + Number(fila.nuevo));
+  }
+  return mapa;
+});
+function porcentajeFila(fila: FilaPonderacionJerarquica): string {
+  if (!pesosValidos.value) {
+    return '—';
+  }
+  const suma = sumasPorPadre.value.get(fila.padreId) ?? 0;
+  return `${(suma > 0 ? (Number(fila.nuevo) / suma) * 100 : 0).toFixed(2)} %`;
+}
 const formula = computed(() =>
   sumaPesos.value === 0
     ? 'Nota Final: La suma de pesos de los entregables es 0'
-    : `(${filas.value.map((fila, i) => `${Number(fila.nuevo)} × N${i + 1}`).join(' + ')}) / ${sumaPesos.value}`,
+    : `(${filasRaiz.value.map((fila) => `${Number(fila.nuevo)} × N${fila.indiceRaiz}`).join(' + ')}) / ${sumaPesos.value}`,
 );
 const puedeGuardar = computed(
   () => props.periodoActivo && !props.guardando && pesosValidos.value && hayCambios.value,
@@ -109,8 +118,8 @@ function guardar(): void {
 
       <div class="modal-contenido">
         <p>
-          Pesos relativos, números enteros de 0 a 100, para entregables raíz. No necesitan sumar
-          100.
+          Pesos relativos, números enteros de 0 a 100, para cada nivel de entregables. No necesitan
+          sumar 100.
         </p>
         <BaseAlerta v-if="!periodoActivo" tipo="advertencia">
           El periodo está cerrado o su estado no está disponible. No se pueden modificar los pesos.
@@ -121,7 +130,7 @@ function guardar(): void {
         <div class="tabla-contenedor">
           <table>
             <caption class="sr-only">
-              Pesos anteriores y nuevos de los entregables raíz
+              Pesos anteriores y nuevos de los entregables del curso
             </caption>
             <thead>
               <tr>
@@ -132,10 +141,21 @@ function guardar(): void {
               </tr>
             </thead>
             <tbody>
-              <tr v-for="(fila, indice) in filas" :key="fila.id">
+              <tr
+                v-for="fila in filas"
+                :key="fila.id"
+                :class="{ 'fila-subentregable': fila.nivel > 0 }"
+              >
                 <th scope="row">
-                  <div class="fila-entregable-info">
-                    <span>{{ fila.nombre }} <small>(N{{ indice + 1 }})</small></span>
+                  <div
+                    class="fila-entregable-info"
+                    :style="fila.nivel > 0 ? { paddingLeft: `${fila.nivel * 1.25}rem` } : undefined"
+                  >
+                    <span v-if="fila.nivel > 0" class="marcador-hijo" aria-hidden="true">↳</span>
+                    <span>
+                      {{ fila.nombre }}
+                      <small v-if="fila.indiceRaiz !== null">(N{{ fila.indiceRaiz }})</small>
+                    </span>
                     <span v-if="fila.estado === 'BORRADOR'" class="chip-borrador">Borrador</span>
                   </div>
                 </th>
@@ -161,11 +181,8 @@ function guardar(): void {
                 </td>
                 <td>
                   <span class="etiqueta-celda">Porcentaje derivado</span>
-                  {{
-                    pesosValidos
-                      ? `${(sumaPesos > 0 ? (Number(fila.nuevo) / sumaPesos) * 100 : 0).toFixed(2)} %`
-                      : '—'
-                  }}
+                  <span>{{ porcentajeFila(fila) }}</span>
+                  <small v-if="fila.nivel > 0" class="alcance-porcentaje"> del padre</small>
                 </td>
               </tr>
             </tbody>
@@ -316,6 +333,18 @@ small {
   display: flex;
   align-items: center;
   gap: var(--espaciado-sm);
+}
+.fila-subentregable {
+  background: var(--color-superficie-neutra);
+}
+.fila-subentregable th {
+  font-weight: var(--peso-normal, 400);
+}
+.marcador-hijo {
+  color: var(--color-texto-secundario);
+}
+.alcance-porcentaje {
+  color: var(--color-texto-secundario);
 }
 .chip-borrador {
   display: inline-flex;

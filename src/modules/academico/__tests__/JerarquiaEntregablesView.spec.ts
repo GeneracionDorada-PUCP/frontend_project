@@ -198,7 +198,7 @@ describe('Visualización jerárquica de AC09', () => {
     expect(api.eliminar).not.toHaveBeenCalled();
   });
 
-  it('conserva la barra 3A, su fórmula y la reponderación solo de raíces al expandir descendientes', async () => {
+  it('conserva la barra 3A, su fórmula y permite reponderar toda la jerarquía al expandir descendientes', async () => {
     const vista = await abrir();
     const barra = () => vista.get('.ponderaciones-resumen');
     expect(barra().findAll('.ponderaciones-resumen__segmento')).toHaveLength(2);
@@ -216,7 +216,7 @@ describe('Visualización jerárquica de AC09', () => {
         .getComponent(EntregablePonderaciones)
         .props('entregables')
         .map((e: { id: string }) => e.id),
-    ).toEqual(['n0', 'otra']);
+    ).toEqual(['n0', 'n1', 'n2', 'n3', 'n4', 'otra']);
     expect(api.patch).not.toHaveBeenCalled();
   });
 

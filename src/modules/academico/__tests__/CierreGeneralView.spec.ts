@@ -272,9 +272,10 @@ describe('Cierre general del Director', () => {
     expect(botonCerrar(wrapper)!.attributes('disabled')).toBeDefined();
   });
 
-  it('habilita cerrar exclusivamente cuando el backend declara el periodo listo', async () => {
+  it('habilita cerrar exclusivamente cuando el periodo cumple todos los requisitos', async () => {
     const wrapper = await montar(verificacion());
-    expect(wrapper.text()).toContain('El backend confirma que el Director puede cerrar');
+    expect(wrapper.text()).toContain('Todos los requisitos están completos. Ya puedes cerrar el bimestre.');
+    expect(wrapper.text()).not.toContain('backend');
     expect(botonCerrar(wrapper)!.attributes('disabled')).toBeUndefined();
   });
 

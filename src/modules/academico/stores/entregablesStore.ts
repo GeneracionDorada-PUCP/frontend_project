@@ -527,7 +527,24 @@ export const useEntregablesStore = defineStore('entregables', () => {
       }
       const resultado = await entregablesService.reponderar(payload);
       if (version === versionCarga && esContextoActual(payload)) {
-        const pesos = new Map(resultado.entregables.map((item) => [item.id, item.pesoComponente]));
+        const pesos = new Map<string, number>(
+          payload.ponderaciones.map((item) => [item.entregableId, item.peso]),
+        );
+        const aplicarPesosResumen = (
+          nodos: Array<{
+            id: string;
+            pesoComponente: number;
+            subEntregables?: Array<{ id: string; pesoComponente: number; subEntregables?: unknown[] }>;
+          }>,
+        ): void => {
+          for (const nodo of nodos) {
+            pesos.set(nodo.id, nodo.pesoComponente);
+            if (nodo.subEntregables?.length) {
+              aplicarPesosResumen(nodo.subEntregables as typeof nodos);
+            }
+          }
+        };
+        aplicarPesosResumen(resultado.entregables);
         entregables.value = entregables.value.map((entregable) => ({
           ...entregable,
           peso: pesos.get(entregable.id) ?? entregable.peso,

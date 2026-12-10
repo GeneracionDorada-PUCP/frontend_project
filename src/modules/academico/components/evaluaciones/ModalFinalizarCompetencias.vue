@@ -97,9 +97,9 @@ function cerrar(): void {
         <div class="alerta-inmutabilidad__contenido">
           <h4>Advertencia de Inmutabilidad Normativa</h4>
           <p>
-            Esta acción registra la nota final por competencia usando los aportes ponderados y la
-            moda del área. El resultado seguirá editable por los docentes autorizados hasta el
-            cierre institucional del {{ periodoNombre }}.
+            Esta acción registra y sella la nota final por competencia usando los aportes
+            ponderados y la moda del área. Una vez guardada la consolidación, los resultados de
+            este curso quedarán en modo solo lectura para el {{ periodoNombre }}.
           </p>
         </div>
       </div>

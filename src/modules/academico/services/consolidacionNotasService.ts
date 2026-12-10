@@ -35,10 +35,21 @@ async function consultar(
 async function guardar(
   parametros: ParametrosConsolidacion,
   validaciones?: ValidacionCompetenciaEstudiantePayload[],
+  opciones?: { confirmarCierre?: boolean },
 ): Promise<ConsolidacionNotasRespuesta> {
+  const cuerpo: {
+    validaciones?: ValidacionCompetenciaEstudiantePayload[];
+    confirmarCierre?: boolean;
+  } = {};
+  if (validaciones && validaciones.length > 0) {
+    cuerpo.validaciones = validaciones;
+  }
+  if (opciones?.confirmarCierre !== undefined) {
+    cuerpo.confirmarCierre = opciones.confirmarCierre;
+  }
   const respuesta = await http.post<ConsolidacionNotasRespuesta>(
     '/consolidaciones-notas/guardar',
-    validaciones && validaciones.length > 0 ? { validaciones } : {},
+    cuerpo,
     {
       params: parametros,
     },

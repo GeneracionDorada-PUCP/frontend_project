@@ -33,6 +33,7 @@ import type {
 } from '../types/ConsolidacionNotas';
 import type { EntregableAsignacion } from '../types/Calificaciones';
 import type { PeriodoAcademicoApiDto } from '../types/EntregablesApi';
+import { formatearNotaRedondeada, redondearNota } from '../utils/redondeoNota';
 
 interface Props {
   asignacionCursoId: string;
@@ -215,7 +216,7 @@ function formatNota(val: number | null | undefined): string {
   if (val === null || val === undefined || isNaN(val)) {
     return '—';
   }
-  return val % 1 === 0 ? String(val) : val.toFixed(1);
+  return formatearNotaRedondeada(val);
 }
 
 function convertirNivelANumero(nivel?: string | null): number {
@@ -305,7 +306,7 @@ const estudiantesContenido = computed<EstudianteContenido[]>(() => {
     }
 
     const notaPeriodo = validos > 0 ? suma / validos : 16;
-    const notaRedondeada = Math.round(notaPeriodo * 10) / 10;
+    const notaRedondeada = redondearNota(notaPeriodo);
 
     // DETERMINACIÓN DE BIMESTRES OFICIALES SEGÚN EL BACKEND (A3):
     // El backend A3 entrega las notas consolidadas del periodo consultado (props.periodoOrden).
@@ -330,7 +331,7 @@ const estudiantesContenido = computed<EstudianteContenido[]>(() => {
       promedioFinalStr = 'EXONERADO';
     } else if (notasValidas.length > 0) {
       const sumaBim = notasValidas.reduce((a, b) => a + b, 0);
-      promedioFinalStr = (sumaBim / notasValidas.length).toFixed(1);
+      promedioFinalStr = formatearNotaRedondeada(sumaBim / notasValidas.length);
     }
 
     const codigoMod = `EST-2026-${String(indice + 13).padStart(3, '0')}`;
@@ -350,7 +351,7 @@ const estudiantesContenido = computed<EstudianteContenido[]>(() => {
       codigo: codigoMod,
       dni: dniMod,
       correo: correoMod,
-      promedioGeneral: todosExonerados ? 'EXONERADO' : notaRedondeada.toFixed(1),
+      promedioGeneral: todosExonerados ? 'EXONERADO' : String(notaRedondeada),
       promedioNumerico: notaRedondeada,
       bimestres,
       promedioFinal: promedioFinalStr,
@@ -626,7 +627,7 @@ const arbolDesglose = computed<NodoDesglose[]>(() => {
           divisorPesos += w;
         }
         const notaProm = divisorPesos > 0 ? sumaPonderada / divisorPesos : baseNota;
-        const notaRedondeada = Math.round(notaProm * 10) / 10;
+        const notaRedondeada = redondearNota(notaProm);
 
         return {
           id: item.id,
@@ -634,11 +635,7 @@ const arbolDesglose = computed<NodoDesglose[]>(() => {
           descripcion: item.descripcion || '',
           pesoNominal,
           pesoPorcentaje: pesoPct,
-          nota: esExon
-            ? 'EXONERADO'
-            : notaRedondeada % 1 === 0
-              ? String(notaRedondeada)
-              : notaRedondeada.toFixed(1),
+          nota: esExon ? 'EXONERADO' : String(notaRedondeada),
           notaNumerica: notaRedondeada,
           esPadre: true,
           hijos: hijosNodos,
@@ -655,11 +652,7 @@ const arbolDesglose = computed<NodoDesglose[]>(() => {
           descripcion: item.descripcion || '',
           pesoNominal,
           pesoPorcentaje: pesoPct,
-          nota: esExon
-            ? 'Exon.'
-            : notaDirecta % 1 === 0
-              ? String(notaDirecta)
-              : notaDirecta.toFixed(1),
+          nota: esExon ? 'Exon.' : formatearNotaRedondeada(notaDirecta),
           notaNumerica: notaDirecta,
           esPadre: false,
           hijos: [],
@@ -1274,7 +1267,9 @@ function imprimir(): void {
                           :y1="guia.y"
                           x2="490"
                           :y2="guia.y"
-                          :stroke="guia.val === 0 ? 'var(--color-borde)' : 'var(--color-borde-suave)'"
+                          :stroke="
+                            guia.val === 0 ? 'var(--color-borde)' : 'var(--color-borde-suave)'
+                          "
                           :stroke-dasharray="guia.val === 0 ? undefined : '4'"
                           :stroke-width="guia.val === 0 ? '1.5' : '1'"
                         />

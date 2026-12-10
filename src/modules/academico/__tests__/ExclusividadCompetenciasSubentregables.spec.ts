@@ -42,7 +42,7 @@ describe('Exclusividad de competencias en jerarquía de subentregables (AC-H16 /
     });
 
     // No debe existir el select de competencia
-    expect(wrapper.find('#entregable-competencia').exists()).toBe(false);
+    expect(wrapper.find('#entregable-competencias').exists()).toBe(false);
 
     // Debe mostrarse el aviso bloqueado con el nombre de la competencia del padre
     const aviso = wrapper.find('.bloque-aviso-bloqueado');
@@ -111,13 +111,13 @@ describe('Exclusividad de competencias en jerarquía de subentregables (AC-H16 /
       },
     });
 
-    expect(wrapper.find('#entregable-competencia').exists()).toBe(true);
+    expect(wrapper.find('#entregable-competencias').exists()).toBe(true);
     expect(wrapper.find('.bloque-aviso-bloqueado').exists()).toBe(false);
 
     await wrapper.get('#entregable-nombre').setValue('Evaluación con competencia');
     await wrapper.get('#entregable-descripcion').setValue('Descripción de prueba');
     await wrapper.get('#entregable-peso').setValue('2');
-    await wrapper.get('#entregable-competencia').setValue('comp-2');
+    await wrapper.get('input[value="comp-2"]').setValue(true);
     await wrapper.get('form').trigger('submit');
 
     const emitted = wrapper.emitted('continuar');
@@ -158,7 +158,7 @@ describe('Exclusividad de competencias en jerarquía de subentregables (AC-H16 /
       },
     });
 
-    expect(wrapper.find('#entregable-competencia').exists()).toBe(false);
+    expect(wrapper.find('#entregable-competencias').exists()).toBe(false);
     expect(wrapper.find('.bloque-aviso-bloqueado').exists()).toBe(true);
 
     await wrapper.get('form').trigger('submit');
@@ -189,7 +189,7 @@ describe('Exclusividad de competencias en jerarquía de subentregables (AC-H16 /
       },
     });
 
-    expect(wrapper.find('#entregable-competencia').exists()).toBe(false);
+    expect(wrapper.find('#entregable-competencias').exists()).toBe(false);
     expect(wrapper.text()).toContain('solo pueden asociarse a entregables hoja');
 
     await wrapper.get('form').trigger('submit');

@@ -46,6 +46,10 @@ export interface HojaCursoNotas {
   pesoComponente: number;
   unidad: { id: string; titulo: string; pesoComponente: number } | null;
   competencia: { id: string; nombre: string } | null;
+  /** Todas las competencias que evalúa; la primera es `competencia`. */
+  competencias?: { id: string; nombre: string }[];
+  /** Falso cuando las competencias son de la unidad o tipo que contiene a la hoja. */
+  competenciaPropia?: boolean;
   total: number;
   calificados: number;
   exonerados: number;

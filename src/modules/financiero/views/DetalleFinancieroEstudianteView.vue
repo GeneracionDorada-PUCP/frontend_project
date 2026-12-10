@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { Receipt } from '@lucide/vue';
+import { Banknote, Receipt } from '@lucide/vue';
 
 import BaseCabeceraEntidad from '@/shared/components/data/BaseCabeceraEntidad.vue';
 import BaseCardKPI from '@/shared/components/data/BaseCardKPI.vue';
@@ -10,6 +10,10 @@ import BaseAlerta from '@/shared/components/feedback/BaseAlerta.vue';
 import BaseLoader from '@/shared/components/feedback/BaseLoader.vue';
 import BotonVolver from '@/shared/components/layout/BotonVolver.vue';
 import BaseBoton from '@/shared/components/forms/BaseBoton.vue';
+import BaseInput from '@/shared/components/forms/BaseInput.vue';
+import BaseSelect from '@/shared/components/forms/BaseSelect.vue';
+import type { OpcionSelect, ValorSelect } from '@/shared/components/forms/tipos';
+import BaseModal from '@/shared/components/overlays/BaseModal.vue';
 import { useErrorApi } from '@/shared/composables/useErrorApi';
 import {
   formatearFecha,
@@ -17,7 +21,11 @@ import {
   formatearSoles,
 } from '@/modules/matricula/utils/formato';
 import { usePagosAdminStore } from '@/modules/financiero/stores/pagosAdminStore';
-import type { DetalleFinancieroEstudiante } from '@/modules/financiero/types/PagosAdmin';
+import type {
+  DetalleFinancieroEstudiante,
+  MedioPagoManual,
+  ObligacionReporte,
+} from '@/modules/financiero/types/PagosAdmin';
 import { ETIQUETA_TIPO_PAGO } from '@/modules/financiero/utils/cobros';
 import {
   ETIQUETA_ESTADO_REPORTE,
@@ -26,7 +34,7 @@ import {
 
 const route = useRoute();
 const router = useRouter();
-const { mensaje, tipoAlerta, manejarError } = useErrorApi();
+const { mensaje, tipoAlerta, manejarError, limpiarError } = useErrorApi();
 const pagosStore = usePagosAdminStore();
 
 const detalle = ref<DetalleFinancieroEstudiante | null>(null);
@@ -36,9 +44,80 @@ function handleVerComprobante(comprobanteId: string): void {
   void router.push({ name: 'comprobante-pago', params: { id: comprobanteId } });
 }
 
+async function cargarDetalle(): Promise<void> {
+  detalle.value = await pagosStore.obtenerDetalleEstudiante(String(route.params.matriculaId));
+}
+
+// --- Pago registrado en el colegio (caja, transferencia o depósito) ---
+const OPCIONES_MEDIO: OpcionSelect[] = [
+  { valor: 'EFECTIVO', etiqueta: 'Efectivo (caja del colegio)' },
+  { valor: 'TRANSFERENCIA', etiqueta: 'Transferencia bancaria' },
+  { valor: 'DEPOSITO', etiqueta: 'Depósito en cuenta' },
+];
+const cobroAPagar = ref<ObligacionReporte | null>(null);
+const mostrarPago = ref(false);
+const medioPago = ref<ValorSelect>('EFECTIVO');
+const numeroOperacion = ref('');
+const registrandoPago = ref(false);
+const pagoRegistrado = ref('');
+
+/** Transferencias y depósitos llevan el número de operación del banco. */
+const requiereOperacion = computed(() => medioPago.value !== 'EFECTIVO');
+const errorOperacion = ref<string | undefined>(undefined);
+
+/** Mientras el derecho de matrícula no esté pagado, las pensiones aún no se pueden cobrar. */
+const matriculaPendiente = computed(() =>
+  (detalle.value?.obligaciones ?? []).some(
+    (o) => o.tipoPago === 'MATRICULA' && o.estado !== 'PAGADO',
+  ),
+);
+
+function puedeRegistrarPago(obligacion: ObligacionReporte): boolean {
+  const pendiente = obligacion.estado === 'PENDIENTE' || obligacion.estado === 'VENCIDO';
+  return pendiente && !(obligacion.tipoPago === 'PENSION' && matriculaPendiente.value);
+}
+
+function abrirRegistroPago(obligacion: ObligacionReporte): void {
+  cobroAPagar.value = obligacion;
+  medioPago.value = 'EFECTIVO';
+  numeroOperacion.value = '';
+  errorOperacion.value = undefined;
+  limpiarError();
+  mostrarPago.value = true;
+}
+
+async function handleRegistrarPago(): Promise<void> {
+  const cobro = cobroAPagar.value;
+  if (!cobro) {
+    return;
+  }
+  errorOperacion.value =
+    requiereOperacion.value && !numeroOperacion.value.trim()
+      ? 'Indique el número de operación del banco.'
+      : undefined;
+  if (errorOperacion.value) {
+    return;
+  }
+  registrandoPago.value = true;
+  try {
+    const comprobante = await pagosStore.registrarPagoManual(cobro.id, {
+      medioPago: medioPago.value as MedioPagoManual,
+      numeroOperacion: numeroOperacion.value.trim() || undefined,
+    });
+    mostrarPago.value = false;
+    pagoRegistrado.value = `Pago de «${cobro.concepto}» registrado. Comprobante ${comprobante.numeroComprobante}.`;
+    await cargarDetalle();
+  } catch (error: unknown) {
+    mostrarPago.value = false;
+    manejarError(error);
+  } finally {
+    registrandoPago.value = false;
+  }
+}
+
 onMounted(async () => {
   try {
-    detalle.value = await pagosStore.obtenerDetalleEstudiante(String(route.params.matriculaId));
+    await cargarDetalle();
   } catch (error: unknown) {
     manejarError(error);
   } finally {
@@ -49,12 +128,10 @@ onMounted(async () => {
 
 <template>
   <section class="pagina">
-    <BotonVolver
-      :destino="{ name: 'director-pagos' }"
-      texto="Volver al reporte de pagos"
-    />
+    <BotonVolver :destino="{ name: 'director-pagos' }" texto="Volver al reporte de pagos" />
 
     <BaseAlerta v-if="mensaje" :tipo="tipoAlerta">{{ mensaje }}</BaseAlerta>
+    <BaseAlerta v-if="pagoRegistrado" tipo="exito">{{ pagoRegistrado }}</BaseAlerta>
     <BaseLoader v-if="cargando" texto="Cargando el detalle financiero..." />
 
     <template v-if="detalle">
@@ -142,6 +219,22 @@ onMounted(async () => {
                   >
                     {{ formatearFechaDeInstante(obligacion.fechaPago) }}
                   </BaseBoton>
+                  <BaseBoton
+                    v-else-if="puedeRegistrarPago(obligacion)"
+                    variante="secundario"
+                    tamano="sm"
+                    class="boton-tabla"
+                    :icono="Banknote"
+                    @click="abrirRegistroPago(obligacion)"
+                  >
+                    Registrar pago
+                  </BaseBoton>
+                  <span
+                    v-else-if="obligacion.tipoPago === 'PENSION' && matriculaPendiente"
+                    class="tabla__secundario"
+                  >
+                    Primero la matrícula
+                  </span>
                   <span v-else class="tabla__secundario">
                     {{ formatearFechaDeInstante(obligacion.fechaPago) }}
                   </span>
@@ -157,7 +250,71 @@ onMounted(async () => {
         </div>
       </section>
     </template>
+
+    <BaseModal
+      v-model="mostrarPago"
+      titulo="Registrar pago en el colegio"
+      :persistente="registrandoPago"
+    >
+      <div v-if="cobroAPagar" class="registro-pago">
+        <p>
+          <strong>{{ cobroAPagar.concepto }}</strong> ·
+          {{ formatearSoles(cobroAPagar.montoTotal) }}
+          <span v-if="cobroAPagar.mora > 0"
+            >(incluye mora de {{ formatearSoles(cobroAPagar.mora) }})</span
+          >
+        </p>
+        <BaseSelect
+          v-model="medioPago"
+          etiqueta="Medio de pago"
+          obligatorio
+          :opciones="OPCIONES_MEDIO"
+          :deshabilitado="registrandoPago"
+        />
+        <BaseInput
+          v-if="requiereOperacion"
+          v-model="numeroOperacion"
+          etiqueta="Número de operación"
+          obligatorio
+          :maxlength="30"
+          placeholder="Ej.: 00123456"
+          :error="errorOperacion"
+          :deshabilitado="registrandoPago"
+        />
+        <p class="tabla__secundario">
+          Se emitirá el comprobante y la familia lo verá en su historial de pagos. Si es el derecho
+          de matrícula, el estudiante quedará matriculado.
+        </p>
+        <div class="registro-pago__botones">
+          <BaseBoton
+            variante="cancelar"
+            :deshabilitado="registrandoPago"
+            @click="mostrarPago = false"
+          >
+            Cancelar
+          </BaseBoton>
+          <BaseBoton :icono="Banknote" :cargando="registrandoPago" @click="handleRegistrarPago">
+            Registrar pago
+          </BaseBoton>
+        </div>
+      </div>
+    </BaseModal>
   </section>
 </template>
 
 <style scoped src="../styles/pagosAdmin.css"></style>
+
+<style scoped>
+.registro-pago {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espaciado-md);
+}
+
+.registro-pago__botones {
+  display: flex;
+  gap: var(--espaciado-sm);
+  align-items: center;
+  justify-content: flex-end;
+}
+</style>

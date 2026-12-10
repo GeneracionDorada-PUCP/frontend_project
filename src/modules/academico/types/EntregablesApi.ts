@@ -9,6 +9,7 @@ export interface EntregableApiDto {
   periodoAcademicoId: string;
   entregablePadreId?: string | null;
   competenciaId?: string | null;
+  competenciasIds?: string[];
   titulo: string;
   descripcion?: string | null;
   fechaLimite?: string | null;
@@ -27,6 +28,7 @@ export interface CrearEntregableApiDto {
   descripcion: string;
   entregablePadreId?: string | null;
   competenciaId?: string | null;
+  competenciasIds?: string[];
   fechaLimite?: string | null;
   pesoComponente: number;
   estado: EstadoEntregableApi;
@@ -47,6 +49,7 @@ export interface EditarEntregableApiDto {
   // El servicio actual de NestJS solo conserva el null explícito mediante este alias.
   fecha_limite?: null;
   competenciaId?: string | null;
+  competenciasIds?: string[];
 }
 
 export interface CompetenciaApiDto {

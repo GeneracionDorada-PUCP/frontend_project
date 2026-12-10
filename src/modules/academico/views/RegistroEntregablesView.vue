@@ -63,7 +63,9 @@ import type {
   Entregable,
   PonderacionEntregable,
   ContextoPadreEntregable,
+  TipoEntregable,
 } from '../types/Entregable';
+import { idsCompetencias, nombresCompetencias } from '../utils/competenciasEntregable';
 
 const route = useRoute();
 const router = useRouter();
@@ -111,7 +113,7 @@ const competenciasMap = computed(() => {
 function entregablesDeCompetencia(competenciaId: string): Entregable[] {
   return entregables.value.filter(
     (e) =>
-      e.competenciaId === competenciaId &&
+      idsCompetencias(e).includes(competenciaId) &&
       e.periodoAcademicoId === periodoId.value &&
       e.asignacionCursoId === cursoSeleccionado.value?.id,
   );
@@ -205,6 +207,20 @@ const jerarquia = computed(() =>
         item.periodoAcademicoId === periodoId.value,
     ),
   ),
+);
+/** Tipos de entregable del periodo: entregables raíz que ya agrupan a otros. */
+const tiposEntregable = computed<TipoEntregable[]>(() =>
+  jerarquia.value.raices
+    .filter(
+      ({ entregable, hijos }) => hijos.length > 0 || entregable.id === borrador.value?.tipoId,
+    )
+    .map(({ entregable }) => ({
+      id: entregable.id,
+      nombre: entregable.nombre,
+      disponible: restriccionCrearSubentregable(entregable, contextoCreacion.value) === null,
+      competenciaId: entregable.competenciaId ?? null,
+      competenciaNombre: nombresCompetencias(entregable, competenciasMap.value),
+    })),
 );
 const nodoSeleccionado = computed(() =>
   jerarquia.value.porId.get(entregableSeleccionadoId.value ?? ''),
@@ -418,15 +434,12 @@ function handleAgregarSubentregable(): void {
   if (!padre || !puedeAgregarHijo.value) {
     return;
   }
-  const comp = padre.entregable.competenciaId
-    ? competencias.value.find((c) => c.id === padre.entregable.competenciaId)
-    : null;
   padreCreacion.value = {
     id: padre.entregable.id,
     nombre: padre.entregable.nombre,
     nivelHijo: padre.nivel + 1,
     competenciaId: padre.entregable.competenciaId ?? null,
-    competenciaNombre: comp?.nombre ?? null,
+    competenciaNombre: nombresCompetencias(padre.entregable, competenciasMap.value),
   };
   entregablesStore.mensajeError = null;
   borrador.value = null;
@@ -446,15 +459,12 @@ const padreEdicion = computed<ContextoPadreEntregable | null>(() => {
   if (!nodoPadre) {
     return null;
   }
-  const comp = nodoPadre.entregable.competenciaId
-    ? competencias.value.find((c) => c.id === nodoPadre.entregable.competenciaId)
-    : null;
   return {
     id: nodoPadre.entregable.id,
     nombre: nodoPadre.entregable.nombre,
     nivelHijo: nodoPadre.nivel + 1,
     competenciaId: nodoPadre.entregable.competenciaId ?? null,
-    competenciaNombre: comp?.nombre ?? null,
+    competenciaNombre: nombresCompetencias(nodoPadre.entregable, competenciasMap.value),
   };
 });
 const hijosTienenCompetencia = computed<boolean>(() => {
@@ -867,15 +877,47 @@ function handleCancelar(): void {
   padreCreacion.value = null;
 }
 
+/**
+ * Crea el tipo de entregable antes que el entregable que lo estrena. El tipo creado queda elegido en
+ * el borrador: si el segundo registro falla, al reintentar no se vuelve a crear.
+ */
+async function registrarTipoNuevo(tipo: { nombre: string; peso: number }): Promise<boolean> {
+  const curso = cursoSeleccionado.value;
+  if (!curso || !borrador.value) {
+    return false;
+  }
+  const creado = await entregablesStore.registrar({
+    asignacionCursoId: curso.id,
+    periodoAcademicoId: curso.periodoAcademicoId,
+    entregablePadreId: null,
+    nombre: tipo.nombre,
+    descripcion: `Tipo de entregable: ${tipo.nombre}`,
+    fechaLimite: null,
+    peso: tipo.peso,
+    competenciaId: null,
+  });
+  if (!creado || !entregablesStore.ultimoCreadoId || !borrador.value) {
+    return false;
+  }
+  borrador.value = {
+    ...borrador.value,
+    tipoNuevo: undefined,
+    tipoId: entregablesStore.ultimoCreadoId,
+  };
+  return true;
+}
+
 async function handleConfirmarGuardar(): Promise<void> {
   const curso = cursoSeleccionado.value;
-  const datos = borrador.value;
-
-  if (!curso || !datos || cargando.value || !puedeEditarPeriodo.value) {
+  if (!curso || !borrador.value || cargando.value || !puedeEditarPeriodo.value) {
     return;
   }
+  if (borrador.value.tipoNuevo && !(await registrarTipoNuevo(borrador.value.tipoNuevo))) {
+    return;
+  }
+  const datos = borrador.value;
 
-  const padreId = padreCreacion.value?.id ?? null;
+  const padreId = padreCreacion.value?.id ?? datos.tipoId ?? null;
   const padre = padreId ? jerarquia.value.porId.get(padreId)?.entregable : null;
   if (padreId) {
     const restriccion = restriccionCrearSubentregable(padre ?? undefined, contextoCreacion.value);
@@ -894,6 +936,7 @@ async function handleConfirmarGuardar(): Promise<void> {
     fechaLimite: datos.fechaLimite,
     peso: datos.peso,
     competenciaId: datos.competenciaId || null,
+    ...(datos.competenciasIds ? { competenciasIds: datos.competenciasIds } : {}),
   });
 
   if (
@@ -901,13 +944,15 @@ async function handleConfirmarGuardar(): Promise<void> {
     cursoSeleccionado.value?.id === curso.id &&
     periodoId.value === curso.periodoAcademicoId
   ) {
+    const desdeDetalle = padreCreacion.value !== null;
     pasoRegistro.value = 'cerrado';
     borrador.value = null;
     padreCreacion.value = null;
     if (padreId) {
       busquedaEntregables.value = '';
       revelarId.value = entregablesStore.ultimoCreadoId;
-      entregableSeleccionadoId.value = entregablesStore.avisoRegistro ? null : padreId;
+      entregableSeleccionadoId.value =
+        desdeDetalle && !entregablesStore.avisoRegistro ? padreId : null;
     }
   }
 }
@@ -1329,6 +1374,7 @@ async function handleConfirmarGuardar(): Promise<void> {
       :seccion-nombre="cursoSeleccionado.seccion"
       :periodo-nombre="cursoSeleccionado.periodoNombre"
       :competencias="competencias"
+      :tipos="tiposEntregable"
       :es-hoja="true"
       @continuar="handleContinuar"
       @cancelar="handleCancelar"
@@ -1343,9 +1389,8 @@ async function handleConfirmarGuardar(): Promise<void> {
       :periodo-nombre="cursoSeleccionado.periodoNombre"
       :guardando="cargando"
       :mensaje-error="mensajeError"
-      :competencia-nombre="
-        borrador?.competenciaId ? (competenciasMap[borrador.competenciaId] ?? null) : null
-      "
+      :competencia-nombre="nombresCompetencias(borrador, competenciasMap)"
+      :tipo-nombre="tiposEntregable.find(({ id }) => id === borrador?.tipoId)?.nombre ?? null"
       @confirmar="handleConfirmarGuardar"
       @volver-editar="handleVolverEditar"
       @cancelar="handleCancelar"
@@ -1411,11 +1456,7 @@ async function handleConfirmarGuardar(): Promise<void> {
       :estado-periodo="estadoPeriodo"
       :curso-nombre="cursoSeleccionado.nombre"
       :periodo-nombre="cursoSeleccionado.periodoNombre"
-      :competencia-nombre="
-        entregableSeleccionado?.competenciaId
-          ? (competenciasMap[entregableSeleccionado.competenciaId] ?? null)
-          : null
-      "
+      :competencia-nombre="nombresCompetencias(entregableSeleccionado, competenciasMap)"
       @cerrar="handleCerrarDetalle"
       @navegar="handleVerDetalle"
       @agregar-subentregable="handleAgregarSubentregable"
@@ -1432,11 +1473,7 @@ async function handleConfirmarGuardar(): Promise<void> {
       :curso-nombre="cursoSeleccionado.nombre"
       :seccion-nombre="`${cursoSeleccionado.grado} ${cursoSeleccionado.seccion}`"
       :periodo-nombre="cursoSeleccionado.periodoNombre"
-      :competencia-nombre="
-        entregableAPublicar?.competenciaId
-          ? (competenciasMap[entregableAPublicar.competenciaId] ?? null)
-          : null
-      "
+      :competencia-nombre="nombresCompetencias(entregableAPublicar, competenciasMap)"
       :elegibilidad="elegibilidadConfirmacion"
       :compatible="
         elegibilidadConfirmacion.esPadre ? contratoPublicacion.padres : contratoPublicacion.hojas

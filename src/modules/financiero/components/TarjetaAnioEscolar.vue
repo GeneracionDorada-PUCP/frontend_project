@@ -4,6 +4,7 @@ import { AlertCircle, CheckCircle2, ChevronDown, ChevronRight, Info, Lock } from
 import { isAxiosError } from 'axios';
 
 import CampoFecha from '@/modules/matricula/components/CampoFecha.vue';
+import { useConfiguracionFinancieraStore } from '../stores/configuracionFinancieraStore';
 import type {
   ActualizarAnioEscolarPayload,
   AnioEscolarDetallado,
@@ -149,6 +150,71 @@ function inicializarFormulario(): FormularioAnio {
 }
 
 const formulario = ref<FormularioAnio>(inicializarFormulario());
+
+const configuracionStore = useConfiguracionFinancieraStore();
+
+/** Guarda cambios del año escolar a través del store del módulo. */
+function actualizarAnio(payload: ActualizarAnioEscolarPayload): Promise<AnioEscolarDetallado> {
+  return configuracionStore.actualizarAnioEscolar(props.anioEscolar.id, payload);
+}
+
+// --- Periodo de matrícula: se puede ajustar aunque el año ya tenga matrículas ---
+const periodoEditable = computed(
+  () => props.anioEscolar.activo !== 'CERRADO' && !props.soloLectura,
+);
+const inicioMatricula = ref(props.anioEscolar.fecha_inicio_matricula ?? '');
+const finMatricula = ref(props.anioEscolar.fecha_fin_matricula ?? '');
+const intentoPeriodo = ref(false);
+const guardandoPeriodo = ref(false);
+const mensajePeriodo = ref('');
+const errorPeriodoGuardado = ref('');
+
+const errorInicioMatricula = computed(() =>
+  intentoPeriodo.value && !inicioMatricula.value ? 'Indica la fecha de inicio de la matrícula.' : '',
+);
+const errorFinMatricula = computed(() => {
+  if (!intentoPeriodo.value) {
+    return '';
+  }
+  if (!finMatricula.value) {
+    return 'Indica la fecha de fin de la matrícula.';
+  }
+  if (inicioMatricula.value && finMatricula.value < inicioMatricula.value) {
+    return 'El fin de la matrícula no puede ser anterior a su inicio.';
+  }
+  if (finMatricula.value > formulario.value.fechaFin) {
+    return 'La matrícula debe terminar antes de que finalice el año escolar.';
+  }
+  return '';
+});
+
+async function handleGuardarPeriodo(): Promise<void> {
+  intentoPeriodo.value = true;
+  mensajePeriodo.value = '';
+  errorPeriodoGuardado.value = '';
+  if (errorInicioMatricula.value || errorFinMatricula.value || guardandoPeriodo.value) {
+    return;
+  }
+  guardandoPeriodo.value = true;
+  try {
+    const resultado = await actualizarAnio({
+      fecha_inicio_matricula: inicioMatricula.value,
+      fecha_fin_matricula: finMatricula.value,
+    });
+    mensajePeriodo.value = `Periodo de matrícula ${props.anioEscolar.anio} guardado.`;
+    intentoPeriodo.value = false;
+    emit('guardado', resultado);
+  } catch (error: unknown) {
+    let mensaje = 'No se pudo guardar el periodo de matrícula.';
+    if (isAxiosError(error)) {
+      const resp = error.response?.data as { message?: string | string[] } | undefined;
+      mensaje = Array.isArray(resp?.message) ? resp.message.join(' ') : (resp?.message ?? mensaje);
+    }
+    errorPeriodoGuardado.value = mensaje;
+  } finally {
+    guardandoPeriodo.value = false;
+  }
+}
 
 // Inicializar mesInicio y fechaBaseCronograma desde cuotas existentes
 function cargarFechasBase(): void {
@@ -426,13 +492,7 @@ async function handleGuardar(): Promise<void> {
   mensajeError.value = '';
 
   try {
-    const { configuracionFinancieraService } = await import(
-      '../services/configuracionFinancieraService'
-    );
-    const resultado = await configuracionFinancieraService.actualizarAnioEscolar(
-      props.anioEscolar.id,
-      payload,
-    );
+    const resultado = await actualizarAnio(payload);
     mensajeExito.value = `Los cambios para el año escolar ${props.anioEscolar.anio} se guardaron correctamente.`;
     camposEditados.value = {};
     emit('guardado', resultado);
@@ -589,6 +649,81 @@ async function handleGuardar(): Promise<void> {
       <AlertCircle class="icono-alerta" aria-hidden="true" />
       <span>{{ mensajeError }}</span>
     </div>
+
+    <!-- Periodo de matrícula de las familias -->
+    <section class="seccion-bloque" :aria-labelledby="`periodo-matricula-${anioEscolar.id}`">
+      <h3 :id="`periodo-matricula-${anioEscolar.id}`" class="seccion-bloque__titulo">
+        Periodo de matrícula
+      </h3>
+      <p class="seccion-bloque__descripcion">
+        Fechas en que las familias pueden iniciar la matrícula o inscribir a un estudiante nuevo.
+        Se puede ampliar aunque el año ya tenga matrículas.
+      </p>
+      <p
+        v-if="!anioEscolar.fecha_inicio_matricula && !periodoEditable"
+        class="seccion-bloque__descripcion"
+      >
+        Sin periodo registrado.
+      </p>
+      <div v-else class="grilla-datos-anio">
+        <div class="campo">
+          <label :for="`inicio-matricula-${anioEscolar.id}`">
+            Inicio de matrícula <span v-if="periodoEditable" class="obligatorio">*</span>
+          </label>
+          <CampoFecha
+            v-if="periodoEditable"
+            :id="`inicio-matricula-${anioEscolar.id}`"
+            v-model="inicioMatricula"
+            :error="errorInicioMatricula || undefined"
+          />
+          <input
+            v-else
+            :id="`inicio-matricula-${anioEscolar.id}`"
+            type="text"
+            :value="convertirFechaParaPantalla(inicioMatricula)"
+            readonly
+            class="input-solo-lectura"
+          />
+        </div>
+        <div class="campo">
+          <label :for="`fin-matricula-${anioEscolar.id}`">
+            Fin de matrícula <span v-if="periodoEditable" class="obligatorio">*</span>
+          </label>
+          <CampoFecha
+            v-if="periodoEditable"
+            :id="`fin-matricula-${anioEscolar.id}`"
+            v-model="finMatricula"
+            :error="errorFinMatricula || undefined"
+          />
+          <input
+            v-else
+            :id="`fin-matricula-${anioEscolar.id}`"
+            type="text"
+            :value="convertirFechaParaPantalla(finMatricula)"
+            readonly
+            class="input-solo-lectura"
+          />
+        </div>
+        <div v-if="periodoEditable" class="campo campo--accion">
+          <button
+            type="button"
+            class="boton-periodo"
+            :disabled="guardandoPeriodo"
+            @click="handleGuardarPeriodo"
+          >
+            {{ guardandoPeriodo ? 'Guardando...' : 'Guardar periodo' }}
+          </button>
+        </div>
+      </div>
+      <p v-if="mensajePeriodo" class="mensaje-alerta mensaje-alerta--exito" role="status">
+        <CheckCircle2 class="icono-alerta" aria-hidden="true" />
+        <span>{{ mensajePeriodo }}</span>
+      </p>
+      <p v-if="errorPeriodoGuardado" class="mensaje-alerta mensaje-alerta--error" role="alert">
+        <AlertCircle class="icono-alerta" aria-hidden="true" />
+        <span>{{ errorPeriodoGuardado }}</span>
+      </p>
+    </section>
 
     <!-- Bloque 1: Datos del año escolar -->
     <section class="seccion-bloque">
@@ -1481,5 +1616,25 @@ th {
   background-color: var(--color-deshabilitado-fondo);
   color: var(--color-deshabilitado-texto);
   cursor: not-allowed;
+}
+.campo--accion {
+  justify-content: flex-end;
+}
+
+.boton-periodo {
+  height: var(--alto-control, 2.5rem);
+  padding: 0 var(--espaciado-md, 1rem);
+  font: inherit;
+  font-weight: 600;
+  color: var(--color-texto-inverso, #fff);
+  cursor: pointer;
+  background-color: var(--color-primario);
+  border: none;
+  border-radius: var(--radio-sm, 0.375rem);
+}
+
+.boton-periodo:disabled {
+  cursor: wait;
+  opacity: 0.7;
 }
 </style>

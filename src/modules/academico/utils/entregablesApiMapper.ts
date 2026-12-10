@@ -33,6 +33,7 @@ export function mapearEntregableApi(dto: EntregableApiDto): Entregable {
         }
       : {}),
     ...(dto.competenciaId !== undefined ? { competenciaId: dto.competenciaId } : {}),
+    ...(dto.competenciasIds ? { competenciasIds: dto.competenciasIds } : {}),
   };
 }
 
@@ -129,6 +130,7 @@ export function mapearCreacionEntregableApi(
     pesoComponente: payload.peso,
     estado,
     ...(payload.competenciaId ? { competenciaId: payload.competenciaId } : {}),
+    ...(payload.competenciasIds?.length ? { competenciasIds: payload.competenciasIds } : {}),
   };
 }
 
@@ -165,5 +167,6 @@ export function mapearEdicionEntregableApi(
     ...(payload.competenciaId !== undefined
       ? { competenciaId: payload.competenciaId || null }
       : {}),
+    ...(payload.competenciasIds ? { competenciasIds: payload.competenciasIds } : {}),
   };
 }

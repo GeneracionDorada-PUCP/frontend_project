@@ -16,6 +16,7 @@ import {
   formatearCodigoEstudiante,
   formatearFechaDocente,
 } from '../../utils/calculoModaCompetencia';
+import { formatearNotaRedondeada } from '../../utils/redondeoNota';
 
 interface Props {
   abierto: boolean;
@@ -210,7 +211,7 @@ function handleGuardar(): void {
                   {{ aporte.docenteNombre }}
                 </span>
                 <span v-if="aporte.notaOriginal !== null" class="tarjeta-aporte__nota">
-                  Nota: <strong>{{ aporte.notaOriginal.toFixed(2) }}</strong>
+                  Nota: <strong>{{ formatearNotaRedondeada(aporte.notaOriginal) }}</strong>
                 </span>
               </div>
             </article>

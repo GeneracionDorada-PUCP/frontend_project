@@ -27,6 +27,7 @@ import CompetenciasListaTarjetas from './CompetenciasListaTarjetas.vue';
 import DrawerDetalleCompetenciaEstudiante from './DrawerDetalleCompetenciaEstudiante.vue';
 import MatrizConsolidacionCompetencia from './MatrizConsolidacionCompetencia.vue';
 import ModalFinalizarCompetencias from './ModalFinalizarCompetencias.vue';
+import { competenciasDeHoja } from '../../utils/competenciasEntregable';
 
 interface Props {
   curso: ResumenCursoNotas;
@@ -270,13 +271,15 @@ async function cargarDatos(): Promise<void> {
       // Cobertura desde hojas y entregables padre reales
       const nombresUnicos = new Set<string>();
       for (const hoja of props.hojas) {
-        if (hoja.competencia?.id && !nombresUnicos.has(hoja.competencia.id)) {
-          nombresUnicos.add(hoja.competencia.id);
-          catalogoCompetencias.push({
-            id: hoja.competencia.id,
-            nombre: hoja.competencia.nombre,
-            descripcion: 'Comprende conocimientos y métodos científicos aplicados.',
-          });
+        for (const competencia of competenciasDeHoja(hoja)) {
+          if (!nombresUnicos.has(competencia.id)) {
+            nombresUnicos.add(competencia.id);
+            catalogoCompetencias.push({
+              id: competencia.id,
+              nombre: competencia.nombre,
+              descripcion: 'Comprende conocimientos y métodos científicos aplicados.',
+            });
+          }
         }
       }
       for (const item of props.itemsArbol) {
@@ -308,11 +311,15 @@ async function cargarDatos(): Promise<void> {
       }
 
       const aportantesComp: ItemAportante[] = [];
+      const evaluaCompetencia = (competencias: { id: string; nombre: string }[]): boolean =>
+        competencias.some(
+          ({ id, nombre }) => id === comp.id || nombre.trim().toLowerCase() === compNombreNorm,
+        );
 
       for (const item of props.itemsArbol) {
         const itemCompNorm = item.competenciaNombre?.trim().toLowerCase();
         if (item.tipo === 'PADRE') {
-          if (itemCompNorm === compNombreNorm) {
+          if (itemCompNorm === compNombreNorm || evaluaCompetencia(item.competencias ?? [])) {
             // El padre completo aporta como una sola evidencia consolidada
             aportantesComp.push({
               id: item.id,
@@ -324,8 +331,7 @@ async function cargarDatos(): Promise<void> {
           } else {
             // Si el padre no tiene competencia, revisar si alguno de sus hijos la tiene individualmente
             for (const hijo of item.hijos ?? []) {
-              const hijoCompNorm = hijo.competencia?.nombre?.trim().toLowerCase();
-              if (hijoCompNorm === compNombreNorm || hijo.competencia?.id === comp.id) {
+              if (evaluaCompetencia(competenciasDeHoja(hijo))) {
                 aportantesComp.push({
                   id: hijo.id,
                   titulo: hijo.titulo,
@@ -339,8 +345,7 @@ async function cargarDatos(): Promise<void> {
           // HOJA_RAIZ
           if (
             itemCompNorm === compNombreNorm ||
-            item.hoja?.competencia?.id === comp.id ||
-            item.hoja?.competencia?.nombre?.trim().toLowerCase() === compNombreNorm
+            (item.hoja && evaluaCompetencia(competenciasDeHoja(item.hoja)))
           ) {
             aportantesComp.push({
               id: item.id,

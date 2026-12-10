@@ -28,6 +28,7 @@ import type {
 import type { HojaCursoNotas } from '../../types/EvaluacionesNotas';
 import { consolidarEstudiantePadre } from '../../utils/calculoPadre';
 import { porcentajePeso } from '../../utils/periodosEtiquetas';
+import { formatearNotaRedondeada } from '../../utils/redondeoNota';
 
 interface PadreInfo {
   id: string;
@@ -269,8 +270,8 @@ watch(
           <div class="calculo-padre__formula-expresion">
             <code>Resultado Padre = ∑ (Nota Hijo × Peso Hijo) / ∑ (Pesos participantes)</code>
             <small class="calculo-padre__formula-ejemplo">
-              Ejemplo: ((12 × 1) + (13 × 1) + (19 × 8)) / 10 = 177 / 10 = <strong>17.70</strong> →
-              Nivel A
+              Ejemplo: ((12 × 1) + (13 × 1) + (19 × 8)) / 10 = 177 / 10 = 17.70 →
+              <strong>18</strong> → Nivel AD
             </small>
           </div>
 
@@ -440,7 +441,7 @@ watch(
                       v-else-if="estudiante.notasHijos[hijo.id]!.nota !== null"
                       class="calculo-padre__nota-valor"
                     >
-                      {{ estudiante.notasHijos[hijo.id]!.nota!.toFixed(2) }}
+                      {{ formatearNotaRedondeada(estudiante.notasHijos[hijo.id]!.nota!) }}
                     </span>
                     <span v-else class="calculo-padre__nota-vacia">—</span>
                   </template>

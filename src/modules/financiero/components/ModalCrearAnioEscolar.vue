@@ -45,6 +45,9 @@ const meses = [
 const anio = ref(props.anioSugerido.toString());
 const fechaInicio = ref('');
 const fechaFin = ref('');
+/** Periodo en que las familias pueden matricular a sus hijos en este año. */
+const inicioMatricula = ref('');
+const finMatricula = ref('');
 const numPeriodos = ref<ModalidadPeriodoApi>('BIMESTRE');
 
 const montoMatricula = ref('');
@@ -112,6 +115,8 @@ watch(
       anio.value = props.anioSugerido.toString();
       fechaInicio.value = `${props.anioSugerido}-03-01`;
       fechaFin.value = `${props.anioSugerido}-12-20`;
+      inicioMatricula.value = `${props.anioSugerido - 1}-12-01`;
+      finMatricula.value = `${props.anioSugerido}-02-28`;
       numPeriodos.value = 'BIMESTRE';
       montoMatricula.value = '';
       montoPension.value = '';
@@ -239,6 +244,19 @@ const errores = computed(() => {
     errorFechaFin = 'La fecha de fin debe ser posterior a la fecha de inicio.';
   }
 
+  let errorInicioMatricula = '';
+  let errorFinMatricula = '';
+  if (!inicioMatricula.value) {
+    errorInicioMatricula = 'Indica desde cuándo pueden matricular las familias.';
+  }
+  if (!finMatricula.value) {
+    errorFinMatricula = 'Indica hasta cuándo pueden matricular las familias.';
+  } else if (inicioMatricula.value && finMatricula.value < inicioMatricula.value) {
+    errorFinMatricula = 'El fin de la matrícula no puede ser anterior a su inicio.';
+  } else if (fechaFin.value && finMatricula.value > fechaFin.value) {
+    errorFinMatricula = 'La matrícula debe terminar antes de que finalice el año escolar.';
+  }
+
   const numPensionesValido =
     esEnteroNoNegativo(numeroPensiones.value) &&
     Number(numeroPensiones.value) >= 1 &&
@@ -266,6 +284,8 @@ const errores = computed(() => {
     anio: anioValido ? '' : 'Ingresa un año válido (ej: 2027).',
     fechaInicio: errorFechaInicio,
     fechaFin: errorFechaFin,
+    inicioMatricula: errorInicioMatricula,
+    finMatricula: errorFinMatricula,
     montoMatricula: esDecimalValido(montoMatricula.value)
       ? ''
       : 'Ingresa un importe válido (hasta 2 decimales).',
@@ -295,6 +315,8 @@ const formularioValido = computed(() => {
     !err.anio &&
     !err.fechaInicio &&
     !err.fechaFin &&
+    !err.inicioMatricula &&
+    !err.finMatricula &&
     !err.montoMatricula &&
     !err.montoPension &&
     !err.numeroPensiones &&
@@ -320,6 +342,8 @@ async function handleCrear(): Promise<void> {
     anio: Number(anio.value),
     fecha_inicio: fechaInicio.value,
     fecha_fin: fechaFin.value,
+    fecha_inicio_matricula: inicioMatricula.value,
+    fecha_fin_matricula: finMatricula.value,
     num_periodos: numPeriodos.value,
     monto_matricula: Number(montoMatricula.value.replace(',', '.')),
     monto_pension: Number(montoPension.value.replace(',', '.')),
@@ -433,6 +457,35 @@ async function handleCrear(): Promise<void> {
                   <option value="TRIMESTRE">Trimestres (3 periodos)</option>
                   <option value="SEMESTRE">Semestres (2 periodos)</option>
                 </select>
+              </div>
+            </div>
+
+            <h4 class="seccion-form__subtitulo">Periodo de matrícula</h4>
+            <p class="seccion-form__ayuda">
+              Fechas en que las familias pueden iniciar la matrícula o inscribir a un estudiante nuevo.
+            </p>
+            <div class="grilla-campos-anio">
+              <div class="campo">
+                <label for="crear-inicio-matricula">
+                  Inicio de matrícula <span class="obligatorio">*</span>
+                </label>
+                <CampoFecha
+                  id="crear-inicio-matricula"
+                  v-model="inicioMatricula"
+                  :error="camposEditados.inicioMatricula ? errores.inicioMatricula : undefined"
+                  @update:model-value="marcarEditado('inicioMatricula')"
+                />
+              </div>
+              <div class="campo">
+                <label for="crear-fin-matricula">
+                  Fin de matrícula <span class="obligatorio">*</span>
+                </label>
+                <CampoFecha
+                  id="crear-fin-matricula"
+                  v-model="finMatricula"
+                  :error="camposEditados.finMatricula ? errores.finMatricula : undefined"
+                  @update:model-value="marcarEditado('finMatricula')"
+                />
               </div>
             </div>
           </section>
@@ -1013,5 +1066,17 @@ th {
   background-color: var(--color-deshabilitado-fondo);
   color: var(--color-deshabilitado-texto);
   cursor: not-allowed;
+}
+.seccion-form__subtitulo {
+  margin-top: var(--espaciado-lg, 1.5rem);
+  font-size: var(--fuente-cuerpo, 1rem);
+  font-weight: 600;
+  color: var(--color-texto);
+}
+
+.seccion-form__ayuda {
+  margin: var(--espaciado-xs, 0.25rem) 0 var(--espaciado-sm, 0.5rem);
+  font-size: var(--fuente-pequeno);
+  color: var(--color-texto-secundario);
 }
 </style>

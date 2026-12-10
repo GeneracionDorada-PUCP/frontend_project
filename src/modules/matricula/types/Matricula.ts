@@ -77,6 +77,8 @@ export interface FilaProceso {
   porcentajeDescuento: number;
   /** Motivo del descuento (AD-H04); visible para el apoderado. */
   motivoDescuento: string | null;
+  /** El encargado ya eligió la sección; una provisional solo guarda el grado. */
+  seccionConfirmada: boolean;
   ordenPago: OrdenPago | null;
   /** Resultado de promoción del año anterior (AC-H27); null si Académico aún no lo registra. */
   resultadoPromocion: ResultadoPromocion | null;
@@ -180,6 +182,10 @@ export interface MatriculaFamilia {
   anioEscolarId: string;
   anio: number;
   admisionHabilitada: boolean;
+  /** Periodo en que la familia puede matricular (AAAA-MM-DD); null si el colegio no lo registró. */
+  periodoMatricula: { inicio: string; fin: string } | null;
+  /** Por qué hoy no se puede iniciar la matrícula (fuera del periodo). */
+  motivoPeriodo: string | null;
   representados: RepresentadoMatricula[];
 }
 
@@ -368,7 +374,6 @@ export interface RevisionSolicitud {
     fechaLimitePago: string;
   } | null;
   seccionesDisponibles: SeccionVacantes[];
-  seccionSugeridaId: string | null;
   seccionAsignada: Referencia | null;
   impedimentos: string[];
   advertencias: string[];

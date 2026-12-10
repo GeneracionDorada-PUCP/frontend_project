@@ -14,6 +14,7 @@ import type {
   NotaComponenteCurso,
   NotaHijoEstudiante,
 } from '../types/CalculoPadre';
+import { redondearNota } from './redondeoNota';
 
 const ORDINALES_CUALITATIVOS: Record<string, number> = {
   C: 0,
@@ -274,8 +275,10 @@ export function consolidarEstudiantePadre(
   }
 
   const promedio = Number((sumaPonderada / factorDivisor).toFixed(2));
-  const nivelLogro = equivalenciaCNEB(promedio);
-  const desglose = `[${terminos.join(' + ')}] / ${factorDivisor} = ${promedio.toFixed(2)}`;
+  // La nota que se muestra y la que se convierte a nivel es la redondeada (10.5 → 11)
+  const promedioRedondeado = redondearNota(promedio);
+  const nivelLogro = equivalenciaCNEB(promedioRedondeado);
+  const desglose = `[${terminos.join(' + ')}] / ${factorDivisor} = ${promedio.toFixed(2)} → ${promedioRedondeado}`;
 
   return {
     matriculaId: estudiante.matriculaId,
@@ -283,8 +286,8 @@ export function consolidarEstudiantePadre(
     nombre: estudiante.nombre,
     notasHijos,
     estado: 'COMPLETO',
-    promedioPonderado: promedio,
-    promedioFormateado: promedio.toFixed(2),
+    promedioPonderado: promedioRedondeado,
+    promedioFormateado: String(promedioRedondeado),
     nivelLogro,
     desgloseFormula: desglose,
     hojasPendientes: [],
@@ -419,8 +422,10 @@ export function consolidarEstudianteCurso(
   }
 
   const promedio = Number((sumaPonderada / factorDivisor).toFixed(2));
-  const nivelLogro = equivalenciaCNEB(promedio);
-  const desglose = `[${terminos.join(' + ')}] / ${factorDivisor} = ${promedio.toFixed(2)}`;
+  // La nota que se muestra y la que se convierte a nivel es la redondeada (10.5 → 11)
+  const promedioRedondeado = redondearNota(promedio);
+  const nivelLogro = equivalenciaCNEB(promedioRedondeado);
+  const desglose = `[${terminos.join(' + ')}] / ${factorDivisor} = ${promedio.toFixed(2)} → ${promedioRedondeado}`;
 
   return {
     matriculaId: estudiante.matriculaId,
@@ -428,8 +433,8 @@ export function consolidarEstudianteCurso(
     nombre: estudiante.nombre,
     notasComponentes,
     estado: 'COMPLETO',
-    promedioPonderado: promedio,
-    promedioFormateado: promedio.toFixed(2),
+    promedioPonderado: promedioRedondeado,
+    promedioFormateado: String(promedioRedondeado),
     nivelLogro,
     desgloseFormula: desglose,
     componentesPendientes: [],

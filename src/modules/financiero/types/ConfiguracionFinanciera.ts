@@ -97,6 +97,9 @@ export interface AnioEscolarDetallado {
   anio: number;
   fecha_inicio: string;
   fecha_fin: string;
+  /** Periodo en que las familias pueden matricular (AAAA-MM-DD); null en años antiguos. */
+  fecha_inicio_matricula: string | null;
+  fecha_fin_matricula: string | null;
   activo: EstadoAnioEscolarApi;
   num_periodos: ModalidadPeriodoApi;
   tieneObligacionesGeneradas?: boolean;
@@ -111,6 +114,8 @@ export interface CrearAnioEscolarPayload {
   anio: number;
   fecha_inicio: string;
   fecha_fin: string;
+  fecha_inicio_matricula: string;
+  fecha_fin_matricula: string;
   num_periodos: ModalidadPeriodoApi;
   monto_matricula: number;
   monto_pension: number;
@@ -127,6 +132,8 @@ export interface CrearAnioEscolarPayload {
 export interface ActualizarAnioEscolarPayload {
   fecha_inicio?: string;
   fecha_fin?: string;
+  fecha_inicio_matricula?: string;
+  fecha_fin_matricula?: string;
   num_periodos?: ModalidadPeriodoApi;
   monto_matricula?: number;
   monto_pension?: number;

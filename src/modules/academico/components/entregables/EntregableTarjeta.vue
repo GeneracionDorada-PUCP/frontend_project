@@ -5,6 +5,7 @@ import BaseBoton from '@/shared/components/forms/BaseBoton.vue';
 import EntregableEstado from './EntregableEstado.vue';
 
 import type { Entregable } from '../../types/Entregable';
+import { idsCompetencias } from '../../utils/competenciasEntregable';
 
 const emit = defineEmits<{
   verDetalle: [entregable: Entregable];
@@ -126,10 +127,13 @@ const fechaVisible = computed(() => {
       <span
         v-if="entregable.competenciaId"
         class="detalle-chip detalle-chip--competencia detalle-competencia"
+        :class="{ 'detalle-competencia--varias': idsCompetencias(entregable).length > 1 }"
         :title="competenciaNombre || 'Competencia curricular'"
       >
         <Check :size="13" class="check-icono" aria-hidden="true" />
-        <span class="competencia-etiqueta">Competencia vinculada:</span>
+        <span class="competencia-etiqueta">{{
+          idsCompetencias(entregable).length > 1 ? 'Competencias vinculadas:' : 'Competencia vinculada:'
+        }}</span>
         <span class="competencia-nombre-extra">{{ competenciaNombre || 'Vinculada' }}</span>
       </span>
     </div>
@@ -270,6 +274,19 @@ const fechaVisible = computed(() => {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.detalle-competencia--varias {
+  align-items: flex-start;
+}
+
+.detalle-competencia--varias .competencia-etiqueta {
+  flex-shrink: 0;
+}
+
+.detalle-competencia--varias .competencia-nombre-extra {
+  max-width: none;
+  white-space: normal;
 }
 
 .acciones-tarjeta {

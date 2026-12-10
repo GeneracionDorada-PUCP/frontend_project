@@ -30,6 +30,7 @@ import {
   consolidarEstudianteCurso,
   consolidarEstudiantePadre,
 } from '../../utils/calculoPadre';
+import { formatearNotaRedondeada } from '../../utils/redondeoNota';
 
 interface Props {
   curso: ResumenCursoNotas;
@@ -471,7 +472,7 @@ watch(
                       v-else-if="estudiante.notasComponentes[item.id]!.nota !== null"
                       class="calculo-curso__nota-valor"
                     >
-                      {{ estudiante.notasComponentes[item.id]!.nota!.toFixed(2) }}
+                      {{ formatearNotaRedondeada(estudiante.notasComponentes[item.id]!.nota!) }}
                     </span>
                     <span v-else class="calculo-curso__nota-vacia">—</span>
                   </template>

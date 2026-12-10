@@ -31,7 +31,9 @@ const tituloMatricula = computed(() => {
     return 'EL ESTUDIANTE HA EGRESADO';
   }
   if (representado.value?.estado === 'RETIRADO') {
-    const anio = representado.value.fechaRetiro ? ` (${new Date(representado.value.fechaRetiro).getFullYear()})` : '';
+    const anio = representado.value.fechaRetiro
+      ? ` (${new Date(representado.value.fechaRetiro).getFullYear()})`
+      : '';
     return `ALUMNO RETIRADO${anio}`;
   }
   return `MATRÍCULA ${anioMostrado.value}`;
@@ -129,6 +131,11 @@ onMounted(cargar);
     </div>
 
     <PageHeader :titulo="tituloMatricula" />
+    <p v-if="datos?.periodoMatricula" class="matricula-familia__periodo">
+      Periodo de matrícula {{ datos.anio }}: del
+      {{ formatearFecha(datos.periodoMatricula.inicio) }} al
+      {{ formatearFecha(datos.periodoMatricula.fin) }}
+    </p>
 
     <BaseAlerta v-if="mensaje" :tipo="tipoAlerta">{{ mensaje }}</BaseAlerta>
     <BaseLoader v-if="cargando" />
@@ -425,5 +432,9 @@ onMounted(cargar);
 .matricula-familia__orden-total dd {
   font-weight: var(--peso-fuerte);
   color: var(--color-texto);
+}
+.matricula-familia__periodo {
+  margin-top: calc(-1 * var(--espaciado-sm, 0.5rem));
+  color: var(--color-texto-secundario);
 }
 </style>

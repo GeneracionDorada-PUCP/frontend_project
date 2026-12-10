@@ -13,6 +13,7 @@ import type { ResultadoCalificacionDto } from '../../services/calificacionesServ
 import type { DetalleCalificaciones, EstudianteCalificacion } from '../../types/Calificaciones';
 import type { HojaCursoNotas } from '../../types/EvaluacionesNotas';
 import { formatearFecha, porcentajePeso } from '../../utils/periodosEtiquetas';
+import { etiquetaCompetencias } from '../../utils/competenciasEntregable';
 
 type FiltroEstudiantes = 'TODOS' | 'CALIFICADOS' | 'PENDIENTES' | 'EXONERADOS';
 type EstadoFila = 'CALIFICADO' | 'PENDIENTE' | 'EXONERADO' | 'POR_VERIFICAR';
@@ -351,7 +352,7 @@ watch(hojaId, (id) => void cargar(id), { immediate: true });
         <div>
           <dt>Competencia asociada</dt>
           <dd class="selector__competencia">
-            {{ hojaActual.competencia?.nombre ?? 'Sin competencia asociada' }}
+            {{ etiquetaCompetencias(hojaActual)?.nombre ?? 'Sin competencia asociada' }}
           </dd>
         </div>
       </dl>

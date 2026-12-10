@@ -11,6 +11,8 @@ export interface HojaLibreta {
   pesoComponente: number;
   fechaLimite: string | null;
   competencia: { id: string; nombre: string } | null;
+  /** Todas las competencias que evalúa; la primera es `competencia`. */
+  competencias?: { id: string; nombre: string }[];
   unidad: string | null;
   estadoResultado: EstadoCeldaLibreta;
   resultado: string | null;

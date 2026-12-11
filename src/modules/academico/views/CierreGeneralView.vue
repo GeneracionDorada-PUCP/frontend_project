@@ -13,12 +13,12 @@ import BaseModalConfirmacion from '@/shared/components/overlays/BaseModalConfirm
 import { obtenerCodigoError, obtenerDetalleError } from '@/shared/api/errores';
 import { useErrorApi } from '@/shared/composables/useErrorApi';
 import { useToast } from '@/shared/composables/useToast';
+import { estructuraEscolarService } from '@/modules/estructura-escolar/services/estructuraEscolarService';
 import LibretaConsulta from '../components/libreta/LibretaConsulta.vue';
 import SelectorPeriodos from '../components/evaluaciones/SelectorPeriodos.vue';
 import SeguimientoCierrePanel from '../components/evaluaciones/SeguimientoCierrePanel.vue';
 import { cierreGeneralService } from '../services/cierreGeneralService';
 import { consolidacionAnualService } from '../services/consolidacionAnualService';
-import { libretaNotasService } from '../services/libretaNotasService';
 import { periodoAcademicoService } from '../services/periodoAcademicoService';
 import type { VerificacionCierreGeneral } from '../types/CierreGeneral';
 import type { ConsolidacionAnualRespuesta } from '../types/ConsolidacionAnual';
@@ -308,7 +308,12 @@ watch(anioId, () => void cargarConsolidacionAnual());
 
 onMounted(async () => {
   try {
-    anios.value = await libretaNotasService.listarAnios();
+    const aniosEscolares = await estructuraEscolarService.listarAniosEscolares();
+    anios.value = aniosEscolares.map(({ id, anio, activo }) => ({
+      id,
+      anio,
+      estado: activo,
+    }));
     anioId.value =
       (anios.value.find((anio) => anio.estado === 'ACTIVO') ?? anios.value[0])?.id ?? '';
     await cargarConsolidacionAnual();

@@ -4,8 +4,8 @@ import { createPinia, setActivePinia } from 'pinia';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { cierreGeneralService } from '../services/cierreGeneralService';
-import { libretaNotasService } from '../services/libretaNotasService';
 import { periodoAcademicoService } from '../services/periodoAcademicoService';
+import { estructuraEscolarService } from '@/modules/estructura-escolar/services/estructuraEscolarService';
 import type { FilaCierreGeneral, VerificacionCierreGeneral } from '../types/CierreGeneral';
 import CierreGeneralView from '../views/CierreGeneralView.vue';
 import BaseSelect from '@/shared/components/forms/BaseSelect.vue';
@@ -59,10 +59,9 @@ const bloqueada = verificacion({
 });
 
 async function montar(respuesta: VerificacionCierreGeneral) {
-  vi.spyOn(libretaNotasService, 'listarAnios').mockResolvedValue([
-    { id: 'anio', anio: 2026, estado: 'ACTIVO' },
+  vi.spyOn(estructuraEscolarService, 'listarAniosEscolares').mockResolvedValue([
+    { id: 'anio', anio: 2026, activo: 'ACTIVO' },
   ]);
-  vi.spyOn(libretaNotasService, 'listarSecciones').mockResolvedValue([]);
   vi.spyOn(periodoAcademicoService, 'listarPeriodos').mockResolvedValue([
     { id: 'p1', anioEscolarId: 'anio', orden: 1, estado: respuesta.estado, fechaInicio: '', fechaFin: '' },
     {
